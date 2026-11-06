@@ -39,12 +39,13 @@ class TimeWindowEnforcementTest extends TestCase
         ]);
 
         $response = $this->actingAs($tripoliRegistrar)->postJson('/api/v1/students', [
+            'nationality_category' => 'LIBYAN',
             'national_id' => '120090000077',
             'first_name' => 'خالد',
             'father_name' => 'مصطفى',
             'grandfather_name' => 'صالح',
             'family_name' => 'المصراتي',
-            'mother_name' => 'حليمة',
+            'mother_name' => 'حليمة محمد علي',
             'gender' => 'MALE',
             'birth_date' => '2009-02-15',
             'birth_place' => 'طرابلس',
@@ -56,8 +57,11 @@ class TimeWindowEnforcementTest extends TestCase
             'branch_id' => $branch->id,
         ]);
 
-        $response->assertStatus(403);
-        $response->assertJsonPath('success', false);
-        $this->assertStringContainsString('انتهت الفترة المحددة', $response->json('message'));
+        // FR-023: a closed window routes a level-1 registration to the exceptional path (409 with the reason) instead of a 403.
+        $response->assertStatus(409);
+        $response->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
+        $response->assertJsonPath('reasons.0.type', 'LATE_REGISTRATION');
+        $this->assertStringContainsString('انتهت فترة التسجيل', $response->json('reasons.0.detail'));
+        $this->assertSame(0, \App\Models\Student::where('national_id', '120090000077')->count());
     }
 }

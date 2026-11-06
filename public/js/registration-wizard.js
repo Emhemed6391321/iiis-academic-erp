@@ -220,7 +220,8 @@
             mediaSaved: { PHOTO: '', SIGNATURE: '' },
             watching: false,
             timer: null,
-            resolveTimer: null
+            resolveTimer: null,
+            exceptional: null
         };
     }
 
@@ -548,11 +549,97 @@
                 }
             },
 
+            /* ---- the registration form as multipart data (shared by the direct and the exceptional submit) ---- */
+            regBuildFormData: function () {
+                var modal = this.createStudentModal;
+                var payload = Object.assign({}, modal.form);
+                delete payload.disability_report_base64;
+                var fd = new FormData();
+                Object.keys(payload).forEach(function (key) {
+                    var value = payload[key];
+                    if (value === null || value === undefined) { return; }
+                    if (Array.isArray(value)) { value.forEach(function (v) { fd.append(key + '[]', v); }); }
+                    else if (typeof value === 'boolean') { fd.append(key, value ? '1' : '0'); }
+                    else { fd.append(key, value); }
+                });
+                if (this.regWizard.draftId) { fd.append('draft_id', this.regWizard.draftId); }
+
+                var extraDocs = [];
+                var sentTypes = {};
+                (modal.attachedDocs || []).forEach(function (doc) {
+                    if (!doc || !doc.file) { return; }
+                    if (doc.type !== 'OTHER' && !sentTypes[doc.type]) {
+                        fd.append('documents[' + doc.type + ']', doc.file);
+                        sentTypes[doc.type] = true;
+                    } else {
+                        extraDocs.push(doc);
+                    }
+                });
+
+                return { fd: fd, extraDocs: extraDocs };
+            },
+
+            /* ---- US3: exceptional registration (the server answered 409 EXCEPTIONAL_REQUIRED) ---- */
+            regExceptionalPickGuardian: function (event) {
+                var ex = this.regWizard.exceptional;
+                var file = event && event.target && event.target.files ? event.target.files[0] : null;
+                if (!ex) { return; }
+                ex.guardian = file || null;
+                ex.guardianName = file ? file.name : '';
+            },
+
+            regExceptionalReady: function () {
+                var ex = this.regWizard.exceptional;
+                return !!(ex && ex.guardian && String(ex.justification || '').trim().length >= 10 && !ex.submitting);
+            },
+
+            regExceptionalCancel: function () {
+                this.regWizard.exceptional = null;
+            },
+
+            regSubmitExceptional: async function () {
+                var ex = this.regWizard.exceptional;
+                var modal = this.createStudentModal;
+                if (!ex || ex.submitting) { return; }
+                if (!this.regExceptionalReady()) {
+                    ex.error = 'ارفع طلب ولي الأمر واكتب السبب (10 أحرف على الأقل).';
+                    return;
+                }
+                ex.submitting = true;
+                ex.error = '';
+                try {
+                    var built = this.regBuildFormData();
+                    built.fd.append('guardian_request', ex.guardian);
+                    built.fd.append('justification', ex.justification);
+                    var res = await fetch('/api/v1/students/exceptional-registration', { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf() }, body: built.fd });
+                    var data = await res.json();
+                    if (res.ok && data.success) {
+                        var docFailures = data.student ? await this.uploadAdmissionDocuments(data.student.id, built.extraDocs) : [];
+                        modal.open = false;
+                        this.stopCamera();
+                        this.regWizard.dirty = false;
+                        this.regWizard.draftId = null;
+                        this.regWizard.exceptional = null;
+                        this.showToast(docFailures.length ? 'رُفع الطلب، لكن تعذر رفع بعض المستندات: ' + docFailures.join(' | ') : (data.message || 'رُفع طلب التسجيل الاستثنائي.'));
+                        await this.loadRegistry(1);
+                    } else {
+                        ex.error = data.message || 'تعذر رفع الطلب الاستثنائي.';
+                        this.regApplyServerErrors(data);
+                    }
+                } catch (err) {
+                    console.error('Error submitting the exceptional registration:', err);
+                    ex.error = 'تعذر الاتصال بالخادم: ' + (err.message || '');
+                } finally {
+                    ex.submitting = false;
+                }
+            },
+
             /* ---- final submit (step 5 only) ---- */
             regSubmit: async function () {
                 var modal = this.createStudentModal;
                 if (modal.submitting) { return; }
                 this.regWizard.serverMessage = '';
+                this.regWizard.exceptional = null;
 
                 // Approval is possible only from step 5 with everything complete. Enter on another step cannot get past this.
                 if (this.regTabIndex() !== 5 || !this.regCanApprove()) {
@@ -568,32 +655,20 @@
                 if (this.isLibyanNationalityCategory(category)) { f.nationality = 'ليبي'; }
 
                 try {
-                    var payload = Object.assign({}, f);
-                    delete payload.disability_report_base64;
-                    var fd = new FormData();
-                    Object.keys(payload).forEach(function (key) {
-                        var value = payload[key];
-                        if (value === null || value === undefined) { return; }
-                        if (Array.isArray(value)) { value.forEach(function (v) { fd.append(key + '[]', v); }); }
-                        else if (typeof value === 'boolean') { fd.append(key, value ? '1' : '0'); }
-                        else { fd.append(key, value); }
-                    });
-                    if (this.regWizard.draftId) { fd.append('draft_id', this.regWizard.draftId); }
-
-                    var extraDocs = [];
-                    var sentTypes = {};
-                    (modal.attachedDocs || []).forEach(function (doc) {
-                        if (!doc || !doc.file) { return; }
-                        if (doc.type !== 'OTHER' && !sentTypes[doc.type]) {
-                            fd.append('documents[' + doc.type + ']', doc.file);
-                            sentTypes[doc.type] = true;
-                        } else {
-                            extraDocs.push(doc);
-                        }
-                    });
+                    var built = this.regBuildFormData();
+                    var fd = built.fd;
+                    var extraDocs = built.extraDocs;
 
                     var res = await fetch('/api/v1/students', { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf() }, body: fd });
                     var data = await res.json();
+
+                    if (res.status === 409 && data.code === 'EXCEPTIONAL_REQUIRED') {
+                        // US3: the case needs central approval. Nothing was saved; offer the exceptional request.
+                        this.regWizard.exceptional = { reasons: data.reasons || [], message: data.message || '', justification: '', guardian: null, guardianName: '', submitting: false, error: '' };
+                        modal.errorMessage = '';
+                        this.regWizard.serverMessage = data.message || '';
+                        return;
+                    }
 
                     if (res.ok && (data.status === 'success' || data.success)) {
                         var newStudent = data.data || data.student;
@@ -603,9 +678,6 @@
                         this.regWizard.dirty = false;
                         this.regWizard.draftId = null;
                         var message = 'تم تسجيل الطالب وتوليد رقم القيد الرسمي (' + ((newStudent && newStudent.academic_number) || '') + ') بنجاح!';
-                        if (category === 'OTHER' && newStudent) {
-                            message = await this.submitNonLibyanRequest(newStudent.id);
-                        }
                         this.showToast(docFailures.length ? 'تم قيد الطالب، لكن تعذر رفع بعض المستندات: ' + docFailures.join(' | ') : message);
                         await this.loadRegistry(1);
                         if (newStudent) { this.openStudentCardModal(newStudent); }

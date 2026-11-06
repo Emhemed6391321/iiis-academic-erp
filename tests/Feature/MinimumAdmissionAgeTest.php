@@ -36,6 +36,7 @@ class MinimumAdmissionAgeTest extends TestCase
         $underageDate = '2012-10-01';
 
         $response = $this->actingAs($admin)->postJson('/api/v1/students', [
+            'nationality_category' => 'LIBYAN',
             'national_id' => '120120000099',
             'first_name' => 'محمد',
             'father_name' => 'علي',
@@ -53,8 +54,10 @@ class MinimumAdmissionAgeTest extends TestCase
             'branch_id' => $branch->id,
         ]);
 
-        $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['birth_date']);
+        // FR-015: a birth date outside the admission rule is an exceptional reason, not a validation error. Nothing is saved.
+        $response->assertStatus(409);
+        $response->assertJsonPath('reasons.0.type', 'AGE_EXCEPTION');
+        $this->assertSame(0, \App\Models\Student::where('national_id', '120120000099')->count());
     }
 
     public function test_student_aged_15_or_older_is_accepted()

@@ -86,10 +86,10 @@ class AdministrativeApprovalTest extends TestCase
             'justification' => 'طالب متفوق ومزكى من مجلس الفرع.',
         ])->assertStatus(201)->assertJsonPath('request.status', 'PENDING_HQ')->json('request.id');
 
-        // The registration is refused while the request is pending.
+        // The registration is refused while the request is pending (FR-015: routed, 409 EXCEPTIONAL_REQUIRED).
         $this->actingAs($this->registrar)->postJson('/api/v1/students', array_merge($overage, [
             'admission_request_id' => $requestId,
-        ]))->assertStatus(422);
+        ]))->assertStatus(409)->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
 
         // A branch cannot decide its own request.
         $this->actingAs($this->registrar)->postJson("/api/v1/admin-requests/{$requestId}/decide", [
@@ -132,9 +132,10 @@ class AdministrativeApprovalTest extends TestCase
         $this->decide($requestId, 'APPROVED')->assertOk();
 
         $other = $this->registration(['birth_date' => $this->birthDateForAge(19), 'national_id' => '129999999999']);
+        // FR-021: the approval covers only its own identity; the other student is routed (409), not admitted.
         $this->actingAs($this->registrar)->postJson('/api/v1/students', array_merge($other, [
             'admission_request_id' => $requestId,
-        ]))->assertStatus(422);
+        ]))->assertStatus(409)->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
     }
 
     public function test_duplicate_pending_request_for_the_same_identity_is_refused(): void
@@ -193,9 +194,10 @@ class AdministrativeApprovalTest extends TestCase
         $candidate = $this->registration(['current_study_year_id' => $secondYear->id]);
 
         // Without approval the enrollment is not created.
+        // FR-015: a second-year registration without an approved grade request is routed (409 EXCEPTIONAL_REQUIRED).
         $this->actingAs($this->registrar)->postJson('/api/v1/students', $candidate)
-            ->assertStatus(422)
-            ->assertJsonPath('success', false);
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
         $this->assertDatabaseMissing('students', ['national_id' => $candidate['national_id']]);
 
         $requestId = $this->submitRequest([

@@ -92,9 +92,11 @@ class BirthDateDefaultsTest extends RegistrationTestCase
 
             return;
         }
-        $res->assertStatus(422);
-        $this->assertStringContainsString('العمر المحسوب', $res->json('errors.birth_date.0'));
-        $this->assertCount(1, $res->json('errors.birth_date'));
+        // FR-015: the age rule still judges the date; an out-of-range age is routed as the AGE_EXCEPTION reason (409), nothing saved.
+        $res->assertStatus(409);
+        $this->assertSame('AGE_EXCEPTION', $res->json('reasons.0.type'));
+        $this->assertStringContainsString('العمر المحسوب', $res->json('reasons.0.detail'));
+        $this->assertSame(0, Student::where('national_id', '119912340001')->count());
     }
 
     public function test_update_rejects_a_future_birth_date_and_leaves_existing_data_unchanged(): void

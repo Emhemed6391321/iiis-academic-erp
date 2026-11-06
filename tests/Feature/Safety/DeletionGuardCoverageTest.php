@@ -17,7 +17,6 @@ class DeletionGuardCoverageTest extends TestCase
 
     /** file::method => reason it is deliberately not routed through the guard. */
     private const ALLOW = [
-        'Http/Controllers/Api/StudentController.php::rejectAndPurgeNonLibyan' => 'PENDING_HQ non-Libyan draft with no academic number/grades; the whole path is replaced by feature 002',
         'Console/Commands/PrepareProductionLaunch.php::handle' => 'sanctioned destructive launch reset (GuardsDestructiveRuns: --allow-production + typed DB name); wrapped in AppendOnlyGuard::suspended() by T064',
         'Console/Commands/ResetBranchesData.php::handle' => 'sanctioned destructive branch reset (GuardsDestructiveRuns); wrapped in AppendOnlyGuard::suspended() by T064',
     ];

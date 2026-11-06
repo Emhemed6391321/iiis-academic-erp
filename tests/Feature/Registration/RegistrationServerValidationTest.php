@@ -100,12 +100,14 @@ class RegistrationServerValidationTest extends RegistrationTestCase
         $this->submit($payload)->assertStatus(422)->assertJsonPath('code', 'BLIND_REPORT_REQUIRED');
     }
 
-    public function test_non_libyan_still_follows_the_draft_then_hq_path(): void
+    public function test_non_libyan_is_routed_to_the_exceptional_path(): void
     {
         $payload = $this->registrationPayload([
             'nationality_category' => 'OTHER', 'national_id' => null, 'passport_number' => 'AB123456', 'nationality' => 'مصري',
         ], $this->branchA->id);
 
-        $this->submit($payload)->assertCreated()->assertJsonPath('student.academic_status', 'NEW_DRAFT');
+        // FR-015/016: a non-Libyan registration is routed to the exceptional path; POST /students saves nothing.
+        $this->submit($payload)->assertStatus(409)->assertJsonPath('reasons.0.type', 'NON_LIBYAN_REGISTRATION');
+        $this->assertSame(0, Student::where('passport_number', 'AB123456')->count());
     }
 }

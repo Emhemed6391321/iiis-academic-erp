@@ -55,6 +55,26 @@ abstract class RegistrationTestCase extends TestCase
         return $u;
     }
 
+    /** A GLOBAL user that passes the legacy route (students.approve_hq) but holds none of the 002 decide permissions. */
+    protected function hqUserWithoutDecidePermission(): User
+    {
+        $role = Role::where('name', 'hq_documentation_info')->firstOrFail();
+        $u = $this->gm->replicate();
+        $u->email = 'hq.no.decide@iiis.sch.ly';
+        foreach (['national_id', 'employee_number', 'phone', 'username'] as $col) {
+            if (array_key_exists($col, $u->getAttributes()) && $u->{$col} !== null) {
+                $u->{$col} = $u->{$col} . 'n';
+            }
+        }
+        $u->role_id = $role->id;
+        $u->branch_id = null;
+        $u->save();
+        $u->forceFill(['must_change_password' => false])->save();
+        $this->grant($u, 'students.approve_hq');
+
+        return $u->fresh();
+    }
+
     protected function makeStudentIn(Branch $branch, string $nid, string $status = 'ENROLLED_ACTIVE'): Student
     {
         $s = $this->makeStudent($branch, $nid);

@@ -2,11 +2,20 @@
 
 namespace App\Services\Registration;
 
+use App\Models\AdministrativeRequest;
+use App\Models\AdministrativeRequestFile;
 use App\Models\RegistrationDraft;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\SystemAuditTrail;
+use App\Models\User;
+use App\Services\AdministrativeRequestService;
+use App\Services\Audit\AuditLedger;
+use App\Services\Audit\AuditRecord;
+use App\Services\SecureFileVaultService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 /**
  * The server-side gate of the registration wizard (FR-005..007): evaluates ALL five steps in one pass against
@@ -22,8 +31,11 @@ class RegistrationSubmissionService
         'signature_base64' => 'signature',
     ];
 
-    public function __construct(private RegistrationRequirementResolver $resolver)
-    {
+    public function __construct(
+        private RegistrationRequirementResolver $resolver,
+        private ?SecureFileVaultService $vault = null,
+    ) {
+        $this->vault ??= app(SecureFileVaultService::class);
     }
 
     /**
@@ -204,5 +216,135 @@ class RegistrationSubmissionService
     public function contextForStudent(Student $student): array
     {
         return $this->resolver->contextForStudent($student);
+    }
+
+    // ---------------------------------------------------------------- exceptional registration (US3)
+
+    /**
+     * Existing student (any status, any branch) or pending request holding one of the identity keys.
+     *
+     * @return array{type:string,id:int,ref:string}|null
+     */
+    public function findDuplicateIdentity(array $identity): ?array
+    {
+        $keys = array_filter(array_intersect_key($identity, array_flip(['national_id', 'administrative_number', 'passport_number'])));
+        if ($keys === []) {
+            return null;
+        }
+        $match = function (Builder $q) use ($keys) {
+            foreach ($keys as $field => $value) {
+                $q->orWhere($field, $value);
+            }
+        };
+
+        $student = Student::withoutGlobalScopes()->where($match)->first();
+        if ($student) {
+            return ['type' => 'student', 'id' => (int) $student->id, 'ref' => (string) ($student->academic_number ?: '#' . $student->id)];
+        }
+
+        $request = AdministrativeRequest::withoutGlobalScopes()->where('status', AdministrativeRequest::STATUS_PENDING)->where($match)->first();
+
+        return $request ? ['type' => 'request', 'id' => (int) $request->id, 'ref' => (string) $request->request_no] : null;
+    }
+
+    /** Is the justification long enough (FR-017)? */
+    public static function justificationOk(?string $text): bool
+    {
+        return mb_strlen(trim((string) $text)) >= 10 && mb_strlen((string) $text) <= 2000;
+    }
+
+    /** True when a guardian request came with the request or sits in the draft. Nothing is stored here. */
+    public function hasGuardianRequest(Request $request, ?RegistrationDraft $draft): bool
+    {
+        if ($request->hasFile('guardian_request')) {
+            return true;
+        }
+
+        return $draft ? $draft->files()->where('slot', 'GUARDIAN_REQUEST')->exists() : false;
+    }
+
+    /**
+     * Stores the guardian request in the vault (or reuses the draft's file).
+     *
+     * @return array{path:string,mime:string,hash:string,size:int,name:string,fresh:bool}|string a vault meta array, or an error message
+     */
+    public function storeGuardianRequest(Request $request, ?RegistrationDraft $draft, ?int $branchId): array|string
+    {
+        if ($request->hasFile('guardian_request')) {
+            /** @var UploadedFile $file */
+            $file = $request->file('guardian_request');
+            $stored = $this->vault->storeSecure($file, 'admin_requests', $branchId);
+            if (! $stored['success']) {
+                return (string) $stored['error'];
+            }
+
+            return ['path' => $stored['path'], 'mime' => $stored['mime'], 'hash' => $stored['hash'], 'size' => (int) $file->getSize(), 'name' => mb_substr($file->getClientOriginalName(), 0, 255), 'fresh' => true];
+        }
+
+        $row = $draft?->files()->where('slot', 'GUARDIAN_REQUEST')->first();
+
+        return $row
+            ? ['path' => $row->vault_path, 'mime' => $row->mime_type, 'hash' => $row->file_hash, 'size' => (int) $row->file_size, 'name' => $row->original_name, 'fresh' => false]
+            : 'ملف طلب ولي الأمر إلزامي.';
+    }
+
+    /**
+     * Creates the single administrative request of an exceptional registration (inside the caller's transaction):
+     * request row (reasons, payload), the guardian file row and the ledger entry.
+     *
+     * @param  string[]  $reasons
+     * @param  array{path:string,mime:string,hash:string,size:int,name:string}|null  $guardian
+     */
+    public function createExceptionalRequest(Student $student, array $reasons, string $justification, ?array $guardian, User $user, array $details = [], ?int $draftId = null): AdministrativeRequest
+    {
+        $service = app(AdministrativeRequestService::class);
+
+        $request = $service->submit([
+            'request_type' => $reasons[0],
+            'subject_name' => (string) $student->full_name,
+            'national_id' => $student->national_id,
+            'passport_number' => $student->passport_number,
+            'administrative_number' => $student->administrative_number,
+            'justification' => trim($justification),
+            'student_id' => $student->id,
+            'reasons' => $reasons,
+            'payload' => [
+                'justification' => trim($justification),
+                'academic_year_id' => $student->enrolled_academic_year_id,
+                'draft_id' => $draftId,
+                'routing' => ['reasons' => $reasons, 'details' => $details],
+            ],
+        ], (int) $student->branch_id, $user);
+
+        if ($guardian) {
+            $file = AdministrativeRequestFile::create([
+                'request_id' => $request->id,
+                'slot' => 'GUARDIAN_REQUEST',
+                'original_name' => $guardian['name'],
+                'vault_path' => $guardian['path'],
+                'mime_type' => $guardian['mime'],
+                'file_size' => $guardian['size'],
+                'file_hash' => $guardian['hash'],
+                'uploaded_by' => $user->id,
+            ]);
+            $payload = (array) $request->payload;
+            $payload['guardian_request_file_id'] = $file->id;
+            AdministrativeRequest::withoutGlobalScopes()->whereKey($request->id)->update(['payload' => json_encode($payload, JSON_UNESCAPED_UNICODE)]);
+            $request = AdministrativeRequest::withoutGlobalScopes()->find($request->id);
+        }
+
+        app(AuditLedger::class)->record(new AuditRecord(
+            eventType: 'REGISTRATION_ROUTED_EXCEPTIONAL',
+            entityType: 'administrative_request',
+            entityId: $request->id,
+            new: ['reasons' => $reasons, 'student_id' => $student->id],
+            requestNo: $request->request_no,
+            actorId: $user->id,
+            branchId: (int) $student->branch_id,
+            description: "رُفع طلب تسجيل استثنائي {$request->request_no} (" . implode('، ', $reasons) . ')',
+            payload: ['student_id' => $student->id, 'reasons' => $reasons],
+        ));
+
+        return $request;
     }
 }

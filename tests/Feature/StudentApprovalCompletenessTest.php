@@ -232,7 +232,11 @@ class StudentApprovalCompletenessTest extends TestCase
         $payload = $this->withAdmissionDocuments($this->entry('OTHER'));
         $payload['attached_documents'] = array_values(array_filter($payload['attached_documents'], fn ($d) => !in_array($d['type'], ['PASSPORT_COPY', 'RESIDENCE_PERMIT'], true)));
 
-        $res = $this->actingAs($this->admin)->postJson('/api/v1/students', $payload)->assertStatus(422);
+        // FR-015/017: a non-Libyan file is routed first (409, nothing saved); the exceptional submit then refuses the missing documents.
+        $this->actingAs($this->admin)->postJson('/api/v1/students', $payload)->assertStatus(409)->assertJsonPath('reasons.0.type', 'NON_LIBYAN_REGISTRATION');
+        $payload['justification'] = 'سبب كافٍ للتسجيل الاستثنائي للطالب غير الليبي';
+        $payload['guardian_request'] = \Illuminate\Http\UploadedFile::fake()->createWithContent('guardian.pdf', base64_decode('JVBERi0xLjQKJSVFT0Y='));
+        $res = $this->actingAs($this->admin)->post('/api/v1/students/exceptional-registration', $payload, ['Accept' => 'application/json'])->assertStatus(422);
         $this->assertEqualsCanonicalizing(['PASSPORT_COPY', 'RESIDENCE_PERMIT'], $res->json('missing_documents'));
         $this->assertSame(0, Student::count());
     }

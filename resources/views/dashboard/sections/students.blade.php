@@ -690,14 +690,6 @@
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
                             </div>
 
-                            <!-- طلب استثناء معتمد من الإدارة العامة (شرط العمر أو صف مقيّد): يُدخل رقمه فقط بعد صدور القرار بالاعتماد -->
-                            <div>
-                                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">رقم طلب الاعتماد المعتمد (إن وُجد)</label>
-                                <input type="number" min="1" x-model="createStudentModal.form.admission_request_id" placeholder="يُكتب بعد اعتماد الطلب"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
-                                <p class="text-[10px] text-slate-400 mt-1">يظهر رقم الطلب في سجل الطلبات والقرارات بعد اعتماده من الإدارة العامة.</p>
-                            </div>
-
                             <!-- حقل رقم قيد وزارة التعليم المستقل -->
                             <div>
                                 <div class="flex items-center justify-between mb-1">
@@ -1154,6 +1146,8 @@
                 <div x-show="createStudentModal.activeTab === 'documents'" class="space-y-5">
                     @include('dashboard.partials.admission_documents', ['modal' => 'createStudentModal', 'handler' => 'handleDocUpload'])
                 </div>
+
+                @include('dashboard.partials.registration_review')
 
                 @include('dashboard.partials.registration_footer')
 

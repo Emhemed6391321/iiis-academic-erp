@@ -1088,7 +1088,7 @@ class SettingsController extends Controller
 
         // جلب الطلاب المقيدين
         $students = Student::with(['branch:id,name,code', 'currentStudyYear:id,name,level_order', 'department:id,name'])
-            ->whereIn('academic_status', ['ENROLLED_ACTIVE', 'PENDING_HQ', 'APPROVED'])
+            ->whereIn('academic_status', ['ENROLLED_ACTIVE', 'APPROVED'])
             ->get();
 
         $evaluated = 0;
@@ -1240,7 +1240,7 @@ class SettingsController extends Controller
             $studyYears = StudyYear::orderBy('level_order')->get()->keyBy('level_order');
             $maxLevel = $studyYears->max('level_order') ?: 3;
 
-            $studentsQuery = Student::whereIn('academic_status', ['ENROLLED_ACTIVE', 'PENDING_HQ', 'APPROVED']);
+            $studentsQuery = Student::whereIn('academic_status', ['ENROLLED_ACTIVE', 'APPROVED']);
             if ($request->filled('branch_id') && $request->branch_id !== 'all') {
                 $studentsQuery->where('branch_id', $request->branch_id);
             }

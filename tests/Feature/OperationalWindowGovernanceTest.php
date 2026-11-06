@@ -52,7 +52,8 @@ class OperationalWindowGovernanceTest extends TestCase
 
         $response = $this->attemptRegistration($this->registrar());
 
-        $response->assertStatus(403);
+        // FR-023: a closed window is no longer a 403. The incomplete body fails validation first; the window state is still reported.
+        $response->assertStatus(422);
         $response->assertJsonPath('window_status', 'NOT_CONFIGURED');
         $this->assertSame(0, OperationalWindow::where('window_type', 'REGISTRATION')->count());
     }
@@ -64,7 +65,7 @@ class OperationalWindowGovernanceTest extends TestCase
 
         $response = $this->attemptRegistration($this->registrar());
 
-        $response->assertStatus(403);
+        $response->assertStatus(422);
         $response->assertJsonPath('window_status', 'DISABLED');
         $this->assertFalse($window->fresh()->is_active);
         $this->assertSame(1, OperationalWindow::where('window_type', 'REGISTRATION')->count());
@@ -79,7 +80,7 @@ class OperationalWindowGovernanceTest extends TestCase
 
         $response = $this->attemptRegistration($this->registrar());
 
-        $response->assertStatus(403);
+        $response->assertStatus(422);
         $response->assertJsonPath('window_status', 'NOT_STARTED');
     }
 

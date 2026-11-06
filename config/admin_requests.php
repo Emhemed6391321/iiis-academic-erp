@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\AdminRequests\Handlers\DecisionOnlyHandler;
+use App\Services\AdminRequests\Handlers\ExceptionalRegistrationHandler;
 use App\Services\AdminRequests\Handlers\NullHandler;
 
 /*
@@ -22,47 +23,47 @@ return [
         'AGE_EXCEPTION' => [
             'label' => 'سن خارج المسموح',
             'decide_permission' => 'admin_requests.decide.age_exception',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalRegistrationHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
-            'notice' => ['approved' => 'اعتماد طلب سن استثنائي|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.', 'rejected' => 'رفض طلب سن استثنائي|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
+            'notice' => ['approved' => 'اعتماد طلب سن استثنائي|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.{academic_number_sentence}', 'rejected' => 'رفض طلب سن استثنائي|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'GRADE_LEVEL_ENROLLMENT' => [
             'label' => 'تسجيل في الصف الثاني/الثالث',
             'decide_permission' => 'admin_requests.decide.grade_level',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalRegistrationHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
-            'notice' => ['approved' => 'اعتماد طلب تسجيل في صف متقدم|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.', 'rejected' => 'رفض طلب تسجيل في صف متقدم|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
+            'notice' => ['approved' => 'اعتماد طلب تسجيل في صف متقدم|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.{academic_number_sentence}', 'rejected' => 'رفض طلب تسجيل في صف متقدم|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'LATE_REGISTRATION' => [
             'label' => 'تسجيل متأخر (الصف الأول)',
             'decide_permission' => 'admin_requests.decide.late_registration',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalRegistrationHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
-            'notice' => ['approved' => 'اعتماد طلب تسجيل متأخر|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.', 'rejected' => 'رفض طلب تسجيل متأخر|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
+            'notice' => ['approved' => 'اعتماد طلب تسجيل متأخر|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.{academic_number_sentence}', 'rejected' => 'رفض طلب تسجيل متأخر|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'NON_LIBYAN_REGISTRATION' => [
             'label' => 'تسجيل طالب غير ليبي',
             'decide_permission' => 'admin_requests.decide.non_libyan',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalRegistrationHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
-            'notice' => ['approved' => 'اعتماد تسجيل طالب غير ليبي|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.', 'rejected' => 'رفض تسجيل طالب غير ليبي|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
+            'notice' => ['approved' => 'اعتماد تسجيل طالب غير ليبي|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.{academic_number_sentence}', 'rejected' => 'رفض تسجيل طالب غير ليبي|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'LEGACY_REGISTRATION_REVIEW' => [
             'label' => 'مراجعة ملف تسجيل قائم',
             'decide_permission' => 'admin_requests.decide.non_libyan',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalRegistrationHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => 'اعتماد ملف تسجيل|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.', 'rejected' => 'رفض ملف تسجيل|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
+            'notice' => ['approved' => 'اعتماد ملف تسجيل|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}.{academic_number_sentence}', 'rejected' => 'رفض ملف تسجيل|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'CORE_DATA_CHANGE' => [
             'label' => 'تعديل بيانات أساسية',

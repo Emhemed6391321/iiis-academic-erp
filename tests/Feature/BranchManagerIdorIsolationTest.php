@@ -304,7 +304,8 @@ class BranchManagerIdorIsolationTest extends TestCase
 
         $response = $this->actingAs($this->manager)->postJson('/api/v1/students', ['branch_id' => $this->own->id]);
 
-        $response->assertStatus(403)->assertJsonPath('window_status', 'CLOSED');
+        // FR-023: a closed window is no longer a 403 (routed to the exceptional path); the window state is still reported and audited.
+        $response->assertStatus(422)->assertJsonPath('window_status', 'CLOSED');
 
         $log = SystemAuditTrail::where('event_type', 'UNAUTHORIZED_ACCESS_ATTEMPT')->where('user_id', $this->manager->id)->latest('id')->first();
         $this->assertNotNull($log, 'The refused attempt must be recorded in the audit trail.');
@@ -328,11 +329,11 @@ class BranchManagerIdorIsolationTest extends TestCase
         // The other branch's manager gets no benefit from this branch's extension.
         $otherManager = User::factory()->create(['role_id' => $this->manager->role_id, 'branch_id' => $this->other->id, 'must_change_password' => false]);
         $this->actingAs($otherManager)->postJson('/api/v1/students', ['branch_id' => $this->other->id])
-            ->assertStatus(403)->assertJsonPath('window_status', 'CLOSED');
+            ->assertStatus(422)->assertJsonPath('window_status', 'CLOSED');
 
         $exception->update(['extended_until' => Carbon::now()->subMinute()]);
         $this->actingAs($this->manager)->postJson('/api/v1/students', ['branch_id' => $this->own->id])
-            ->assertStatus(403)->assertJsonPath('window_status', 'CLOSED');
+            ->assertStatus(422)->assertJsonPath('window_status', 'CLOSED');
     }
 
     public function test_every_window_refusal_is_audited_not_only_the_closed_one(): void

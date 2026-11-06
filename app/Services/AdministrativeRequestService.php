@@ -209,6 +209,7 @@ class AdministrativeRequestService
             ->where('request_type', $type)
             ->where('status', AdministrativeRequest::STATUS_APPROVED)
             ->whereNull('consumed_at')
+            ->whereNull('student_id')   // a request that belongs to a student is decided through the request path, never a typed number
             ->when($studyYearId !== null, fn (Builder $q) => $q->where('study_year_id', $studyYearId))
             ->where(fn (Builder $q) => $this->matchIdentity($q, $identity))
             ->orderByDesc('decided_at')

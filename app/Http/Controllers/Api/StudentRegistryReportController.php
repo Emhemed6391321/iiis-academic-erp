@@ -164,7 +164,8 @@ class StudentRegistryReportController extends Controller
         $user = Auth::user();
 
         // حساب الإحصائيات التجميعية للاستعلام الحالي في استعلام واحد بدل تسعة استعلامات منفصلة
-        $counts = (clone $query)->toBase()->selectRaw(
+        // FR-022: drafts, pending and rejected files are listed with their status but never counted as students.
+        $counts = (clone $query)->registered()->toBase()->selectRaw(
             "COUNT(*) AS total_count,
              SUM(CASE WHEN gender = 'MALE' THEN 1 ELSE 0 END) AS male_count,
              SUM(CASE WHEN gender = 'FEMALE' THEN 1 ELSE 0 END) AS female_count,
@@ -837,7 +838,8 @@ class StudentRegistryReportController extends Controller
             fputcsv($handle, $csvHeaders);
 
             // Neutralise spreadsheet formula injection (=, +, -, @, tab, CR at the start of a cell).
-            $safeCell = static fn ($v) => is_string($v) && $v !== '' && strpbrk($v[0], "=+-@	") !== false ? "'" . $v : $v;
+            $safeCell = static fn ($v) => is_string($v) && $v !== '' && strpbrk($v[0], "=+-@	
+") !== false ? "'" . $v : $v;
 
             $query->chunkById(500, function ($chunk) use ($handle, $colList, $safeCell) {
             foreach ($chunk as $model) {

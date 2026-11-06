@@ -55,6 +55,25 @@ class AdministrativeRequestController extends Controller
     }
 
     /**
+     * تفاصيل طلب واحد (الفرع يرى طلبه فقط) مع الطالب والملفات والقرار. الملفات روابط موقّعة من الخزنة المشفرة.
+     */
+    public function show(int $id): JsonResponse
+    {
+        $target = AdministrativeRequest::with(['branch:id,name', 'requester:id,name', 'decision'])->findOrFail($id);
+        $vault = app(\App\Services\SecureFileVaultService::class);
+
+        return response()->json([
+            'success' => true,
+            'request' => $target,
+            'student' => $target->student_id ? \App\Models\Student::find($target->student_id, ['id', 'full_name', 'academic_status', 'academic_number', 'nationality_category', 'branch_id']) : null,
+            'payload' => $target->payload,
+            'files' => $target->files->map(fn ($f) => ['id' => $f->id, 'slot' => $f->slot, 'label' => $f->label, 'original_name' => $f->original_name, 'url' => $vault->urlFor($f->vault_path)])->values(),
+            'decision' => $target->decision,
+            'can_decide' => $target->status === AdministrativeRequest::STATUS_PENDING && AdministrativeRequestService::canDecide($target, Auth::user()),
+        ]);
+    }
+
+    /**
      * يقدّم الفرع طلب استثناء أو تسجيل. لا يُنشأ أي قيد عن الطلب قبل اعتماده.
      */
     public function store(Request $request): JsonResponse
@@ -121,7 +140,12 @@ class AdministrativeRequestController extends Controller
             ], 403);
         }
 
-        $decision = $this->requests->decide($target, $user, $validated['outcome'], $validated['notes'] ?? null);
+        try {
+            $decision = $this->requests->decide($target, $user, $validated['outcome'], $validated['notes'] ?? null);
+        } catch (\App\Exceptions\RegistrationBlockedException $e) {
+            // The enrolment was refused inside the decision transaction: nothing was issued, the request stays pending.
+            return response()->json(['success' => false, 'message' => $e->getMessage(), 'blockers' => $e->blockers], 422);
+        }
 
         SystemAuditTrail::log(
             'ADMIN_REQUEST_DECIDED',

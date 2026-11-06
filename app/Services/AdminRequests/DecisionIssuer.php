@@ -157,7 +157,12 @@ class DecisionIssuer
             payload: ['request_id' => $request->id, 'request_type' => $request->request_type, 'student_id' => $request->student_id],
         ));
 
+        $number = $request->student_id && $decision->outcome === 'APPROVED'
+            ? Student::withoutGlobalScopes()->whereKey($request->student_id)->value('academic_number')
+            : null;
+
         $notice = $this->registry->notice($request->request_type, $decision->outcome, [
+            'academic_number_sentence' => $number ? " وصدر رقم القيد {$number}." : '',
             'request_no' => $request->request_no,
             'decision_no' => $decision->decision_number,
             'notes' => (string) $decision->notes,

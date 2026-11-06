@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\AdmissionRulesService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -62,6 +63,19 @@ class AdmissionRulesAndIdentityTest extends TestCase
         ], $overrides));
     }
 
+    /**
+     * A non-Libyan registration goes through the exceptional path (FR-016/017): POST /students no longer saves it.
+     * The identity and nationality rules still apply, because validation runs before the routing.
+     */
+    private function exceptionalOther(array $overrides = [])
+    {
+        $payload = $this->registration(array_merge(['nationality_category' => 'OTHER'], $overrides));
+        $payload['justification'] = 'سبب كافٍ للتسجيل الاستثنائي للطالب غير الليبي';
+        $payload['guardian_request'] = UploadedFile::fake()->createWithContent('guardian.pdf', base64_decode('JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAvUm9vdCAxIDAgUiA+PgolJUVPRg=='));
+
+        return $this->actingAs($this->hq)->post('/api/v1/students/exceptional-registration', $payload, ['Accept' => 'application/json']);
+    }
+
     private function saveRules(array $rules, ?array $cities = null)
     {
         return $this->actingAs($this->hq)->postJson('/api/v1/admin/settings/admission-rules', array_filter([
@@ -79,9 +93,9 @@ class AdmissionRulesAndIdentityTest extends TestCase
             'birth_date' => $this->birthDateForAge(19),
         ]));
 
-        $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['birth_date']);
-        $this->assertStringContainsString('يتجاوز الحد الأعلى', $response->json('errors.birth_date.0'));
+        // FR-015: an age outside the central band is a routed exceptional reason (409) with the rule's message; nothing saved.
+        $response->assertStatus(409)->assertJsonPath('reasons.0.type', 'AGE_EXCEPTION');
+        $this->assertStringContainsString('يتجاوز الحد الأعلى', $response->json('reasons.0.detail'));
     }
 
     public function test_intisab_male_in_city_without_a_defined_rule_is_refused_not_assumed(): void
@@ -135,7 +149,7 @@ class AdmissionRulesAndIdentityTest extends TestCase
             'study_type' => 'INTISAB',
             'gender' => 'FEMALE',
             'birth_date' => $this->birthDateForAge(16),
-        ]))->assertStatus(422);
+        ]))->assertStatus(409)->assertJsonPath('reasons.0.type', 'AGE_EXCEPTION');
     }
 
     public function test_invalid_rule_sets_are_refused_on_save(): void
@@ -207,7 +221,11 @@ class AdmissionRulesAndIdentityTest extends TestCase
             'nationality' => 'مصري',
             'national_id' => null,
             'passport_number' => 'a1234567',
-        ]))->assertStatus(201);
+        ]))->assertStatus(409)->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
+
+        $this->exceptionalOther([
+            'nationality' => 'مصري', 'national_id' => null, 'passport_number' => 'a1234567',
+        ])->assertCreated();
 
         $this->assertDatabaseHas('students', ['passport_number' => 'A1234567', 'nationality_category' => 'OTHER', 'national_id' => null]);
     }
@@ -230,9 +248,9 @@ class AdmissionRulesAndIdentityTest extends TestCase
             'nationality_category' => 'OTHER', 'nationality' => 'فرنسي', 'national_id' => null, 'passport_number' => 'C7654322',
         ]))->assertStatus(422)->assertJsonValidationErrors(['nationality']);
 
-        $this->actingAs($this->hq)->postJson('/api/v1/students', $this->registration([
-            'nationality_category' => 'OTHER', 'nationality' => 'تونسي', 'national_id' => null, 'passport_number' => 'C7654323',
-        ]))->assertStatus(201);
+        $this->exceptionalOther([
+            'nationality' => 'تونسي', 'national_id' => null, 'passport_number' => 'C7654323',
+        ])->assertCreated();
     }
 
     public function test_libyan_gender_comes_from_the_first_digit_of_the_national_id(): void
@@ -290,9 +308,9 @@ class AdmissionRulesAndIdentityTest extends TestCase
 
     public function test_editing_a_non_libyan_student_refuses_libyan_nationality(): void
     {
-        $this->actingAs($this->hq)->postJson('/api/v1/students', $this->registration([
-            'nationality_category' => 'OTHER', 'nationality' => 'مصري', 'national_id' => null, 'passport_number' => 'D7654321',
-        ]))->assertStatus(201);
+        $this->exceptionalOther([
+            'nationality' => 'مصري', 'national_id' => null, 'passport_number' => 'D7654321',
+        ])->assertCreated();
         $student = Student::where('passport_number', 'D7654321')->firstOrFail();
 
         $this->actingAs($this->hq)->putJson("/api/v1/students/{$student->id}", $this->editPayload($student, [
@@ -323,7 +341,7 @@ class AdmissionRulesAndIdentityTest extends TestCase
             'national_id' => null,
             'passport_number' => 'P555111',
         ]);
-        $this->actingAs($this->hq)->postJson('/api/v1/students', $first)->assertStatus(201);
+        $this->exceptionalOther(array_diff_key($first, ['nationality_category' => 1]))->assertCreated();
 
         $this->actingAs($this->hq)->postJson('/api/v1/students', array_merge($first, [
             'first_name' => 'آخر',

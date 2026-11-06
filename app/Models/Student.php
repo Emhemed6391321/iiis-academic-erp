@@ -24,7 +24,7 @@ class Student extends Model
     public const ENROLLMENT_STATUS_LABELS = [
         'NEW_DRAFT' => 'طلب قيد الإعداد (غير مقيد)',
         'PENDING_HQ' => 'طلب بانتظار اعتماد الإدارة العامة (غير مقيد)',
-        'REJECTED_REVISION' => 'طلب مرفوض للتعديل (غير مقيد)',
+        'REJECTED_REVISION' => 'مرفوض (غير مقيد)',
         'ENROLLED_ACTIVE' => 'مستجد',
         'SUSPENDED' => 'موقوف',
         'GRADUATED' => 'خريج',
@@ -42,6 +42,15 @@ class Student extends Model
     public function scopeEnrolled($query)
     {
         return $query->where($this->getTable() . '.academic_status', 'ENROLLED_ACTIVE');
+    }
+
+    /** Files that are not an official enrolment yet: drafts, pending and rejected ones. */
+    public const PRE_ENROLLMENT_STATUSES = ['NEW_DRAFT', 'PENDING_HQ', 'REJECTED_REVISION'];
+
+    /** Students that count in registry statistics and dashboards (everything except the pre-enrolment files, FR-022). */
+    public function scopeRegistered($query)
+    {
+        return $query->whereNotIn($this->getTable() . '.academic_status', self::PRE_ENROLLMENT_STATUSES);
     }
 
     public function getEnrollmentStatusLabelAttribute(): string
@@ -187,7 +196,7 @@ class Student extends Model
         return match($status) {
             'NEW_DRAFT'         => 'مسودة جديدة',
             'PENDING_HQ'        => 'قيد اعتماد الإدارة',
-            'REJECTED_REVISION' => 'مُعاد للتعديل',
+            'REJECTED_REVISION' => 'مرفوض',
             'ENROLLED_ACTIVE', 'ACTIVE', 'REGULAR' => 'مقيد نشط',
             'SUSPENDED'         => 'إيقاف قيد',
             'TRANSFERRED'       => 'منقول',

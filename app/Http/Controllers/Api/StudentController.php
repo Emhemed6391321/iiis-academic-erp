@@ -23,6 +23,7 @@ use App\Models\SystemAuditTrail;
 use App\Rules\AdmissionAgeRule;
 use App\Services\AcademicNumberGeneratorService;
 use App\Services\AdministrativeRequestService;
+use App\Services\Registration\RegistrationRoutingService;
 use App\Services\Registration\RegistrationSubmissionService;
 use App\Services\SecureFileVaultService;
 use App\Services\StudentDocumentService;
@@ -144,12 +145,62 @@ class StudentController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        return $this->register($request, false);
+    }
+
+    /**
+     * One pipeline for both entry points: POST /students (direct enrolment, or 409 EXCEPTIONAL_REQUIRED when the case
+     * needs central approval) and POST /students/exceptional-registration (saves the file as PENDING_HQ + one request).
+     */
+    public function register(Request $request, bool $exceptional): JsonResponse
+    {
         $user = Auth::user();
+        $submission = app(RegistrationSubmissionService::class);
+        $routing = app(RegistrationRoutingService::class);
+        $windowBranch = (int) ($this->ruleBranchId($request, $user) ?? 1);
+
+        // The REGISTRATION window is no longer a 403 (FR-023): a closed window routes an ordinary file to the exceptional path.
+        // Every refusal of the window is still written to the audit trail, and a super_admin override is audited too.
+        $windowStatus = $routing->windowStatus($user, $windowBranch);
+        if ($windowStatus !== null) {
+            SystemAuditTrail::log(
+                eventType: 'UNAUTHORIZED_ACCESS_ATTEMPT',
+                description: 'فترة التسجيل غير مفتوحة لهذا الفرع (' . $windowStatus . ')؛ أُحيل الطلب إلى مسار الاستثناء.',
+                payload: ['window_type' => 'REGISTRATION', 'window_status' => $windowStatus, 'path' => $request->path()],
+                userId: $user?->id,
+                branchId: $windowBranch,
+                severity: 'WARNING',
+            );
+        } elseif ($user && $user->isSuperAdmin() && $routing->rawWindowStatus($windowBranch) !== null) {
+            SystemAuditTrail::log(
+                eventType: 'OPERATIONAL_WINDOW_OVERRIDE',
+                description: 'تجاوز طارئ لفترة التسجيل بواسطة المدير العام',
+                payload: ['window_type' => 'REGISTRATION', 'window_status' => $routing->rawWindowStatus($windowBranch), 'path' => $request->path()],
+                userId: $user->id,
+                branchId: $windowBranch,
+                severity: 'WARNING',
+            );
+        }
 
         // The Libyan category fixes the nationality and, with a national ID, the gender. Done before validation so the age rule sees the gender.
         $this->applyLibyanNationalityAndGender($request);
 
-        // Approved HQ requests that may waive a rule. Each one is only honoured for the identity it was issued for.
+        // The exceptional path answers 409 for an identity that already has a student or a pending request.
+        if ($exceptional) {
+            $duplicate = $submission->findDuplicateIdentity(AdministrativeRequestService::normalizeIdentity($request->all()));
+            if ($duplicate) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'DUPLICATE_IDENTITY',
+                    'message' => $duplicate['type'] === 'student'
+                        ? 'يوجد طالب مسجل بالهوية نفسها (' . $duplicate['ref'] . ')، ولا يُسمح بتكرار القيد. إن كان ملفه مرفوضاً فأعد رفعه من ملفه.'
+                        : 'يوجد طلب معلق بالهوية نفسها (' . $duplicate['ref'] . ')، ولا يُرفع طلب مكرر.',
+                    'existing' => $duplicate,
+                ], 409);
+            }
+        }
+
+        // Approved legacy HQ requests that may waive a rule. Each one is only honoured for the identity it was issued for.
         $ageExemption = $this->approvedExceptionFor($request, AdministrativeRequest::TYPE_AGE_EXCEPTION, null);
 
         // A form that never sends the health status gets the form's own default (the column has none); a BLANK value still fails.
@@ -173,7 +224,7 @@ class StudentController extends Controller
             'family_name' => 'required|string|max:50',
             'mother_name' => 'nullable|string|max:100',
             'gender' => 'required|in:MALE,FEMALE',
-            'birth_date' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01', new AdmissionAgeRule($request->input('study_type'), $request->input('gender'), $this->ruleBranchId($request, $user), $ageExemption !== null)],
+            'birth_date' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01', new AdmissionAgeRule($request->input('study_type'), $request->input('gender'), $this->ruleBranchId($request, $user), $ageExemption !== null, true)],
             'birth_place' => 'required|string|max:100',
             'nationality' => $this->nationalityRules($request),
             'phone' => 'nullable|string|max:30',
@@ -207,7 +258,6 @@ class StudentController extends Controller
 
         // One pass over every step: hard rules, identity, then the configurable mandatory fields. All errors come back
         // together, grouped by wizard step, so the UI can show them next to the fields (FR-007, FR-010).
-        $submission = app(RegistrationSubmissionService::class);
         $errors = [];
         $validated = null;
         try {
@@ -228,6 +278,7 @@ class StudentController extends Controller
                 'message' => 'بيانات التسجيل غير مكتملة أو غير صالحة. راجع الخطوات المعلّمة.',
                 'errors' => $errors,
                 'errors_by_step' => $submission->groupByStep($errors, $fieldCheck['steps']),
+                'window_status' => $windowStatus,
             ], 422);
         }
 
@@ -241,17 +292,50 @@ class StudentController extends Controller
             return response()->json(['success' => false, 'message' => 'المسودة غير موجودة أو لم تعد مفتوحة.', 'errors' => ['draft_id' => ['المسودة غير موجودة أو لم تعد مفتوحة.']]], 422);
         }
 
-        // Entering the second or third year needs an approved HQ enrollment request for that study year.
+        // A legacy approved request (typed number, flag-controlled) may waive the grade-level reason for that study year.
         $entryStudyYear = StudyYear::find($validated['current_study_year_id']);
         $gradeExemption = null;
         if ($entryStudyYear && (int) $entryStudyYear->level_order >= 2) {
             $gradeExemption = $this->approvedExceptionFor($request, AdministrativeRequest::TYPE_GRADE_LEVEL, (int) $entryStudyYear->id);
+        }
 
-            if (!$gradeExemption) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'التسجيل في هذا الصف يتطلب اعتماداً مسبقاً من الإدارة العامة. يُرفع طلب التسجيل أولاً، ولا يُنشأ القيد قبل صدور القرار.',
-                ], 422);
+        // Routing comes before the document check: a case that needs central approval is answered with its reasons, not with missing documents.
+        // Does this case need central approval? (US3) Nothing has been stored yet.
+        $routingBranch = $windowBranch;
+        $waived = array_values(array_filter([
+            $ageExemption ? AdministrativeRequest::TYPE_AGE_EXCEPTION : null,
+            $gradeExemption ? AdministrativeRequest::TYPE_GRADE_LEVEL : null,
+        ]));
+        $described = $routing->describe($request->all(), $user, $routingBranch, $waived);
+
+        if (!$exceptional && $described) {
+            SystemAuditTrail::log(
+                eventType: 'REGISTRATION_ROUTING_REFUSED_DIRECT',
+                description: 'تعذر القيد المباشر لحالة تتطلب اعتماداً مركزياً: ' . implode('، ', array_column($described, 'type')),
+                payload: ['reasons' => array_column($described, 'type')],
+                userId: $user?->id,
+                branchId: $routingBranch,
+            );
+
+            return response()->json([
+                'success' => false,
+                'code' => 'EXCEPTIONAL_REQUIRED',
+                'reasons' => $described,
+                'message' => 'تعذر تسجيل الطالب مباشرة: ' . implode(' ', array_column($described, 'detail')) . ' يمكنك رفع طلب تسجيل استثنائي للإدارة العامة.',
+                'window_status' => $windowStatus,
+            ], 409);
+        }
+
+        $justification = (string) $request->input('justification', '');
+        if ($exceptional) {
+            if (!$described) {
+                return response()->json(['success' => false, 'code' => 'NOT_EXCEPTIONAL', 'message' => 'هذه الحالة لا تتطلب اعتماداً مركزياً؛ استخدم الاعتماد المباشر.'], 422);
+            }
+            if (!$submission->hasGuardianRequest($request, $draft)) {
+                return response()->json(['success' => false, 'code' => 'MISSING_GUARDIAN_REQUEST', 'message' => 'يجب رفع طلب ولي الأمر لتقديم طلب التسجيل الاستثنائي.', 'errors' => ['guardian_request' => ['طلب ولي الأمر إلزامي.']]], 422);
+            }
+            if (!RegistrationSubmissionService::justificationOk($justification)) {
+                return response()->json(['success' => false, 'code' => 'MISSING_JUSTIFICATION', 'message' => 'يجب كتابة سبب الطلب الاستثنائي (10 أحرف على الأقل).', 'errors' => ['justification' => ['السبب إلزامي (10 أحرف على الأقل).']]], 422);
             }
         }
 
@@ -268,12 +352,11 @@ class StudentController extends Controller
         $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::latest('id')->first();
         $validated['enrolled_academic_year_id'] = $currentYear ? $currentYear->id : 1;
 
-        // The non-Libyan student is saved as a draft: documents are attached next, then the file is submitted to HQ.
-        // No academic number is issued until HQ approves it.
-        $nonLibyan = $validated['nationality_category'] === 'OTHER';
-        $validated['academic_status'] = $nonLibyan ? 'NEW_DRAFT' : 'ENROLLED_ACTIVE';
-        $validated['approved_by'] = $nonLibyan || !$user ? null : $user->id;
-        $validated['approved_at'] = $nonLibyan ? null : Carbon::now();
+        // An exceptional file waits for HQ without a number; an ordinary one is enrolled by the creating user.
+        $pending = $exceptional;
+        $validated['academic_status'] = $pending ? 'PENDING_HQ' : 'ENROLLED_ACTIVE';
+        $validated['approved_by'] = $pending || !$user ? null : $user->id;
+        $validated['approved_at'] = $pending ? null : Carbon::now();
 
         // Auto assign branch if not provided or if non-HQ
         if (!$user || !$user->hasGlobalAccessScope() || empty($validated['branch_id'])) {
@@ -295,9 +378,23 @@ class StudentController extends Controller
             $validated = array_merge($submission->draftMediaColumns($draft), $validated);
         }
 
+        $guardian = null;
+        if ($exceptional) {
+            $guardian = $submission->storeGuardianRequest($request, $draft, $validated['branch_id'] ?? null);
+            if (is_string($guardian)) {
+                app(SecureFileVaultService::class)->discard($vaultFiles);
+
+                return response()->json(['success' => false, 'code' => 'FILE_REJECTED', 'message' => $guardian, 'field' => 'guardian_request'], 422);
+            }
+            if ($guardian['fresh']) {
+                $vaultFiles['guardian_request'] = $guardian['path'];
+            }
+        }
+        $exceptionalRequest = null;
+
         // 4. Create Student and Auto-Generate Enrollment Number in Transaction
         try {
-            $student = DB::transaction(function () use ($validated, $currentYear, $ageExemption, $gradeExemption, $nonLibyan, $request, $user, $draft, $submission) {
+            $student = DB::transaction(function () use ($validated, $currentYear, $ageExemption, $gradeExemption, $pending, $request, $user, $draft, $submission, $described, $guardian, $justification, &$exceptionalRequest) {
                 // Each approved request is spent exactly once, in the same transaction as the enrollment.
                 $service = app(AdministrativeRequestService::class);
                 foreach (array_filter([$ageExemption, $gradeExemption]) as $approvedRequest) {
@@ -308,7 +405,7 @@ class StudentController extends Controller
                     }
                 }
 
-                if (!$nonLibyan) {
+                if (!$pending) {
                     // Instantiate temporary model to calculate number
                     $tempStudent = new Student($validated);
                     if ($currentYear) {
@@ -329,6 +426,12 @@ class StudentController extends Controller
                     $submission->convertDraft($draft, $created, $user?->id);
                 }
 
+                if ($pending) {
+                    $exceptionalRequest = $submission->createExceptionalRequest(
+                        $created, array_column($described, 'type'), $justification, $guardian, $user, ['details' => array_column($described, 'detail', 'type')], $draft?->id
+                    );
+                }
+
                 return $created;
             });
         } catch (QueryException $e) {
@@ -344,9 +447,19 @@ class StudentController extends Controller
             throw $e;
         }
 
-        $message = $nonLibyan
-            ? 'تم حفظ بيانات الطالب غير الليبي كمسودة دون رقم قيد. ارفع المستندات المطلوبة ثم أرسل الطلب للإدارة العامة.'
-            : 'تم تسجيل وقيد الطالب وتوليد رقم القيد (' . $student->academic_number . ') بنجاح.';
+        if ($pending) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم حفظ بيانات الطالب ورفع طلب التسجيل الاستثنائي (' . $exceptionalRequest->request_no . ') إلى الإدارة العامة. لا يُولَّد رقم القيد قبل الموافقة.',
+                'student' => $student->fresh(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear', 'documents']),
+                'request' => [
+                    'id' => $exceptionalRequest->id, 'request_no' => $exceptionalRequest->request_no,
+                    'request_type' => $exceptionalRequest->request_type, 'reasons' => $exceptionalRequest->reasons, 'status' => $exceptionalRequest->status,
+                ],
+            ], 201);
+        }
+
+        $message = 'تم تسجيل وقيد الطالب وتوليد رقم القيد (' . $student->academic_number . ') بنجاح.';
 
         return response()->json([
             'success' => true,
@@ -1478,6 +1591,11 @@ class StudentController extends Controller
             ], 403);
         }
 
+        // Only a file that actually reached HQ is decided through its open request; a draft keeps the guards below.
+        if ($student->academic_status === 'PENDING_HQ' && ($open = $this->openRegistrationRequest($student))) {
+            return $this->decideOpenRequestFromLegacyButton($open, AdministrativeRequestService::OUTCOME_APPROVED, $request->input('notes'));
+        }
+
         // A non-Libyan file reaches HQ only through its submission step, after all its documents are attached.
         if ($student->nationality_category === 'OTHER' && $student->academic_status !== 'PENDING_HQ') {
             return response()->json([
@@ -1553,13 +1671,17 @@ class StudentController extends Controller
             ], 403);
         }
 
+        if ($student->academic_status === 'PENDING_HQ' && ($open = $this->openRegistrationRequest($student))) {
+            return $this->decideOpenRequestFromLegacyButton($open, AdministrativeRequestService::OUTCOME_REJECTED, $request->input('rejection_reason'));
+        }
+
         $request->validate([
             'rejection_reason' => 'required|string|min:5',
         ]);
 
-        // A rejected non-Libyan file is purged, not returned: no number is ever reserved for it.
+        // A rejected non-Libyan file is KEPT (rows and files) with status REJECTED_REVISION and a numbered decision (client decision C-6).
         if ($student->nationality_category === 'OTHER') {
-            return $this->rejectAndPurgeNonLibyan($student, $request->input('rejection_reason'), $user);
+            return $this->rejectNonLibyanRetained($student, $request->input('rejection_reason'), $user);
         }
 
         $student->update([
@@ -1598,7 +1720,14 @@ class StudentController extends Controller
         }
 
         $previousStatus = $student->academic_status;
-        $student->update(['academic_status' => 'PENDING_HQ']);
+        $registrationRequest = DB::transaction(function () use ($student) {
+            $student->update(['academic_status' => 'PENDING_HQ']);
+
+            // Idempotent: one open NON_LIBYAN_REGISTRATION request per file, shared with the exceptional path.
+            return $this->openRegistrationRequest($student) ?? app(RegistrationSubmissionService::class)->createExceptionalRequest(
+                $student, [AdministrativeRequest::TYPE_NON_LIBYAN], 'رُفع ملف الطالب غير الليبي من الفرع بعد استيفاء مستنداته الإلزامية.', null, Auth::user(), []
+            );
+        });
 
         SystemAuditTrail::log(
             eventType: 'NON_LIBYAN_ENROLLMENT_SUBMITTED',
@@ -1616,14 +1745,56 @@ class StudentController extends Controller
             'success' => true,
             'message' => 'تم رفع طلب تسجيل الطالب غير الليبي إلى الإدارة العامة للاعتماد.',
             'student' => $student->fresh(),
+            'request' => $registrationRequest,
+        ]);
+    }
+
+    /** The open (pending) registration request of a student, if any. */
+    private function openRegistrationRequest(Student $student): ?AdministrativeRequest
+    {
+        return AdministrativeRequest::withoutGlobalScopes()
+            ->where('student_id', $student->id)
+            ->where('status', AdministrativeRequest::STATUS_PENDING)
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * The HQ "pending registrations" screen still calls approve-hq / reject-hq, and migration 000007 opened a
+     * request for every PENDING_HQ file. Instead of refusing (which would freeze HQ approvals after the deploy),
+     * the legacy button decides that open request through the same service, permission rule and numbered decision.
+     */
+    private function decideOpenRequestFromLegacyButton(AdministrativeRequest $open, string $outcome, ?string $notes): JsonResponse
+    {
+        $user = Auth::user();
+        if (!AdministrativeRequestService::canDecide($open, $user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح: البت في هذا الطلب يتطلب صلاحية الاعتماد المركزي لنوعه.',
+            ], 403);
+        }
+
+        if ($outcome === AdministrativeRequestService::OUTCOME_REJECTED && mb_strlen(trim((string) $notes)) < 5) {
+            return response()->json(['success' => false, 'message' => 'يرجى كتابة سبب الرفض (5 أحرف على الأقل).'], 422);
+        }
+
+        $decision = app(AdministrativeRequestService::class)->decide($open, $user, $outcome, $notes);
+
+        return response()->json([
+            'success' => true,
+            'request_id' => $open->id,
+            'decision_number' => $decision->decision_number,
+            'message' => ($outcome === AdministrativeRequestService::OUTCOME_APPROVED
+                ? 'تم اعتماد الطلب وقيد الطالب. رقم القرار: '
+                : 'تم رفض الطلب، ويبقى ملف الطالب محفوظاً بحالة «مرفوض». رقم القرار: ') . $decision->decision_number,
         ]);
     }
 
     /**
-     * رفض طلب الطالب غير الليبي يحذف بياناته ومستنداته نهائياً، ولا يُولَّد له رقم قيد.
-     * يبقى في سجل التدقيق المرجع وسبب الرفض فقط، دون البيانات الشخصية.
+     * رفض ملف الطالب غير الليبي (قرار العميل C-6): لا يُحذف ولا يُخفى. يبقى الصف ومستنداته وملفاته المشفرة،
+     * وتصبح حالته «مرفوض» (REJECTED_REVISION) مع قرار برقم تسلسلي وإشعار للفرع بالسبب.
      */
-    private function rejectAndPurgeNonLibyan(Student $student, string $reason, $user): JsonResponse
+    private function rejectNonLibyanRetained(Student $student, string $reason, $user): JsonResponse
     {
         if ($student->academic_status !== 'PENDING_HQ') {
             return response()->json([
@@ -1632,63 +1803,38 @@ class StudentController extends Controller
             ], 422);
         }
 
-        $documents = $student->documents()->get();
-        $publicFiles = array_values(array_filter([
-            $student->profile_photo_path,
-            $student->digital_signature_path,
-            $student->medical_report_path,
-        ]));
-        $reference = $student->id;
-        $branchId = $student->branch_id;
+        $decision = DB::transaction(function () use ($student, $reason, $user) {
+            $decision = app(AdministrativeRequestService::class)->issueDirectDecision(
+                AdministrativeRequest::TYPE_NON_LIBYAN,
+                $student,
+                AdministrativeRequestService::OUTCOME_REJECTED,
+                $user,
+                $reason,
+                ['reasons' => [AdministrativeRequest::TYPE_NON_LIBYAN], 'justification' => 'رفض مباشر لملف تسجيل بانتظار الإدارة العامة بلا طلب مفتوح.', 'payload' => ['direct_rejection' => true]]
+            );
 
-        DB::transaction(function () use ($student, $reference, $branchId, $reason, $user, $documents) {
+            $student->update(['academic_status' => 'REJECTED_REVISION', 'notes' => 'سبب رفض الإدارة العامة: ' . $reason]);
+
             SystemAuditTrail::log(
                 eventType: 'NON_LIBYAN_ENROLLMENT_REJECTED',
-                description: "رفضت الإدارة العامة طلب تسجيل طالب غير ليبي (المرجع {$reference}) وحُذفت بياناته ومستنداته نهائياً. السبب: {$reason}",
-                payload: ['request_ref' => $reference, 'branch_id' => $branchId, 'documents_purged' => $documents->count(), 'reason' => $reason],
+                description: "رفضت الإدارة العامة طلب تسجيل طالب غير ليبي (المرجع {$student->id}) وبقي ملفه محفوظاً بحالة مرفوض. السبب: {$reason}",
+                payload: ['request_ref' => $student->id, 'branch_id' => $student->branch_id, 'decision_number' => $decision->decision_number, 'reason' => $reason],
                 userId: $user?->id,
-                branchId: $branchId,
+                branchId: $student->branch_id,
                 modelType: 'Student',
-                modelId: $reference,
+                modelId: $student->id,
                 oldValues: ['academic_status' => 'PENDING_HQ'],
-                newValues: ['purged' => true],
+                newValues: ['academic_status' => 'REJECTED_REVISION'],
             );
 
-            $student->documents()->delete();
-            $student->notes()->delete();
-            $student->attendance()->delete();
-            $student->behaviors()->delete();
-            $student->excuses()->delete();
-            $student->enrollmentStatusRequests()->delete();
-            $student->statusHistory()->delete();
-            $student->transfers()->delete();
-            \App\Models\DocumentVerification::where('student_id', $reference)->delete();
-
-            $student->delete();
-
-            // The notice names no student: the file it refers to is purged with the rejection.
-            BranchNotice::notify(
-                (int) $branchId,
-                'رفض طلب تسجيل طالب غير ليبي',
-                "رفضت الإدارة العامة طلب التسجيل (المرجع {$reference}) للسبب: {$reason}. حُذفت بيانات الطالب ومستنداته نهائياً، ولم يُصدر رقم قيد."
-            );
+            return $decision;
         });
-
-        // Files are removed only after the rows are gone, so a rolled-back purge never leaves rows pointing at deleted files.
-        $service = app(StudentDocumentService::class);
-        foreach ($documents as $document) {
-            $service->deleteStoredFile($document);
-        }
-        if (!empty($publicFiles)) {
-            // Purge of a rejected non-Libyan file: vault paths live on the private disk, legacy ones on the public disk.
-            $vaulted = array_filter($publicFiles, fn ($f) => str_starts_with((string) $f, 'secure_vault/'));
-            Storage::disk('local')->delete(array_values($vaulted));
-            Storage::disk('public')->delete(array_values(array_diff($publicFiles, $vaulted)));
-        }
 
         return response()->json([
             'success' => true,
-            'message' => 'تم رفض طلب تسجيل الطالب غير الليبي، وحُذفت بياناته ومستنداته نهائياً. لم يُولَّد أي رقم قيد.',
+            'message' => 'تم رفض طلب تسجيل الطالب غير الليبي بالقرار ' . $decision->decision_number . '. يبقى الملف محفوظاً بحالة «مرفوض» ولم يُولَّد رقم قيد.',
+            'decision' => $decision,
+            'student' => $student->fresh(),
         ]);
     }
 
@@ -1750,7 +1896,9 @@ class StudentController extends Controller
      */
     private function approvedExceptionFor(Request $request, string $type, ?int $studyYearId): ?AdministrativeRequest
     {
-        if (!$request->filled('admission_request_id')) {
+        // Legacy typed number: honoured only while the release flag is on (FR-020); the form no longer has the field.
+        if (!$request->filled('admission_request_id')
+            || (string) \App\Services\AdminSettingsService::getSetting('registration.legacy_request_number_enabled', '1') !== '1') {
             return null;
         }
 

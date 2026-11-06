@@ -95,7 +95,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
 
     // 3b. Student Affairs & Lifecycle (List + Register + Batch Import + Card + HQ Workflow)
     Route::get('/students', [StudentController::class, 'index'])->middleware('permission:students.view');
-    Route::post('/students', [StudentController::class, 'store'])->middleware(['academic.year.active', 'check.window:REGISTRATION', 'permission:students.create']);
+    // 002: the REGISTRATION window no longer answers 403 here; a closed window routes the case to the exceptional path (RegistrationRoutingService).
+    Route::post('/students', [StudentController::class, 'store'])->middleware(['academic.year.active', 'permission:students.create']);
+    Route::post('/students/exceptional-registration', [\App\Http\Controllers\Api\ExceptionalRegistrationController::class, 'store'])->middleware(['academic.year.active', 'permission:students.create']);
     Route::post('/students/import-batch', [StudentController::class, 'importBatch'])->middleware(['academic.year.active', 'permission:students.create']);
     // Declared before /students/{student} so the literal path is not read as a student id.
     Route::get('/students/pending-registrations', [StudentController::class, 'pendingRegistrations'])->middleware('permission:students.approve_hq');
@@ -128,6 +130,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/students/{student}/archive', [StudentController::class, 'archive'])->middleware('permission:students.archive|students.create');
     Route::post('/students/{student}/restore', [StudentController::class, 'restore'])->middleware('permission:students.archive|students.create');
     Route::delete('/students/{student}', [StudentController::class, 'destroy'])->middleware('permission:students.delete');
+    Route::post('/students/{student}/resubmit-exceptional', [\App\Http\Controllers\Api\ExceptionalRegistrationController::class, 'resubmit'])->middleware('permission:students.create')->whereNumber('student');
     Route::post('/students/{student}/submit-hq', [StudentController::class, 'submitToHq'])->middleware('permission:students.submit_hq');
     Route::post('/students/{student}/approve-hq', [StudentController::class, 'approveByHq'])->middleware('permission:students.approve_hq');
     Route::post('/students/{student}/reject-hq', [StudentController::class, 'rejectByHq'])->middleware('permission:students.approve_hq');
@@ -324,6 +327,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
 
     // Official approval path: branches submit, HQ decides (the controller also enforces HQ-only decisions).
     Route::get('/admin-requests', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'index'])->middleware('permission:students.view');
+    Route::get('/admin-requests/{id}', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'show'])->whereNumber('id')->middleware('permission:students.view');
     Route::post('/admin-requests', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'store'])->middleware('permission:students.create');
     Route::post('/admin-requests/{id}/decide', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'decide'])->middleware('permission:students.approve_hq');
 

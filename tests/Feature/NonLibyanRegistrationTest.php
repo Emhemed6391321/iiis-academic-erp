@@ -76,14 +76,36 @@ class NonLibyanRegistrationTest extends TestCase
         ], $overrides));
     }
 
-    /** يُنشئ طالباً غير ليبي من مسار الإدخال ويعيده مع معرّفه. */
+    /** يُنشئ طالباً غير ليبي عبر المسار الاستثنائي (FR-016/017): ملف مُقيَّد بانتظار الإدارة العامة وطلب واحد مفتوح. */
     private function createNonLibyanDraft(array $overrides = []): Student
     {
-        $response = $this->actingAs($this->hq)->postJson('/api/v1/students', $this->nonLibyanPayload($overrides));
-        $response->assertStatus(201);
+        $response = $this->exceptionalNonLibyan($overrides)->assertCreated();
 
         return Student::findOrFail($response->json('student.id'));
     }
+
+    /** POST /students/exceptional-registration كما يرسله المتصفح: ملف ولي الأمر وسبب. */
+    private function exceptionalNonLibyan(array $overrides = [])
+    {
+        $payload = $this->nonLibyanPayload($overrides);
+        $payload['justification'] = 'سبب كافٍ للتسجيل الاستثنائي للطالب غير الليبي';
+        $payload['guardian_request'] = \Illuminate\Http\UploadedFile::fake()->createWithContent('guardian.pdf', base64_decode('JVBERi0xLjRAQlNAbjEgMCBvYmpAQlNAbjw8IC9UeXBlIC9DYXRhbG9nID4+QEJTQG5lbmRvYmpAQlNAbnRyYWlsZXJAQlNAbjw8IC9Sb290IDEgMCBSID4+QEJTQG4lJUVPRg=='));
+
+        return $this->actingAs($this->registrar)->post('/api/v1/students/exceptional-registration', $payload, ['Accept' => 'application/json']);
+    }
+
+    /** The one open request of a routed file. */
+    private function requestOf(Student $student): \App\Models\AdministrativeRequest
+    {
+        return \App\Models\AdministrativeRequest::withoutGlobalScopes()->where('student_id', $student->id)->latest('id')->firstOrFail();
+    }
+
+    /** HQ decides the request (the only way a routed file is numbered or rejected). */
+    private function decideOf(Student $student, string $outcome, ?string $notes = null)
+    {
+        return $this->actingAs($this->hq)->postJson('/api/v1/admin-requests/' . $this->requestOf($student)->id . '/decide', array_filter(['outcome' => $outcome, 'notes' => $notes]));
+    }
+
 
     /** يرفع المستندات الإلزامية كاملةً كما يفعل الفرع بعد الإدخال. */
     private function attachEveryRequiredDocument(Student $student): void
@@ -174,27 +196,29 @@ class NonLibyanRegistrationTest extends TestCase
     // 2. التقديم والاعتماد
     // ---------------------------------------------------------------
 
-    public function test_non_libyan_registration_is_saved_as_a_draft_without_an_academic_number(): void
+    public function test_non_libyan_registration_is_routed_to_hq_without_an_academic_number(): void
     {
+        // FR-017/018: the file is saved whole with status PENDING_HQ and no number.
         $student = $this->createNonLibyanDraft();
 
-        $this->assertSame('NEW_DRAFT', $student->academic_status);
+        $this->assertSame('PENDING_HQ', $student->academic_status);
         $this->assertNull($student->academic_number);
         $this->assertNull($student->approved_at);
+        $this->assertSame('PENDING_HQ', $this->requestOf($student)->status);
     }
 
-    public function test_submission_is_refused_until_every_required_document_is_attached(): void
+    public function test_the_exceptional_submission_is_refused_until_every_required_document_is_attached(): void
     {
-        $student = $this->createNonLibyanDraft();
-        // Creation now requires the documents, so an incomplete draft is simulated by removing them.
-        \App\Models\StudentDocument::where('student_id', $student->id)->delete();
+        // FR-017: nothing is stored and no student is created while a mandatory document is missing.
+        $before = Student::withoutGlobalScopes()->count();
+        $payload = $this->nonLibyanPayload(['justification' => 'سبب كافٍ للتسجيل الاستثنائي للطالب غير الليبي']);
+        $payload['attached_documents'] = array_slice($payload['attached_documents'], 1);
+        $payload['guardian_request'] = \Illuminate\Http\UploadedFile::fake()->createWithContent('guardian.pdf', base64_decode('JVBERi0xLjQKJSVFT0Y='));
 
-        $response = $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/submit-hq");
+        $response = $this->actingAs($this->registrar)->post('/api/v1/students/exceptional-registration', $payload, ['Accept' => 'application/json']);
 
-        $response->assertStatus(422);
-        $this->assertContains('BASIC_EDUCATION_CERT', $response->json('missing_documents'));
-        $this->assertContains('FOREIGN_BIRTH_CERT', $response->json('missing_documents'));
-        $this->assertSame('NEW_DRAFT', $student->fresh()->academic_status);
+        $response->assertStatus(422)->assertJsonPath('code', 'MISSING_DOCUMENTS');
+        $this->assertSame($before, Student::withoutGlobalScopes()->count());
     }
 
     public function test_submitted_file_waits_for_hq_and_still_has_no_academic_number(): void
@@ -202,31 +226,30 @@ class NonLibyanRegistrationTest extends TestCase
         $student = $this->createNonLibyanDraft();
         $this->attachEveryRequiredDocument($student);
 
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
-
         $fresh = $student->fresh();
         $this->assertSame('PENDING_HQ', $fresh->academic_status);
         $this->assertNull($fresh->academic_number);
+        $this->assertSame('PENDING_HQ', $this->requestOf($student)->status);
     }
 
     public function test_hq_approval_issues_the_academic_number_and_activates_the_student(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
 
-        $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/approve-hq")->assertOk();
+        $this->decideOf($student, 'APPROVED')->assertOk();
 
         $fresh = $student->fresh();
         $this->assertNotNull($fresh->academic_number);
         $this->assertSame('ENROLLED_ACTIVE', $fresh->academic_status);
-        $this->assertDatabaseHas('system_audit_trails', ['event_type' => 'NON_LIBYAN_ENROLLMENT_APPROVED']);
+        $this->assertDatabaseHas('administrative_decisions', ['request_id' => $this->requestOf($student)->id, 'outcome' => 'APPROVED']);
     }
 
-    public function test_approval_is_refused_before_the_branch_submits_the_file(): void
+    public function test_approval_is_refused_for_a_non_libyan_file_that_never_reached_hq(): void
     {
+        // Legacy state (batch import keeps NEW_DRAFT): HQ cannot approve it before the branch submits it.
         $student = $this->createNonLibyanDraft();
         $this->attachEveryRequiredDocument($student);
+        $student->update(['academic_status' => 'NEW_DRAFT']);
 
         $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/approve-hq")->assertStatus(422);
 
@@ -236,9 +259,9 @@ class NonLibyanRegistrationTest extends TestCase
     public function test_branch_registrar_cannot_approve_a_non_libyan_file(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
 
+        $this->actingAs($this->registrar)->postJson('/api/v1/admin-requests/' . $this->requestOf($student)->id . '/decide', ['outcome' => 'APPROVED'])
+            ->assertStatus(403);
         $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/approve-hq")->assertStatus(403);
 
         $this->assertNull($student->fresh()->academic_number);
@@ -266,77 +289,71 @@ class NonLibyanRegistrationTest extends TestCase
     // 3. الرفض والحذف التلقائي
     // ---------------------------------------------------------------
 
-    public function test_hq_rejection_purges_the_student_its_documents_and_their_files(): void
+    public function test_hq_rejection_keeps_the_student_its_documents_and_their_files(): void
     {
+        // Client decision C-6 (INTEGRATION.md section 11): a rejected file is NEVER purged. Rows and files stay; status is rejected.
         Storage::fake('local');
         $student = $this->createNonLibyanDraft();
         $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
+        $documents = StudentDocument::where('student_id', $student->id)->get();
+        foreach ($documents as $document) {
+            Storage::disk('local')->put($document->file_path, 'encrypted-bytes');
+        }
 
-        $storedPath = StudentDocument::where('student_id', $student->id)->value('file_path');
-        Storage::disk('local')->put($storedPath, 'encrypted-bytes');
-        $passport = $student->passport_number;
-        $studentId = $student->id;
+        $this->decideOf($student, 'REJECTED', 'الشهادة المعادلة غير مصدّقة')->assertOk();
 
-        $this->actingAs($this->hq)
-            ->postJson("/api/v1/students/{$studentId}/reject-hq", ['rejection_reason' => 'الشهادة المعادلة غير مصدّقة'])
-            ->assertOk();
-
-        $this->assertDatabaseMissing('students', ['id' => $studentId]);
-        $this->assertDatabaseMissing('student_documents', ['student_id' => $studentId]);
-        Storage::disk('local')->assertMissing($storedPath);
-        $this->assertSame(0, Student::where('nationality_category', 'OTHER')->whereNotNull('academic_number')->count());
+        $fresh = $student->fresh();
+        $this->assertNotNull($fresh, 'a rejected student row is never deleted');
+        $this->assertSame('REJECTED_REVISION', $fresh->academic_status);
+        $this->assertNull($fresh->academic_number);
+        $this->assertSame($documents->count(), StudentDocument::where('student_id', $student->id)->count());
+        foreach ($documents as $document) {
+            Storage::disk('local')->assertExists($document->file_path);
+        }
     }
 
-    public function test_rejection_is_audited_with_its_reason_but_without_the_students_personal_data(): void
+    public function test_rejection_is_recorded_with_its_reason_but_without_the_students_personal_data(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
         $passport = $student->passport_number;
 
-        $this->actingAs($this->hq)
-            ->postJson("/api/v1/students/{$student->id}/reject-hq", ['rejection_reason' => 'جواز منتهي الصلاحية'])
-            ->assertOk();
+        $this->decideOf($student, 'REJECTED', 'جواز منتهي الصلاحية')->assertOk();
 
-        $audit = SystemAuditTrail::where('event_type', 'NON_LIBYAN_ENROLLMENT_REJECTED')->firstOrFail();
-        $this->assertStringContainsString('جواز منتهي الصلاحية', $audit->description);
+        $audit = SystemAuditTrail::where('event_type', 'ADMIN_DECISION_ISSUED')->latest('id')->firstOrFail();
         $this->assertStringNotContainsString($passport, $audit->description . json_encode($audit->payload));
         $this->assertStringNotContainsString('الكيلاني', $audit->description . json_encode($audit->payload));
+        $this->assertSame('جواز منتهي الصلاحية', $this->requestOf($student)->decision->notes);
     }
 
     public function test_rejection_requires_a_reason_and_keeps_the_file(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
 
-        $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/reject-hq", [])->assertStatus(422);
+        $this->decideOf($student, 'REJECTED')->assertStatus(422);
 
-        $this->assertDatabaseHas('students', ['id' => $student->id]);
+        $this->assertDatabaseHas('students', ['id' => $student->id, 'academic_status' => 'PENDING_HQ']);
     }
 
-    public function test_a_file_that_is_not_awaiting_hq_cannot_be_rejected_into_a_purge(): void
+    public function test_a_decided_file_cannot_be_rejected_again(): void
     {
         $student = $this->createNonLibyanDraft();
+        $this->decideOf($student, 'APPROVED')->assertOk();
 
-        $this->actingAs($this->hq)
-            ->postJson("/api/v1/students/{$student->id}/reject-hq", ['rejection_reason' => 'سبب كافٍ للاختبار'])
+        $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/reject-hq", ['rejection_reason' => 'سبب كافٍ للاختبار'])
             ->assertStatus(422);
 
-        $this->assertDatabaseHas('students', ['id' => $student->id]);
+        $this->assertDatabaseHas('students', ['id' => $student->id, 'academic_status' => 'ENROLLED_ACTIVE']);
     }
 
     // ---------------------------------------------------------------
     // 4. قائمة المراجعة المركزية
     // ---------------------------------------------------------------
 
-    public function test_pending_list_shows_only_submitted_non_libyan_files_with_their_documents(): void
+    public function test_pending_list_shows_only_routed_non_libyan_files_with_their_documents(): void
     {
         $draft = $this->createNonLibyanDraft();
+        $draft->update(['academic_status' => 'NEW_DRAFT']);
         $submitted = $this->createNonLibyanDraft(['passport_number' => 'Z7654321']);
-        $this->attachEveryRequiredDocument($submitted);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$submitted->id}/submit-hq")->assertOk();
 
         $response = $this->actingAs($this->hq)->getJson('/api/v1/students/non-libyan/pending');
 
@@ -405,28 +422,22 @@ class NonLibyanRegistrationTest extends TestCase
     public function test_hq_approval_leaves_a_notice_for_the_branch_with_the_issued_number(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
 
-        $this->actingAs($this->hq)->postJson("/api/v1/students/{$student->id}/approve-hq")->assertOk();
+        $this->decideOf($student, 'APPROVED')->assertOk();
 
-        $notice = BranchNotice::where('title', 'اعتماد طالب غير ليبي')->firstOrFail();
-        $this->assertSame($this->branch->id, $notice->branch_id);
+        $notice = BranchNotice::where('branch_id', $this->branch->id)->latest('id')->firstOrFail();
         $this->assertStringContainsString($student->fresh()->academic_number, $notice->body);
+        $this->assertStringContainsString('اعتماد', $notice->title);
     }
 
     public function test_hq_rejection_leaves_a_notice_with_the_reason_and_without_the_students_data(): void
     {
         $student = $this->createNonLibyanDraft();
-        $this->attachEveryRequiredDocument($student);
-        $this->actingAs($this->registrar)->postJson("/api/v1/students/{$student->id}/submit-hq")->assertOk();
         $passport = $student->passport_number;
 
-        $this->actingAs($this->hq)
-            ->postJson("/api/v1/students/{$student->id}/reject-hq", ['rejection_reason' => 'صورة الجواز غير واضحة'])
-            ->assertOk();
+        $this->decideOf($student, 'REJECTED', 'صورة الجواز غير واضحة')->assertOk();
 
-        $notice = BranchNotice::where('title', 'رفض طلب تسجيل طالب غير ليبي')->firstOrFail();
+        $notice = BranchNotice::where('branch_id', $this->branch->id)->latest('id')->firstOrFail();
         $this->assertStringContainsString('صورة الجواز غير واضحة', $notice->body);
         $this->assertStringNotContainsString('الكيلاني', $notice->body);
         $this->assertStringNotContainsString($passport, $notice->body);

@@ -1779,7 +1779,6 @@
                         nationality_category: 'LIBYAN',
                         national_id: '',
                         administrative_number: '',
-                        admission_request_id: '',
                         passport_number: '',
                         ministry_student_id: '',
                         gender: 'MALE',

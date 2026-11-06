@@ -52,7 +52,7 @@ class MetricsCacheService
 
             // تجميع إحصائيات الطلاب في استعلام واحد عالي الكفاءة
             $studentCounts = (clone $studentQuery)->toBase()->selectRaw("
-                COUNT(*) as total,
+                SUM(CASE WHEN academic_status NOT IN ('NEW_DRAFT', 'PENDING_HQ', 'REJECTED_REVISION') THEN 1 ELSE 0 END) as total,
                 SUM(CASE WHEN academic_status = 'ENROLLED_ACTIVE' THEN 1 ELSE 0 END) as enrolled,
                 SUM(CASE WHEN academic_status = 'PENDING_HQ' THEN 1 ELSE 0 END) as pending,
                 SUM(CASE WHEN academic_status = 'NEW_DRAFT' THEN 1 ELSE 0 END) as draft
@@ -109,7 +109,7 @@ class MetricsCacheService
             }
             $branches = $branchesQuery
                 ->withCount([
-                    'students as total_students_count',
+                    'students as total_students_count' => fn($q) => $q->registered(),
                     'students as pending_students_count' => fn($q) => $q->where('academic_status', 'PENDING_HQ'),
                     'students as active_students_count'  => fn($q) => $q->where('academic_status', 'ENROLLED_ACTIVE'),
                     'gradeBatches as pending_batches_count' => fn($q) => $q->where('status', 'SUBMITTED_TO_HQ'),
