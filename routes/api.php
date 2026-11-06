@@ -101,6 +101,21 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/students/pending-registrations', [StudentController::class, 'pendingRegistrations'])->middleware('permission:students.approve_hq');
     Route::get('/students/non-libyan/pending', [StudentController::class, 'nonLibyanPending'])->middleware('permission:students.approve_hq');
 
+    // 002 registration wizard: requirements as data (US2) and drafts. Literal paths, declared before /students/{student}.
+    Route::get('/students/registration-requirements', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'show'])->middleware('permission:students.create|admin_settings.view');
+    Route::post('/students/registration-requirements/resolve', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'resolve'])->middleware('permission:students.create');
+    Route::get('/settings/registration-requirements', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'settingsShow'])->middleware('permission:admin_settings.view|admin_settings.manage');
+    Route::put('/settings/registration-requirements', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'settingsUpdate'])->middleware('permission:admin_settings.manage');
+    Route::get('/settings/registration-core-fields', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'coreFieldsShow'])->middleware('permission:admin_settings.view|admin_settings.manage');
+    Route::put('/settings/registration-core-fields', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'coreFieldsUpdate'])->middleware('permission:admin_settings.manage');
+    Route::get('/registration-drafts', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'index'])->middleware('permission:students.create');
+    Route::post('/registration-drafts', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'store'])->middleware('permission:students.create');
+    Route::get('/registration-drafts/{draft}', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'show'])->middleware('permission:students.create')->whereNumber('draft');
+    Route::put('/registration-drafts/{draft}', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'update'])->middleware('permission:students.create')->whereNumber('draft');
+    Route::post('/registration-drafts/{draft}/files', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'uploadFile'])->middleware('permission:students.create')->whereNumber('draft');
+    Route::delete('/registration-drafts/{draft}/files/{fileId}', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'deleteFile'])->middleware('permission:students.create')->whereNumber(['draft', 'fileId']);
+    Route::post('/registration-drafts/{draft}/discard', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'discard'])->middleware('permission:students.create')->whereNumber('draft');
+
     // Branch notices: outcomes of HQ decisions on the branch's files. Each user sees only its own branch's notices.
     Route::get('/notices', [\App\Http\Controllers\Api\BranchNoticeController::class, 'index']);
     Route::post('/notices/read-all', [\App\Http\Controllers\Api\BranchNoticeController::class, 'markAllRead']);

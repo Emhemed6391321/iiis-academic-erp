@@ -63,16 +63,11 @@ class StudentDocumentService
      */
     public function requiredTypesFor(Student $student): array
     {
-        $required = match ($student->nationality_category) {
-            'OTHER' => ['BASIC_EDUCATION_CERT', 'PASSPORT_COPY', 'RESIDENCE_PERMIT', 'FOREIGN_BIRTH_CERT'],
-            default => ['BASIC_EDUCATION_CERT', 'BIRTH_CERT'],
-        };
+        // The lists are data (administrative_settings 'registration.requirements'), resolved by the same
+        // resolver the registration wizard and the submit validation use, so no screen can disagree.
+        $resolver = app(\App\Services\Registration\RegistrationRequirementResolver::class);
 
-        if ($student->has_disability) {
-            $required[] = 'DISABILITY_MEDICAL_REP';
-        }
-
-        return array_values(array_unique($required));
+        return array_values(array_unique($resolver->requiredDocumentTypes($resolver->contextForStudent($student))));
     }
 
     /**

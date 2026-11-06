@@ -23,6 +23,7 @@ use App\Models\SystemAuditTrail;
 use App\Rules\AdmissionAgeRule;
 use App\Services\AcademicNumberGeneratorService;
 use App\Services\AdministrativeRequestService;
+use App\Services\Registration\RegistrationSubmissionService;
 use App\Services\SecureFileVaultService;
 use App\Services\StudentDocumentService;
 use Illuminate\Database\QueryException;
@@ -151,8 +152,17 @@ class StudentController extends Controller
         // Approved HQ requests that may waive a rule. Each one is only honoured for the identity it was issued for.
         $ageExemption = $this->approvedExceptionFor($request, AdministrativeRequest::TYPE_AGE_EXCEPTION, null);
 
-        $validated = $request->validate([
+        // A form that never sends the health status gets the form's own default (the column has none); a BLANK value still fails.
+        if (!$request->has('health_status')) {
+            $request->merge(['health_status' => 'سليم ومعافى']);
+        }
+
+        // The registration requirements (which fields/documents are mandatory) are settings: the rules below keep the
+        // formats; "is it filled?" for the configurable fields is enforced by RegistrationSubmissionService after them.
+        $rules = [
             'admission_request_id' => 'nullable|integer',
+            'draft_id' => 'nullable|integer',
+            'studied_abroad' => 'nullable|boolean',
             'nationality_category' => 'required|in:LIBYAN,LIBYAN_NO_NATIONAL_ID,OTHER',
             'national_id' => 'nullable|string|max:20',
             'administrative_number' => 'nullable|string|max:50',
@@ -161,13 +171,13 @@ class StudentController extends Controller
             'father_name' => 'required|string|max:50',
             'grandfather_name' => 'required|string|max:50',
             'family_name' => 'required|string|max:50',
-            'mother_name' => 'required|string|max:100',
+            'mother_name' => 'nullable|string|max:100',
             'gender' => 'required|in:MALE,FEMALE',
-            'birth_date' => ['required', 'date', new AdmissionAgeRule($request->input('study_type'), $request->input('gender'), $this->ruleBranchId($request, $user), $ageExemption !== null)],
+            'birth_date' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01', new AdmissionAgeRule($request->input('study_type'), $request->input('gender'), $this->ruleBranchId($request, $user), $ageExemption !== null)],
             'birth_place' => 'required|string|max:100',
             'nationality' => $this->nationalityRules($request),
-            'phone' => 'required|string|max:30',
-            'guardian_phone' => 'required|string|max:30',
+            'phone' => 'nullable|string|max:30',
+            'guardian_phone' => 'nullable|string|max:30',
             'religion' => 'nullable|string|max:50',
             'guardian_name' => 'nullable|string|max:100',
             'guardian_relationship' => 'nullable|string|max:50',
@@ -193,9 +203,43 @@ class StudentController extends Controller
             'profile_photo_base64' => 'nullable|string',
             'signature_base64' => 'nullable|string',
             'medical_report_base64' => 'nullable|string',
-        ]);
+        ];
 
-        $validated = array_merge($validated, $this->validatedIdentity($request, $validated['nationality_category'], null));
+        // One pass over every step: hard rules, identity, then the configurable mandatory fields. All errors come back
+        // together, grouped by wizard step, so the UI can show them next to the fields (FR-007, FR-010).
+        $submission = app(RegistrationSubmissionService::class);
+        $errors = [];
+        $validated = null;
+        try {
+            $validated = $request->validate($rules);
+            $validated = array_merge($validated, $this->validatedIdentity($request, $validated['nationality_category'], null));
+        } catch (ValidationException $e) {
+            $errors = $e->errors();
+        }
+
+        $context = $submission->contextFor($request);
+        $fieldCheck = $submission->validateFields($request, $context);
+        foreach ($fieldCheck['errors'] as $field => $messages) {
+            $errors[$field] ??= $messages;
+        }
+        if ($errors) {
+            return response()->json([
+                'success' => false,
+                'message' => 'بيانات التسجيل غير مكتملة أو غير صالحة. راجع الخطوات المعلّمة.',
+                'errors' => $errors,
+                'errors_by_step' => $submission->groupByStep($errors, $fieldCheck['steps']),
+            ], 422);
+        }
+
+        // The relaxable text columns are NOT NULL in the database: an optional blank is stored as ''.
+        foreach (['mother_name', 'phone', 'guardian_phone'] as $textColumn) {
+            $validated[$textColumn] = $validated[$textColumn] ?? '';
+        }
+
+        $draft = $submission->draftFor($request);
+        if ($request->filled('draft_id') && !$draft) {
+            return response()->json(['success' => false, 'message' => 'المسودة غير موجودة أو لم تعد مفتوحة.', 'errors' => ['draft_id' => ['المسودة غير موجودة أو لم تعد مفتوحة.']]], 422);
+        }
 
         // Entering the second or third year needs an approved HQ enrollment request for that study year.
         $entryStudyYear = StudyYear::find($validated['current_study_year_id']);
@@ -212,28 +256,13 @@ class StudentController extends Controller
         }
 
         // No student is created unless every mandatory document for the nationality category comes with the request.
-        $docService = app(StudentDocumentService::class);
-        $missingAtEntry = array_values(array_diff(
-            $docService->requiredTypesFor(new Student($validated)),
-            $this->incomingDocumentTypes($request)
-        ));
+        // The mandatory list is data (settings), resolved for this student's category/study origin/health; draft files count.
+        $missingAtEntry = $submission->missingDocuments($context, $this->incomingDocumentTypes($request), $draft);
         if (!empty($missingAtEntry)) {
-            $labels = array_map(fn ($type) => StudentDocument::DOCUMENT_TYPES[$type] ?? $type, $missingAtEntry);
-
-            SystemAuditTrail::log(
-                eventType: 'STUDENT_CREATION_BLOCKED',
-                description: 'منع قيد طالب جديد لعدم إرفاق المستندات الإلزامية: ' . implode('، ', $labels) . '.',
-                payload: ['missing_documents' => $missingAtEntry, 'nationality_category' => $validated['nationality_category']],
-                userId: $user?->id,
-                branchId: $validated['branch_id'] ?? $user?->branch_id,
-                severity: 'WARNING'
+            return response()->json(
+                $submission->missingDocumentsResponse($missingAtEntry, $context, $user?->id, $validated['branch_id'] ?? $user?->branch_id),
+                422
             );
-
-            return response()->json([
-                'success' => false,
-                'message' => 'لا يمكن قيد الطالب قبل رفع المستندات الإلزامية: ' . implode('، ', $labels) . '.',
-                'missing_documents' => $missingAtEntry,
-            ], 422);
         }
 
         $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::latest('id')->first();
@@ -262,10 +291,13 @@ class StudentController extends Controller
             return $rejected;
         }
         $validated = array_merge($validated, $vaultFiles);
+        if ($draft) {
+            $validated = array_merge($submission->draftMediaColumns($draft), $validated);
+        }
 
         // 4. Create Student and Auto-Generate Enrollment Number in Transaction
         try {
-            $student = DB::transaction(function () use ($validated, $currentYear, $ageExemption, $gradeExemption, $nonLibyan, $request, $user) {
+            $student = DB::transaction(function () use ($validated, $currentYear, $ageExemption, $gradeExemption, $nonLibyan, $request, $user, $draft, $submission) {
                 // Each approved request is spent exactly once, in the same transaction as the enrollment.
                 $service = app(AdministrativeRequestService::class);
                 foreach (array_filter([$ageExemption, $gradeExemption]) as $approvedRequest) {
@@ -291,6 +323,11 @@ class StudentController extends Controller
 
                 // The documents are saved in the same transaction: if one cannot be stored, no student is created.
                 $this->handleAttachedDocuments($request, $created, $user);
+
+                // Files saved in the draft join the student's file and the draft is closed, in the same transaction.
+                if ($draft) {
+                    $submission->convertDraft($draft, $created, $user?->id);
+                }
 
                 return $created;
             });

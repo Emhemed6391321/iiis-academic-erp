@@ -49,7 +49,7 @@ class StudentApprovalCompletenessTest extends TestCase
     {
         return Student::create(array_merge([
             'first_name' => 'عمر', 'father_name' => 'خالد', 'grandfather_name' => 'يوسف', 'family_name' => 'المصراتي',
-            'mother_name' => 'مريم علي', 'national_id' => $category === 'LIBYAN' ? '199912345679' : null,
+            'mother_name' => 'فاطمة محمد علي', 'national_id' => $category === 'LIBYAN' ? '199912345679' : null,
             'passport_number' => $category === 'OTHER' ? 'PA123456' : null,
             'birth_date' => '2006-02-02', 'birth_place' => 'مصراتة', 'gender' => 'MALE',
             'nationality' => $category === 'OTHER' ? 'مصري' : 'ليبي', 'nationality_category' => $category,
@@ -201,7 +201,7 @@ class StudentApprovalCompletenessTest extends TestCase
             'passport_number' => $category === 'OTHER' ? 'P' . random_int(1000000, 9999999) : null,
             'nationality' => $category === 'OTHER' ? 'مصري' : 'ليبي',
             'first_name' => 'محمد', 'father_name' => 'علي', 'grandfather_name' => 'أحمد', 'family_name' => 'الورفلي',
-            'mother_name' => 'فاطمة محمود', 'gender' => 'MALE', 'birth_date' => '2010-03-03', 'birth_place' => 'طرابلس',
+            'mother_name' => 'فاطمة محمد علي', 'gender' => 'MALE', 'birth_date' => '2010-03-03', 'birth_place' => 'طرابلس',
             'phone' => '091-1112233', 'guardian_phone' => '091-2223344',
             'department_id' => $this->department->id, 'current_study_year_id' => $this->studyYear->id,
             'study_type' => 'REGULAR', 'branch_id' => $this->branch->id,

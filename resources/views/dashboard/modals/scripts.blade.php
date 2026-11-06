@@ -102,6 +102,7 @@
 
         function academicApp() {
             return {
+                ...window.registrationWizardMixin(), // 002: sequential registration wizard (public/js/registration-wizard.js)
                 // =========================================================================
                 // THEMES, FONTS & VISUAL IDENTITY STATE
                 // =========================================================================
@@ -804,7 +805,7 @@
                         national_id: '',
                         ministry_student_id: '',
                         gender: 'MALE',
-                        birth_date: '2006-01-01',
+                        birth_date: '',
                         birth_place: '',
                         nationality: 'ليبي',
                         phone: '',
@@ -884,7 +885,7 @@
                         ministry_student_id: '',
                         passport_number: '',
                         gender: 'MALE',
-                        birth_date: '2006-01-01',
+                        birth_date: '',
                         birth_place: '',
                         nationality: 'ليبي',
                         religion: 'مسلم',
@@ -1782,7 +1783,7 @@
                         passport_number: '',
                         ministry_student_id: '',
                         gender: 'MALE',
-                        birth_date: '2006-01-01',
+                        birth_date: '',
                         birth_place: '',
                         nationality: 'ليبي',
                         phone: '',
@@ -1793,6 +1794,8 @@
                         current_study_year_id: null,
                         study_type: 'REGULAR',
                         blood_type: 'O+',
+                        health_status: 'سليم ومعافى',
+                        studied_abroad: false,
                         has_disability: false,
                         disability_type: '',
                         disability_details: '',
@@ -1807,6 +1810,7 @@
                     // تحميل خيارات الفرع والشعبة والمرحلة من الخادم قبل عرض النموذج (لا تعتمد على لوحة القيادة أو السجل)
                     await this.loadAdmissionOptions(true);
                     this.applyAdmissionDefaults();
+                    this.regInit(); // 002: load the data-driven requirements and lock steps 2-5 until step 1 is complete
                 },
 
                 // الليبي: الجنسية «ليبي» تلقائياً. غيره: يُختار من الجنسيات الأجنبية. الجنس للليبي يُستخرج من أول رقم في الرقم الوطني.
@@ -1834,133 +1838,8 @@
                 },
 
                 async submitCreateStudent() {
-                    this.createStudentModal.submitting = true;
-                    this.createStudentModal.errorMessage = '';
-
-                    const f = this.createStudentModal.form;
-
-                    // 1. Validation for Personal Info tab (the identifier required depends on the nationality category)
-                    const category = f.nationality_category || 'LIBYAN';
-                    const identityMissing = (category === 'LIBYAN' && !f.national_id)
-                        || (category === 'LIBYAN_NO_NATIONAL_ID' && !f.administrative_number)
-                        || (category === 'OTHER' && !f.passport_number);
-                    if (!f.first_name || !f.father_name || !f.grandfather_name || !f.family_name || !f.mother_name || identityMissing) {
-                        this.createStudentModal.activeTab = 'personal';
-                        this.createStudentModal.errorMessage = 'يرجى استكمال الحقول الإلزامية في البيانات الشخصية (الاسم الرباعي، اسم الأم، والهوية المطلوبة وفق تصنيف الجنسية).';
-                        this.createStudentModal.submitting = false;
-                        this.showToast('يرجى استكمال البيانات الشخصية الإلزامية أولاً');
-                        return;
-                    }
-
-                    if (category === 'LIBYAN' && String(f.national_id).trim().length !== 12) {
-                        this.createStudentModal.activeTab = 'personal';
-                        this.createStudentModal.errorMessage = 'الرقم الوطني يجب أن يتكون من 12 رقماً تماماً.';
-                        this.createStudentModal.submitting = false;
-                        this.showToast('الرقم الوطني يجب أن يتكون من 12 رقماً');
-                        return;
-                    }
-
-                    // Nationality and gender follow the category: the Libyan one is fixed, any other needs a foreign nationality.
-                    if (this.isLibyanNationalityCategory(category)) {
-                        f.nationality = 'ليبي';
-                    }
-                    const nationalityMissing = !this.isLibyanNationalityCategory(category) && (!f.nationality || f.nationality === 'ليبي');
-                    const genderMissing = !['MALE', 'FEMALE'].includes(f.gender);
-                    if (nationalityMissing || genderMissing) {
-                        this.createStudentModal.activeTab = 'personal';
-                        this.createStudentModal.errorMessage = nationalityMissing
-                            ? 'يرجى اختيار جنسية غير ليبية للطالب غير الليبي.'
-                            : 'الرقم الوطني للطالب الليبي يجب أن يبدأ بالرقم 1 (ذكر) أو 2 (أنثى).';
-                        this.createStudentModal.submitting = false;
-                        this.showToast(this.createStudentModal.errorMessage);
-                        return;
-                    }
-
-                    // 2. Validation for Academic / Contact tab
-                    if (!f.phone || !f.guardian_phone || !f.department_id || !f.current_study_year_id) {
-                        this.createStudentModal.activeTab = 'academic';
-                        this.createStudentModal.errorMessage = 'يرجى تحديد الشُعبة الدراسية، السنة الدراسية، ورقم هاتف الطالب وولي الأمر.';
-                        this.createStudentModal.submitting = false;
-                        this.showToast('يرجى تحديد الشُعبة والبيانات الأكاديمية الإلزامية');
-                        return;
-                    }
-
-                    // 3. لا يُقيَّد الطالب قبل رفع كل المستندات الإلزامية
-                    const missingDocs = this.missingRequiredDocs(this.createStudentModal);
-                    if (missingDocs.length) {
-                        this.createStudentModal.activeTab = 'documents';
-                        this.createStudentModal.errorMessage = 'لا يمكن قيد الطالب قبل رفع المستندات الإلزامية: ' + missingDocs.map(s => s.label).join(' — ');
-                        this.createStudentModal.submitting = false;
-                        this.showToast('يرجى رفع المستندات الإلزامية أولاً');
-                        return;
-                    }
-
-                    try {
-                        // المستندات الإلزامية تُرسل مع طلب القيد نفسه؛ الخادم يرفض القيد دونها ويلغيه إن تعذر حفظ أي منها
-                        const payload = { ...this.createStudentModal.form };
-                        delete payload.disability_report_base64;
-                        const fd = new FormData();
-                        for (const [key, value] of Object.entries(payload)) {
-                            if (value === null || value === undefined) continue;
-                            if (Array.isArray(value)) value.forEach(v => fd.append(key + '[]', v));
-                            else if (typeof value === 'boolean') fd.append(key, value ? '1' : '0');
-                            else fd.append(key, value);
-                        }
-                        const extraDocs = [];
-                        const sentTypes = new Set();
-                        for (const doc of this.createStudentModal.attachedDocs) {
-                            if (doc && doc.file && doc.type !== 'OTHER' && !sentTypes.has(doc.type)) {
-                                fd.append('documents[' + doc.type + ']', doc.file);
-                                sentTypes.add(doc.type);
-                            } else if (doc && doc.file) {
-                                extraDocs.push(doc);
-                            }
-                        }
-                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/students', {
-                            method: 'POST',
-                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                            body: fd
-                        });
-                        const data = await res.json();
-                        if (res.ok && (data.status === 'success' || data.success)) {
-                            const newStudent = data.data || data.student;
-                            // المستندات الإضافية (اختيارية) تُرفع بعد القيد
-                            const docFailures = newStudent ? await this.uploadAdmissionDocuments(newStudent.id, extraDocs) : [];
-                            this.createStudentModal.open = false;
-                            this.stopCamera();
-                            // غير الليبي: يُرفع الملف للاعتماد المركزي بعد إرفاق مستنداته، ولا يصدر رقم القيد إلا بالاعتماد
-                            let message = 'تم تسجيل الطالب وتوليد رقم القيد الرسمي (' + (newStudent?.academic_number || '') + ') بنجاح!';
-                            if (category === 'OTHER' && newStudent) {
-                                message = await this.submitNonLibyanRequest(newStudent.id);
-                            }
-                            if (docFailures.length) {
-                                this.showToast('تم قيد الطالب، لكن تعذر رفع بعض المستندات: ' + docFailures.join(' | '));
-                            } else {
-                                this.showToast(message);
-                            }
-                            await this.loadRegistry(1);
-                            
-                            // Auto open official student card
-                            if (newStudent) {
-                                this.openStudentCardModal(newStudent);
-                            }
-                        } else {
-                            let errMsg = data.message || 'حدث خطأ أثناء حفظ بيانات الطالب.';
-                            if (data.errors && typeof data.errors === 'object') {
-                                const details = Object.values(data.errors).flat().join(' | ');
-                                if (details) errMsg += ': ' + details;
-                            }
-                            this.createStudentModal.errorMessage = errMsg;
-                            this.showToast(errMsg);
-                        }
-                    } catch (err) {
-                        console.error('Error submitting student:', err);
-                        this.createStudentModal.errorMessage = 'تعذر الاتصال بالخادم لحفظ بيانات الطالب: ' + (err.message || '');
-                        this.showToast('تعذر الاتصال بالخادم لحفظ بيانات الطالب');
-                    } finally {
-                        this.createStudentModal.submitting = false;
-                    }
+                    // 002: the wizard module (public/js/registration-wizard.js) gates the steps and submits from step 5 only; the server stays the authority.
+                    return this.regSubmit();
                 },
 
                 // ==========================================
@@ -1994,7 +1873,7 @@
                         ministry_student_id: st.ministry_student_id || '',
                         passport_number: st.passport_number || '',
                         gender: st.gender || 'MALE',
-                        birth_date: st.birth_date ? (typeof st.birth_date === 'string' ? st.birth_date.split('T')[0] : st.birth_date) : '2006-01-01',
+                        birth_date: st.birth_date ? (typeof st.birth_date === 'string' ? st.birth_date.split('T')[0] : st.birth_date) : '',
                         birth_place: st.birth_place || '',
                         nationality: st.nationality || (this.isLibyanNationalityCategory(category) ? 'ليبي' : ''),
                         religion: st.religion || 'مسلم',

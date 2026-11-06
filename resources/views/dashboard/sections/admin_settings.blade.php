@@ -101,6 +101,13 @@
                 <span>الجنسيات المعتمدة للتسجيل</span>
             </button>
 
+            <button @click="adminSettings.activeTab = 'reg_requirements'"
+                class="px-4 py-2.5 rounded-[12px] text-xs font-extrabold transition-all flex items-center gap-2 whitespace-nowrap"
+                :class="adminSettings.activeTab === 'reg_requirements' ? (darkMode ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' : 'bg-amber-600 text-white shadow-md shadow-amber-600/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-amber-100/60 text-slate-700')">
+                <span>📋</span>
+                <span>متطلبات التسجيل</span>
+            </button>
+
             <button @click="adminSettings.activeTab = 'audit'"
                 class="px-4 py-2.5 rounded-[12px] text-xs font-extrabold transition-all flex items-center gap-2 whitespace-nowrap"
                 :class="adminSettings.activeTab === 'audit' ? (darkMode ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' : 'bg-amber-600 text-white shadow-md shadow-amber-600/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-amber-100/60 text-slate-700')">
@@ -765,6 +772,11 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- 002: registration requirements (mandatory fields/documents) editor -->
+    <div x-show="adminSettings.activeTab === 'reg_requirements'" x-cloak class="space-y-6">
+        @include('dashboard.partials.admin_requirements_editor')
     </div>
 
     <div x-show="adminSettings.activeTab === 'audit'" class="space-y-6">

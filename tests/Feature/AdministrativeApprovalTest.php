@@ -49,7 +49,7 @@ class AdministrativeApprovalTest extends TestCase
             'father_name' => 'علي',
             'grandfather_name' => 'أحمد',
             'family_name' => 'الورفلي',
-            'mother_name' => 'فاطمة محمود',
+            'mother_name' => 'فاطمة محمد علي',
             'gender' => 'MALE',
             'birth_date' => $this->birthDateForAge(16),
             'birth_place' => 'طرابلس',

@@ -88,6 +88,24 @@
     <!-- SheetJS for Live Client-Side Excel (.xlsx) Parsing & Generation -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+    <!-- 002 registration wizard (before the dashboard script: academicApp() mixes it in). Fail-closed fallback if the file is missing. -->
+    <script src="{{ asset('js/registration-wizard.js') }}?v={{ @filemtime(public_path('js/registration-wizard.js')) ?: '1' }}"></script>
+    <script>
+        window.registrationWizardMixin = window.registrationWizardMixin || function () {
+            var no = function () { return false; };
+            return {
+                regWizard: { missing: true, loadError: '', drafts: [], warnings: [], errors: {}, draftsOpen: false, draftId: null, savedAt: '', stale: false, saving: false },
+                regSteps: function () { return []; }, regTabIndex: function () { return 1; }, regMaxUnlocked: function () { return 1; },
+                regStepComplete: no, regCanApprove: no, regMissingList: function () { return []; }, regGoStep: no, regKeyGuard: no,
+                regNext: no, regPrev: no, regInit: no, regResolve: no, regSaveDraft: no, regLoadDrafts: no, regResume: no, regDiscardDraft: no,
+                docSlotsForModal: function (m) { return this.docSlotsFor(m.form); },
+                missingRequiredDocsFor: function (m) { return this.missingRequiredDocs(m); },
+                regSubmit: function () { this.showToast('تعذر تحميل معالج التسجيل، حدّث الصفحة.'); }
+            };
+        };
+        window.registrationRequirementsEditor = window.registrationRequirementsEditor || function () { return { ed: { loaded: false, req: null, errors: [], message: 'تعذر تحميل المحرر، حدّث الصفحة.', core: [], coreCatalog: [] } }; };
+    </script>
+
     <!-- Alpine.js Plugins & Core (Local + CDN Fallback) -->
     <script defer src="{{ asset('js/alpine-collapse.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.14.1/dist/cdn.min.js'"></script>
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>

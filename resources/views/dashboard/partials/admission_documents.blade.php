@@ -12,13 +12,13 @@
 </div>
 
 <!-- تنبيه غير مانع: المستندات الإلزامية التي لم تُرفق بعد -->
-<div x-show="missingRequiredDocs({{ $modal }}).length > 0"
+<div x-show="missingRequiredDocsFor({{ $modal }}).length > 0"
     class="p-3 rounded-xl border text-[11px] font-bold border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300">
-    لم يُرفق بعد من المستندات الإلزامية: <span x-text="missingRequiredDocs({{ $modal }}).map(s => s.label).join(' — ')"></span>
+    لم يُرفق بعد من المستندات الإلزامية: <span x-text="missingRequiredDocsFor({{ $modal }}).map(s => s.label).join(' — ')"></span>
 </div>
 
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-    <template x-for="slot in docSlotsFor({{ $modal }}.form)" :key="slot.key">
+    <template x-for="slot in docSlotsForModal({{ $modal }})" :key="slot.key">
         <div class="p-4 rounded-2xl border flex flex-col gap-3 bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700">
             <div class="flex items-start justify-between gap-2">
                 <div>

@@ -582,42 +582,9 @@
                 </button>
             </div>
 
-            <!-- Modal Navigation Tabs (5 Steps) -->
-            <div class="flex items-center gap-1.5 px-6 py-2.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 overflow-x-auto">
-                <button type="button" @click="createStudentModal.activeTab = 'personal'"
-                        class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0"
-                        :class="createStudentModal.activeTab === 'personal' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
-                    <span>1. البيانات الشخصية والهوية</span>
-                    <span x-show="createStudentModal.form.first_name && createStudentModal.form.national_id" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                </button>
-
-                <button type="button" @click="createStudentModal.activeTab = 'academic'"
-                        class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0"
-                        :class="createStudentModal.activeTab === 'academic' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
-                    <span>2. التنسيب والاتصال</span>
-                </button>
-
-                <button type="button" @click="createStudentModal.activeTab = 'photo_sig'; $nextTick(() => initSignaturePad());"
-                        class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0"
-                        :class="createStudentModal.activeTab === 'photo_sig' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
-                    <span>3. الصورة والتوقيع الحي</span>
-                    <span x-show="createStudentModal.form.profile_photo_base64 || createStudentModal.form.signature_base64" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                </button>
-
-                <button type="button" @click="createStudentModal.activeTab = 'health'"
-                        class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0"
-                        :class="createStudentModal.activeTab === 'health' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
-                    <span>4. الحالة الصحية والإعاقة</span>
-                    <span x-show="createStudentModal.form.has_disability || createStudentModal.form.chronic_diseases_list.length > 0" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                </button>
-
-                <button type="button" @click="createStudentModal.activeTab = 'documents'"
-                        class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0"
-                        :class="createStudentModal.activeTab === 'documents' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
-                    <span>5. الوثائق والمستندات</span>
-                    <span x-show="createStudentModal.attachedDocs.length > 0" class="px-1.5 py-0.2 bg-emerald-500 text-white rounded-full text-[10px]" x-text="createStudentModal.attachedDocs.length"></span>
-                </button>
-            </div>
+            <!-- 002: five-step stepper (gated) and drafts strip -->
+            @include('dashboard.partials.registration_stepper')
+            @include('dashboard.partials.registration_drafts')
 
             <!-- Modal Body (Scrollable Form) -->
             <form @submit.prevent="submitCreateStudent()" novalidate class="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
@@ -756,7 +723,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تاريخ الميلاد (السن >= 15) <span class="text-rose-500">*</span></label>
-                                <input type="date" x-model="createStudentModal.form.birth_date" required
+                                <input type="date" x-model="createStudentModal.form.birth_date" required placeholder="يوم/شهر/سنة"
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
                             </div>
                             <div>
@@ -856,6 +823,10 @@
 
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عنوان الإقامة الحالي بالتفصيل</label>
+                            <label class="flex items-center gap-2 mb-3 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                                <input type="checkbox" x-model="createStudentModal.form.studied_abroad" class="rounded">
+                                <span>درس الطالب خارج ليبيا (يُطلب بدل شهادة التعليم الأساسي: معادلة المؤهل)</span>
+                            </label>
                             <input type="text" x-model="createStudentModal.form.address" placeholder="المدينة، المنطقة، أقرب نقطة دالة..."
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
                         </div>
@@ -1184,33 +1155,7 @@
                     @include('dashboard.partials.admission_documents', ['modal' => 'createStudentModal', 'handler' => 'handleDocUpload'])
                 </div>
 
-                <!-- Modal Footer Controls -->
-                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                        <button type="button" x-show="createStudentModal.activeTab !== 'personal'"
-                                @click="createStudentModal.activeTab = getPrevRegTab(createStudentModal.activeTab)"
-                                class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                            ← الخطوة السابقة
-                        </button>
-                        <button type="button" x-show="createStudentModal.activeTab !== 'documents'"
-                                @click="createStudentModal.activeTab = getNextRegTab(createStudentModal.activeTab)"
-                                class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-                            الخطوة التالية →
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-3">
-                        <button type="button" @click="createStudentModal.open = false; stopCamera();"
-                                class="px-4 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-bold transition-colors">
-                            إلغاء
-                        </button>
-                        <button type="submit" :disabled="createStudentModal.submitting"
-                                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white font-black shadow-lg shadow-blue-900/25 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer">
-                            <svg x-show="createStudentModal.submitting" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            <span x-text="createStudentModal.submitting ? 'جاري الحفظ...' : (createStudentModal.form.nationality_category === 'OTHER' ? '📨 حفظ الطالب ورفع طلب التسجيل للإدارة العامة' : '💾 اعتماد التسجيل وتوليد رقم القيد')"></span>
-                        </button>
-                    </div>
-                </div>
+                @include('dashboard.partials.registration_footer')
 
             </form>
         </div>

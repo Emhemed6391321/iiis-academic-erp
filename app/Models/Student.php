@@ -13,6 +13,9 @@ class Student extends Model
 {
     use HasFactory, BelongsToBranch;
 
+    /** Disability types that make the student blind (drives the `blind` requirement flag and, in US8, the computer exemption). */
+    public const BLIND_DISABILITY_LABELS = ['بصرية / كف بصر', 'بصرية', 'العمى / كف البصر'];
+
     /**
      * توافق الحالات الداخلية المخزّنة مع حالات القيد المعتمدة. القيم المخزنة لا تتغير.
      * - حالات سير الطلب (مسودة، بانتظار الاعتماد، مرفوض للتعديل) ليست حالة قيد.

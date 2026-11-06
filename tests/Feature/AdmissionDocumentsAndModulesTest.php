@@ -250,7 +250,7 @@ class AdmissionDocumentsAndModulesTest extends TestCase
         return $this->withAdmissionDocuments([
             'nationality_category' => 'LIBYAN',
             'first_name' => 'اختبار', 'father_name' => 'أب', 'grandfather_name' => 'جد', 'family_name' => 'عائلة',
-            'mother_name' => 'أم', 'national_id' => $nationalId, 'ministry_student_id' => '',
+            'mother_name' => 'فاطمة محمد علي', 'national_id' => $nationalId, 'ministry_student_id' => '',
             'gender' => 'MALE', 'birth_date' => '2009-01-01', 'birth_place' => 'بنغازي', 'nationality' => 'ليبي',
             'phone' => '0910000000', 'guardian_phone' => '0920000000', 'branch_id' => $branchId,
             'department_id' => Department::firstOrFail()->id,
