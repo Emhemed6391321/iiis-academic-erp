@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iiis:academic:subject-rule:v1",
+  "title": "SubjectRule (صف subject_rules كما يظهر في اللقطة والـ API)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["level", "subject_id", "enrollment_type", "max_mark", "min_mark", "max_coursework", "max_exam",
+               "exam_min_mode", "require_total_min", "require_exam_min", "raise_scope", "term_scheme", "combine_method", "terms"],
+  "properties": {
+    "level": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "subject_id": { "type": "integer" },
+    "enrollment_type": { "enum": ["REGULAR", "INTISAB"] },
+    "max_mark": { "type": "number", "minimum": 0 },
+    "min_mark": { "type": "number", "minimum": 0 },
+    "max_coursework": { "type": "number", "minimum": 0 },
+    "max_exam": { "type": "number", "minimum": 0 },
+    "exam_min_mode": { "enum": ["NONE", "PERCENT", "ABSOLUTE"] },
+    "exam_min_percent_bp": { "type": ["integer", "null"], "minimum": 0, "maximum": 10000 },
+    "exam_min_rounding": { "enum": ["NEAREST", "UP", "DOWN", "NONE", null] },
+    "exam_min_value": { "type": ["number", "null"], "minimum": 0 },
+    "require_total_min": { "type": "boolean" },
+    "require_exam_min": { "type": "boolean" },
+    "raise_points": { "type": ["number", "null"], "minimum": 0 },
+    "raise_scope": { "enum": ["NONE", "SUBJECT_TOTAL", "EXAM_MIN"] },
+    "raise_in_second_round": { "type": "boolean" },
+    "second_round_max_exam": { "type": ["number", "null"], "minimum": 0 },
+    "is_exemptible": { "type": "boolean" },
+    "term_scheme": { "enum": ["SINGLE", "SEMESTRAL", "PERIODS"] },
+    "combine_method": { "enum": ["SUM_TERMS"] },
+    "terms": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["key", "kind"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Z0-9_]{1,12}$" },
+          "kind": { "enum": ["YEAR", "SEMESTER", "PERIOD", "EXAM"] },
+          "label": { "type": "string", "maxLength": 40 },
+          "max_coursework": { "type": ["number", "null"], "minimum": 0 },
+          "max_exam": { "type": ["number", "null"], "minimum": 0 },
+          "min_total": { "type": ["number", "null"], "minimum": 0 },
+          "min_exam": { "type": ["number", "null"], "minimum": 0 }
+        }
+      }
+    }
+  }
+}
