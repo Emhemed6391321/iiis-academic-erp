@@ -17,3 +17,14 @@ When to use: `deploy.ps1` printed "DEPLOY FAILED ... Service NOT restarted" at s
 10. Smoke test: log in, open a student file, `artisan migrate:status`. Fix the failing migration locally, then deploy again.
 
 Expected time: under 15 minutes. Drill (T039) not yet executed - record the measured time here after the first drill.
+
+## Rollback of the 2.6.0 safety foundation itself
+
+Use only when the feature misbehaves; restoring data from the snapshot (steps above) is needed only if a migration itself corrupted data. Additive columns and tables stay in place (harmless).
+
+- Code: `git revert` the release commit(s) of 2.6.0, then redeploy. Do not `git reset --hard` past a release whose migrations already ran without restoring the matching snapshot.
+- Append-only triggers: `php artisan tinker --execute="App\Services\Safety\AppendOnlyGuard::remove();"` removes the triggers on `system_audit_trails` / `grade_logs`. Record the action in the incident notes; reinstall by running the guard install (migration) again once fixed.
+- Branch scopes: remove the `addGlobalScope` lines added by US6 (a single commit) if a scope blocks a legitimate view.
+- Local QR: set `config('qr.enabled')` to false (`config/qr.php`); the student card falls back to the textual number.
+- Legacy vault migration: `iiis:vault-migrate-legacy` never deletes originals; undo a pass with `--rollback=<csv>`. `--finalize` (original removal) is deferred and refuses to run in 2.6.0, so there is nothing to undo there.
+- Data: restore from the pre-deploy snapshot with the steps above only if migrations misbehaved.

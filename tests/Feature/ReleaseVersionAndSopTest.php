@@ -97,4 +97,32 @@ class ReleaseVersionAndSopTest extends TestCase
 
         $this->assertSame([], $missing, 'SOP buttons call methods that are not defined: ' . implode(', ', $missing));
     }
+
+    public function test_safety_foundation_releases_are_seeded_in_order_with_correct_migration_flags(): void
+    {
+        $this->artisan('db:seed', ['--class' => \Database\Seeders\SystemChangelogSeeder::class])->assertSuccessful();
+
+        $expected = ['2.5.9' => false, '2.5.10' => false, '2.5.11' => false, '2.6.0' => true];
+        $dates = [];
+        foreach ($expected as $version => $requiresMigration) {
+            $rows = SystemChangelog::where('version', $version)->get();
+            $this->assertNotEmpty($rows, "Changelog {$version} is missing");
+            foreach ($rows as $row) {
+                $this->assertSame($requiresMigration, (bool) $row->requires_migration, "requires_migration wrong for {$version}");
+                $this->assertTrue((bool) $row->is_published, "{$version} must be published like existing entries");
+            }
+            $dates[$version] = $rows->min('deployed_at');
+        }
+
+        $this->assertTrue($dates['2.5.9'] < $dates['2.5.10'] && $dates['2.5.10'] < $dates['2.5.11'] && $dates['2.5.11'] < $dates['2.6.0'], 'Releases are not ordered by deployed_at');
+        $this->assertSame('2.6.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
+    }
+
+    public function test_safety_sop_codes_one_to_four_exist_exactly_once(): void
+    {
+        $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (['SOP-SAF-01', 'SOP-SAF-02', 'SOP-SAF-03', 'SOP-SAF-04'] as $code) {
+            $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
+        }
+    }
 }
