@@ -283,11 +283,11 @@ class StudentController extends Controller
                         $tempStudent->setRelation('enrolledAcademicYear', $currentYear);
                     }
 
-                    // Auto generate sequential number: [Gender(1)][Year(26)][Seq(0001)]
-                    $validated['academic_number'] = $this->numberGenerator->generate($tempStudent);
+                    // Sequential number [Gender(1)][Year(26)][Seq(0001)], issued with a retry on an academic_number collision.
+                    $created = $this->numberGenerator->issueFor($tempStudent, fn (string $number) => Student::create($validated + ['academic_number' => $number]));
+                } else {
+                    $created = Student::create($validated);
                 }
-
-                $created = Student::create($validated);
 
                 // The documents are saved in the same transaction: if one cannot be stored, no student is created.
                 $this->handleAttachedDocuments($request, $created, $user);
@@ -1463,19 +1463,17 @@ class StudentController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($student, $user) {
-            if (empty($student->academic_number)) {
-                $academicNumber = $this->numberGenerator->generate($student);
-                $student->academic_number = $academicNumber;
-            }
-
-            $student->update([
-                'academic_number' => $student->academic_number,
-                'academic_status' => 'ENROLLED_ACTIVE',
-                'approved_by' => $user ? $user->id : null,
-                'approved_at' => Carbon::now(),
-            ]);
-        });
+        // The enrollment itself (blockers re-check, number with collision retry, status, approver) lives in one service.
+        try {
+            app(\App\Services\Registration\RegistrationEnrollmentService::class)->enroll($student, $user, null);
+        } catch (\App\Exceptions\RegistrationBlockedException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'blockers' => $e->blockers,
+                'redirect_student_id' => $student->id,
+            ], 422);
+        }
 
         if ($student->nationality_category === 'OTHER') {
             SystemAuditTrail::log(
@@ -1865,8 +1863,10 @@ class StudentController extends Controller
      */
     private function isUniqueViolation(QueryException $e): bool
     {
-        return str_contains($e->getMessage(), 'UNIQUE constraint failed')
-            || str_contains($e->getMessage(), 'Duplicate entry');
+        // An academic_number collision is NOT a duplicate identity (it is retried by the number generator);
+        // every other unique violation keeps the pre-002 meaning.
+        return \App\Support\UniqueViolation::kind($e) !== \App\Support\UniqueViolation::ACADEMIC_NUMBER
+            && (str_contains($e->getMessage(), 'UNIQUE constraint failed') || str_contains($e->getMessage(), 'Duplicate entry'));
     }
 
     private function duplicateIdentityResponse(): JsonResponse

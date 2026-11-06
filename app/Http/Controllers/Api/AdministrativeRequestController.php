@@ -82,19 +82,7 @@ class AdministrativeRequestController extends Controller
 
         $created = $this->requests->submit($validated, $branchId, $user);
 
-        SystemAuditTrail::log(
-            'ADMIN_REQUEST_SUBMITTED',
-            "تقديم طلب اعتماد ({$created->request_type}) للطالب: {$created->subject_name}",
-            ['request_id' => $created->id],
-            $user->id,
-            $branchId,
-            AdministrativeRequest::class,
-            $created->id,
-            [],
-            ['status' => $created->status],
-            'INFO',
-            $request
-        );
+        // ADMIN_REQUEST_SUBMITTED is written to the protected ledger by AdministrativeRequestService::submit().
 
         return response()->json([
             'success' => true,

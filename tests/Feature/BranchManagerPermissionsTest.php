@@ -26,6 +26,7 @@ class BranchManagerPermissionsTest extends TestCase
         'branches.view',
         'students.view',
         'students.create',
+        'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)
         'students.submit_hq',
         'students.transfer',
         'attendance.view',
@@ -43,6 +44,9 @@ class BranchManagerPermissionsTest extends TestCase
     private const DENIED = [
         'branches.manage',
         'students.approve_hq',
+        'admin_requests.view_central',
+        'admin_requests.decide.grade_level',
+        'admin_requests.decide.age_exception',
         'students.delete',
         'grades.approve_hq',
         'curriculum.manage',

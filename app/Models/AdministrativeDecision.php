@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
+use App\Models\Scopes\BranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Numbered administrative decision. Append-only (model/builder/database trigger, FR-026):
+ * a correction is a LATER decision whose supersedes_decision_id points at the original.
+ */
 class AdministrativeDecision extends Model
 {
-    use HasFactory;
+    use HasFactory, AppendOnly;
 
     protected $fillable = [
         'decision_number',
@@ -17,11 +23,26 @@ class AdministrativeDecision extends Model
         'issued_by',
         'issued_at',
         'notes',
+        'decision_type',
+        'student_id',
+        'branch_id',
+        'supersedes_decision_id',
+        'reasons',
     ];
 
     protected $casts = [
         'issued_at' => 'datetime',
+        'reasons' => 'array',
     ];
+
+    /**
+     * READ-only branch isolation. Deliberately NOT the BelongsToBranch trait: its creating hook would stamp a branch on
+     * decisions issued by HQ users (who have none). Legacy decisions with a NULL branch stay visible to central users only.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new BranchScope);
+    }
 
     public function request(): BelongsTo
     {
@@ -31,5 +52,10 @@ class AdministrativeDecision extends Model
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    public function supersedes(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'supersedes_decision_id');
     }
 }

@@ -5,7 +5,11 @@ namespace App\Services;
 use App\Models\Student;
 use App\Models\Branch;
 use App\Models\AcademicYear;
+use App\Services\Safety\SerialNumberAllocator;
+use App\Support\UniqueViolation;
 use Carbon\Carbon;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class AcademicNumberGeneratorService
@@ -39,11 +43,7 @@ class AcademicNumberGeneratorService
             // Find current maximum sequence for this prefix.
             // الرقم الأكاديمي فريد على مستوى المنظومة كلها، لذلك يُبحث عنه بلا تقييد الفرع
             // (وإلا تصادم رقم مدير الفرع مع طالب في فرع آخر).
-            $latestNumber = Student::withoutGlobalScopes()
-                ->where('academic_number', 'LIKE', "{$prefix}%")
-                ->lockForUpdate()
-                ->orderBy('academic_number', 'DESC')
-                ->value('academic_number');
+            $latestNumber = $this->latestNumber($prefix);
 
             $nextSequence = 1;
             if ($latestNumber && strlen($latestNumber) >= (strlen($prefix) + 4)) {
@@ -55,5 +55,49 @@ class AcademicNumberGeneratorService
 
             return "{$prefix}{$formattedSeq}";
         });
+    }
+
+    /**
+     * Highest issued academic number for the prefix, across all branches (overridable to simulate a race in tests).
+     */
+    protected function latestNumber(string $prefix): ?string
+    {
+        return Student::withoutGlobalScopes()
+            ->where('academic_number', 'LIKE', "{$prefix}%")
+            ->lockForUpdate()
+            ->orderBy('academic_number', 'DESC')
+            ->value('academic_number');
+    }
+
+    /**
+     * Issues a number and runs $persist($number) (which must save the student) inside one transaction.
+     * A collision on academic_number (a concurrent registration took the same number) is retried with a fresh number;
+     * any other unique violation (identity: national id / administrative number / passport) is NOT retried and is
+     * rethrown unchanged so the caller can report a duplicate identity (research section 12).
+     *
+     * @param  Closure(string): mixed  $persist
+     */
+    public function issueFor(Student $student, Closure $persist, int $attempts = 5): mixed
+    {
+        $identityViolation = null;
+
+        $result = app(SerialNumberAllocator::class)->withRetry(function () use ($student, $persist, &$identityViolation) {
+            try {
+                return DB::transaction(fn () => $persist($this->generate($student)));
+            } catch (UniqueConstraintViolationException $e) {
+                if (UniqueViolation::kind($e) === UniqueViolation::ACADEMIC_NUMBER) {
+                    throw $e; // retried by the allocator
+                }
+                $identityViolation = $e;
+
+                return null;
+            }
+        }, $attempts);
+
+        if ($identityViolation !== null) {
+            throw $identityViolation;
+        }
+
+        return $result;
     }
 }

@@ -24,11 +24,14 @@ return [
     'approver_required_events' => [
         'GRADE_UNLOCKED',
         'CORE_DATA_CHANGED',
+        'ADMIN_DECISION_ISSUED',
     ],
 
     // Events that must reference an administrative / unlock request number.
     'request_no_required_events' => [
         'GRADE_UNLOCKED',
+        'CORE_DATA_CHANGED',
+        'ADMIN_DECISION_ISSUED',
     ],
 
     'events' => [
@@ -54,5 +57,12 @@ return [
         'DOCUMENT_REVOKED',
         'REGISTRATION_REQUIREMENTS_CHANGED',
         'FEATURE_SWITCH_CHANGED',
+        // 002 registration fixes
+        'STUDENT_REGISTERED',
+        'REGISTRATION_ROUTED_EXCEPTIONAL',
+        'STUDENT_CREATION_BLOCKED',
+        'ADMIN_REQUEST_SUBMITTED',
+        'ADMIN_DECISION_ISSUED',
+        'DEADLINE_ALERT_SENT',
     ],
 ];

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\Traits\BelongsToBranch;
 
@@ -14,12 +15,22 @@ class AdministrativeRequest extends Model
 
     public const TYPE_AGE_EXCEPTION = 'AGE_EXCEPTION';
     public const TYPE_GRADE_LEVEL = 'GRADE_LEVEL_ENROLLMENT';
+    public const TYPE_LATE_REGISTRATION = 'LATE_REGISTRATION';
+    public const TYPE_NON_LIBYAN = 'NON_LIBYAN_REGISTRATION';
+    public const TYPE_LEGACY_REGISTRATION_REVIEW = 'LEGACY_REGISTRATION_REVIEW';
+    public const TYPE_CORE_DATA_CHANGE = 'CORE_DATA_CHANGE';
+    public const TYPE_ENROLLMENT_TYPE_CHANGE = 'ENROLLMENT_TYPE_CHANGE';
+    public const TYPE_ENROLLMENT_STATUS_CHANGE = 'ENROLLMENT_STATUS_CHANGE';
+    public const TYPE_TRANSFER = 'TRANSFER';
+    public const TYPE_EXCEPTIONAL_YEAR = 'EXCEPTIONAL_YEAR';
+    public const TYPE_DECISION_CORRECTION = 'DECISION_CORRECTION';
 
     public const STATUS_PENDING = 'PENDING_HQ';
     public const STATUS_APPROVED = 'APPROVED';
     public const STATUS_REJECTED = 'REJECTED';
 
     protected $fillable = [
+        'request_no',
         'request_type',
         'status',
         'branch_id',
@@ -34,12 +45,31 @@ class AdministrativeRequest extends Model
         'decided_at',
         'decision_notes',
         'consumed_at',
+        'student_id',
+        'reasons',
+        'payload',
+        'source_type',
+        'source_id',
+        'workflow_managed',
+        'notified_at',
     ];
 
     protected $casts = [
         'decided_at' => 'datetime',
         'consumed_at' => 'datetime',
+        'notified_at' => 'datetime',
+        'reasons' => 'array',
+        'payload' => 'array',
+        'workflow_managed' => 'boolean',
     ];
+
+    /** All reason types of the request (FR-038); a single-type request has reasons = [its type]. */
+    public function reasonTypes(): array
+    {
+        $reasons = array_values(array_filter((array) $this->reasons));
+
+        return $reasons !== [] ? $reasons : [$this->request_type];
+    }
 
     public function branch(): BelongsTo
     {
@@ -54,6 +84,16 @@ class AdministrativeRequest extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(AdministrativeRequestFile::class, 'request_id');
     }
 
     public function decision(): HasOne

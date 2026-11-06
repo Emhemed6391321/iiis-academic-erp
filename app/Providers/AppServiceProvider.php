@@ -11,6 +11,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Feature 002: numbered administrative decisions are append-only (corrections are later decisions).
+        \App\Services\Safety\AppendOnlyGuard::register('administrative_decisions', 'trg_decision', null, 'DECISION_APPEND_ONLY');
+
         // Standalone XLSX Engine fallback autoloader
         spl_autoload_register(function ($class) {
             if ($class === 'Shuchkin\\SimpleXLSX' && !class_exists('Shuchkin\\SimpleXLSX', false)) {

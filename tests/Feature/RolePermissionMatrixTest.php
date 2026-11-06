@@ -183,6 +183,41 @@ class RolePermissionMatrixTest extends TestCase
         }
     }
 
+    // ------------------------------------------------------------------
+    // 002: صلاحيات التسجيل وطلبات الاعتماد والدور الجديد (INTEGRATION 3.1 / 3.2)
+    // ------------------------------------------------------------------
+
+    public function test_registration_permissions_role_and_job_position_follow_the_matrix(): void
+    {
+        $codes = [
+            'students.approve_branch', 'admin_requests.view_central', 'admin_requests.decide.age_exception',
+            'admin_requests.decide.grade_level', 'admin_requests.decide.late_registration', 'admin_requests.decide.non_libyan',
+            'admin_requests.decide.core_data_change', 'admin_requests.decide.enrollment_type_change',
+            'admin_requests.decide.enrollment_status_change', 'admin_requests.decide.transfer', 'admin_requests.decide.exceptional_year',
+        ];
+        $this->assertSame(11, \App\Models\Permission::whereIn('code', $codes)->count());
+
+        $sa = Role::where('name', 'super_admin')->firstOrFail();
+        foreach ($codes as $code) {
+            $this->assertTrue($sa->permissions->contains('code', $code), "super_admin lacks $code");
+        }
+
+        $dir = Role::where('name', 'hq_studies_exams_office_director')->firstOrFail();
+        $this->assertSame('GLOBAL_SCOPE', $dir->scope_type);
+        $this->assertSame('ROLE_HQ_STUDIES_EXAMS_OFFICE_DIRECTOR', $dir->jobPosition->code);
+        $this->assertTrue($dir->permissions->contains('code', 'admin_requests.view_central'));
+        $this->assertFalse($dir->permissions->contains('code', 'admin_requests.decide.age_exception'));
+
+        $affairs = Role::where('name', 'hq_student_affairs')->firstOrFail();
+        $this->assertTrue($affairs->permissions->contains('code', 'admin_requests.decide.transfer'));
+        $this->assertFalse($affairs->permissions->contains('code', 'admin_requests.decide.age_exception'));
+        $this->assertFalse($affairs->permissions->contains('code', 'students.approve_branch'));
+
+        $registrar = Role::where('name', 'branch_registrar')->firstOrFail();
+        $this->assertTrue($registrar->permissions->contains('code', 'students.approve_branch'));
+        $this->assertFalse($registrar->permissions->contains('code', 'admin_requests.view_central'));
+    }
+
     public function test_branches_director_is_global_and_supervises_all_branches(): void
     {
         $director = $this->seeded('branches.director@iiis.sch.ly');

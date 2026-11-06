@@ -62,3 +62,14 @@ Every release that contains migrations is rehearsed on a COPY of production data
    - each migration takes < 30 s.
 4. Attach `rehearsal.json` to the release notes.
 5. Optional on the server: `.\deploy.ps1 -Rehearse` runs the same command (`--live-copy --with-seeders`) against the NEW code exported from `origin/main` into a temporary directory, BEFORE maintenance mode, the pull, the backup and the migrate. If it fails the deploy stops with exit 6 and nothing on the server has changed. Off by default so it never blocks a hot fix; use it for every release with migrations.
+
+## Feature 002 (2.7.0) - gate G2 and migration rehearsal (T001)
+
+Local part verified 2026-11-06 (dev workstation, no server contact):
+- `SystemChangelogSeeder` contains 2.6.0; `php artisan list` shows `iiis:predeploy-backup`, `iiis:rehearse-migration`, `audit:verify-chain`.
+- Copy rehearsal of the seven `2026_11_12_*` migrations on a COPY of the dev database (dev copy had not yet run the 001 migrations, so they ran first): students 21 -> 21, student_documents 8 -> 8, users 19 -> 19, administrative_decisions 0 -> 0, student rows checksum identical, role names (except the new role) checksum identical; roles +1, permissions +11 (47 -> 58), administrative_requests 0 -> 1 (the single `PENDING_HQ` student backfilled), `trg_decision_no_update/no_delete` installed; second `migrate` run: "Nothing to migrate".
+
+Still to be done ON THE SERVER before any 002 deploy (not executed here):
+- [ ] confirm 001 v2.6.0 is live and `php artisan audit:verify-chain` exits 0 on production;
+- [ ] confirm a verified `backups_ledger` row `kind=PREDEPLOY` exists (`iiis:predeploy-backup`);
+- [ ] run `iiis:rehearse-migration --live-copy --with-seeders` against the production copy and attach `rehearsal.json` (expect `administrative_requests` to grow by the number of `PENDING_HQ` students without a request).

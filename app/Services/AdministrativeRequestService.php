@@ -4,7 +4,13 @@ namespace App\Services;
 
 use App\Models\AdministrativeDecision;
 use App\Models\AdministrativeRequest;
+use App\Models\Student;
 use App\Models\User;
+use App\Services\AdminRequests\DecisionIssuer;
+use App\Services\AdminRequests\RequestTypeRegistry;
+use App\Services\Audit\AuditLedger;
+use App\Services\Audit\AuditRecord;
+use App\Services\Safety\SerialNumberAllocator;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +19,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * مسار الاعتماد الرسمي: يقدّم الفرع الطلب، ولا تعتمده إلا الإدارة العامة.
  * الطلب المعتمد يُستهلك مرة واحدة فقط عند تنفيذه، والقرار يصدر برقم فريد لا يُعاد استخدامه.
+ *
+ * 002: الأنواع معرّفة في config/admin_requests.php (السجل RequestTypeRegistry)، والبت يتم عبر معالج النوع داخل معاملة واحدة،
+ * والأرقام (REQ-/AD-) تصدر من SerialNumberAllocator (فهرس فريد + إعادة محاولة، بلا lockForUpdate).
  */
 class AdministrativeRequestService
 {
@@ -22,17 +31,42 @@ class AdministrativeRequestService
     /** Job position code of the institute director (المدير العام للمعهد) in the central settings. */
     public const DIRECTOR_POSITION_CODE = 'DIR_GEN';
 
+    public function __construct(
+        private readonly SerialNumberAllocator $allocator,
+        private readonly AuditLedger $ledger,
+        private readonly RequestTypeRegistry $registry,
+        private readonly DecisionIssuer $issuer,
+    ) {}
+
     /**
-     * من يحق له البت في الطلب. استثناء شرط العمر لا يتجاوزه إلا مدير المعهد (المدير العام) وحده،
-     * ولا تكفيه صلاحية الاعتماد العامة. باقي أنواع الطلبات تكفيها صلاحية الإدارة العامة.
+     * من يحق له البت في الطلب (قاعدة «الأشد»): يجب أن يملك المستخدم صلاحية البت لكل سبب من أسباب الطلب.
+     * استثناء شرط العمر يبقى لمن يملك صلاحيته الصريحة أو لمدير المعهد (المدير العام DIR_GEN) كما كان قبل 002.
+     * والبت من اختصاص الإدارة العامة (نطاق عام) دائماً.
      */
     public static function canDecide(AdministrativeRequest $request, User $user): bool
     {
-        if ($request->request_type === AdministrativeRequest::TYPE_AGE_EXCEPTION) {
-            return $user->isSuperAdmin() || $user->currentPlacement?->jobPosition?->code === self::DIRECTOR_POSITION_CODE;
+        if (! $user->hasGlobalAccessScope()) {
+            return false;
         }
 
-        return $user->hasGlobalAccessScope();
+        $registry = app(RequestTypeRegistry::class);
+
+        foreach ($request->reasonTypes() as $type) {
+            $permission = $registry->decidePermission($type);
+
+            // Unknown / legacy type: the pre-002 rule (any global-scope user) applies.
+            $held = $permission === null ? true : $user->hasPermission($permission);
+
+            if (! $held && $type === AdministrativeRequest::TYPE_AGE_EXCEPTION) {
+                $held = $user->currentPlacement?->jobPosition?->code === self::DIRECTOR_POSITION_CODE;
+            }
+
+            if (! $held) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -55,10 +89,14 @@ class AdministrativeRequestService
     {
         $identity = self::normalizeIdentity($data);
 
-        if (empty(array_filter($identity))) {
+        if (empty(array_filter($identity)) && empty($data['student_id'])) {
             throw ValidationException::withMessages([
                 'identity' => 'يجب تحديد هوية الطالب (الرقم الوطني أو الرقم الإداري أو رقم الجواز).',
             ]);
+        }
+
+        if (! $this->registry->has((string) $data['request_type'])) {
+            throw ValidationException::withMessages(['request_type' => 'نوع الطلب غير معرّف.']);
         }
 
         return DB::transaction(function () use ($data, $branchId, $requester, $identity) {
@@ -66,7 +104,7 @@ class AdministrativeRequestService
             $duplicatePending = AdministrativeRequest::withoutGlobalScopes()
                 ->where('request_type', $data['request_type'])
                 ->where('status', AdministrativeRequest::STATUS_PENDING)
-                ->when(!empty($data['study_year_id']), fn (Builder $q) => $q->where('study_year_id', $data['study_year_id']))
+                ->when(! empty($data['study_year_id']), fn (Builder $q) => $q->where('study_year_id', $data['study_year_id']))
                 ->where(fn (Builder $q) => $this->matchIdentity($q, $identity))
                 ->exists();
 
@@ -76,43 +114,62 @@ class AdministrativeRequestService
                 ]);
             }
 
-            return AdministrativeRequest::create([
-                'request_type' => $data['request_type'],
-                'status' => AdministrativeRequest::STATUS_PENDING,
-                'branch_id' => $branchId,
-                'requested_by' => $requester->id,
-                'subject_name' => $data['subject_name'],
-                'national_id' => $identity['national_id'],
-                'passport_number' => $identity['passport_number'],
-                'administrative_number' => $identity['administrative_number'],
-                'study_year_id' => $data['study_year_id'] ?? null,
-                'justification' => $data['justification'],
-            ]);
+            $year = Carbon::now()->format('Y');
+
+            return $this->allocator->issue('administrative_requests', 'request_no', "REQ-{$year}-", 6,
+                function (string $requestNo) use ($data, $branchId, $requester, $identity) {
+                    $created = AdministrativeRequest::withoutGlobalScopes()->create([
+                        'request_no' => $requestNo,
+                        'request_type' => $data['request_type'],
+                        'status' => AdministrativeRequest::STATUS_PENDING,
+                        'branch_id' => $branchId,
+                        'requested_by' => $requester->id,
+                        'subject_name' => $data['subject_name'],
+                        'national_id' => $identity['national_id'],
+                        'passport_number' => $identity['passport_number'],
+                        'administrative_number' => $identity['administrative_number'],
+                        'study_year_id' => $data['study_year_id'] ?? null,
+                        'justification' => $data['justification'],
+                        'student_id' => $data['student_id'] ?? null,
+                        'reasons' => $data['reasons'] ?? null,
+                        'payload' => $data['payload'] ?? null,
+                    ]);
+
+                    $this->ledger->record(new AuditRecord(
+                        eventType: 'ADMIN_REQUEST_SUBMITTED',
+                        entityType: 'administrative_request',
+                        entityId: $created->id,
+                        new: ['request_type' => $created->request_type, 'status' => $created->status],
+                        requestNo: $requestNo,
+                        actorId: $requester->id,
+                        branchId: $branchId,
+                        description: "تقديم طلب اعتماد ({$created->request_type}) رقم {$requestNo}",
+                        payload: ['request_id' => $created->id, 'student_id' => $created->student_id],
+                    ));
+
+                    return $created;
+                });
         });
     }
 
     /**
-     * يصدر قرار الاعتماد أو الرفض. الطلب يُقفل أثناء البت لمنع اعتماده مرتين.
+     * يصدر قرار الاعتماد أو الرفض في معاملة واحدة: القرار برقمه، أثر المعالج، حالة الطلب، سجل التدقيق، وإشعار الفرع.
+     * فشل أي خطوة يلغي الكل (لا ثغرة في الترقيم).
      */
     public function decide(AdministrativeRequest $request, User $decider, string $outcome, ?string $notes): AdministrativeDecision
     {
         return DB::transaction(function () use ($request, $decider, $outcome, $notes) {
-            $locked = AdministrativeRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+            // lockForUpdate is a no-op on SQLite; the unique request_id on decisions is the real double-decision guard.
+            $locked = AdministrativeRequest::withoutGlobalScopes()->whereKey($request->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== AdministrativeRequest::STATUS_PENDING) {
                 throw ValidationException::withMessages(['status' => 'تم البت في هذا الطلب مسبقاً، ولا يُعاد اعتماده.']);
             }
 
+            $locked = $this->issuer->ensureRequestNo($locked);
             $now = Carbon::now();
 
-            $decision = AdministrativeDecision::create([
-                'decision_number' => $this->nextDecisionNumber($now),
-                'request_id' => $locked->id,
-                'outcome' => $outcome,
-                'issued_by' => $decider->id,
-                'issued_at' => $now,
-                'notes' => $notes,
-            ]);
+            $decision = $this->issuer->createDecision($locked, $outcome, $decider, $notes, $now);
 
             $locked->update([
                 'status' => $outcome === self::OUTCOME_APPROVED
@@ -123,8 +180,20 @@ class AdministrativeRequestService
                 'decision_notes' => $notes,
             ]);
 
+            $this->registry->handler($locked->request_type)->handle($locked->fresh(), $decision, $decider);
+
+            $this->issuer->afterDecision($locked->fresh(), $decision, $decider);
+
             return $decision;
         });
+    }
+
+    /**
+     * قرار مباشر من الإدارة العامة بلا مرحلة انتظار (مثل تعديل بيانات أساسية يجريه موظف مركزي): طلب مُقرَّر + قرار مرقم.
+     */
+    public function issueDirectDecision(string $type, ?Student $student, string $outcome, User $actor, ?string $notes, array $attrs = []): AdministrativeDecision
+    {
+        return $this->issuer->issueDirect($type, ['student' => $student] + $attrs, $outcome, $actor, $notes);
     }
 
     /**
@@ -155,22 +224,6 @@ class AdministrativeRequestService
             ->where('status', AdministrativeRequest::STATUS_APPROVED)
             ->whereNull('consumed_at')
             ->update(['consumed_at' => Carbon::now()]) === 1;
-    }
-
-    /**
-     * رقم قرار تسلسلي لكل عام: AD-YYYY-000001. الرقم الفريد في قاعدة البيانات يمنع أي تكرار.
-     */
-    private function nextDecisionNumber(Carbon $now): string
-    {
-        $prefix = 'AD-' . $now->format('Y') . '-';
-        $last = AdministrativeDecision::query()
-            ->where('decision_number', 'like', $prefix . '%')
-            ->lockForUpdate()
-            ->max('decision_number');
-
-        $sequence = $last ? ((int) substr((string) $last, strlen($prefix))) + 1 : 1;
-
-        return $prefix . str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
     }
 
     private function matchIdentity(Builder $query, array $identity): void

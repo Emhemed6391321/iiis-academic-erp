@@ -66,7 +66,8 @@ class PredeployBackupCommandTest extends TestCase
 
         $pdo = new \PDO('sqlite:' . $snap);
         $this->assertSame('ok', $pdo->query('PRAGMA integrity_check')->fetchColumn());
-        $this->assertSame(1, (int) $pdo->query('select count(*) from roles')->fetchColumn());
+        // the snapshot holds exactly the live roles (the test's own role + the one migration 2026_11_12_000003 creates)
+        $this->assertSame(\Illuminate\Support\Facades\DB::table('roles')->count(), (int) $pdo->query('select count(*) from roles')->fetchColumn());
 
         $manifest = json_decode(file_get_contents($snap . '.manifest.json'), true);
         $this->assertSame(hash_file('sha256', $snap), $manifest['db_sha256']);

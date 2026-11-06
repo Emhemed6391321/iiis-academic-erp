@@ -35,6 +35,12 @@ class Student extends Model
     /** تصنيفات الجنسية التي تعني أن الطالب ليبي. */
     public const LIBYAN_CATEGORIES = ['LIBYAN', 'LIBYAN_NO_NATIONAL_ID'];
 
+    /** Students holding an official enrollment (excludes drafts, pending and rejected files). */
+    public function scopeEnrolled($query)
+    {
+        return $query->where($this->getTable() . '.academic_status', 'ENROLLED_ACTIVE');
+    }
+
     public function getEnrollmentStatusLabelAttribute(): string
     {
         return self::ENROLLMENT_STATUS_LABELS[$this->academic_status] ?? (string) $this->academic_status;
@@ -103,6 +109,8 @@ class Student extends Model
         'birth_certificate_doc',
         'education_form_doc',
         'equivalency_doc',
+        'studied_abroad',
+        // computer_exempt / computer_exempt_at are derived by ComputerExemptionService and set with forceFill only (never mass-assignable).
     ];
 
     protected $casts = [
@@ -113,6 +121,9 @@ class Student extends Model
         'is_archived'      => 'boolean',
         'is_special_needs' => 'boolean',
         'has_disability'   => 'boolean',
+        'studied_abroad'   => 'boolean',
+        'computer_exempt'  => 'boolean',
+        'computer_exempt_at' => 'datetime',
         'chronic_diseases_list' => 'array',
     ];
 
