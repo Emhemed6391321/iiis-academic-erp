@@ -1,6 +1,7 @@
 param (
     [string]$msg = "System update",
-    [switch]$DbOnly
+    [switch]$DbOnly,
+    [switch]$Rehearse
 )
 
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -69,6 +70,14 @@ if ($DbOnly) {
 }
 $release = ($msg -replace "[^\w .\-]", "")
 
+# Optional (opt-in): rehearse the pending migrations on a COPY of the live database, with the NEW code,
+# before anything on the server changes. Off by default so a deploy is never blocked by it unless asked.
+$rehearseFlag = "0"
+if ($Rehearse) {
+    $rehearseFlag = "1"
+    Write-Host "-Rehearse: pending migrations will first be rehearsed on a copy of the live database (site stays online)." -ForegroundColor Cyan
+}
+
 # REMOTE_BEGIN
 $remoteScript = @'
 set -e
@@ -81,10 +90,12 @@ STAGE="start"
 SNAP=""
 PREV_HEAD=""
 SITE_DOWN=0
+REH_DIR=""
 OUT=$(mktemp)
 on_exit() {
   rc=$?
   rm -f "$OUT"
+  if [ -n "$REH_DIR" ]; then rm -rf "$REH_DIR"; fi
   if [ "$rc" -ne 0 ]; then
     echo ""
     echo "!!! DEPLOY FAILED at stage: $STAGE (exit $rc). Service NOT restarted."
@@ -124,6 +135,37 @@ if [ -n "$DIRTY" ]; then
 fi
 PREV_HEAD=$(git rev-parse HEAD)
 echo "Previous HEAD: $PREV_HEAD"
+
+# Optional rehearsal (-Rehearse): runs the NEW release's migrations on a copy of the live database while the
+# site is still online. Nothing on the server has changed yet, so a failure here simply aborts the deploy.
+STAGE="rehearsal"
+if [ "__REHEARSE__" = "1" ]; then
+  echo "== Migration rehearsal on a copy of the live database =="
+  LIVE_DB=$(grep -E '^DB_DATABASE=' .env | tail -n1 | cut -d= -f2- | tr -d "\"'" | tr -d "[:cntrl:]") || LIVE_DB=""
+  if [ -z "$LIVE_DB" ]; then LIVE_DB="$APP_DIR/database/database.sqlite"; fi
+  case "$LIVE_DB" in /*) ;; *) LIVE_DB="$APP_DIR/$LIVE_DB" ;; esac
+  [ -f "$LIVE_DB" ] || { echo "!!! Rehearsal aborted: live database file not found: $LIVE_DB (nothing was changed)."; exit 6; }
+  git fetch origin main
+  REH_DIR=$(mktemp -d)
+  git archive origin/main | tar -x -C "$REH_DIR"
+  cp -a vendor "$REH_DIR/vendor"
+  cp .env "$REH_DIR/.env"
+  mkdir -p "$REH_DIR/storage/framework/cache/data" "$REH_DIR/storage/framework/sessions" "$REH_DIR/storage/framework/views" "$REH_DIR/storage/logs" "$REH_DIR/bootstrap/cache"
+  # The live file is only READ, by a read-only VACUUM INTO through its own PDO handle.
+  # The new code then boots with its default connection on that throw-away copy, so
+  # nothing it does (error logger, cache, sessions) can ever reach the live database.
+  REH_COPY="$REH_DIR/live-copy.sqlite"
+  $PHP -r '$p = new PDO("sqlite:" . $argv[1], null, null, [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec("VACUUM INTO " . $p->quote($argv[2]));' "$LIVE_DB" "$REH_COPY" \
+    || { echo "!!! Rehearsal aborted: could not snapshot the live database (nothing was changed)."; exit 6; }
+  cd "$REH_DIR"
+  DB_DATABASE="$REH_COPY" $PHP artisan iiis:rehearse-migration --from-file="$REH_COPY" --with-seeders || { echo "!!! Rehearsal FAILED: deploy aborted before any change (site never put in maintenance mode, database untouched, code not pulled)."; exit 6; }
+  cd "$APP_DIR"
+  rm -rf "$REH_DIR"
+  REH_DIR=""
+  echo "Rehearsal OK - continuing with the deploy."
+else
+  echo "Rehearsal not requested (-Rehearse not given)."
+fi
 
 # Classic FrankenPHP serves pulled files on the next request: close the site (with the
 # OLD code) so no request runs new code against the old schema until migrations finish.
@@ -174,7 +216,7 @@ echo "Deploy OK. Snapshot: $SNAP"
 '@
 # REMOTE_END
 
-$remoteScript = $remoteScript.Replace("__APP_DIR__", $appDir).Replace("__PHP__", $php).Replace("__REL__", $release).Replace("__DBONLY__", $dbOnlyFlag)
+$remoteScript = $remoteScript.Replace("__APP_DIR__", $appDir).Replace("__PHP__", $php).Replace("__REL__", $release).Replace("__DBONLY__", $dbOnlyFlag).Replace("__REHEARSE__", $rehearseFlag)
 $remoteScript = $remoteScript -replace "`r", ""
 $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remoteScript))
 

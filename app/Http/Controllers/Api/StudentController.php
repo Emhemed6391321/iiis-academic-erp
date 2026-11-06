@@ -1381,6 +1381,15 @@ class StudentController extends Controller
     {
         $student->load(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear']);
 
+        // QR is built server-side (feature 001 US5): no national ID, nothing sent to a third party.
+        // If QR is disabled/unavailable the card degrades to the printed academic number.
+        $qrPayload = 'IIIS:STU:' . $student->academic_number;
+        try {
+            $qrSvg = app(\App\Services\Qr\LocalQrService::class)->dataUri($qrPayload, 140);
+        } catch (\RuntimeException) {
+            $qrSvg = null;
+        }
+
         return response()->json([
             'success' => true,
             'card' => [
@@ -1407,7 +1416,8 @@ class StudentController extends Controller
                     ? '/storage/' . ltrim(str_replace('\\', '/', ltrim(preg_replace('#^/?storage/#', '', $student->digital_signature_path), '/')), '/')
                     : null,
                 'barcode_code' => $student->academic_number,
-                'qr_payload' => "IIIS:STU:{$student->academic_number}:NID:{$student->national_id}:DEP:{$student->department_id}:BR:{$student->branch_id}",
+                'qr_payload' => $qrPayload,
+                'qr_svg' => $qrSvg,
                 'issued_date' => Carbon::now()->format('Y-m-d'),
                 'expiry_date' => Carbon::now()->addYear()->format('Y-m-d'),
             ],

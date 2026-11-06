@@ -119,6 +119,12 @@ Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController
     ->middleware('throttle:15,1')
     ->name('document.verify');
 
+// Local QR images (feature 001 US5): generated server-side, no third-party service.
+Route::get('/qr/verify-home.svg', [\App\Http\Controllers\Api\QrController::class, 'verifyHome'])
+    ->middleware('throttle:60,1');
+Route::get('/verify/{uuid}/qr.svg', [\App\Http\Controllers\Api\QrController::class, 'publicDocument'])
+    ->where('uuid', '[0-9a-fA-F-]{36}')->middleware('throttle:15,1');
+
 
 // ============================================================
 // بوابة الأخطاء المخفية: مسار سري + كلمة سر مستقلة عن حسابات النظام.

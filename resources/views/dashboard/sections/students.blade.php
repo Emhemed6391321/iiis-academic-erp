@@ -2889,9 +2889,10 @@
                             <!-- رمز التحقق الذكي QR -->
                             <div class="p-2 bg-slate-50 rounded-xl border border-slate-300 flex flex-col items-center justify-center text-center shadow-2xs">
                                 <div class="w-16 h-16 bg-white rounded border border-slate-300 flex items-center justify-center p-1">
-                                    <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent('IIIS:STU:' + (studentCardModal.card.academic_number || '') + ':NID:' + (studentCardModal.card.national_id || '') + ':BR:' + (studentCardModal.card.branch_name || ''))"
+                                    <img x-show="studentCardModal.card.qr_svg" :src="studentCardModal.card.qr_svg"
                                          class="w-full h-full object-contain"
                                          alt="QR Code">
+                                    <span x-show="!studentCardModal.card.qr_svg" class="text-[8px] font-mono text-slate-600 break-all" x-text="studentCardModal.card.academic_number"></span>
                                 </div>
                                 <span class="text-[8px] font-mono font-bold text-slate-600 mt-1">رمز التحقق الإلكتروني</span>
                             </div>

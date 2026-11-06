@@ -130,4 +130,59 @@ class DeployScriptContractTest extends TestCase
         $this->assertStringContainsString('--untracked-files=no', $this->script);
         $this->assertStringContainsString('ssh -n', $this->script);
     }
+
+    /** US8 / T093: optional rehearsal on a copy, BEFORE maintenance mode, aborting before any server change. */
+    public function test_rehearsal_step_is_optional_and_runs_before_any_server_change(): void
+    {
+        $this->assertMatchesRegularExpression('/\[switch\]\$Rehearse/', $this->script, 'rehearsal is opt-in via -Rehearse');
+        $r = $this->remoteScript();
+
+        $step = strpos($r, 'iiis:rehearse-migration');
+        $this->assertNotFalse($step, 'rehearsal command must be invoked');
+        $this->assertStringContainsString('--from-file="$REH_COPY"', $r);
+        $this->assertStringContainsString('--with-seeders', $r);
+        $this->assertStringContainsString('[ "__REHEARSE__" = "1" ]', $r, 'step is skipped unless -Rehearse was given');
+
+        $this->assertGreaterThan(strpos($r, 'git status --porcelain'), $step, 'only after the dirty-tree check');
+        $this->assertLessThan(strpos($r, 'artisan down'), $step, 'rehearsal runs while the site is still online');
+        $this->assertLessThan(strpos($r, 'git pull --ff-only'), $step, 'rehearsal runs before any code change');
+        $this->assertLessThan(strpos($r, 'iiis:predeploy-backup'), $step);
+        $this->assertLessThan(strpos($r, 'migrate --force'), $step);
+
+        // It rehearses the NEW code from a throw-away export, never from the live tree, and cleans it up.
+        $this->assertStringContainsString('git archive origin/main', $r);
+        $this->assertStringContainsString('mktemp -d', $r);
+        $this->assertStringContainsString('rm -rf "$REH_DIR"', $r);
+        $this->assertStringContainsString('SQLITE_OPEN_READONLY', $r, 'the live file is opened read-only for the snapshot');
+
+        // A failed rehearsal aborts the deploy with its own non-zero exit and says nothing was changed.
+        $this->assertMatchesRegularExpression('/iiis:rehearse-migration[^
+]*\|\| \{[^}]*exit 6/', $r);
+        $this->assertStringContainsString('before any change', $r);
+    }
+
+    /**
+     * The NEW code must never boot with its default connection on the LIVE database
+     * (error logger, cache and sessions use the default connection). The live file is
+     * touched only by a read-only VACUUM INTO through a separate PDO handle.
+     */
+    public function test_rehearsal_never_points_new_code_at_the_live_database(): void
+    {
+        $r = $this->remoteScript();
+        $this->assertStringNotContainsString('DB_DATABASE="$LIVE_DB"', $r, 'new code must not run with the live DB as its default connection');
+        $this->assertStringNotContainsString('--live-copy', $r, 'use --from-file on a snapshot instead of letting new code open the live DB');
+        $this->assertStringContainsString('VACUUM INTO', $r, 'snapshot the live DB read-only first');
+        $this->assertMatchesRegularExpression('/DB_DATABASE="\$REH_COPY"[^\n]*iiis:rehearse-migration --from-file="\$REH_COPY"/', $r);
+    }
+
+    public function test_rehearsal_does_not_weaken_the_existing_remote_guarantees(): void
+    {
+        $r = $this->remoteScript();
+        $this->assertStringContainsString('set -e', $r);
+        $this->assertSame(1, substr_count($r, 'systemctl restart'));
+        $this->assertSame(1, substr_count($r, 'artisan down'));
+        $this->assertStringContainsString('git reset --keep "$PREV_HEAD"', $r);
+        $this->assertMatchesRegularExpression('/git-pull\|composer\|predeploy-backup/', $r);
+        $this->assertStringNotContainsString('reset --hard', $r);
+    }
 }

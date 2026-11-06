@@ -22,11 +22,11 @@ class SecurityHeadersMiddleware
         // script-src still needs 'unsafe-inline'/'unsafe-eval': the dashboard ships large inline scripts and
         // Alpine.js' standard build compiles x-* expressions with new Function(). Removing both means moving to
         // nonces + the @alpinejs/csp build. Everything else is closed down to what the pages actually load:
-        // Tailwind/Alpine/Leaflet/xlsx CDNs (fallbacks), Google Fonts, OSM map tiles and the QR image service.
+        // Tailwind/Alpine/Leaflet/xlsx CDNs (fallbacks), Google Fonts, OSM map tiles.
         $csp = "default-src 'self'; " .
                "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; " .
                "style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com https://unpkg.com; " .
-               "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://api.qrserver.com https://unpkg.com; " .
+               "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; " .
                "font-src 'self' data: https://fonts.gstatic.com; " .
                "connect-src 'self'; " .
                "frame-src 'self' blob: data:; " .

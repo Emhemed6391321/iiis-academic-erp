@@ -108,6 +108,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/students/{student}', [StudentController::class, 'show'])->middleware('permission:students.view');
     Route::match(['put', 'patch', 'post'], '/students/{student}', [StudentController::class, 'update'])->middleware('permission:students.create');
     Route::get('/students/{student}/card', [StudentController::class, 'getCard'])->middleware('permission:students.view');
+    Route::get('/qr/document/{uuid}.svg', [\App\Http\Controllers\Api\QrController::class, 'document'])
+        ->where('uuid', '[0-9a-fA-F-]{36}')->middleware('permission:students.view|reports.print_official');
     Route::post('/students/{student}/archive', [StudentController::class, 'archive'])->middleware('permission:students.archive|students.create');
     Route::post('/students/{student}/restore', [StudentController::class, 'restore'])->middleware('permission:students.archive|students.create');
     Route::delete('/students/{student}', [StudentController::class, 'destroy'])->middleware('permission:students.delete');

@@ -45,3 +45,20 @@
 Dev machine, SQLite in-memory, 5,000 `AuditLedger::record()` calls each in its own transaction:
 about 1,744 writes/s, p95 = 0.89 ms (targets: >= 200 writes/s, p95 < 10 ms). `recordMany` 4 x 500: chain intact (2,000 v2 rows).
 Re-run on the production-like file database during the rehearsal (US8) and record the numbers here.
+
+## Migration rehearsal - mandatory per release (feature 001 US8, template for features 002-008)
+
+Every release that contains migrations is rehearsed on a COPY of production data before `deploy.ps1` is run. The rehearsal command never writes to the source: the live database is copied with `VACUUM INTO`, snapshots are copied as files, and everything runs on `storage/app/rehearsal/<timestamp>/rehearsal.sqlite` through a runtime connection named `rehearsal` (a test proves the source stays byte-identical).
+
+1. Pull a recent snapshot: `.\deploy.ps1 -PullBackup` after a deploy, or `scp root@102.203.201.67:/var/backups/iiis_erp/predeploy/predeploy_<latest>.sqlite storage/app/rehearsal/prod_copy.sqlite`.
+2. `php artisan iiis:rehearse-migration --from-file=storage/app/rehearsal/prod_copy.sqlite --with-seeders --keep --json > rehearsal.json` (other sources: `--from-ledger=<id|file>`, `--latest-predeploy`, `--live-copy`; a `.enc` backup is decrypted to a copy).
+3. Acceptance criteria (all must hold, otherwise the release is blocked):
+   - exit code `0`;
+   - `pending_migrations` lists exactly the release's migrations;
+   - every table `delta >= 0` (`data_loss_migrations` is empty; growth is allowed, tables listed in `config/backup.php` `rehearsal.expected_data_migrations` are flagged `expected_growth`);
+   - `integrity` is `ok`;
+   - `foreign_key_violations` is not above `foreign_key_baseline` (production drift is allowed but must not grow);
+   - `audit_chain.intact` is `true` (legacy breaks are informational);
+   - each migration takes < 30 s.
+4. Attach `rehearsal.json` to the release notes.
+5. Optional on the server: `.\deploy.ps1 -Rehearse` runs the same command (`--live-copy --with-seeders`) against the NEW code exported from `origin/main` into a temporary directory, BEFORE maintenance mode, the pull, the backup and the migrate. If it fails the deploy stops with exit 6 and nothing on the server has changed. Off by default so it never blocks a hot fix; use it for every release with migrations.

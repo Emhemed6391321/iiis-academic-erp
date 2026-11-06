@@ -21,6 +21,14 @@ return [
     'rehearsal' => [
         'dir' => storage_path('app/rehearsal'),
         'expected_data_migrations' => [],
+        // Migrations whose row deletions were reviewed and accepted: migration => [tables, reason].
+        // Exempts ONLY losses attributed to that migration on those tables.
+        'reviewed_row_deletions' => [
+            '2026_10_27_000002_remove_official_stamp' => [
+                'tables' => ['administrative_settings'],
+                'reason' => 'إزالة إعداد الختم الرسمي (stamp_url) بقرار إلغاء الختم من النظام — شُحنت في 2.5.x',
+            ],
+        ],
     ],
 
     /*

@@ -146,7 +146,7 @@
                             <!-- Digital Signature & QR Verification -->
                             <div class="flex items-center gap-3 border-r pr-4" :class="darkMode ? 'border-slate-800' : 'border-slate-300'">
                                 <div class="w-16 h-16 bg-white p-1 rounded-lg border border-slate-300 flex items-center justify-center">
-                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://iiis.sch.ly/verify" class="w-full h-full object-contain" alt="QR Code">
+                                    <img src="/qr/verify-home.svg" class="w-full h-full object-contain" alt="QR Code">
                                 </div>
                                 <div class="text-right">
                                     <span class="text-[10px] font-extrabold text-emerald-500 block">✓ موثق رقمياً ومشفر</span>
