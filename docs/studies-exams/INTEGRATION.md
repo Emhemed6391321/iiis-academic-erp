@@ -372,3 +372,28 @@ See the "Aligned with INTEGRATION.md" note at the top of each file. Edited files
 - docs/studies-exams/INTEGRATION.md — created
 
 Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts. `spec.md`, `tasks.md` and checklists were not edited; where a spec.md names a retired identifier (e.g. 004 spec `AssessmentPeriod`, 005 spec default for excused absence) this file wins.
+
+## 11. Client resolutions of §8 items (session 2026-11-06) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| C-1 | ACCEPTED: one hash-chained audit entry per import chunk + per-row provenance + `import:verify`. Record as documented exception to Constitution IV. |
+| C-2 | Dense ranking **1, 2, 2, 3** (NOT competition 1,2,2,4). Ties at cut-off still all listed. `tie_mode` default `DENSE`. |
+| C-3 | Appeal day counting is a **setting** chosen later in the settings page (`appeals.day_counting`: ANNOUNCEMENT_IS_DAY_1 / NEXT_DAY / WORKING_DAYS). No default enforced in docs; seed ANNOUNCEMENT_IS_DAY_1 as editable draft. |
+| C-4 | Phone and guardian phone **stay mandatory** (editable setting). |
+| C-5 | `BASIC_EDUCATION_CERT` (or equivalency if studied abroad) **required** for non-Libyans (editable). |
+| C-6 | Rejected non-Libyan files are **never deleted and never archived/hidden**: they stay visible permanently with status «مرفوض». Remove the 90-day archive behaviour. Other C-6 parts (strictest decider, HQ core-data edit with reason, registrar keeps approve_branch) stand as seeded defaults. |
+| C-7 | Computer/English minimum is **per year per subject** in the rule set (no global value). Seed 32 in draft packs. |
+| C-8 | Unchanged: no per-period cap for grade-3 coursework until data supplied. |
+| C-9 | Intisab: exam = full subject mark, no coursework (confirmed). |
+| C-10/C-11 | Per-year settings (D4/D12); seeds as in §8. |
+| C-12 | Raise (+1) applies to the **subject total AND the final-exam minimum condition** (40% exam threshold). `raise_scope` = `SUBJECT_TOTAL_AND_EXAM_MIN`; rounds: both unless the year's setting says otherwise. |
+| C-13 | Intisab age 19 for new registrations only from its adoption year (Q-005b). |
+| C-14 | Semester minimums informational; pass judged on yearly total (confirmed). |
+| C-15/C-16/C-18/C-19 | Data/visual items: editable in UI (Hijri labels, exam codes, signatory names/count, «قسم/وحدة»); PDF samples get client visual sign-off at 006 spike. |
+| C-17 | Not blocked; flagged «تاريخ غير معروف» for review until history imported (confirmed). |
+| C-20 | Outlier threshold setting, default 30 points (confirmed). |
+| N-1 | Hotfix version **v2.5.9** standalone (vault backup), ships first. |
+| N-2 | Intisab annual renewal: rollover creates a **provisional** INTISAB enrollment; the branch confirms renewal during the registration window; unconfirmed ⇒ counted as dropout (منقطع) for that year. |
+| N-3 | `documents.reprint` also granted to `hq_documents_unit_head` for **central** documents (branch roles reprint branch documents). |
+| N-4 | Imported students who studied in several institutes are assigned to the branch of their **latest enrollment**; history keeps the institute per year. |

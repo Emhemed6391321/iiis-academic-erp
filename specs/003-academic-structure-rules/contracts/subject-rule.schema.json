@@ -21,7 +21,7 @@
     "require_total_min": { "type": "boolean" },
     "require_exam_min": { "type": "boolean" },
     "raise_points": { "type": ["number", "null"], "minimum": 0 },
-    "raise_scope": { "enum": ["NONE", "SUBJECT_TOTAL", "EXAM_MIN"] },
+    "raise_scope": { "enum": ["NONE", "SUBJECT_TOTAL", "EXAM_MIN", "SUBJECT_TOTAL_AND_EXAM_MIN"] },
     "raise_in_second_round": { "type": "boolean" },
     "second_round_max_exam": { "type": ["number", "null"], "minimum": 0 },
     "is_exemptible": { "type": "boolean" },

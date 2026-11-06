@@ -16,7 +16,7 @@ Migrations: `database/migrations/2027_01_15_0000NN_*.php`, additive, guarded, FK
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Create `config/reports.php`: `cache_ttl` 600, `export_row_cap` 20000, `outlier_threshold` default 30, `tie_mode` default `COMPETITION`, `periodic_due_days`, `rebuild_batch` 500, `bench_target_ms` thresholds (comparison 1500 internal / 10000 SC-001, branch 500/3000, export 20000).
+- [ ] T001 [P] Create `config/reports.php`: `cache_ttl` 600, `export_row_cap` 20000, `outlier_threshold` default 30, `tie_mode` default `DENSE` (C-2; overridden by 003 `policy.reports.tie_mode`), `periodic_due_days`, `rebuild_batch` 500, `bench_target_ms` thresholds (comparison 1500 internal / 10000 SC-001, branch 500/3000, export 20000).
 - [ ] T002 [P] Verify `config/feature_modules.php` contains `reports_statistics` (default closed; registered by 004) and append it if absent; add audit event types `REPORT_NAMED_LIST_EXPORTED`, `REPORT_SETTING_CHANGED` in `config/audit.php`.
 - [ ] T003 [P] Verify 003's YearPolicy schema already contains `reports.top_students_count` (INTEGRATION section 4.2, seed 10) in `specs/003-academic-structure-rules/contracts/year-policy.schema.json`; if the shipped 003 code lacks it, record the blocker in `specs/008-reports-statistics/research.md` (R11) and use `RuleSetResolver` default 10 meanwhile. Do not add the key from 008.
 
@@ -96,10 +96,10 @@ Migrations: `database/migrations/2027_01_15_0000NN_*.php`, additive, guarded, FK
 
 ## Phase 7: User Story 4 - Top students and grade-band distribution (P2)
 
-**Goal**: Per-year configurable top-N (default 10 per level per institute) with competition ranking, first-round passers only; bands from the year's rule set summing to 100%.
+**Goal**: Per-year configurable top-N (default 10 per level per institute) with DENSE ranking (1,2,2,3; C-2), first-round passers only; bands from the year's rule set summing to 100%.
 **Independent test**: ties at the cut-off extend the list and the rule is printed; bands total 100.00.
 
-- [ ] T031 [P] [US4] Write `tests/Feature/Reports/TopStudentsRankerTest.php` (pure unit): competition ranking 1,2,2,4; order percentage desc then exam total desc; everyone with rank <= N included (list may exceed N); N read from `policy.reports.top_students_count` of the report's year (not hard-coded; default 10 only as data fallback); only `round=FIRST` and PASSED in an APPROVED slice; setting `tie_mode` honoured (C-2 alternatives dense/exact N); no percentage re-rounding (uses stored value).
+- [ ] T031 [P] [US4] Write `tests/Feature/Reports/TopStudentsRankerTest.php` (pure unit): DENSE ranking 1,2,2,3 (C-2; NOT competition 1,2,2,4), all ties at the cut-off listed; order percentage desc then exam total desc; everyone with rank <= N included (list may exceed N); N read from `policy.reports.top_students_count` of the report's year (not hard-coded; default 10 only as data fallback); only `round=FIRST` and PASSED in an APPROVED slice; setting `tie_mode` honoured (alternatives COMPETITION / EXACT_N still selectable; default DENSE); no percentage re-rounding (uses stored value).
 - [ ] T032 [P] [US4] Write `tests/Feature/Reports/GradeBandsReportTest.php`: bands come from the year's `grade_bands`; per institute counts and percentages sum to exactly 100.00 (SC-006, rounding residual assigned deterministically); `ABSENT/TRANSFERRED/PENDING` handled per `stat_outcome`; the tie-rule text appears in `meta.notes` for top students.
 - [ ] T033 [US4] Create `app/Services/Reports/TopStudentsRanker.php` (PHP, portable) and queries `TopStudentsReport.php` (live, gate `PASS_FAIL_LISTS`) and `GradeBandReport.php` (aggregates); routes `GET /reports/top-students`, `GET /reports/grade-bands` (`reports.stats.top_students` / `reports.stats.grades`); extend `ReportsAccessTest`, `NamedListAuditTest` (top students is a named list).
 

@@ -26,3 +26,9 @@
 - Client confirmations C-7..C-15 remain `SEED_ASSUMPTION` review items; rule packs never auto-publish.
 - research.md R9/R11 and quickstart §5 still carry superseded names — INTEGRATION.md wins.
 - External gates G1/G3 (001 and 002 live) are verified only by T001 and T131.
+
+### Resolved 2026-11-06 (INTEGRATION §11)
+- C-3 `appeals.day_counting` is a setting (ANNOUNCEMENT_IS_DAY_1 / NEXT_DAY / WORKING_DAYS), seeded ANNOUNCEMENT_IS_DAY_1 editable; UI task T093a added.
+- C-7 computer/English minimum per year per subject (32 seeded, no global value).
+- C-12 `raise_scope=SUBJECT_TOTAL_AND_EXAM_MIN`; golden case G8b added to T020.
+- C-14, C-9, C-10/C-11, C-13 confirmed; C-7/C-12 no longer pending client confirmation (still editable drafts).

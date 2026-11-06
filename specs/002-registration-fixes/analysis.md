@@ -18,7 +18,12 @@ Saved by coordinator from the tasks agent report.
 | MEDIUM | Decisions branch isolation | Read-only BranchScope (T018) |
 | MEDIUM | Untested edge cases | T044 (approval after window), T031 (failed upload keeps draft) |
 | MEDIUM | 4th `'2006-01-01'` literal at scripts.blade.php:1997 | T027 |
-| MEDIUM | Phones optional, non-Libyan basic-education cert | Editable defaults; client items C-4, C-5 (T094) |
+| MEDIUM | Phones optional, non-Libyan basic-education cert | RESOLVED 2026-11-06: C-4 phones stay mandatory (seeded required:true), C-5 cert required (editable) (T015/T029) |
 | MEDIUM | Removing `check.window:REGISTRATION` changes 403 to routing | Tests cover 3 window states |
 | LOW | SC-010 needs pilot users | Accepted |
 | LOW | ExceptionalRegistrationPayload storage | Student row + request payload |
+
+## Remaining — all resolved (INTEGRATION §11, 2026-11-06)
+- C-4 phones mandatory: spec FR-013, research, T029 updated.
+- C-5 basic-education cert required for non-Libyans: confirmed.
+- C-6: 90-day archive removed entirely (spec, plan, data-model, research, contracts, quickstart); T053 removed, `registration.rejected_retention_days` and `REGISTRATION_ARCHIVED_REJECTED` dropped; settings keys 7 -> 6.

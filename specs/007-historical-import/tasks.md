@@ -17,7 +17,7 @@ Migrations: `database/migrations/2027_01_05_0000NN_*.php`, additive, `hasTable/h
 ## Phase 0: Task zero - production checks (before any code)
 
 - [ ] T001 VPS checks (read-only, record results as an appendix "R3 results" in `specs/007-historical-import/research.md`): (a) `systemctl list-units | grep -i -E "queue|worker"` and whether the Laravel scheduler cron runs (O-1) - 007 must NOT depend on a worker either way; (b) `/usr/local/bin/frankenphp php-cli -m | grep -E "zip|xmlreader"` (hard requirement, gate G7); (c) effective `upload_max_filesize`, `post_max_size`, `max_execution_time`, `memory_limit` in the FrankenPHP/Caddy PHP config for the web path and for CLI; (d) `df -h` free disk >= 3x the SQLite file size plus WAL headroom; (e) timezone and whether `systemd-run` is usable by the deploy user. Decide: if `post_max_size` is small, large files go through the inbox folder `storage/app/private/imports/inbox/` (T049).
-- [ ] T002 [P] Confirm upstream contracts against the REAL 003/004/005 data models (data-model section 6): `subjects` columns (`official_code`, `kind`, `equivalent_subject_id`), `student_enrollments` columns, `mark_sheets.source`, `marks.raw_value/entry_status`, `enrollment_results.source`/nullable `rule_set_version_id`. Also decide which `branch_id` newly created `students` rows get (proposal: branch of the most recent enrollment in the file; spec is silent). Record mismatches in `specs/007-historical-import/research.md` (new section "R14 contract check"); fix names in later tasks instead of guessing.
+- [ ] T002 [P] Confirm upstream contracts against the REAL 003/004/005 data models (data-model section 6): `subjects` columns (`official_code`, `kind`, `equivalent_subject_id`), `student_enrollments` columns, `mark_sheets.source`, `marks.raw_value/entry_status`, `enrollment_results.source`/nullable `rule_set_version_id`. Newly created `students` rows (including students who studied in several institutes) get the `branch_id` of their LATEST enrollment in the file (client N-4); the history keeps the institute per year in `student_enrollments.branch_id`. Record mismatches in `specs/007-historical-import/research.md` (new section "R14 contract check"); fix names in later tasks instead of guessing.
 
 ---
 
@@ -50,7 +50,7 @@ Migrations: `database/migrations/2027_01_05_0000NN_*.php`, additive, `hasTable/h
 - [ ] T017 Create `app/Services/Import/XlsxStreamReader.php` and `app/Services/Import/SpoolFile.php` (ZipArchive::getStream + XMLReader, shared strings array with a 200k cap and temp-table fallback, CSV spool with byte-offset cursor). Makes T008 pass.
 - [ ] T018 Create `app/Services/Import/ImportRunner.php` skeleton: `runSlice(ImportBatch, int $budgetSec): SliceResult`, phase router, CAS lock + heartbeat, resume from `phase`/`cursor_row_id`, adaptive chunk size (double if <100 ms, halve if >400 ms within [100,2000]), `usleep` between chunks; phases are plugged by later stories. Makes T009 pass.
 - [ ] T019 Register routes group `/api/v1/import` in `routes/api.php` with `module.closed:historical_import` + central-role policy `app/Policies/ImportPolicy.php` (rejects any user with a branch scope even if permitted) and empty controllers `app/Http/Controllers/Api/Import/{Batch,CodeMap,Template,Review}Controller.php`. Makes T010 pass for the routes defined so far.
-- [ ] T020 [P] Create service `app/Services/Import/ImportAuditor.php` wrapping `AuditLedger::record` for batch/chunk events (range of `file_row_no`, count, sha256 of ids; chunk granularity per Complexity Tracking / client item C-1); a failed audit write fails the chunk (Constitution IV).
+- [ ] T020 [P] Create service `app/Services/Import/ImportAuditor.php` wrapping `AuditLedger::record` for batch/chunk events (range of `file_row_no`, count, sha256 of ids; chunk granularity per Complexity Tracking; APPROVED by the client as a documented exception to Constitution IV - C-1); a failed audit write fails the chunk (Constitution IV).
 
 **Checkpoint**: T006-T010 green; empty batch can be created, parsed to spool and locked.
 
@@ -176,7 +176,7 @@ Migrations: `database/migrations/2027_01_05_0000NN_*.php`, additive, `hasTable/h
 
 ## Phase 12: User Story 10 - Historical institute per year (P2)
 
-- [ ] T052 [P] [US10] Write `tests/Feature/Import/HistoricalBranchTest.php`: student studied at 307 then 306 -> earlier enrollments keep 307; closed institute kept via inactive code map with `W` warning; reading the history later still obeys `BranchScope` (a branch sees only enrollments of its own branch id). Implementation is covered by T045 (`EnrollmentCommitter`); this task only adds fixtures and fixes any gap found.
+- [ ] T052 [P] [US10] Write `tests/Feature/Import/HistoricalBranchTest.php`: student studied at 307 then 306 -> earlier enrollments keep 307 and the `students.branch_id` is 306 (latest enrollment, N-4); closed institute kept via inactive code map with `W` warning; reading the history later still obeys `BranchScope` (a branch sees only enrollments of its own branch id). Implementation is covered by T045 (`EnrollmentCommitter`); this task only adds fixtures and fixes any gap found.
 
 ## Phase 13: User Story 11 - Batch rollback without deletes (P2)
 
@@ -208,7 +208,7 @@ Migrations: `database/migrations/2027_01_05_0000NN_*.php`, additive, `hasTable/h
 - [ ] T064 Rehearse the 4 migrations with `iiis:rehearse-migration` on a restored production copy (times, row counts untouched, provenance columns only added).
 - [ ] T065 REHEARSAL on a restored production backup per `quickstart.md` section 3: snapshot (`import:verify --snapshot`), upload real files, fix errors, resolve matches, approve, run at night with `import:run --until-done`, measure rates/WAL size/page latency, `import:verify`, review discrepancies, full `import:rollback`, compare counts and hashes to the snapshot (must be identical, SC-009); IT officer signs the report. No production execution before this.
 - [ ] T066 Usability check SC-011: IT officer (no developer) downloads a template, fixes a code error, re-uploads and finishes a <=1000-row batch within 30 minutes; record in `quickstart.md`.
-- [ ] T067 Release gate G7 checklist: `zip`/`xmlreader` present on prod, upload limits known or inbox path used, free disk >= 3x DB, 500k load test recorded, module `historical_import` left CLOSED, year table corrected before first import, client answer on C-1 (audit per chunk) recorded.
+- [ ] T067 Release gate G7 checklist: `zip`/`xmlreader` present on prod, upload limits known or inbox path used, free disk >= 3x DB, 500k load test recorded, module `historical_import` left CLOSED, year table corrected before first import, C-1 approved exception to Constitution IV (audit per chunk) recorded in the release notes.
 
 ---
 

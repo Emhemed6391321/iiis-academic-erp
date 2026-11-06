@@ -46,7 +46,7 @@ Constraints honoured: `AlpineStateContractTest` only inspects *bare identifiers*
 
 **Performance Goals**: requirement resolve < 30 ms; draft autosave payload < 64 KB (files stored separately); concurrent decision issuance: 100 decisions in parallel without duplicates (SC-005); registration number generation with retry (no duplicate under 20 concurrent registrations).
 
-**Constraints**: no hard deletes of students (rejected files archived, not purged); additive migrations; statuses as strings; `students.academic_status` is an enum-check column in SQLite, so **no new status value** is introduced (reuse `NEW_DRAFT`, `PENDING_HQ`, `REJECTED_REVISION`, `ENROLLED_ACTIVE`).
+**Constraints**: no hard deletes of students (rejected files kept visible permanently, not purged or archived); additive migrations; statuses as strings; `students.academic_status` is an enum-check column in SQLite, so **no new status value** is introduced (reuse `NEW_DRAFT`, `PENDING_HQ`, `REJECTED_REVISION`, `ENROLLED_ACTIVE`).
 
 **Scale/Scope**: ~21 branches, hundreds of registrations per intake, <= 11 request types, ~25 new endpoints, 7 migrations, 4 new tables + extended 3.
 
@@ -56,8 +56,8 @@ Constraints honoured: `AlpineStateContractTest` only inspects *bare identifiers*
 
 | # | Principle | Result | Evidence / Justification |
 |---|---|---|---|
-| I | Zero Data Loss | PASS | `rejectAndPurgeNonLibyan` (hard delete) is replaced by status + auto-archive after retention (no delete). New FKs: `registration_draft_files.draft_id` and `administrative_request_files.request_id` use `restrictOnDelete`; drafts are discarded by status. Additive, guarded migrations; the backfill that links existing `PENDING_HQ` students to requests is idempotent. Files kept in the vault. |
-| II | Per-Year Configurable Rules | PASS (scoped) | Requirement lists, core-field list, alert days, retention are data in settings, never in code defaults beyond seeded values. Age rules remain in `AdmissionRulesService` settings (unchanged); academic pass/fail rules are out of scope. |
+| I | Zero Data Loss | PASS | `rejectAndPurgeNonLibyan` (hard delete) is replaced by status `REJECTED_REVISION` kept permanently and visible (no delete, no archive, no hide - C-6). New FKs: `registration_draft_files.draft_id` and `administrative_request_files.request_id` use `restrictOnDelete`; drafts are discarded by status. Additive, guarded migrations; the backfill that links existing `PENDING_HQ` students to requests is idempotent. Files kept in the vault. |
+| II | Per-Year Configurable Rules | PASS (scoped) | Requirement lists, core-field list, alert days are data in settings, never in code defaults beyond seeded values. Age rules remain in `AdmissionRulesService` settings (unchanged); academic pass/fail rules are out of scope. |
 | III | Branch Isolation & Least Privilege | PASS | New models `RegistrationDraft`, `DeadlineAlert` use `BelongsToBranch`; `AdministrativeRequest` scoped by 001; `administrative_request_files` reached only through the scoped request. New permissions (`students.approve_branch`, `admin_requests.view_central`, `admin_requests.decide.*`) created in migration `…_000003` and attached to `super_admin` in the same migration; new role `hq_studies_exams_office_director` added without renaming existing roles. Every new endpoint has a cross-branch test (matrix in quickstart). |
 | IV | Protected Audit Trail | PASS | Every decision, core-data change, requirement/setting change, exceptional-request submission/decision and registration enrolment writes `AuditLedger::record()` inside the same transaction (actor, old/new, reason, `request_no`, approver); decisions are immutable (Model + builder + trigger). |
 | V | System Computes, Humans Enter Raw Marks | PASS | `computer_exempt` is derived (health + report), not editable; no results are typed. |
@@ -86,8 +86,7 @@ specs/002-registration-fixes/
 ```text
 app/
 ├── Console/Commands/
-│   ├── SendDeadlineAlerts.php                    # NEW  windows:send-deadline-alerts
-│   └── ArchiveRejectedRegistrations.php          # NEW  students:archive-rejected-registrations
+│   └── SendDeadlineAlerts.php                    # NEW  windows:send-deadline-alerts
 ├── Http/Controllers/Api/
 │   ├── StudentController.php                     # MOD  store() -> RegistrationSubmissionService; update() -> CoreDataGuard; approveByHq/rejectByHq -> RegistrationEnrollmentService + decision; remove rejectAndPurgeNonLibyan; destroy via 001 guard; getCard unaffected
 │   ├── StudentFileController.php                 # MOD  changeStudyType/changeAcademicPlacement/changeStatus: branch users -> request path; HQ -> direct decision
@@ -149,7 +148,7 @@ resources/views/dashboard/
 ├── partials/deadline_banner.blade.php            # NEW  included at top of dashboard section
 └── partials/admin_requirements_editor.blade.php  # NEW
 routes/api.php                                    # MOD
-routes/console.php                                # MOD  schedule alerts (hourly), archive job (daily 04:00)
+routes/console.php                                # MOD  schedule alerts (hourly) only (no archive job - C-6)
 tests/Feature/Registration/                       # NEW  see quickstart matrix
 ```
 

@@ -93,7 +93,7 @@ tests/Feature/Results/, tests/Unit/EnrollmentProgressionEvaluatorTest.php, tests
 |---|---|---|
 | R-1 | Rollover is the most data-dangerous action | dry-run preview, verified backup precondition (< 24 h), insert-only, unique links, per-item savepoints, fingerprint check, rehearsal on restored backup, reconcile report must balance before status COMPLETED |
 | R-2 | 003 engine may not return year-level decisions / YearPolicy key names differ | pure `EnrollmentProgressionEvaluator` isolates; alignment list in research R10 |
-| R-3 | Ambiguity of appeal deadline counting ("3 calendar days") | store computed `appeal_deadline_at`, display it, counting rule in YearPolicy default `announcement day = day 1`; flagged for client confirmation |
+| R-3 | Ambiguity of appeal deadline counting ("3 calendar days") | store computed `appeal_deadline_at`, display it, counting rule is the YearPolicy setting `appeals.day_counting` (ANNOUNCEMENT_IS_DAY_1 / NEXT_DAY / WORKING_DAYS; client C-3 - chosen later in settings, seeded ANNOUNCEMENT_IS_DAY_1 as editable draft) |
 | R-4 | Round-2 roster correctness (wrong students/subjects) | assignment computed only from approved round-1 results; roster shows reason; recompute cancels (never deletes) assignments |
 | R-5 | Movement gate may block legitimate admin work if rollover stalls | per-student exceptions via central decision; branch-level override only by `rollover.override` with audit |
 | R-6 | Legacy data lacks `student_enrollments` for old years (no previous-year chain) | consecutive-fail logic reads `enrollment_results` only; for pre-system years 007 imports results; until then rule is "unknown → not blocked, flagged" |

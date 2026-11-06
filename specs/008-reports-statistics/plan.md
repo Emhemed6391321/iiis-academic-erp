@@ -32,7 +32,7 @@
 | V. System computes | PASS | كل رقم مشتق من نتائج المحرك؛ لا إدخال يدوي |
 | VI. Staged approval | PASS | القوائم محجوبة قبل الاعتماد المركزي؛ المعتمد فقط في الرسمي؛ «أولي» للمركز فقط |
 | VII. Test & release | PASS (مخطط) | اختبارات مطابقة المجاميع مع عدّ مباشر، حمل، عزل، تصدير؛ changelog + SOP |
-| VIII. Portability | PASS | استعلامات Eloquent/Query Builder قياسية؛ تجميع بـ `GROUP BY`؛ الترتيب التنافسي في PHP؛ حالات نصية |
+| VIII. Portability | PASS | استعلامات Eloquent/Query Builder قياسية؛ تجميع بـ `GROUP BY`؛ الترتيب الكثيف (DENSE) في PHP؛ حالات نصية |
 
 لا انتهاكات؛ Complexity Tracking:
 
@@ -51,7 +51,7 @@ app/Services/Reports/
   Queries/{ComparisonReport,GenderReport,SubjectReport,GradeBandReport,TopStudentsReport,
            PassFailListReport,AbsenceReport,ZeroMarksReport,CompletionReport,OutlierReport,
            StudentCountReport,PeriodicBranchReport,PostPromotionReconciliation}.php
-  TopStudentsRanker.php       # ترتيب تنافسي
+  TopStudentsRanker.php       # ترتيب كثيف DENSE 1،2،2،3
   Exporters/{XlsxExporter,PdfExporter}.php
 app/Listeners/ RefreshAggregatesOnApproval (يستمع BranchResultsFinalized/CentralResultsApproved/ResultsChanged من 005)
 app/Jobs/RebuildAggregateSliceJob.php
@@ -80,5 +80,5 @@ tests/Feature/Reports/*
 | اعتماد 005 على أسماء جداول/أحداث لم تُحسم | إعادة عمل | الاعتماد على `ResultsReadModel` (005) (طبقة تعيين) بدل جداول 005 مباشرة؛ تُطابق في /speckit-analyze |
 | تسرب بيانات الفروع عبر التصدير | حرج | التصدير يمر من `ReportQuery` المقيّدة نفسها؛ اختبار على 100% من التقارير |
 | ملف Excel كبير يستهلك الذاكرة (SimpleXLSXGen في الذاكرة) | OOM | سقف 20,000 صف؛ تقسيم أوراق؛ رسالة تضييق مرشحات؛ لاحقاً Queue |
-| تفسير التعادل مخالف لتوقع العميل | خلاف | الترتيب التنافسي المعلن في تذييل التقرير؛ قابل للتغيير بقيمة إعداد `tie_mode` |
+| تفسير التعادل مخالف لتوقع العميل | خلاف | الترتيب الكثيف 1،2،2،3 (قرار العميل C-2) المعلن في تذييل التقرير؛ قابل للتغيير بقيمة `tie_mode` (سياسة العام `reports.tie_mode` في 003، الافتراضي DENSE) |
 **Rollback**: الوحدة خلف مفتاح `reports_statistics`؛ إغلاقه يخفي الشاشات؛ الجداول الجديدة مشتقة قابلة لإعادة البناء ولا تُحذف يدوياً؛ لا تعديل لجداول موجودة (فهارس مصدر 005 فقط، إضافية)؛ استعادة DB من نسخة ما قبل migrate عند الضرورة.

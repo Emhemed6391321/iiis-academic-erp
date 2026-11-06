@@ -84,7 +84,7 @@ Notifications: every decision of types with `notice_template` calls `BranchNotic
 | Method Path | Permission | Response |
 |---|---|---|
 | `GET /deadline-banners` | any authenticated | `200 {banners:[{window_id,title,window_type,ends_at,days_left,severity:'info'|'warning'|'danger',message}], closed:[{window_id,title,message}]}` for the caller's branch (central users: `?branch_id=`) |
-Console: `windows:send-deadline-alerts` hourly; `students:archive-rejected-registrations` daily 04:00.
+Console: `windows:send-deadline-alerts` hourly. (No archive job: rejected registrations stay visible permanently - C-6.)
 
 ## G. Web routes / views
 

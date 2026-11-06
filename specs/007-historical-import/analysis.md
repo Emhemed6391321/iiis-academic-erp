@@ -12,4 +12,4 @@ Saved by coordinator from the tasks agent report.
 | HIGH | `subjects.is_historical` | → 003 `kind='LEGACY'` |
 | HIGH | Spec "Depends on" omitted 001, 005 | spec.md fixed |
 
-**Remaining**: C-1 audit per chunk (client); branch_id for newly created historical students (T002 proposes branch of latest enrollment — confirm); `students.view` permission existence (T048); branch codes 201..320 gaps for Tripoli/West (C-16). plan/research/quickstart keep stale wording — tasks.md authoritative.
+**Remaining** (resolved 2026-11-06, INTEGRATION §11): C-1 audit per chunk APPROVED as documented exception to Constitution IV; N-4 branch_id of imported multi-institute students = latest enrollment branch (T002, T052); still open: `students.view` permission existence (T048); branch codes 201..320 gaps for Tripoli/West (C-16). plan/research/quickstart keep stale wording — tasks.md authoritative.

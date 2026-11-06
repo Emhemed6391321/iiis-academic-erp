@@ -124,7 +124,6 @@ UNIQUE `uq_deadline_alert (window_id, branch_id, threshold_days, effective_end_a
 | `registration.core_fields` | registration | json | `["first_name","father_name","grandfather_name","family_name","mother_name","national_id","administrative_number","passport_number","birth_date","birth_place","gender","nationality","nationality_category","department_id","study_type","health_status","has_disability","disability_type"]` |
 | `registration.deadline_alert_days` | registration | json | `[7,3,1]` |
 | `registration.deadline_alerts_enabled` | registration | string | `1` |
-| `registration.rejected_retention_days` | registration | string | `90` |
 | `registration.legacy_request_number_enabled` | registration | string | `1` |
 | `registration.enforce_branch_approval_permission` | registration | string | `0` (flip to `1` after the matrix is reviewed) |
 
@@ -141,7 +140,7 @@ For each `students` row with `academic_status='PENDING_HQ'` and no `administrati
 PENDING_HQ --decide APPROVED (handler enroll)---------------> ENROLLED_ACTIVE (number issued, decision AD-…)
 PENDING_HQ --decide REJECTED--------------------------------> REJECTED_REVISION (data kept, decision AD-…)
 REJECTED_REVISION --resubmit-exceptional--------------------> PENDING_HQ (+ new request)
-REJECTED_REVISION --archive job (retention)-----------------> is_archived = true (no deletion)
+REJECTED_REVISION (permanent: visible with status «مرفوض»; never deleted, archived or hidden - client C-6)
 ```
 ### Draft: `DRAFT -> CONVERTED` (on successful enrollment/exceptional submit) | `DRAFT -> DISCARDED` (user).
 ### Administrative request: `PENDING_HQ -> APPROVED | REJECTED` (immutable afterwards; `consumed_at` for single-use legacy types). Workflow-managed rows are inserted already decided.

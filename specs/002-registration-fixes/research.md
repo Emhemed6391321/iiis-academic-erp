@@ -31,7 +31,7 @@ Findings are from reading the code at `b6a5dc4` (references `file:line`). 002 as
     {"key":"department_id","step":2,"required":true}, {"key":"study_type","step":2,"required":true},
     {"key":"current_study_year_id","step":2,"required":true},
     {"key":"health_status","step":4,"required":true},
-    {"key":"phone","step":2,"required":false}, {"key":"guardian_phone","step":2,"required":false}
+    {"key":"phone","step":2,"required":true}, {"key":"guardian_phone","step":2,"required":true}
   ],
   "documents": [
     {"type":"BIRTH_CERT","required":true,"when":{"nationality_category":["LIBYAN","LIBYAN_NO_NATIONAL_ID"]}},
@@ -156,12 +156,12 @@ Existing role `name`s are never renamed. `RolePermissionMatrixTest`/`BranchManag
 
 ## 14. Decisions to confirm with the client (defaults chosen, editable without deploy)
 
-1. FR-013 literal reading makes `phone` / `guardian_phone` optional; today they are required by `store()` and by `APPROVAL_REQUIRED_FIELDS`. Default seeded as optional per the signed list; flip `required:true` in Admin Settings if the institute wants them kept.
-2. v2.5.8 requires `BASIC_EDUCATION_CERT` from non-Libyans; FR-014 does not list it for them. Default keeps it required unless `studied_abroad` (then `EQUIVALENCY_CERT`).
+1. RESOLVED (client C-4): `phone` / `guardian_phone` stay MANDATORY (as today in `store()` and `APPROVAL_REQUIRED_FIELDS`); seeded `required:true`, editable in Admin Settings.
+2. RESOLVED (client C-5): v2.5.8 requires `BASIC_EDUCATION_CERT` from non-Libyans; FR-014 does not list it for them. Kept required (editable) unless `studied_abroad` (then `EQUIVALENCY_CERT`).
 3. Combined-reason requests need the strictest decider (age exception director) - confirm this matches practice.
 4. HQ users editing core data directly (with reason + numbered decision) rather than through a request - confirm.
 5. Branch registrar keeps ability to finalise registrations (permission auto-granted); client may revoke in the matrix after go-live.
-6. Rejected registrations archived at 90 days instead of deleted.
+6. Rejected registrations are kept permanently and stay visible with status «مرفوض» (no deletion, no archive, no hiding - client decision C-6 supersedes the earlier 90-day archive).
 
 ## 15. Alternatives considered (summary)
 

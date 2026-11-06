@@ -74,7 +74,7 @@
         "max_subjects": { "type": "integer", "minimum": 0 },
         "deadline_days": { "type": "integer", "minimum": 0 },
         "failed_only": { "type": "boolean" },
-        "day_counting": { "enum": ["ANNOUNCEMENT_DAY_IS_DAY_1", "NEXT_DAY_IS_DAY_1"] }
+        "day_counting": { "enum": ["ANNOUNCEMENT_IS_DAY_1", "NEXT_DAY", "WORKING_DAYS"], "description": "Client C-3: chosen later in the settings page; seeded ANNOUNCEMENT_IS_DAY_1 as an editable draft value, no default enforced in code." }
       }
     },
     "supplementary": {
@@ -101,7 +101,7 @@
     },
     "reports": {
       "type": "object", "additionalProperties": false,
-      "properties": { "top_students_count": { "type": "integer", "minimum": 1 } }
+      "properties": { "top_students_count": { "type": "integer", "minimum": 1 }, "tie_mode": { "enum": ["DENSE", "COMPETITION", "EXACT_N"], "description": "Client C-2: default DENSE (1,2,2,3)." } }
     },
     "overall_raise": {
       "type": "object", "additionalProperties": false,

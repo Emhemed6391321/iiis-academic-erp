@@ -104,7 +104,7 @@
 | `exam_min_value` | decimal(7,2) nullable | عند ABSOLUTE (أو المخزن المحسوب للعرض) |
 | `require_total_min`, `require_exam_min` | boolean | شروط النجاح |
 | `raise_points` | decimal(5,2) nullable | N |
-| `raise_scope` | string(15) | NONE / SUBJECT_TOTAL / EXAM_MIN |
+| `raise_scope` | string(30) | NONE / SUBJECT_TOTAL / EXAM_MIN / SUBJECT_TOTAL_AND_EXAM_MIN (seeded SUBJECT_TOTAL_AND_EXAM_MIN - client C-12: the +N raise covers the subject total AND the final-exam minimum condition) |
 | `raise_in_second_round` | boolean default false | |
 | `second_round_max_exam` | decimal(7,2) nullable | سقف امتحان الدور الثاني (يقابل `courses.second_round_max`) |
 | `is_exemptible` | boolean default false | إعفاء الكفيف (الحاسوب) |
@@ -125,7 +125,7 @@
 | `enrollment_type` | string(10) | كما كان في ذلك العام |
 | `department_id` | nullable restrict | الشعبة |
 | `seat_number` | string(20) nullable | مرآة لـ `seat_numbers` (004)؛ يكتبها `SeatNumberGenerator` فقط |
-| `annual_status` | string(20) | ENROLLED (= الجدول النشط) / SUSPENDED / DISCONTINUED / TRANSFERRED / PROMOTED / HELD_BACK / FAILED / GRADUATED (النتائج تكتبها 005 فقط) |
+| `annual_status` | string(20) | ENROLLED (= الجدول النشط) / PROVISIONAL (قيد منتسب مؤقت ينشئه الترحيل حتى يؤكده الفرع - N-2؛ لا يظهر في الجداول النشطة ولا يُحتسب مسجلاً) / SUSPENDED / DISCONTINUED / TRANSFERRED / PROMOTED / HELD_BACK / FAILED / GRADUATED (النتائج تكتبها 005 فقط) |
 | `source` | string(12) | BACKFILL / PROMOTION / MANUAL / REGISTRATION / IMPORT |
 | `previous_enrollment_id` | nullable | |
 | `active_slot` | unsignedTinyInteger nullable | 1 أو NULL (إلغاء) |
@@ -169,10 +169,10 @@
     "max_consecutive_by_type": { "REGULAR": null, "INTISAB": null },
     "exceptional_year": { "enabled": true, "count": 1, "then": "CONVERT_TO_INTISAB" }
   },
-  "appeals": { "max_subjects": 3, "deadline_days": 3, "day_counting": "ANNOUNCEMENT_DAY_IS_DAY_1", "failed_only": true },
+  "appeals": { "max_subjects": 3, "deadline_days": 3, "day_counting": "ANNOUNCEMENT_IS_DAY_1", "failed_only": true },
   "central_approval": { "required_period_keys": ["S2_EXAM","DIPLOMA_FINAL","SECOND_ROUND","SECOND_ROUND_DIPLOMA"] },
   "enrollment_changes": { "suspension_window_days": null },
-  "reports": { "top_students_count": 10 },
+  "reports": { "top_students_count": 10, "tie_mode": "DENSE" },
   "supplementary": { "enabled": false, "max_subjects": null },
   "exemption": { "require_medical_report": true },
   "registration_age": { "intisab_min_age": 19 },
@@ -226,8 +226,8 @@
 |---|---|---|---|---|---|
 | 2015-16 & 2016-17 | 13 (SINGLE) | 80/40؛ أصول الفقه 160/80 | 32/48؛ 64/96 | لا (`NONE`) | 1120 |
 | 2017-18 | 11 (SINGLE) | 80/40؛ أصول 160/80 | 32/48؛ 64/96 | لا | 960 |
-| 2018+ المستوى 1/2 | 12 (SEMESTRAL: S1+S2) | 80/40 (علوم الحديث ومنهج الدعوة 40/20)؛ الحاسوب والإنجليزي صغرى 32 | 24/56 (12/28 لكل فصل)؛ 12/28 (6/14) | PERCENT 40% NEAREST ⇒ 22 / 11 | 880 |
-| 2018+ المستوى 3 | 12 (PERIODS: P1,P2,FINAL) | 80/40 (40/20)؛ الحاسوب/الإنجليزي **32** (بذر المحضر والصورة؛ 40 في الإكسل = عنصر مراجعة) | 32/48؛ 16/24 | PERCENT 40% ⇒ 19 / 10 | 880 |
+| 2018+ المستوى 1/2 | 12 (SEMESTRAL: S1+S2) | 80/40 (علوم الحديث ومنهج الدعوة 40/20)؛ الحاسوب والإنجليزي صغرى 32 (لكل سنة/مقرر، C-7) | 24/56 (12/28 لكل فصل)؛ 12/28 (6/14) | PERCENT 40% NEAREST ⇒ 22 / 11 | 880 |
+| 2018+ المستوى 3 | 12 (PERIODS: P1,P2,FINAL) | 80/40 (40/20)؛ الحاسوب/الإنجليزي **32** (بذر المحضر والصورة؛ لكل سنة ولكل مقرر وقابل للتعديل — C-7؛ 40 في الإكسل = قيمة تُضبط في حزمة تلك السنة) | 32/48؛ 16/24 | PERCENT 40% ⇒ 19 / 10 | 880 |
 
 ## 5. قواعد الحالة والتكامل
 

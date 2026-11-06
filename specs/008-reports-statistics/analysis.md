@@ -14,4 +14,4 @@ Saved by coordinator from the tasks agent report.
 | MEDIUM | Imported years slices | Created on `HistoricalImportExecuted` |
 | LOW | Response envelope | adds `status`, `code` |
 
-**Remaining**: "رئيس وحدة الامتحانات" = existing role `hq_exams_director` — attach report permissions to it too (coordinator note); C-2 tie style, C-20 outlier threshold; verify 003 ships `reports.top_students_count` (T003).
+**Remaining**: "رئيس وحدة الامتحانات" = existing role `hq_exams_director` — attach report permissions to it too (coordinator note); (resolved 2026-11-06, INTEGRATION §11: C-2 tie style = DENSE 1,2,2,3 in T001/T031/T033 and 003 policy `reports.tie_mode`; C-20 outlier threshold 30 confirmed); verify 003 ships `reports.top_students_count` (T003).

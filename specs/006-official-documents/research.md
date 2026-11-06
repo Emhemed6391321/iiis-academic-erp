@@ -70,7 +70,7 @@
 `GenerateIssuedDocumentJob` (Queue قاعدة البيانات) للدفعات مع بديل إلزامي بلا worker: أمر `documents:process-batch` يُجدوَل ويعالج الدفعات المعلقة (INTEGRATION O-3)؛ التوليد خارج معاملة الكتابة (المعاملة: تخصيص الرقم ثم حفظ النتيجة). تقدير: 0.3–1 ث/وثيقة ⇒ 100 وثيقة ≈ 1–2 دقيقة (الهدف 10). الذاكرة: نسخة mPDF لكل مهمة ثم تحرير. اختبار تحمّل مرفق.
 
 ## R12. الصلاحيات (تُنشأ في migration وتُربط بـ super_admin)
-`documents.issue_branch`, `documents.issue_central`, `documents.reprint`, `documents.reissue`, `documents.revoke`, `documents.approve_central`, `documents.templates.manage`, `documents.archive.view`. ربط افتراضي: `hq_documents_unit_head` (issue_central, reprint, reissue), `hq_studies_exams_office_director` (approve_central, revoke, templates.manage)، `branch_exams_officer` و`branch_manager` (issue_branch, reprint). تُعدَّل من المصفوفة (D6). الأسماء بنمط نقطي كالموجود.
+`documents.issue_branch`, `documents.issue_central`, `documents.reprint`, `documents.reissue`, `documents.revoke`, `documents.approve_central`, `documents.templates.manage`, `documents.archive.view`. ربط افتراضي: `hq_documents_unit_head` (issue_central, reprint للوثائق المركزية — N-3، reissue), `hq_studies_exams_office_director` (approve_central, revoke, templates.manage)، `branch_exams_officer` و`branch_manager` (issue_branch, reprint). تُعدَّل من المصفوفة (D6). الأسماء بنمط نقطي كالموجود.
 
 ## R13. تحويل المسارات القديمة
 `getEnrollmentCertificate`/`getGoodConductCertificate` تبقى كما هي حتى اكتمال النوعين `CONDUCT_CERTIFICATE`/`STUDENT_ID_LETTER` الجديدين، ثم يبدّل مفتاح `documents.use_new_issuance` المسارين إلى الخدمة الجديدة؛ الوثائق القديمة تبقى قابلة للتحقق عبر السجل القديم.

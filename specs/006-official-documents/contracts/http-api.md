@@ -14,7 +14,7 @@
 | GET `/documents/batch/{id}` | نفسها | تقدم: `{total, done, failed[]}` |
 | GET `/documents` | `documents.archive.view` | بحث/ترشيح (نوع، عام، فرع، حالة، رقم تسلسلي، طالب) + ترقيم صفحات |
 | GET `/documents/{id}` | `documents.archive.view` | تفاصيل + أحداث |
-| GET `/documents/{id}/file` | `documents.reprint` | **إعادة طباعة**: يبث الملف المخزَّن نفسه بعد فحص SHA-256، `Content-Disposition: inline`، يسجّل `PRINTED` + تدقيق + `print_count++` |
+| GET `/documents/{id}/file` | `documents.reprint` (فروع: وثائق فرعها فقط؛ `hq_documents_unit_head`: الوثائق المركزية — N-3) | **إعادة طباعة**: يبث الملف المخزَّن نفسه بعد فحص SHA-256، `Content-Disposition: inline`، يسجّل `PRINTED` + تدقيق + `print_count++` |
 | POST `/documents/{id}/reissue` | `documents.reissue` | `{reason}` إلزامي ← وثيقة جديدة + القديمة `REISSUED` |
 | POST `/documents/{id}/revoke` | `documents.revoke` | `{reason (≥10 أحرف)}` ← `REVOKED` |
 | POST `/documents/{id}/approve-central` | `documents.approve_central` | لـ `PENDING_CENTRAL` فقط ← `VALID` |

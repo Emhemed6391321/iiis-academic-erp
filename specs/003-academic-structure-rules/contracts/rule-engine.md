@@ -62,7 +62,7 @@ final class RuleSetValidator
 5. تقريب المجموع: `policy.total_rounding.mode`.
 6. حد الامتحان: `NONE` | `PERCENT` (نسبة × مجموع كبرى الامتحانات، بالتقريب المحدد) | `ABSOLUTE`.
 7. حكم الشروط: `require_total_min` ⇒ `total ≥ min_mark`؛ `require_exam_min` ⇒ `exam ≥ exam_min_effective`.
-8. الرفع: إن فشل وكان النقص في النطاق `raise_scope` ≤ `raise_points` وكان الدور يسمح (`FIRST` أو `raise_in_second_round`) ⇒ يُرفع ويُعاد الحكم ويُعلَّم `raised`؛ وإلا يُسجَّل سبب عدم الرفع.
+8. الرفع: إن فشل وكان النقص في النطاق `raise_scope` ≤ `raise_points` (عند `SUBJECT_TOTAL_AND_EXAM_MIN` — المبذور بقرار العميل C-12 — يُقاس نقص مجموع المقرر ونقص حد الامتحان 40% كلٌّ على حدة ويُرفع كلاهما إن كان كل نقص ≤ N، ويُعلَّم `RAISED_SUBJECT_TOTAL` و`RAISED_EXAM_MIN` معاً) وكان الدور يسمح (`FIRST` أو `raise_in_second_round`) ⇒ يُرفع ويُعاد الحكم ويُعلَّم `raised`؛ وإلا يُسجَّل سبب عدم الرفع.
 9. الحكم النهائي للمقرر.
 
 ثم تجميع المستوى: النسبة، التقدير، `overall_pass`، الغياب مقابل `absence_limit_by_type[type]`، معاملة الغائب بعذر، سقف المواد الراسبة، ونتيجة الدور الثاني حسب `fail_outcome`، و`overall_raise` إن ضُبط.

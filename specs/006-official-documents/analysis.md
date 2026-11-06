@@ -15,4 +15,4 @@ Saved by coordinator from the tasks agent report.
 | MEDIUM | TAMPERED status; "قسم" vs "وحدة" naming | Covered |
 | Spec | Obsolete `DocumentSerialCounter` entity | Replaced |
 
-**Remaining**: `documents.reprint` granted only to branch manager/exams officer → documents unit head cannot reprint central docs (owner decision); C-18 signatories naming, C-19 PDF visual sign-off. plan/research/quickstart keep stale wording — tasks.md authoritative.
+**Remaining** (resolved 2026-11-06, INTEGRATION §11): N-3 `documents.reprint` now also granted to `hq_documents_unit_head` for central documents (T015, T045, http-api, research); C-18 signatories naming editable in UI; C-19 PDF visual sign-off by client at the T001/T002 spike. plan/research/quickstart keep stale wording — tasks.md authoritative.

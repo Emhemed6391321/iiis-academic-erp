@@ -39,7 +39,7 @@
       "filters": {}, "generated_at": "2026-11-06T10:00:00+02:00", "data_as_of": "2026-11-05T21:14:00+02:00",
       "approval": {"approved_branches": 20, "unapproved_branches": 3, "unapproved_names": ["…"]},
       "includes_preliminary": false, "is_partial": false,
-      "notes": ["ترتيب تنافسي: المتعادلون بالترتيب نفسه"] },
+      "notes": ["ترتيب كثيف: المتعادلون بالترتيب نفسه والذي يليهم يأخذ الرتبة التالية مباشرة (1،2،2،3)"] },
     "pagination": null } }
 ```
 `pct` يُعاد رقماً (منزلتان)؛ لا قيمة 0 مضللة: `null` + `"na": true` للقاسم الصفري. صف «أولي»: `"state":"PRELIMINARY"` ويُستبعد من `totals` الرسمية.

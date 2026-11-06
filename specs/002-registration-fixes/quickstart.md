@@ -25,7 +25,7 @@ New suite `tests/Feature/Registration/`:
 | `ComputerExemptionTest` | blind without report -> approval blocked; blind + report -> `computer_exempt=true`, only computer; non-blind + report -> false; health change via core-data approval removes exemption; flag not mass-assignable | US8, SC-009 |
 | `BranchApprovePermissionTest` | migration grants `students.approve_branch` to all `students.create` roles; user without it saves draft only (flag on) and the API refuses; ordinary Libyan registration needs no central request and issues number immediately | US9, SC-003 |
 | `DeadlineAlertsTest` | `Carbon::setTestNow` over days: 7/3/1/close for two branches; no duplicates on re-run; extension re-arms; late scheduler resume sends one notice; disabled/undated windows silent; banner endpoint | US5, SC-006 |
-| `RejectedRegistrationRetentionTest` | rejected student retained; archive command after N days sets `is_archived`, deletes nothing; students with numbers untouched | FR-022, Constitution I |
+| `RejectedRegistrationRetentionTest` | rejected student retained permanently, still listed with status «مرفوض», never deleted/archived/hidden; no archive command exists; students with numbers untouched | FR-022, Constitution I |
 | `EnrolledScopeTest` | `PENDING_HQ`/`REJECTED_REVISION` students absent from registry stats, dashboard counters, attendance sheets | FR-022 |
 | `AcademicNumberRetryTest` | forced collision on `academic_number` retries and succeeds; identity collision still reports duplicate identity (distinguished by index name) | concurrency |
 | `Registration*BranchIsolationTest` | drafts, draft files, requests, request files, decisions, banners: other-branch user 404/empty; central sees all | Constitution III |

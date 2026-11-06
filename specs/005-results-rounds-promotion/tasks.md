@@ -111,7 +111,7 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 
 - [ ] T047 [P] [US3] `tests/Feature/Results/ResultGateMatrixTest.php` (SC-003): 6 capabilities (`GENERAL_SHEET, PASS_FAIL_LISTS, SUCCESS_SHEETS, OFFICIAL_DOCUMENTS, ROLLOVER, APPEAL_FILING`) x 4 states (`NONE, BRANCH_READY, CENTRAL_APPROVED, ANNOUNCED`) x own/foreign branch: allow/deny exactly per data-model; `gate_denied` 422 payload `{capability, release_state, required_state}`; `APPEAL_FILING` also denied after the deadline; `ResultGate::allows/assert` callable by 006/008 (contract test with a stub consumer).
 - [ ] T048 [P] [US3] `tests/Feature/Results/ReleaseFlowTest.php`: `POST /releases/request` needs all required sheets approved (`BRANCH_READY`, fires `BranchResultsFinalized`); general sheet delivered at BRANCH_READY while lists/success sheets are 403/422 (US3.1); `approve-central` (`results.approve_release`) closes observations, freezes the rule-set version (`freezeVersion`), issues `AD-` decision (type `RESULTS_APPROVAL`, kind RELEASE), dispatches 003's `CentralResultsApproved` with `academicYearId, approvalRef, approvedBy, approvedAt, studyYearId, branchId, round, releaseId`; announce only by `results.announce` after central approval, sets `announced_at/by`, `appeal_deadline_at`, snapshots `appeal_days/max_subjects` (US3.4); forward-only, no skipping; foreign-branch approve 404.
-- [ ] T049 [P] [US3] `tests/Feature/Results/AppealDeadlineCountingTest.php`: `appeals.day_counting` `ANNOUNCEMENT_DAY_IS_DAY_1` (default) vs `NEXT_DAY_IS_DAY_1` produce different `appeal_deadline_at`; stored value is displayed; policy of that year governs.
+- [ ] T049 [P] [US3] `tests/Feature/Results/AppealDeadlineCountingTest.php`: `appeals.day_counting` `ANNOUNCEMENT_IS_DAY_1` (seeded editable draft, C-3) vs `NEXT_DAY` vs `WORKING_DAYS` (skips non-working days) produce different `appeal_deadline_at`, no hard-coded default in code; stored value is displayed; policy of that year governs.
 - [ ] T050 [P] [US3] `tests/Feature/Results/ReleaseIsolationTest.php` for every `/releases/*` route (own ok / foreign 404 / no permission 403 / module closed 423); central board HQ-only.
 
 ### Implementation
@@ -220,6 +220,8 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 - [ ] T104 Make `tests/Feature/ReleaseVersionAndSopTest.php` pass for 2.10.0.
 - [ ] T105 [P] Release checklist `specs/005-results-rounds-promotion/release-checklist.md` (gate G5: 004 live, rollover rehearsal incl. SIGKILL/resume done, legacy-guard test green, backup accessor test green, module stays closed until GM opens it after acceptance; open items for the client: C-3 appeal day counting, C-10/C-11 excused-absence route and absence limits, C-13 Intisab age effective year, C-17 pre-system consecutive-fail history).
 - [ ] T106 Full suite `php artisan test` + `--filter="Results|Rollover"`; execute `quickstart.md` steps 1-13 on the restored copy.
+- [ ] T107 [P] [US7] `tests/Feature/Rollover/IntisabRenewalTest.php` (FR-029, N-2): rollover of an INTISAB student creates a next-year enrollment with `annual_status=PROVISIONAL` (not counted as enrolled, not in active rosters); branch `POST /rollover/intisab/{enrollment}/confirm` (inside the registration window only, own branch only, foreign 404) sets ENROLLED; at window close `rollover:close-intisab-renewal` sets every still-PROVISIONAL enrollment to `DISCONTINUED` with reason `INTISAB_RENEWAL_UNCONFIRMED` (dropout for that year, feeds the two-dropouts rule of FR-026); idempotent; audited; REGULAR students unaffected.
+- [ ] T108 [US7] Implement Intisab renewal: `RolloverExecutor` writes `PROVISIONAL` for INTISAB follow-ups; `app/Services/Rollover/IntisabRenewalService.php` (`confirm`, `closeWindow`); controller route `POST /rollover/intisab/{enrollment}/confirm` (reuse an existing branch permission, no new code unless the matrix test T007 is extended) and bulk confirm list in the branch rollover console; command `app/Console/Commands/CloseIntisabRenewal.php` scheduled daily after the registration window end; Blade list of pending renewals in `resources/views/results/rollover.blade.php`.
 
 ---
 
@@ -265,4 +267,5 @@ Setup + Foundational + **US1** (derived results, staleness, read model). The fir
 | 8 US6 | 5 (T069-T073) |
 | 9 US7 | 23 (T074-T096) |
 | 10 Polish | 10 (T097-T106) |
-| **Total** | **106** |
+| 11 Client N-2 | 2 (T107-T108) |
+| **Total** | **108** |
