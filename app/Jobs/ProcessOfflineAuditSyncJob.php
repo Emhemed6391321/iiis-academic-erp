@@ -52,48 +52,7 @@ class ProcessOfflineAuditSyncJob implements ShouldQueue
             }
 
             foreach ($stagedRecords as $record) {
-                // Find latest canonical record under lock to maintain strict sequential chain
-                $latestCanonical = SystemAuditTrail::withoutGlobalScopes()
-                    ->where('is_offline_staged', false)
-                    ->whereNotNull('record_hash')
-                    ->where('id', '!=', $record->id)
-                    ->orderByDesc('id')
-                    ->lockForUpdate()
-                    ->first();
-
-                $prevHash = $latestCanonical?->canonical_ledger_hash 
-                    ?? $latestCanonical?->record_hash 
-                    ?? str_repeat('0', 64);
-
-                $canonicalTime = Carbon::now();
-
-                $payloadString = is_array($record->payload) 
-                    ? json_encode($record->payload, JSON_UNESCAPED_UNICODE) 
-                    : (string) $record->payload;
-
-                $hashMaterial = implode('|', [
-                    $prevHash,
-                    $record->event_type,
-                    (string) ($record->user_id ?? 0),
-                    (string) ($record->branch_id ?? 0),
-                    $record->description,
-                    $record->ip_address,
-                    $payloadString,
-                    $canonicalTime->format('Y-m-d H:i:s'),
-                ]);
-
-                $canonicalHash = hash('sha256', $hashMaterial);
-
-                // Atomically update into canonical chain
-                DB::table('system_audit_trails')
-                    ->where('id', $record->id)
-                    ->update([
-                        'previous_hash'         => $prevHash,
-                        'record_hash'           => $canonicalHash,
-                        'canonical_ledger_hash' => $canonicalHash,
-                        'is_offline_staged'     => false,
-                        'created_at'            => $canonicalTime,
-                    ]);
+                app(\App\Services\Audit\AuditLedger::class)->promoteStaged((int) $record->id);
             }
 
             Log::info("ProcessOfflineAuditSyncJob: successfully inserted {$stagedRecords->count()} offline audit records into canonical ledger.");

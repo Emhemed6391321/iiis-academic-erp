@@ -302,7 +302,11 @@ class SecurityPhaseOneComprehensiveTest extends TestCase
     public function test_audit_trail_cryptographic_hash_chain_and_append_only_immutability(): void
     {
         // 1. Clear any transient audit records for pristine test
-        SystemAuditTrail::withoutGlobalScopes()->delete();
+        // (audit rows are append-only now: wipe through the sanctioned maintenance path, not a raw delete)
+        app(\App\Services\Safety\AppendOnlyGuard::class)->suspended(
+            fn () => \Illuminate\Support\Facades\DB::table('system_audit_trails')->delete(),
+            'test cleanup'
+        );
 
         // 2. Create consecutive audit records
         $entry1 = SystemAuditTrail::log('USER_LOGIN', 'تسجيل دخول رقم 1', ['ip' => '127.0.0.1'], $this->superAdmin->id);

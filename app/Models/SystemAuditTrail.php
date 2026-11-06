@@ -6,12 +6,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Traits\BelongsToBranch;
+use App\Models\Concerns\AppendOnly;
+use App\Services\Audit\AuditLedger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class SystemAuditTrail extends Model
 {
-    use HasFactory, BelongsToBranch;
+    use HasFactory, BelongsToBranch, AppendOnly;
 
     public $timestamps = false;
 
@@ -30,6 +33,15 @@ class SystemAuditTrail extends Model
         'staged_at',
         'client_uuid',
         'created_at',
+        'chain_version',
+        'chain_seq',
+        'entity_type',
+        'entity_id',
+        'old_values',
+        'new_values',
+        'reason',
+        'request_no',
+        'approver_id',
     ];
 
     protected $casts = [
@@ -75,34 +87,13 @@ class SystemAuditTrail extends Model
                 return;
             }
 
-            // Canonical Ledger Logic:
-            $latestCanonical = static::withoutGlobalScopes()
-                ->where('is_offline_staged', false)
-                ->whereNotNull('record_hash')
-                ->orderByDesc('id')
-                ->first();
+            // Canonical Ledger Logic: every new canonical row joins the v2 chain (chain_seq + unique index).
+            // created_at is kept at second precision exactly as it is hashed.
+            $model->created_at = Carbon::parse($model->created_at)->startOfSecond();
 
-            $prevHash = $latestCanonical?->canonical_ledger_hash ?? $latestCanonical?->record_hash ?? str_repeat('0', 64);
-            $model->previous_hash = $prevHash;
-
-            $payloadString = is_array($model->payload) 
-                ? json_encode($model->payload, JSON_UNESCAPED_UNICODE) 
-                : (string) $model->payload;
-
-            $hashMaterial = implode('|', [
-                $prevHash,
-                $model->event_type,
-                (string) ($model->user_id ?? 0),
-                (string) ($model->branch_id ?? 0),
-                $model->description,
-                $model->ip_address,
-                $payloadString,
-                $model->created_at->format('Y-m-d H:i:s'),
-            ]);
-
-            $canonicalHash = hash('sha256', $hashMaterial);
-            $model->record_hash = $canonicalHash;
-            $model->canonical_ledger_hash = $canonicalHash;
+            foreach (app(AuditLedger::class)->stampAttributes($model->getAttributes()) as $key => $value) {
+                $model->setAttribute($key, $value);
+            }
         });
 
         // 2. Append-only enforcement: Prevent updates (except for promoting staged records to canonical chain)
@@ -120,6 +111,23 @@ class SystemAuditTrail extends Model
         static::deleting(function () {
             throw new \RuntimeException('SECURITY VIOLATION: System audit trails are append-only and cannot be deleted.');
         });
+    }
+
+    /**
+     * A concurrent writer may take the same chain_seq (UNIQUE index = fork guard): re-run the creating hooks
+     * (which re-read the chain head) and retry, up to AuditLedger::MAX_ATTEMPTS.
+     */
+    protected function performInsert(\Illuminate\Database\Eloquent\Builder $query)
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return parent::performInsert($query);
+            } catch (UniqueConstraintViolationException $ex) {
+                if ($attempt >= AuditLedger::MAX_ATTEMPTS || ! array_key_exists('chain_seq', $this->getAttributes())) {
+                    throw $ex;
+                }
+            }
+        }
     }
 
     public function user(): BelongsTo
@@ -159,6 +167,10 @@ class SystemAuditTrail extends Model
                 'description' => $description,
                 'ip_address'  => $req ? $req->ip() : '127.0.0.1',
                 'payload'     => $finalPayload,
+                'entity_type' => $modelType,
+                'entity_id'   => $modelId === null ? null : (string) $modelId,
+                'old_values'  => !empty($oldValues) ? json_encode($oldValues, JSON_UNESCAPED_UNICODE) : null,
+                'new_values'  => !empty($newValues) ? json_encode($newValues, JSON_UNESCAPED_UNICODE) : null,
                 'created_at'  => Carbon::now(),
             ]);
         } catch (\Throwable $e) {
@@ -201,52 +213,19 @@ class SystemAuditTrail extends Model
             return;
         }
 
-        DB::transaction(function () {
-            // Find latest canonical record under lock
-            $latestCanonical = static::withoutGlobalScopes()
-                ->where('is_offline_staged', false)
-                ->whereNotNull('record_hash')
-                ->where('id', '!=', $this->id)
-                ->orderByDesc('id')
-                ->lockForUpdate()
-                ->first();
+        app(AuditLedger::class)->promoteStaged((int) $this->id);
 
-            $prevHash = $latestCanonical?->canonical_ledger_hash ?? $latestCanonical?->record_hash ?? str_repeat('0', 64);
-            $canonicalCreatedAt = Carbon::now();
-
-            $payloadString = is_array($this->payload) 
-                ? json_encode($this->payload, JSON_UNESCAPED_UNICODE) 
-                : (string) $this->payload;
-
-            $hashMaterial = implode('|', [
-                $prevHash,
-                $this->event_type,
-                (string) ($this->user_id ?? 0),
-                (string) ($this->branch_id ?? 0),
-                $this->description,
-                $this->ip_address,
-                $payloadString,
-                $canonicalCreatedAt->format('Y-m-d H:i:s'),
-            ]);
-
-            $canonicalHash = hash('sha256', $hashMaterial);
-
-            DB::table('system_audit_trails')
-                ->where('id', $this->id)
-                ->update([
-                    'previous_hash'         => $prevHash,
-                    'record_hash'           => $canonicalHash,
-                    'canonical_ledger_hash' => $canonicalHash,
-                    'is_offline_staged'     => false,
-                    'created_at'            => $canonicalCreatedAt,
-                ]);
-
-            $this->previous_hash = $prevHash;
-            $this->record_hash = $canonicalHash;
-            $this->canonical_ledger_hash = $canonicalHash;
+        $fresh = DB::table('system_audit_trails')->where('id', $this->id)->first();
+        if ($fresh) {
+            $this->chain_version = $fresh->chain_version;
+            $this->chain_seq = $fresh->chain_seq;
+            $this->previous_hash = $fresh->previous_hash;
+            $this->record_hash = $fresh->record_hash;
+            $this->canonical_ledger_hash = $fresh->canonical_ledger_hash;
             $this->is_offline_staged = false;
-            $this->created_at = $canonicalCreatedAt;
-        });
+            $this->created_at = Carbon::parse($fresh->created_at);
+            $this->syncOriginal();
+        }
     }
 
     /**
@@ -256,49 +235,8 @@ class SystemAuditTrail extends Model
      */
     public static function verifyChainIntegrity(): array
     {
-        $records = static::withoutGlobalScopes()
-            ->where('is_offline_staged', false)
-            ->whereNotNull('record_hash')
-            ->orderBy('id')
-            ->get();
+        $report = app(AuditLedger::class)->verify();
 
-        $expectedPrev = str_repeat('0', 64);
-        $count = 0;
-
-        foreach ($records as $record) {
-            $count++;
-
-            if (empty($record->record_hash)) {
-                continue;
-            }
-
-            if ($record->previous_hash !== $expectedPrev) {
-                return ['intact' => false, 'broken_id' => $record->id, 'count' => $count];
-            }
-
-            $payloadString = is_array($record->payload) 
-                ? json_encode($record->payload, JSON_UNESCAPED_UNICODE) 
-                : (string) $record->payload;
-
-            $hashMaterial = implode('|', [
-                $expectedPrev,
-                $record->event_type,
-                (string) ($record->user_id ?? 0),
-                (string) ($record->branch_id ?? 0),
-                $record->description,
-                $record->ip_address,
-                $payloadString,
-                $record->created_at ? $record->created_at->format('Y-m-d H:i:s') : '',
-            ]);
-
-            $computed = hash('sha256', $hashMaterial);
-            if (!hash_equals($record->record_hash, $computed)) {
-                return ['intact' => false, 'broken_id' => $record->id, 'count' => $count];
-            }
-
-            $expectedPrev = $record->record_hash;
-        }
-
-        return ['intact' => true, 'broken_id' => null, 'count' => $count];
+        return ['intact' => $report->intact, 'broken_id' => $report->brokenId, 'count' => $report->total()];
     }
 }

@@ -753,9 +753,14 @@ class EnterpriseBackupService
     public static function deleteBackup(int $id, ?int $userId = null): bool
     {
         $ledger = BackupLedger::findOrFail($id);
-        $fullPath = storage_path('app/' . $ledger->file_path);
+        $fullPath = BackupLedger::resolvePath((string) $ledger->file_path);
 
-        if (File::exists($fullPath)) {
+        // The incremental vault mirror is shared by every backup and must never be deleted.
+        $mirror = str_replace('\\', '/', storage_path('app/backups/vault_mirror'));
+        $normalized = str_replace('\\', '/', $fullPath);
+        $insideMirror = $normalized === $mirror || str_starts_with($normalized, $mirror . '/');
+
+        if (!$insideMirror && File::isFile($fullPath)) {
             File::delete($fullPath);
         }
 
@@ -790,7 +795,8 @@ class EnterpriseBackupService
         $now = Carbon::now();
 
         // 1. Delete failed backups older than 24 hours
-        $failedBackups = BackupLedger::where('status', 'failed')
+        // PREDEPLOY rows (kind not null) are never pruned by this policy.
+        $failedBackups = BackupLedger::whereNull('kind')->where('status', 'failed')
             ->where('created_at', '<', $now->copy()->subDay())
             ->get();
 
@@ -802,7 +808,7 @@ class EnterpriseBackupService
         }
 
         // 2. Keep last 7 days daily backups
-        $olderThan7Days = BackupLedger::where('status', 'completed')
+        $olderThan7Days = BackupLedger::whereNull('kind')->where('status', 'completed')
             ->where('created_at', '<', $now->copy()->subDays(7))
             ->orderBy('created_at', 'desc')
             ->get();

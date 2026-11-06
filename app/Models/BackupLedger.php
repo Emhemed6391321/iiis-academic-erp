@@ -31,6 +31,7 @@ class BackupLedger extends Model
         'error_message',
         'manifest_metadata',
         'completed_at',
+        'kind',
     ];
 
     protected $casts = [
@@ -67,11 +68,44 @@ class BackupLedger extends Model
     }
 
     /**
+     * Ledger paths are relative to storage/app, except absolute paths (pre-deploy snapshots live outside the project).
+     */
+    public static function resolvePath(string $path): string
+    {
+        $isAbsolute = str_starts_with($path, '/') || str_starts_with($path, '\\') || (bool) preg_match('#^[A-Za-z]:[\\\\/]#', $path);
+
+        return $isAbsolute ? $path : storage_path('app/' . $path);
+    }
+
+    /**
+     * Newest completed backup whose file still matches its checksum (used by 005 rollover / 007 import preconditions).
+     *
+     * @return array{id:int, path:string, sha256:string, taken_at:mixed}|null
+     */
+    public static function latestVerified(): ?array
+    {
+        $rows = static::where('status', 'completed')->orderByDesc('created_at')->orderByDesc('id')->limit(10)->get();
+
+        foreach ($rows as $row) {
+            if ($row->verifyIntegrity()['valid'] ?? false) {
+                return [
+                    'id' => (int) $row->id,
+                    'path' => static::resolvePath((string) $row->file_path),
+                    'sha256' => (string) $row->sha256_checksum,
+                    'taken_at' => $row->completed_at ?? $row->created_at,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Verify whether the physical file exists and matches the stored SHA-256 checksum.
      */
     public function verifyIntegrity(): array
     {
-        $fullPath = storage_path('app/' . $this->file_path);
+        $fullPath = static::resolvePath((string) $this->file_path);
 
         if (!File::exists($fullPath)) {
             return [
