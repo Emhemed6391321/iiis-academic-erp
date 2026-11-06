@@ -31,3 +31,9 @@
 - [ ] مراجعة وتفعيل المهام المجدولة الثلاث الأخرى (مهمة مستقلة).
 - [ ] نسخة `--full` شهرية خارج الخادم.
 - [ ] قرار ترقية Ubuntu 20.04.
+
+## Deploy changes (feature 001 US1)
+
+- `deploy.ps1` no longer runs `git add .` / auto-commit: it refuses to deploy when there are uncommitted local changes (prints them). Commit first.
+- Server order (single fail-fast script, service restarted only at the very end): dirty-tree check -> record HEAD -> `git pull --ff-only` -> `composer install --no-dev --no-interaction --no-scripts --optimize-autoloader` (only if `composer.lock` changed or `vendor/autoload.php` missing; `COMPOSER_ALLOW_SUPERUSER=1`) + `artisan package:discover` -> `artisan iiis:predeploy-backup` -> `migrate --force` -> seeders -> caches -> restart.
+- `iiis:predeploy-backup`: VACUUM INTO snapshot + sha256 + manifest in `/var/backups/iiis_erp/predeploy` (keeps newest 10, min 5), vault via the existing incremental mirror. On the very first deploy of this feature the ledger `kind` column does not exist yet, so only the sidecar manifest is written. `-DbOnly` skips the vault mirror. If migrate fails: no restart, restore steps in `docs/ops/restore-runbook.md`.

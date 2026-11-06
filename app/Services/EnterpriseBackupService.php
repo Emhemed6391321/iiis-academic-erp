@@ -364,7 +364,7 @@ class EnterpriseBackupService
      *
      * @return array{files: array<int,array{root:string,path:string,size:int,sha256:string}>, copied:int, copied_bytes:int}
      */
-    protected static function syncVaultMirror(): array
+    public static function syncVaultMirror(): array
     {
         $mirrorRoot = \App\Support\SecureVaultPaths::mirror();
         $files = [];

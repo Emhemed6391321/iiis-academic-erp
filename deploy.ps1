@@ -1,5 +1,6 @@
 param (
-    [string]$msg = "System update"
+    [string]$msg = "System update",
+    [switch]$DbOnly
 )
 
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -20,18 +21,13 @@ if ($branch -ne "main") {
     exit 1
 }
 
-# 1. Commit local changes, then push whatever is ahead of GitHub
-Write-Host "`n[1/3] Checking and pushing local changes to GitHub..." -ForegroundColor Yellow
-git add .
+# 1. Refuse to deploy with uncommitted changes (no auto-commit: commit and review them yourself first)
+Write-Host "`n[1/3] Checking local changes and pushing to GitHub..." -ForegroundColor Yellow
 $status = git status --porcelain
 if ($status) {
-    git commit -m "$msg"
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "Commit failed!" -ForegroundColor Red
-        exit 1
-    }
-} else {
-    Write-Host "No new local changes to commit." -ForegroundColor Cyan
+    Write-Host "You have uncommitted local changes. Commit (or stash) them first - deploy never commits for you:" -ForegroundColor Red
+    $status | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    exit 1
 }
 
 git fetch origin main
@@ -59,28 +55,130 @@ if ($ahead -gt 0) {
     Write-Host "GitHub is already up to date." -ForegroundColor Cyan
 }
 
-# 2. Make sure the server working tree is clean before pulling (hand edits on the VPS block the pull)
-Write-Host "`n[2/3] Connecting to VPS (102.203.201.67) and checking its working tree..." -ForegroundColor Yellow
+# 2. Server-side deploy. One remote script, fail-fast (set -e). Order:
+#    dirty-tree check -> record HEAD -> git pull --ff-only -> composer (if composer.lock changed)
+#    -> predeploy backup -> migrate -> seeders -> caches -> restart.
+#    On ANY failure the service is NOT restarted and the script exits non-zero.
+Write-Host "`n[2/3] Connecting to VPS (102.203.201.67)..." -ForegroundColor Yellow
+Write-Host "[3/3] Applying updates on the server (backup runs BEFORE migrate)..." -ForegroundColor Yellow
 
-$dirty = ssh -n $server "cd $appDir && git status --porcelain --untracked-files=no"
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "SSH failed - nothing was deployed. Check the connection and try again." -ForegroundColor Red
-    exit 1
+$dbOnlyFlag = ""
+if ($DbOnly) {
+    $dbOnlyFlag = "--db-only"
+    Write-Host "WARNING: -DbOnly: vault files are NOT mirrored in this snapshot." -ForegroundColor Yellow
 }
-if ($dirty) {
-    Write-Host "The server has local changes that would block or be overwritten by the deploy:" -ForegroundColor Red
-    $dirty | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
-    Write-Host "`nNothing was deployed. On the server, inspect them with 'git diff', keep a copy if needed," -ForegroundColor Yellow
-    Write-Host "then discard with 'git checkout -- <file>' and run the deploy again." -ForegroundColor Yellow
-    exit 1
+$release = ($msg -replace "[^\w .\-]", "")
+
+# REMOTE_BEGIN
+$remoteScript = @'
+set -e
+set -o pipefail
+APP_DIR=__APP_DIR__
+PHP="__PHP__"
+REL='__REL__'
+export COMPOSER_ALLOW_SUPERUSER=1
+STAGE="start"
+SNAP=""
+PREV_HEAD=""
+SITE_DOWN=0
+OUT=$(mktemp)
+on_exit() {
+  rc=$?
+  rm -f "$OUT"
+  if [ "$rc" -ne 0 ]; then
+    echo ""
+    echo "!!! DEPLOY FAILED at stage: $STAGE (exit $rc). Service NOT restarted."
+    case "$STAGE" in
+      git-pull|composer|predeploy-backup)
+        # Database untouched: put the previous code back and reopen the site.
+        if [ -n "$PREV_HEAD" ]; then
+          git reset --keep "$PREV_HEAD" && echo "!!! Code restored to previous HEAD $PREV_HEAD (database untouched)." \
+            || echo "!!! Could not restore previous code automatically - site left in maintenance mode."
+        fi
+        if [ "$SITE_DOWN" = "1" ] && [ "$(git rev-parse HEAD)" = "$PREV_HEAD" ]; then
+          $PHP artisan up && echo "!!! Site is back online on the previous version."
+        fi
+        ;;
+    esac
+    if [ "$STAGE" = "migrate" ] || [ "$STAGE" = "seed" ] || [ "$STAGE" = "caches" ] || [ "$STAGE" = "restart" ]; then
+      echo "!!! Site is still in maintenance mode (users see the maintenance page; no data can be written)."
+      echo "!!! When fixed, reopen with: cd $APP_DIR && $PHP artisan up"
+      echo "!!! The database may be partially migrated. Do NOT restart blindly."
+      echo "!!! Predeploy snapshot: ${SNAP:-unknown}"
+      echo "!!! Manifest: ${SNAP:-unknown}.manifest.json"
+      echo "!!! To restore (manual, after stopping the service): copy the snapshot over the live database file,"
+      echo "!!! then run: $PHP artisan migrate:status  - see docs/ops/restore-runbook.md"
+    fi
+    if [ -n "$PREV_HEAD" ]; then echo "!!! Previous HEAD was: $PREV_HEAD"; fi
+  fi
 }
+trap on_exit EXIT
 
-# 3. Deploy on remote server (fast-forward only: never creates a merge commit on the server)
-Write-Host "`n[3/3] Applying updates on the server..." -ForegroundColor Yellow
+STAGE="dirty-check"
+cd "$APP_DIR"
+DIRTY=$(git status --porcelain --untracked-files=no)
+if [ -n "$DIRTY" ]; then
+  echo "The server has local changes that would block or be overwritten by the deploy:"
+  echo "$DIRTY"
+  exit 3
+fi
+PREV_HEAD=$(git rev-parse HEAD)
+echo "Previous HEAD: $PREV_HEAD"
 
-$remoteCmd = "cd $appDir && git pull --ff-only origin main && $php artisan migrate --force && $php artisan db:seed --class=SystemChangelogSeeder --force && $php artisan db:seed --class=OfficialSignatoriesSeeder --force && $php artisan view:clear && $php artisan route:clear && $php artisan cache:clear && $php artisan config:clear && systemctl restart iiis-erp.service"
+# Classic FrankenPHP serves pulled files on the next request: close the site (with the
+# OLD code) so no request runs new code against the old schema until migrations finish.
+STAGE="maintenance"
+$PHP artisan down --retry=60
+SITE_DOWN=1
 
-ssh -n $server "$remoteCmd"
+STAGE="git-pull"
+git pull --ff-only origin main
+NEW_HEAD=$(git rev-parse HEAD)
+
+STAGE="composer"
+LOCK_CHANGED=$(git diff --name-only "$PREV_HEAD" HEAD -- composer.lock)
+if [ -n "$LOCK_CHANGED" ] || [ ! -f vendor/autoload.php ]; then
+  command -v composer >/dev/null 2>&1 || { echo "composer not found in PATH"; exit 4; }
+  composer install --no-dev --no-interaction --no-scripts --optimize-autoloader
+  $PHP artisan package:discover --ansi
+else
+  echo "composer.lock unchanged - skipping composer install"
+fi
+
+STAGE="predeploy-backup"
+$PHP artisan iiis:predeploy-backup --release="$REL-$(git rev-parse --short HEAD)" __DBONLY__ | tee "$OUT"
+SNAP=$(grep '^SNAPSHOT=' "$OUT" | head -n1 | cut -d= -f2-)
+[ -n "$SNAP" ] || { echo "predeploy backup did not report a snapshot"; exit 5; }
+
+STAGE="migrate"
+$PHP artisan migrate --force
+
+STAGE="seed"
+$PHP artisan db:seed --class=SystemChangelogSeeder --force
+$PHP artisan db:seed --class=OfficialSignatoriesSeeder --force
+
+STAGE="caches"
+$PHP artisan view:clear
+$PHP artisan route:clear
+$PHP artisan cache:clear
+$PHP artisan config:clear
+
+STAGE="restart"
+systemctl restart iiis-erp.service
+
+STAGE="reopen"
+$PHP artisan up
+SITE_DOWN=0
+STAGE="done"
+echo "Deploy OK. Snapshot: $SNAP"
+'@
+# REMOTE_END
+
+$remoteScript = $remoteScript.Replace("__APP_DIR__", $appDir).Replace("__PHP__", $php).Replace("__REL__", $release).Replace("__DBONLY__", $dbOnlyFlag)
+$remoteScript = $remoteScript -replace "`r", ""
+$encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remoteScript))
+
+ssh -n $server "echo $encoded | base64 -d | bash"
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "`n================================================================" -ForegroundColor Green
