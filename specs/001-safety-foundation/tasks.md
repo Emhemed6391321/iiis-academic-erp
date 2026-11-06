@@ -41,7 +41,7 @@
 - [x] T014 [P] Create `config/qr.php` (`enabled`, `ecc=M`, `max_payload=1000`) and `config/deletion_guard.php` skeleton with all eight entities (`students, academic_years, study_years, departments, courses, users, branches, branch_classes`) and the blockers listed in research §5 (filled/verified in US2).
 - [x] T015 [P] Create `app/Exceptions/AuditWriteFailedException.php` and `app/Exceptions/DeletionBlockedException.php` (carries `GuardResult`).
 - [x] T016 [P] Create test scaffolding `tests/Feature/Safety/` with a reusable `FileSqliteTestCase`/trait (file-based SQLite helper modelled on `SqliteTransactionModeTest`) used by concurrency, trigger, rehearsal and load tests.
-- [ ] T017 Ops prerequisites O-1..O-3 verification on the VPS, written to `docs/ops/release-checklist.md`: O-1 scheduler (`schedule:run` cron/equivalent) running; O-2 `composer` installed (path) and `rsync` present; O-3 decision "no feature depends on a queue worker" recorded (optional `iiis-queue.service` not required); create `/var/backups/iiis_erp/predeploy` owned by the service user; `df -h /var/backups`.
+- [x] T017 Ops prerequisites O-1..O-3 verification on the VPS, written to `docs/ops/release-checklist.md`: O-1 scheduler (`schedule:run` cron/equivalent) running; O-2 `composer` installed (path) and `rsync` present; O-3 decision "no feature depends on a queue worker" recorded (optional `iiis-queue.service` not required); create `/var/backups/iiis_erp/predeploy` owned by the service user; `df -h /var/backups`.
 
 ---
 
