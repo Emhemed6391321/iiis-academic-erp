@@ -124,7 +124,7 @@ class StudentFileController extends Controller
                 'old'      => $h->old_status,
                 'new'      => $h->new_status,
                 'reason'   => $h->reason,
-                'doc_path' => $h->document_path ? Storage::url($h->document_path) : null,
+                'doc_path' => app(SecureFileVaultService::class)->urlFor($h->document_path),
                 'by'       => $h->changedBy?->name ?? 'غير محدد',
                 'extra'    => $h->meta,
             ]);
@@ -221,6 +221,11 @@ class StudentFileController extends Controller
         return response()->json(['success' => true, 'excuses' => $excuses]);
     }
 
+    private function fileRejected(?string $message, string $field): JsonResponse
+    {
+        return response()->json(['success' => false, 'code' => 'FILE_REJECTED', 'message' => $message, 'field' => $field], 422);
+    }
+
     public function addExcuse(Request $request, Student $student): JsonResponse
     {
         $request->validate([
@@ -230,7 +235,11 @@ class StudentFileController extends Controller
             'document'   => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
-        $path = $request->file('document')->store("excuses/{$student->id}", 'public');
+        $stored = app(SecureFileVaultService::class)->storeSecure($request->file('document'), 'students/excuses', $student->branch_id);
+        if (!$stored['success']) {
+            return $this->fileRejected($stored['error'], 'document');
+        }
+        $path = $stored['path'];
 
         $excuse = ExcuseRequest::create([
             'student_id'      => $student->id,
@@ -726,7 +735,11 @@ class StudentFileController extends Controller
         $oldBranch = $student->branch_id;
 
         if ($request->hasFile('document')) {
-            $docPath = $request->file('document')->store("students/{$student->id}/transfers", 'public');
+            $stored = app(SecureFileVaultService::class)->storeSecure($request->file('document'), 'students/transfers', $student->branch_id);
+            if (!$stored['success']) {
+                return $this->fileRejected($stored['error'], 'document');
+            }
+            $docPath = $stored['path'];
         }
 
         DB::transaction(function () use ($student, $request, $oldBranch, $docPath) {

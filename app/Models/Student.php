@@ -116,7 +116,7 @@ class Student extends Model
         'chronic_diseases_list' => 'array',
     ];
 
-    protected $appends = ['full_name', 'name', 'age', 'status_label', 'study_type_label', 'profile_photo_url', 'birth_date_formatted'];
+    protected $appends = ['full_name', 'name', 'age', 'status_label', 'study_type_label', 'profile_photo_url', 'signature_url', 'medical_report_url', 'birth_date_formatted'];
 
     // ===================================================================
     // Accessors
@@ -152,18 +152,19 @@ class Student extends Model
      */
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        if (!$this->profile_photo_path) return null;
-        // الصورة الشخصية المرفوعة كمستند تُحفظ في الخزنة المشفرة، ولا تُعرض إلا برابط موقّع مؤقت
-        if (str_starts_with($this->profile_photo_path, 'secure_vault/')) {
-            return app(\App\Services\SecureFileVaultService::class)->generateSignedUrl($this->profile_photo_path);
-        }
-        $path = str_replace('\\', '/', $this->profile_photo_path);
-        // إزالة أي بادئة storage/ موجودة مسبقاً لتجنب التكرار
-        $path = ltrim($path, '/');
-        if (str_starts_with($path, 'storage/')) {
-            $path = substr($path, strlen('storage/'));
-        }
-        return '/storage/' . $path;
+        return app(\App\Services\SecureFileVaultService::class)->urlFor($this->profile_photo_path);
+    }
+
+    /** رابط التوقيع الرقمي — رابط موقّع للخزنة، أو /storage/ للمسارات القديمة حتى يتم ترحيلها. */
+    public function getSignatureUrlAttribute(): ?string
+    {
+        return app(\App\Services\SecureFileVaultService::class)->urlFor($this->digital_signature_path);
+    }
+
+    /** رابط التقرير الطبي — نفس قاعدة الصورة والتوقيع. */
+    public function getMedicalReportUrlAttribute(): ?string
+    {
+        return app(\App\Services\SecureFileVaultService::class)->urlFor($this->medical_report_path);
     }
 
     public function getStatusLabelAttribute(): string

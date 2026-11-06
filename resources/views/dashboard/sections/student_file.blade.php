@@ -353,7 +353,7 @@
                                         <div class="text-[11px] text-slate-400 mb-1.5 font-bold">التوقيع الإلكتروني المعتمد للطالب:</div>
                                         <div class="h-16 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center p-2">
                                             <template x-if="studentFile.student.digital_signature_path">
-                                                <img :src="storageUrl(studentFile.student.digital_signature_path)" class="max-h-full max-w-full object-contain">
+                                                <img :src="studentFile.student.signature_url || storageUrl(studentFile.student.digital_signature_path)" class="max-h-full max-w-full object-contain">
                                             </template>
                                             <template x-if="!studentFile.student.digital_signature_path">
                                                 <span class="text-slate-400 font-mono text-[11px]">✍️ لم يتم تسجيل توقيع إلكتروني</span>

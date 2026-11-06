@@ -32,7 +32,24 @@ final class SecureVaultPaths
      */
     public static function mirror(): string
     {
-        return storage_path('app/backups/vault_mirror');
+        return config('vault.mirror_path') ?: storage_path('app/backups/vault_mirror');
+    }
+
+    /** Where migration CSV reports are written. */
+    public static function migrationDir(): string
+    {
+        return config('vault.migration_dir') ?: storage_path('app/vault-migration');
+    }
+
+    /**
+     * Folders (under secure_vault/) a download may read from. Anything else is refused with 400.
+     * Per-student sub-folders (students/{id}/status_transitions...) are matched by the numeric pattern.
+     */
+    public const ALLOWED_PATH_PATTERN = '#^secure_vault/(students/(photos|signatures|medical|documents|excuses|transfers)|students/\d+/(status_transitions|status_requests)|registration_drafts|admin_requests)/#';
+
+    public static function isAllowedDownloadPath(string $path): bool
+    {
+        return (bool) preg_match(self::ALLOWED_PATH_PATTERN, $path);
     }
 
     /** @return array<string,string> root key => absolute directory */

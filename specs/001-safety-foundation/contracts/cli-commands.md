@@ -32,10 +32,10 @@ audit:verify-chain {--connection=} {--from-seq=} {--chunk=2000} {--json}
 ## 4. `iiis:vault-migrate-legacy`
 
 ```
-iiis:vault-migrate-legacy {--dry-run} {--limit=200} {--finalize=} {--rollback=}
+iiis:vault-migrate-legacy {--dry-run} {--apply} {--limit=200} {--from-id=0} {--finalize=} {--rollback=}
 ```
-- Default pass: moves up to `--limit` students' legacy files (photo/signature/medical) to the vault, writes `storage/app/vault-migration/<ts>.csv`, keeps originals.
-- `--finalize=<csv>`: deletes the originals listed in the CSV after re-verifying the vault copy hash (never deletes on mismatch).
+- Default is a DRY RUN (reports only). `--apply` performs the pass: copies up to `--limit` students' legacy files (photo/signature/medical) to the vault, writes `storage/app/vault-migration/<ts>.csv`, keeps originals.
+- `--finalize=<csv>`: **DEFERRED** - refuses with "deferred, requires explicit approval" (exit 1); originals are never deleted in 2.6.0.
 - `--rollback=<csv>`: restores previous column values; originals are untouched.
 - Exit `1` if any file failed (the rest are still processed and listed).
 

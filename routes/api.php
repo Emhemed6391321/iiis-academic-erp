@@ -43,7 +43,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/auth/me', [\App\Http\Controllers\Api\UserProfileController::class, 'me']);
 
     // 0b. Secure File Vault Signed Download
-    Route::get('/secure-vault/download', [\App\Http\Controllers\Api\SecureVaultDownloadController::class, 'download'])->name('secure.vault.download');
+    Route::get('/secure-vault/download', [\App\Http\Controllers\Api\SecureVaultDownloadController::class, 'download'])->middleware('permission:students.view|reports.print_official')->name('secure.vault.download');
 
     // 1. HQ Central Command & Dashboard
     Route::get('/hq/dashboard', [HQDashboardController::class, 'getSummary'])->middleware('permission:branches.view|windows.view');

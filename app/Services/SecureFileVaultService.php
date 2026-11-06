@@ -23,9 +23,10 @@ class SecureFileVaultService
      * @param UploadedFile|string $file UploadedFile instance or raw base64 string
      * @param string $category Subdirectory (e.g. 'students/photos', 'students/documents')
      * @param int|null $branchId Branch ID for access control segregation
+     * @param bool $stripMetadata false keeps the bytes untouched (legacy migration needs a byte-identical copy)
      * @return array{success: bool, path: string|null, mime: string|null, hash: string|null, error: string|null}
      */
-    public function storeSecure(mixed $file, string $category, ?int $branchId = null): array
+    public function storeSecure(mixed $file, string $category, ?int $branchId = null, bool $stripMetadata = true): array
     {
         $binary = null;
         $originalName = 'document';
@@ -63,7 +64,7 @@ class SecureFileVaultService
         }
 
         // 4. Strip EXIF Metadata from JPEG/PNG images
-        $cleanBinary = $this->stripExifMetadata($binary, $detectedMime);
+        $cleanBinary = $stripMetadata ? $this->stripExifMetadata($binary, $detectedMime) : $binary;
 
         // 5. Encrypt at rest
         $encryptedContent = Crypt::encrypt($cleanBinary, false);
@@ -85,6 +86,60 @@ class SecureFileVaultService
             'hash' => $hash,
             'error' => null,
         ];
+    }
+
+    /**
+     * Store several uploads at once (all-or-nothing): if any file is rejected, the ones already stored are removed.
+     *
+     * @param array<string,array{file:mixed,category:string}> $items keyed by field name
+     * @return array{success: bool, paths: array<string,string>, field: string|null, error: string|null}
+     */
+    public function storeMany(array $items, ?int $branchId = null): array
+    {
+        $paths = [];
+        foreach ($items as $field => $item) {
+            $r = $this->storeSecure($item['file'], $item['category'], $branchId);
+            if (!$r['success']) {
+                foreach ($paths as $stored) {
+                    Storage::disk('local')->delete($stored);
+                }
+
+                return ['success' => false, 'paths' => [], 'field' => (string) $field, 'error' => $r['error']];
+            }
+            $paths[$field] = $r['path'];
+        }
+
+        return ['success' => true, 'paths' => $paths, 'field' => null, 'error' => null];
+    }
+
+    /** Remove vault files created by this request (used when the request fails after storing). */
+    public function discard(array $paths): void
+    {
+        foreach ($paths as $p) {
+            if (is_string($p) && str_starts_with($p, 'secure_vault/')) {
+                Storage::disk('local')->delete($p);
+            }
+        }
+    }
+
+    /**
+     * URL a browser can open for a stored path: a signed vault URL for vault paths,
+     * the public /storage URL for legacy paths (until they are migrated).
+     */
+    public function urlFor(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+        if (str_starts_with($path, 'secure_vault/')) {
+            return $this->generateSignedUrl($path);
+        }
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        return '/storage/' . $path;
     }
 
     /**

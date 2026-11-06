@@ -262,6 +262,10 @@ class StudentDataQualityController extends Controller
                 if (empty($val)) {
                     return true;
                 }
+                // Vault files live on the private disk (encrypted); legacy ones on the public disk.
+                if (str_starts_with((string) $val, 'secure_vault/')) {
+                    return !\Illuminate\Support\Facades\Storage::disk('local')->exists($val);
+                }
                 // Check if file physically exists on disk
                 $cleanPath = ltrim(str_replace('/storage/', '', $val), '/');
                 $publicPath = public_path($val);

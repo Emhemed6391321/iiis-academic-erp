@@ -13,6 +13,8 @@ class ExcuseRequest extends Model
         'reviewed_by', 'review_notes',
     ];
 
+    protected $appends = ['attachment_url'];
+
     protected $casts = [
         'start_date' => 'date',
         'end_date'   => 'date',
@@ -31,6 +33,11 @@ class ExcuseRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function getAttachmentUrlAttribute(): ?string
+    {
+        return app(\App\Services\SecureFileVaultService::class)->urlFor($this->attachment_path);
     }
 
     public function getStatusLabelAttribute(): string

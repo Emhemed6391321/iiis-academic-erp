@@ -23,6 +23,7 @@ use App\Models\SystemAuditTrail;
 use App\Rules\AdmissionAgeRule;
 use App\Services\AcademicNumberGeneratorService;
 use App\Services\AdministrativeRequestService;
+use App\Services\SecureFileVaultService;
 use App\Services\StudentDocumentService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -255,38 +256,12 @@ class StudentController extends Controller
             $validated['chronic_diseases'] = implode('، ', $validated['chronic_diseases_list']);
         }
 
-        // 1. Process Profile Photo (Camera Snapshot / File Upload)
-        if ($request->hasFile('profile_photo')) {
-            $validated['profile_photo_path'] = $request->file('profile_photo')->store('students/photos', 'public');
-        } elseif (!empty($request->profile_photo_base64)) {
-            $validated['profile_photo_path'] = $this->saveBase64File(
-                $request->profile_photo_base64,
-                'students/photos',
-                'photo_' . time() . '_' . uniqid()
-            );
+        // 1-3. Photo, signature and medical report go to the encrypted vault (never the public disk).
+        [$vaultFiles, $rejected] = $this->storeSensitiveUploads($request, $validated['branch_id'] ?? null);
+        if ($rejected) {
+            return $rejected;
         }
-
-        // 2. Process Digital Signature
-        if ($request->hasFile('signature')) {
-            $validated['digital_signature_path'] = $request->file('signature')->store('students/signatures', 'public');
-        } elseif (!empty($request->signature_base64)) {
-            $validated['digital_signature_path'] = $this->saveBase64File(
-                $request->signature_base64,
-                'students/signatures',
-                'sig_' . time() . '_' . uniqid()
-            );
-        }
-
-        // 3. Process Medical Report if Disability
-        if ($request->hasFile('medical_report')) {
-            $validated['medical_report_path'] = $request->file('medical_report')->store('students/medical_reports', 'public');
-        } elseif (!empty($request->medical_report_base64)) {
-            $validated['medical_report_path'] = $this->saveBase64File(
-                $request->medical_report_base64,
-                'students/medical_reports',
-                'med_' . time() . '_' . uniqid()
-            );
-        }
+        $validated = array_merge($validated, $vaultFiles);
 
         // 4. Create Student and Auto-Generate Enrollment Number in Transaction
         try {
@@ -320,10 +295,15 @@ class StudentController extends Controller
                 return $created;
             });
         } catch (QueryException $e) {
+            // Nothing was saved: do not leave encrypted files behind.
+            app(SecureFileVaultService::class)->discard($vaultFiles);
             // The unique indexes are the final guard against two concurrent registrations of one identity.
             if ($this->isUniqueViolation($e)) {
                 return $this->duplicateIdentityResponse();
             }
+            throw $e;
+        } catch (\Throwable $e) {
+            app(SecureFileVaultService::class)->discard($vaultFiles);
             throw $e;
         }
 
@@ -440,36 +420,12 @@ class StudentController extends Controller
             $validated['chronic_diseases'] = implode('، ', $validated['chronic_diseases_list']);
         }
 
-        // 4. Handle Media Updates
-        if ($request->hasFile('profile_photo')) {
-            $validated['profile_photo_path'] = $request->file('profile_photo')->store('students/photos', 'public');
-        } elseif (!empty($request->profile_photo_base64)) {
-            $validated['profile_photo_path'] = $this->saveBase64File(
-                $request->profile_photo_base64,
-                'students/photos',
-                'photo_' . $student->id . '_' . time()
-            );
+        // 4. Handle Media Updates (vault only; a rejected file aborts the whole request before any write)
+        [$vaultFiles, $rejected] = $this->storeSensitiveUploads($request, $student->branch_id);
+        if ($rejected) {
+            return $rejected;
         }
-
-        if ($request->hasFile('signature')) {
-            $validated['digital_signature_path'] = $request->file('signature')->store('students/signatures', 'public');
-        } elseif (!empty($request->signature_base64)) {
-            $validated['digital_signature_path'] = $this->saveBase64File(
-                $request->signature_base64,
-                'students/signatures',
-                'sig_' . $student->id . '_' . time()
-            );
-        }
-
-        if ($request->hasFile('medical_report')) {
-            $validated['medical_report_path'] = $request->file('medical_report')->store('students/medical_reports', 'public');
-        } elseif (!empty($request->medical_report_base64)) {
-            $validated['medical_report_path'] = $this->saveBase64File(
-                $request->medical_report_base64,
-                'students/medical_reports',
-                'med_' . $student->id . '_' . time()
-            );
-        }
+        $validated = array_merge($validated, $vaultFiles);
 
         // 5. Update Student in Transaction
         $dirtyKeys = [];
@@ -1412,9 +1368,7 @@ class StudentController extends Controller
                 'study_type_label' => $student->study_type === 'INTISAB' ? 'انتساب' : 'نظامي',
                 'blood_type' => $student->blood_type ?? '—',
                 'profile_photo_url' => $student->profile_photo_url,
-                'signature_url' => $student->digital_signature_path
-                    ? '/storage/' . ltrim(str_replace('\\', '/', ltrim(preg_replace('#^/?storage/#', '', $student->digital_signature_path), '/')), '/')
-                    : null,
+                'signature_url' => $student->signature_url,
                 'barcode_code' => $student->academic_number,
                 'qr_payload' => $qrPayload,
                 'qr_svg' => $qrSvg,
@@ -1691,7 +1645,10 @@ class StudentController extends Controller
             $service->deleteStoredFile($document);
         }
         if (!empty($publicFiles)) {
-            Storage::disk('public')->delete($publicFiles);
+            // Purge of a rejected non-Libyan file: vault paths live on the private disk, legacy ones on the public disk.
+            $vaulted = array_filter($publicFiles, fn ($f) => str_starts_with((string) $f, 'secure_vault/'));
+            Storage::disk('local')->delete(array_values($vaulted));
+            Storage::disk('public')->delete(array_values(array_diff($publicFiles, $vaulted)));
         }
 
         return response()->json([
@@ -1921,49 +1878,48 @@ class StudentController extends Controller
     }
 
     /**
-     * Helper to decode and store base64 data URLs.
+     * Store the three sensitive student files in the encrypted vault (multipart or *_base64 data URI).
+     * The declared MIME is ignored: SecureFileVaultService sniffs magic bytes, size and malware heuristics.
+     * All-or-nothing: on the first rejected file the ones already stored are removed and a 422 is returned.
+     *
+     * @return array{0: array<string,string>, 1: ?JsonResponse} [column => vault path, error response]
      */
-    private function saveBase64File(string $base64String, string $directory, string $filenamePrefix): ?string
+    private function storeSensitiveUploads(Request $request, ?int $branchId): array
     {
-        // MED-1: Enforce maximum file size (10MB) to prevent DoS / storage exhaustion
-        $maxBase64Length = (int) (10 * 1024 * 1024 * 1.37); // 10MB + base64 overhead
-        if (strlen($base64String) > $maxBase64Length) {
-            return null;
+        $map = [
+            'profile_photo' => ['profile_photo_path', 'students/photos'],
+            'signature' => ['digital_signature_path', 'students/signatures'],
+            'medical_report' => ['medical_report_path', 'students/medical'],
+        ];
+
+        $items = [];
+        foreach ($map as $field => [$column, $category]) {
+            if ($request->hasFile($field)) {
+                $items[$field] = ['file' => $request->file($field), 'category' => $category];
+            } elseif (!empty($request->input("{$field}_base64"))) {
+                $items[$field] = ['file' => (string) $request->input("{$field}_base64"), 'category' => $category];
+            }
+        }
+        if ($items === []) {
+            return [[], null];
         }
 
-        if (preg_match('/^data:([a-zA-Z0-9\/\+\-\.]+);base64,/', $base64String, $matches)) {
-            $mime = $matches[1];
-
-            // MED-1: Whitelist allowed MIME types
-            $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf'];
-            if (!in_array(strtolower($mime), $allowedMimes)) {
-                return null;
-            }
-
-            $data = substr($base64String, strpos($base64String, ',') + 1);
-            $decoded = base64_decode($data, true); // strict mode
-
-            if ($decoded === false) {
-                return null;
-            }
-
-            // MED-1: Verify decoded size as well
-            if (strlen($decoded) > 10 * 1024 * 1024) {
-                return null;
-            }
-
-            $extension = 'png';
-            if (str_contains($mime, 'jpeg') || str_contains($mime, 'jpg')) $extension = 'jpg';
-            elseif (str_contains($mime, 'pdf')) $extension = 'pdf';
-            elseif (str_contains($mime, 'webp')) $extension = 'webp';
-
-            $filePath = "{$directory}/{$filenamePrefix}.{$extension}";
-            Storage::disk('public')->put($filePath, $decoded);
-
-            return $filePath;
+        $result = app(SecureFileVaultService::class)->storeMany($items, $branchId);
+        if (!$result['success']) {
+            return [[], response()->json([
+                'success' => false,
+                'code' => 'FILE_REJECTED',
+                'message' => $result['error'],
+                'field' => $result['field'],
+            ], 422)];
         }
 
-        return null;
+        $columns = [];
+        foreach ($result['paths'] as $field => $path) {
+            $columns[$map[$field][0]] = $path;
+        }
+
+        return [$columns, null];
     }
 
     /**
