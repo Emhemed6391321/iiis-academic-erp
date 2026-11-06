@@ -39,3 +39,9 @@ Schedule::command('iiis:backup-run --type=scheduled')
     })
     ->runInBackground();
 
+
+// 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
+Schedule::command('audit:verify-chain')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->runInBackground();

@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\Traits\BelongsToBranch;
 
 class AdministrativeRequest extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToBranch;
 
     public const TYPE_AGE_EXCEPTION = 'AGE_EXCEPTION';
     public const TYPE_GRADE_LEVEL = 'GRADE_LEVEL_ENROLLMENT';

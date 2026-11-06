@@ -4,9 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Scopes\StudentBranchScope;
 
 class EnrollmentStatusRequest extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new StudentBranchScope);
+    }
+
     protected $fillable = [
         'student_id', 'request_type', 'target_academic_year_id',
         'reason', 'document_path',

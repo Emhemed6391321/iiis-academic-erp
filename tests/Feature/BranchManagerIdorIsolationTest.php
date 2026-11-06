@@ -211,7 +211,7 @@ class BranchManagerIdorIsolationTest extends TestCase
         $this->assertSame($before, $this->foreignStudent->fresh()->only(['first_name', 'branch_id', 'phone', 'is_archived', 'academic_status']));
         $this->assertDatabaseMissing('student_notes', ['student_id' => $id]);
         $this->assertDatabaseMissing('student_behaviors', ['student_id' => $id]);
-        $this->assertSame(1, StudentTransfer::where('student_id', $id)->count(), 'No transfer may be opened for a foreign student.');
+        $this->assertSame(1, StudentTransfer::withoutGlobalScopes()->where('student_id', $id)->count(), 'No transfer may be opened for a foreign student.');
     }
 
     public function test_manager_cannot_review_a_foreign_excuse_or_step_a_foreign_transfer(): void

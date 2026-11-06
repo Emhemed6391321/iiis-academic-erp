@@ -6,11 +6,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Traits\BelongsToBranch;
+use App\Models\Concerns\AppendOnly;
 use Exception;
 
 class GradeLog extends Model
 {
-    use HasFactory, BelongsToBranch;
+    use HasFactory, BelongsToBranch, AppendOnly;
 
     public $timestamps = false;
 
@@ -26,6 +27,7 @@ class GradeLog extends Model
         'ip_address',
         'user_agent',
         'reason',
+        'audit_entry_id',
         'created_at',
     ];
 

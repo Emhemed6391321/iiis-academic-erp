@@ -9,7 +9,8 @@ use App\Models\GradeBatch;
 use App\Models\StudentGrade;
 use App\Models\Student;
 use App\Models\Course;
-use App\Models\SystemAuditTrail;
+use App\Services\Audit\AuditLedger;
+use App\Services\Audit\AuditRecord;
 use App\Services\ForensicGradeLoggerService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -202,7 +203,8 @@ class FastGradeEntryController extends Controller
 
         $ipAddress = $request->ip() ?? '127.0.0.1';
         $userAgent = $request->userAgent();
-        $reason = $request->reason ?? 'رصد درجات وفق اللائحة المعتمدة لوزارة الأوقاف';
+        // The reason is whatever the user typed; nothing is invented (mandatory after approval - see the logger).
+        $reason = filled($request->reason) ? trim((string) $request->reason) : null;
 
         $updatedCount = 0;
 
@@ -401,6 +403,7 @@ class FastGradeEntryController extends Controller
         }
 
         DB::transaction(function () use ($batch, $user, $request) {
+            $oldStatus = $batch->status;
             $grades = $batch->studentGrades()->orderBy('id')->get();
 
             // Compute cryptographic hash of all grades in batch
@@ -420,17 +423,34 @@ class FastGradeEntryController extends Controller
                 'batch_digital_hash' => $digitalHash,
             ]);
 
-            SystemAuditTrail::log(
-                eventType: 'GRADE_BATCH_HQ_APPROVED',
-                modelType: GradeBatch::class,
-                modelId: $batch->id,
-                description: "تم الاعتماد النهائي لكشف درجات الدفعة رقم #{$batch->id} وإقفال السجلات وتوليد البصمة الرقمية.",
+            // Fail-closed: any ledger failure throws AuditWriteFailedException and rolls the approval back.
+            $ledger = app(AuditLedger::class);
+            $records = [];
+            foreach ($grades as $g) {
+                $records[] = new AuditRecord(
+                    eventType: 'GRADE_APPROVED',
+                    entityType: 'student_grade',
+                    entityId: $g->id,
+                    old: ['is_locked' => (bool) $g->is_locked],
+                    new: ['is_locked' => true],
+                    branchId: $batch->branch_id,
+                    description: "اعتماد الدرجة النهائية ضمن الدفعة #{$batch->id}.",
+                    payload: ['grade_batch_id' => $batch->id, 'total_grade' => $g->total_grade, 'status' => $g->status],
+                );
+            }
+            $records[] = new AuditRecord(
+                eventType: 'GRADE_APPROVED',
+                entityType: 'grade_batch',
+                entityId: $batch->id,
+                old: ['status' => $oldStatus],
+                new: ['status' => 'HQ_APPROVED', 'approved_by' => $user?->id, 'batch_digital_hash' => $digitalHash],
                 branchId: $batch->branch_id,
-                oldValues: ['status' => 'BRANCH_APPROVED'],
-                newValues: ['status' => 'HQ_APPROVED', 'approved_by' => $user?->id, 'batch_digital_hash' => $digitalHash],
-                severity: 'CRITICAL',
-                request: $request
+                description: "تم الاعتماد النهائي لكشف درجات الدفعة رقم #{$batch->id} وإقفال السجلات وتوليد البصمة الرقمية.",
+                payload: ['severity' => 'CRITICAL', 'grades' => $grades->count()],
             );
+            foreach (array_chunk($records, AuditLedger::MAX_BATCH) as $chunk) {
+                $ledger->recordMany($chunk);
+            }
         });
 
         return response()->json([

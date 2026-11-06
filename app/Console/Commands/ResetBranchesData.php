@@ -34,6 +34,9 @@ class ResetBranchesData extends Command
         }
 
         try {
+            // Audit/grade-log tables are append-only: lift the protection only for this confirmed run
+            // (a CRITICAL ledger row is written first and the triggers are always reinstalled).
+            app(\App\Services\Safety\AppendOnlyGuard::class)->suspended(function () {
             // 1. مسح التقييمات الميدانية للمقرات والفروع
             if (DB::getSchemaBuilder()->hasTable('branch_assessments')) {
                 DB::table('branch_assessments')->truncate();
@@ -95,6 +98,7 @@ class ResetBranchesData extends Command
             $this->info('المنظومة الآن جاهزة لإدخال بيانات الفروع والمقرات الرسمية المعتمدة.');
             $this->info('===================================================');
 
+            }, 'app:reset-branches');
         } catch (\Throwable $e) {
             $this->error('حدث خطأ أثناء المسح: ' . $e->getMessage());
             return 1;

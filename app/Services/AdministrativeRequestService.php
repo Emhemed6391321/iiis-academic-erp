@@ -62,7 +62,8 @@ class AdministrativeRequestService
         }
 
         return DB::transaction(function () use ($data, $branchId, $requester, $identity) {
-            $duplicatePending = AdministrativeRequest::query()
+            // Duplicate guard stays institute-wide: it must see pending requests of every branch (scope intentionally off).
+            $duplicatePending = AdministrativeRequest::withoutGlobalScopes()
                 ->where('request_type', $data['request_type'])
                 ->where('status', AdministrativeRequest::STATUS_PENDING)
                 ->when(!empty($data['study_year_id']), fn (Builder $q) => $q->where('study_year_id', $data['study_year_id']))

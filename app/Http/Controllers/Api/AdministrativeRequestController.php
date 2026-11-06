@@ -110,6 +110,9 @@ class AdministrativeRequestController extends Controller
     {
         $user = Auth::user();
 
+        // Resolved first through the branch scope: a request of another branch is 404, never a 403 that confirms it exists.
+        $target = AdministrativeRequest::findOrFail($id);
+
         if (!$user->hasGlobalAccessScope()) {
             return response()->json(['success' => false, 'message' => 'قرار الاعتماد من صلاحيات الإدارة العامة فقط.'], 403);
         }
@@ -122,8 +125,6 @@ class AdministrativeRequestController extends Controller
         if ($validated['outcome'] === AdministrativeRequestService::OUTCOME_REJECTED && empty($validated['notes'])) {
             return response()->json(['success' => false, 'message' => 'يجب ذكر سبب الرفض.'], 422);
         }
-
-        $target = AdministrativeRequest::findOrFail($id);
 
         if (!AdministrativeRequestService::canDecide($target, $user)) {
             return response()->json([

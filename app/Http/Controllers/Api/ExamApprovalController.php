@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\GradeBatch;
 use Carbon\Carbon;
+use App\Services\Audit\AuditLedger;
+use App\Services\Audit\AuditRecord;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ExamApprovalController extends Controller
 {
@@ -32,12 +35,27 @@ class ExamApprovalController extends Controller
             'notes' => 'required|string|min:5',
         ]);
 
-        $batch->update([
-            'status' => 'HQ_REJECTED',
-            'rejection_notes' => $request->notes,
-            'reviewed_by' => Auth::id() ?? 1,
-            'reviewed_at' => Carbon::now(),
-        ]);
+        // No user-1 fallback; the ledger row is written in the same transaction (fail-closed).
+        DB::transaction(function () use ($request, $batch) {
+            $oldStatus = $batch->status;
+            $batch->update([
+                'status' => 'HQ_REJECTED',
+                'rejection_notes' => $request->notes,
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => Carbon::now(),
+            ]);
+
+            app(AuditLedger::class)->record(new AuditRecord(
+                eventType: 'GRADE_BATCH_REJECTED',
+                entityType: 'grade_batch',
+                entityId: $batch->id,
+                old: ['status' => $oldStatus],
+                new: ['status' => 'HQ_REJECTED'],
+                reason: $request->notes,
+                branchId: $batch->branch_id,
+                description: "إعادة دفعة الدرجات #{$batch->id} للفرع للمراجعة.",
+            ));
+        });
 
         return response()->json([
             'success' => true,

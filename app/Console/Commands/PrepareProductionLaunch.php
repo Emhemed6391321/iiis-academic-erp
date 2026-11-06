@@ -42,6 +42,9 @@ class PrepareProductionLaunch extends Command
         }
 
         try {
+            // Audit/grade-log tables are append-only: lift the protection only for this confirmed run
+            // (a CRITICAL ledger row is written first and the triggers are always reinstalled).
+            app(\App\Services\Safety\AppendOnlyGuard::class)->suspended(function () use (&$generatedAdminPassword) {
             // 1. جداول الطلاب والملفات والوثائق
             $studentTables = [
                 'student_grades',
@@ -131,6 +134,7 @@ class PrepareProductionLaunch extends Command
             }
             $this->info('كافة الجداول التشغيلية (الطلاب، الفروع، الدرجات، العقود) فارغة ونظيفة 100%.');
 
+            }, 'app:prepare-production-launch');
         } catch (\Throwable $e) {
             $this->error('حدث خطأ أثناء التفريغ: ' . $e->getMessage());
             return 1;

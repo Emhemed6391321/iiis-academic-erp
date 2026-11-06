@@ -267,19 +267,23 @@ class AuditLedger
 
     /**
      * Verify the whole chain: legacy rows (v1 formula, by id) then v2 rows (by chain_seq).
+     *
+     * Legacy breaks (e.g. the chain restarting at a zero previous_hash after a restore) are informational:
+     * they are collected in VerifyReport::$legacyBreaks, the walk re-anchors on the row's own hash and goes on.
+     * Only v2 breaks make the report not intact.
      */
-    public function verify(?string $connection = null, ?int $fromSeq = null): VerifyReport
+    public function verify(?string $connection = null, ?int $fromSeq = null, int $chunk = 2000): VerifyReport
     {
         $db = DB::connection($connection);
         $report = new VerifyReport();
         $expectedPrev = self::ZERO_HASH;
+        $chunk = max(1, $chunk);
 
         // Phase A - legacy rows, unchanged v1 formula.
-        $legacyBroken = null;
         $db->table('system_audit_trails')
             ->where('is_offline_staged', false)->whereNotNull('record_hash')->whereNull('chain_seq')
             ->orderBy('id')
-            ->chunkById(2000, function ($rows) use (&$expectedPrev, &$report, &$legacyBroken) {
+            ->chunkById($chunk, function ($rows) use (&$expectedPrev, &$report) {
                 foreach ($rows as $row) {
                     $report->legacyCount++;
                     $payload = $row->payload;
@@ -290,42 +294,39 @@ class AuditLedger
                     $fail = null;
                     if ($row->previous_hash !== $expectedPrev) {
                         $fail = 'PREV_MISMATCH';
-                    } else {
-                        $computed = hash('sha256', implode('|', [
-                            $expectedPrev, $row->event_type, (string) ($row->user_id ?? 0), (string) ($row->branch_id ?? 0),
-                            $row->description, $row->ip_address, $payloadString, $created,
-                        ]));
-                        if (! hash_equals((string) $row->record_hash, $computed)) {
-                            $fail = 'HASH_MISMATCH';
-                        }
+                    }
+                    // The row is always checked against its OWN previous_hash so a restart does not mask edits.
+                    $computed = hash('sha256', implode('|', [
+                        (string) $row->previous_hash, $row->event_type, (string) ($row->user_id ?? 0), (string) ($row->branch_id ?? 0),
+                        $row->description, $row->ip_address, $payloadString, $created,
+                    ]));
+                    if (! hash_equals((string) $row->record_hash, $computed)) {
+                        $fail = 'HASH_MISMATCH';
                     }
                     if ($fail) {
-                        $legacyBroken = [$row, $fail];
-
-                        return false;
+                        $report->legacyBreaks[] = [
+                            'id' => (int) $row->id,
+                            'created_at' => $row->created_at ? (string) $row->created_at : null,
+                            'reason' => $fail,
+                        ];
                     }
-                    $expectedPrev = $row->record_hash;
+                    $expectedPrev = (string) $row->record_hash;
                 }
             }, 'id');
 
-        if ($legacyBroken) {
-            [$row, $reason] = $legacyBroken;
-
-            return $this->broken($report, $row, $reason);
-        }
-
         // Phase B - v2 rows.
         $expectedSeq = 1;
+        $skipPrevCheck = false;
         if ($fromSeq !== null && $fromSeq > 1) {
             $prevRow = $db->table('system_audit_trails')->where('chain_seq', $fromSeq - 1)->first();
             $expectedSeq = $fromSeq;
             $expectedPrev = $prevRow ? (string) $prevRow->record_hash : '';
+            $skipPrevCheck = $expectedPrev === '';
         }
-        $skipPrevCheck = $expectedPrev === '';
 
         $v2Broken = null;
         $query = $db->table('system_audit_trails')->whereNotNull('chain_seq')->where('chain_seq', '>=', $expectedSeq)->orderBy('chain_seq');
-        $query->chunkById(2000, function ($rows) use (&$expectedPrev, &$expectedSeq, &$report, &$v2Broken, &$skipPrevCheck) {
+        $query->chunkById($chunk, function ($rows) use (&$expectedPrev, &$expectedSeq, &$report, &$v2Broken, &$skipPrevCheck) {
             foreach ($rows as $row) {
                 $report->v2Count++;
                 $fail = null;

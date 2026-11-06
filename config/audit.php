@@ -45,6 +45,7 @@ return [
         'GRADE_APPROVED',
         'GRADE_EDIT_AFTER_APPROVAL',
         'GRADE_UNLOCKED',
+        'GRADE_BATCH_REJECTED',
         // reserved for 002-008
         'CORE_DATA_CHANGED',
         'RULESET_CHANGED',

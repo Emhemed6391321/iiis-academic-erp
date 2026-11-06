@@ -15,4 +15,14 @@ class AuditWriteFailedException extends RuntimeException
     {
         parent::__construct($message, 0, $previous);
     }
+
+    /** JSON clients get the Arabic message instead of a generic server error. */
+    public function render($request)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['success' => false, 'status' => 'error', 'code' => 'AUDIT_WRITE_FAILED', 'message' => $this->getMessage()], 500);
+        }
+
+        return false;
+    }
 }
