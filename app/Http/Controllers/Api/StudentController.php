@@ -5,6 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use App\Exceptions\DeletionBlockedException;
+use App\Http\Concerns\RespondsToBlockedDeletion;
+use App\Services\Audit\AuditLedger;
+use App\Services\Audit\AuditRecord;
+use App\Services\Safety\DeletionGuard;
 use App\Models\BranchNotice;
 use App\Models\Nationality;
 use App\Models\Student;
@@ -30,6 +35,8 @@ use Carbon\Carbon;
 
 class StudentController extends Controller
 {
+    use RespondsToBlockedDeletion;
+
     protected AcademicNumberGeneratorService $numberGenerator;
 
     public function __construct(AcademicNumberGeneratorService $numberGenerator)
@@ -2157,34 +2164,43 @@ class StudentController extends Controller
             'department'      => $student->department?->name,
         ];
 
+        $guard = app(DeletionGuard::class);
         try {
-            DB::transaction(function () use ($student, $snapshot, $user) {
-                // تسجيل الحدث غير القابل للتراجع في سجل التدقيق الأمني الموثق بالسلسلة
-                SystemAuditTrail::log(
+            // Refuse before touching the database; re-checked inside the transaction (race with a concurrent insert).
+            $guard->assertDeletable('students', $student->id, $snapshot['full_name']);
+
+            DB::transaction(function () use ($student, $snapshot, $user, $request, $guard) {
+                $guard->assertDeletable('students', $student->id, $snapshot['full_name']);
+
+                $reason = trim((string) $request->input('reason'));
+                if (mb_strlen($reason) < 5) {
+                    $reason = 'حذف نهائي لملف طالب غير مكتمل لا يحمل رقم قيد ولا سجلات أكاديمية';
+                }
+
+                // سجل التدقيق الملزِم (يفشل صراحةً) ضمن نفس المعاملة، بالقيم القديمة
+                app(AuditLedger::class)->record(new AuditRecord(
                     eventType: 'STUDENT_DELETED_PERMANENTLY',
+                    entityType: 'student',
+                    entityId: $student->id,
+                    old: $snapshot,
+                    reason: $reason,
+                    actorId: $user->id,
+                    branchId: $snapshot['branch_id'],
                     description: "تم حذف ملف الطالب [{$snapshot['full_name']}] (رقم القيد: {$snapshot['academic_number']} / الرقم الوطني: {$snapshot['national_id']}) نهائياً من قاعدة البيانات بقرار من المدير العام [{$user->name}]",
                     payload: $snapshot,
-                    userId: $user->id,
-                    branchId: $snapshot['branch_id'],
-                    modelType: 'Student',
-                    modelId: $student->id,
-                    oldValues: $snapshot,
-                    newValues: [],
-                    severity: 'CRITICAL'
-                );
+                ));
 
-                // تنظيف السجلات التابعة
+                // تنظيف الملحقات المسودّة فقط (لا درجات ولا حضور ولا طلبات: الحارس منعها)
                 $student->documents()->delete();
-                $student->attendance()->delete();
+                $student->notes()->delete();
                 $student->behaviors()->delete();
                 $student->excuses()->delete();
-                $student->enrollmentStatusRequests()->delete();
                 $student->statusHistory()->delete();
-                \App\Models\DocumentVerification::where('student_id', $student->id)->delete();
-                \App\Models\StudentGrade::where('student_id', $student->id)->delete();
 
                 $student->delete();
             });
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         } catch (\Throwable $e) {
             // نُسجِّل السبب الحقيقي ونعيده للمدير العام ليظهر في الواجهة بدلاً من رسالة عامة
             \Illuminate\Support\Facades\Log::error('Student permanent deletion failed', [

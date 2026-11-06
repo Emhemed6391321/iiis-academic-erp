@@ -5,14 +5,20 @@
  | (student_enrollments, rule_sets, subjects, mark_sheets, marks, enrollment_results,
  | issued_documents, legacy_study_numbers).
  |
- | blockers:         {table, fk, label, [where]} - rows in `table` whose `fk` points at the entity
- | blocker_columns:  {column, label}             - non-empty columns on the entity row itself
- | alternative:      what to do instead of deleting
- | Skeleton: verified and completed in the US2 phase (T045).
+ | label:            Arabic entity noun used in the 409 message
+ | blockers:         {table, fk, label, [where], [via]} - rows in `table` whose `fk` points at the entity
+ |                   `via` = {table, fk}: instead count rows whose `fk` points at an id of `via.table`
+ |                   that belongs to the entity (e.g. grades of the courses of an academic year)
+ | blocker_columns:  {column, label} - non-empty (not null / '' / 0) columns on the entity row itself
+ | alternative:      what to do instead of deleting ({action,label[,method,endpoint]})
+ |
+ | Counts are always unscoped DB::table queries (a branch scope must never produce a false "empty").
+ | Verified in the US2 phase (T045).
  */
 return [
     'entities' => [
         'students' => [
+            'label' => 'الطالب',
             'table' => 'students',
             'blockers' => [
                 ['table' => 'student_grades', 'fk' => 'student_id', 'label' => 'درجات'],
@@ -26,18 +32,24 @@ return [
             'blocker_columns' => [
                 ['column' => 'academic_number', 'label' => 'رقم قيد رسمي'],
             ],
-            'alternative' => ['action' => 'archive', 'label' => 'أرشفة الطالب', 'endpoint' => 'POST /students/{id}/archive'],
+            'alternative' => ['action' => 'archive', 'label' => 'أرشفة الطالب', 'method' => 'POST', 'endpoint' => '/api/v1/students/{id}/archive'],
         ],
         'academic_years' => [
+            'label' => 'العام الدراسي',
             'table' => 'academic_years',
             'blockers' => [
                 ['table' => 'grade_batches', 'fk' => 'academic_year_id', 'label' => 'دفعات درجات'],
                 ['table' => 'students', 'fk' => 'enrolled_academic_year_id', 'label' => 'طلاب مقيدون'],
+                ['table' => 'student_grades', 'fk' => 'course_id', 'via' => ['table' => 'courses', 'fk' => 'academic_year_id'], 'label' => 'درجات مقررات العام'],
+                ['table' => 'grade_logs', 'fk' => 'course_id', 'via' => ['table' => 'courses', 'fk' => 'academic_year_id'], 'label' => 'سجلات تعديل درجات مقررات العام'],
+                ['table' => 'student_attendance', 'fk' => 'academic_year_id', 'label' => 'سجلات حضور وغياب'],
+                ['table' => 'attendance_warning_notices', 'fk' => 'academic_year_id', 'label' => 'إنذارات غياب'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق السنة الدراسية بدل حذفها'],
         ],
         'study_years' => [
+            'label' => 'المرحلة الدراسية',
             'table' => 'study_years',
             'blockers' => [
                 ['table' => 'courses', 'fk' => 'study_year_id', 'label' => 'مقررات'],
@@ -47,6 +59,7 @@ return [
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل السنة الدراسية'],
         ],
         'departments' => [
+            'label' => 'القسم',
             'table' => 'departments',
             'blockers' => [
                 ['table' => 'courses', 'fk' => 'department_id', 'label' => 'مقررات'],
@@ -56,37 +69,53 @@ return [
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل القسم'],
         ],
         'courses' => [
+            'label' => 'المقرر',
             'table' => 'courses',
             'blockers' => [
                 ['table' => 'student_grades', 'fk' => 'course_id', 'label' => 'درجات'],
                 ['table' => 'grade_logs', 'fk' => 'course_id', 'label' => 'سجلات تعديل الدرجات'],
+                ['table' => 'course_books', 'fk' => 'course_id', 'label' => 'كتب المقرر'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل المقرر'],
         ],
         'users' => [
+            'label' => 'الحساب',
             'table' => 'users',
             'blockers' => [
                 ['table' => 'system_audit_trails', 'fk' => 'user_id', 'label' => 'سجلات تدقيق'],
                 ['table' => 'grade_logs', 'fk' => 'user_id', 'label' => 'سجلات تعديل الدرجات'],
+                ['table' => 'request_discussions', 'fk' => 'user_id', 'label' => 'رسائل نقاش الطلبات'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل الحساب بدل حذفه'],
         ],
         'branches' => [
+            'label' => 'الفرع',
             'table' => 'branches',
             'blockers' => [
                 ['table' => 'system_audit_trails', 'fk' => 'branch_id', 'label' => 'سجلات تدقيق'],
                 ['table' => 'students', 'fk' => 'branch_id', 'label' => 'طلاب'],
                 ['table' => 'grade_logs', 'fk' => 'branch_id', 'label' => 'سجلات تعديل الدرجات'],
+                ['table' => 'student_attendance', 'fk' => 'branch_id', 'label' => 'سجلات حضور وغياب'],
+                ['table' => 'attendance_warning_notices', 'fk' => 'branch_id', 'label' => 'إنذارات غياب'],
+                ['table' => 'branch_contracts', 'fk' => 'branch_id', 'label' => 'عقود'],
+                ['table' => 'branch_requests', 'fk' => 'branch_id', 'label' => 'طلبات الفرع'],
+                ['table' => 'branch_assessments', 'fk' => 'branch_id', 'label' => 'تقييمات'],
+                ['table' => 'field_inspections', 'fk' => 'branch_id', 'label' => 'زيارات تفتيش'],
+                ['table' => 'document_verifications', 'fk' => 'branch_id', 'label' => 'وثائق صادرة'],
+                ['table' => 'circular_recipients', 'fk' => 'branch_id', 'label' => 'تعاميم مستلمة'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق الفرع بدل حذفه'],
         ],
         'branch_classes' => [
+            'label' => 'الفصل',
             'table' => 'branch_classes',
             'blockers' => [],
-            'blocker_columns' => [],
+            'blocker_columns' => [
+                ['column' => 'current_students', 'label' => 'طلاب مقيدون حالياً'],
+            ],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل الفصل'],
         ],
     ],

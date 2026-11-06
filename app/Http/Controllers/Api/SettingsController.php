@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\DeletionBlockedException;
+use App\Http\Concerns\RespondsToBlockedDeletion;
 use App\Models\AcademicYear;
 use App\Models\AcademicYearRolloverLog;
 use App\Models\OperationalWindow;
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\Validator;
 
 class SettingsController extends Controller
 {
+    use RespondsToBlockedDeletion;
+
     /**
      * Get all calendar and settings data
      */
@@ -428,13 +432,10 @@ class SettingsController extends Controller
                 ]);
             }
 
-            // إذا طُلب الاستبدال: احذف المقررات الحالية في الهدف أولاً
-            if ($request->boolean('overwrite', false)) {
-                Course::where('academic_year_id', $targetYear->id)->delete();
-            }
-
+            // FR-010: النسخ إضافي فقط. يُقبل overwrite للتوافق لكنه يُتجاهل ولا يُحذف أي مقرر في العام الهدف.
             $copied = 0;
             $skipped = 0;
+            $skippedCodes = [];
 
             foreach ($sourceCourses as $course) {
                 $exists = Course::where('academic_year_id', $targetYear->id)
@@ -446,6 +447,7 @@ class SettingsController extends Controller
 
                 if ($exists) {
                     $skipped++;
+                    $skippedCodes[] = $course->code;
                     continue;
                 }
 
@@ -473,9 +475,11 @@ class SettingsController extends Controller
 
             return response()->json([
                 'status'  => 'success',
-                'message' => "تم نسخ {$copied} مقرراً بنجاح إلى العام «{$targetYear->name}»." . ($skipped > 0 ? " تخطي {$skipped} مقرراً مكرراً." : ''),
+                'message' => "تم نسخ {$copied} مقرر وتخطي {$skipped} مقرر موجود.",
                 'copied'  => $copied,
                 'skipped' => $skipped,
+                'skipped_codes' => $skippedCodes,
+                'overwrite_ignored' => $request->boolean('overwrite', false),
             ]);
         });
     }
@@ -604,14 +608,10 @@ class SettingsController extends Controller
     {
         $year = AcademicYear::findOrFail($id);
         $service = app(\App\Services\StudyYearDeletionService::class);
-        $result = $service->safeDelete($year, Auth::id(), $request->ip());
-
-        if (!$result['success']) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $result['message'],
-                'data' => $result['inspection'] ?? null,
-            ], 422);
+        try {
+            $result = $service->safeDelete($year, Auth::id(), $request->ip());
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         }
 
         return response()->json([

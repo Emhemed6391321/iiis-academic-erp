@@ -31,8 +31,9 @@ class StudyYearSafeDeletionTest extends TestCase
 
         // Try to delete current year or year with students
         $res = $this->actingAs($user)->deleteJson("/api/v1/settings/years/{$currentYear->id}");
-        $res->assertStatus(422)
-            ->assertJson(['status' => 'error']);
+        // FR-006: blocked deletion of academic records is now 409 DELETION_BLOCKED (was 422).
+        $res->assertStatus(409)
+            ->assertJson(['status' => 'error', 'code' => 'DELETION_BLOCKED']);
 
         $this->assertDatabaseHas('academic_years', [
             'id' => $currentYear->id,

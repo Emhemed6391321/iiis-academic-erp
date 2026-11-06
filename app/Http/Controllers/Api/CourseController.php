@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Safety\DeletionGuard;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\StudyYear;
@@ -314,10 +315,10 @@ class CourseController extends Controller
 
         $course = Course::findOrFail($id);
 
-        // Check if there are associated student grades
-        $gradesCount = DB::table('student_grades')->where('course_id', $id)->count();
+        // The guard decides (grades or grade logs): a course with academic records is never hard-deleted.
+        $deletable = app(DeletionGuard::class)->check('courses', $course->id)->allowed;
 
-        if ($gradesCount > 0) {
+        if (! $deletable) {
             // Cannot hard-delete if student grades exist; deactivate it instead for audit integrity
             $course->is_active = false;
             $course->save();

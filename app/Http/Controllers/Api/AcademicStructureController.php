@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\DeletionBlockedException;
+use App\Http\Concerns\RespondsToBlockedDeletion;
+use App\Services\Safety\DeletionGuard;
 use App\Models\AcademicYear;
 use App\Models\Branch;
 use App\Models\BranchClass;
@@ -18,6 +21,8 @@ use Illuminate\Support\Facades\Validator;
 
 class AcademicStructureController extends Controller
 {
+    use RespondsToBlockedDeletion;
+
     /**
      * نظرة عامة وإحصائيات الهيكل الأكاديمي والمراحل والشعب حسب العام الدراسي
      */
@@ -242,22 +247,10 @@ class AcademicStructureController extends Controller
 
         $studyYear = StudyYear::findOrFail($id);
 
-        // حماية من الحذف إذا كان هناك طلاب مقيدين
-        $studentsCount = Student::where('current_study_year_id', $studyYear->id)->count();
-        if ($studentsCount > 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => "❌ لا يمكن حذف المرحلة الدراسية «{$studyYear->name}» لوجود ({$studentsCount}) طالب مسجلين بها حالياً.",
-            ], 422);
-        }
-
-        // حماية إذا كانت هناك مقررات دراسية مرتبطة
-        $coursesCount = Course::where('study_year_id', $studyYear->id)->count();
-        if ($coursesCount > 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => "❌ لا يمكن حذف المرحلة الدراسية لوجود ({$coursesCount}) مقرر دراسي معتمد مرتبط بها.",
-            ], 422);
+        try {
+            app(DeletionGuard::class)->assertDeletable('study_years', $studyYear->id, $studyYear->name);
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         }
 
         $name = $studyYear->name;
@@ -383,20 +376,10 @@ class AcademicStructureController extends Controller
 
         $dept = Department::findOrFail($id);
 
-        $studentsCount = Student::where('department_id', $dept->id)->count();
-        if ($studentsCount > 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => "❌ لا يمكن حذف القسم «{$dept->name}» لوجود ({$studentsCount}) طالب مسجلين تحت تخصصه.",
-            ], 422);
-        }
-
-        $coursesCount = Course::where('department_id', $dept->id)->count();
-        if ($coursesCount > 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => "❌ لا يمكن حذف القسم لوجود ({$coursesCount}) مقرر دراسي مرتبط به باللائحة.",
-            ], 422);
+        try {
+            app(DeletionGuard::class)->assertDeletable('departments', $dept->id, $dept->name);
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         }
 
         $name = $dept->name;
@@ -528,11 +511,10 @@ class AcademicStructureController extends Controller
             return response()->json(['status' => 'error', 'message' => 'غير مصرح: لا يمكنك حذف فصول وقاعات فروع أخرى.'], 403);
         }
 
-        if ($class->current_students > 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => "❌ لا يمكن حذف الفصل لوجود ({$class->current_students}) طالب مقيدين به حالياً.",
-            ], 422);
+        try {
+            app(DeletionGuard::class)->assertDeletable('branch_classes', $class->id, $class->name);
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         }
 
         $name = $class->name;

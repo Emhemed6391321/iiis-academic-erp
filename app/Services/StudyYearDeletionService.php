@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Exceptions\DeletionBlockedException;
 use App\Models\AcademicYear;
+use App\Services\Safety\DeletionGuard;
+use App\Services\Safety\GuardResult;
 use App\Models\Course;
 use App\Models\GradeBatch;
 use App\Models\StudentGrade;
@@ -150,25 +153,54 @@ class StudyYearDeletionService
     }
 
     /**
+     * Combine the detailed year inspection with the DeletionGuard registry; blocked => DeletionBlockedException (HTTP 409).
+     *
+     * @throws DeletionBlockedException
+     */
+    public function assertDeletable(AcademicYear $year): void
+    {
+        $inspection = $this->inspectDependencies($year);
+        $guarded = app(DeletionGuard::class)->check('academic_years', $year->id);
+
+        if ($inspection['can_delete'] && $guarded->allowed) {
+            return;
+        }
+
+        $blockers = [];
+        foreach ($inspection['dependencies'] as $key => $dep) {
+            if (!empty($dep['critical'])) {
+                $blockers[] = ['key' => $key, 'table' => $key, 'label' => $dep['label'], 'count' => (int) $dep['count']];
+            }
+        }
+        if ($blockers === []) {
+            $blockers = $guarded->blockers;
+        }
+
+        $message = $inspection['can_delete']
+            ? app(DeletionGuard::class)->message($guarded, $year->name)
+            : $inspection['summary_message'];
+
+        throw new DeletionBlockedException(
+            new GuardResult('academic_years', $year->id, false, $blockers, $guarded->alternative),
+            $message
+        );
+    }
+
+    /**
      * Safely delete the study year inside a Database Transaction if and only if no blocking records exist.
      */
     public function safeDelete(AcademicYear $year, ?int $userId = null, ?string $ip = null): array
     {
-        $inspection = $this->inspectDependencies($year);
-
-        if (!$inspection['can_delete']) {
-            return [
-                'success' => false,
-                'message' => $inspection['summary_message'],
-                'inspection' => $inspection,
-            ];
-        }
+        $this->assertDeletable($year);
 
         $yearId = $year->id;
         $yearName = $year->name;
         $yearCode = $year->code;
 
         DB::transaction(function () use ($year, $yearId, $yearName, $yearCode, $userId, $ip) {
+            // Re-check inside the transaction (a concurrent insert must not slip through).
+            $this->assertDeletable($year);
+
             // Remove safe ancillary records
             Course::where('academic_year_id', $yearId)->delete();
             if (Schema::hasTable('academic_calendar_events')) {

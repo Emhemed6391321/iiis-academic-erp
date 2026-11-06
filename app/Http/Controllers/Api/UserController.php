@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\DeletionBlockedException;
+use App\Http\Concerns\RespondsToBlockedDeletion;
+use App\Services\Safety\DeletionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\User;
@@ -19,6 +22,8 @@ use Carbon\Carbon;
 
 class UserController extends Controller
 {
+    use RespondsToBlockedDeletion;
+
     /**
      * Privilege-escalation guard: only a super admin may touch super admin accounts,
      * and only global-scope actors may hand out a global-scope role.
@@ -383,13 +388,20 @@ class UserController extends Controller
             'branch_id' => $user->branch_id,
         ];
 
+        $guard = app(DeletionGuard::class);
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($user) {
+            // The append-only audit ledger forbids the FK SET NULL: refuse before the database is touched.
+            $guard->assertDeletable('users', $user->id, $user->name);
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($user, $guard) {
+                $guard->assertDeletable('users', $user->id, $user->name);
                 $user->directPermissions()->detach();
                 EmployeePlacement::where('user_id', $user->id)->delete();
                 \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
                 $user->delete();
             });
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
         } catch (\Illuminate\Database\QueryException $e) {
             return response()->json([
                 'success' => false,

@@ -210,6 +210,7 @@ class StudentArchivingAndDeletionTest extends TestCase
 
     public function test_super_admin_can_permanently_delete_student_and_cascade_data(): void
     {
+        // A numberless draft (no academic number, grades, attendance...) is the only deletable kind (FR-005).
         $student = $this->createStudent($this->branch1);
 
         $response = $this->actingAs($this->superAdmin)
@@ -229,6 +230,18 @@ class StudentArchivingAndDeletionTest extends TestCase
             'event_type' => 'STUDENT_DELETED_PERMANENTLY',
             'user_id' => $this->superAdmin->id,
         ]);
+    }
+
+    public function test_super_admin_cannot_delete_a_student_with_an_academic_number(): void
+    {
+        $student = $this->createStudent($this->branch1, ['academic_number' => '2026101777']);
+
+        $this->actingAs($this->superAdmin)
+            ->deleteJson("/api/v1/students/{$student->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'DELETION_BLOCKED');
+
+        $this->assertDatabaseHas('students', ['id' => $student->id]);
     }
 
     public function test_registry_filters_by_archived_status_and_returns_stats(): void

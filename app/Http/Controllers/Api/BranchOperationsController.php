@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\DeletionBlockedException;
+use App\Http\Concerns\RespondsToBlockedDeletion;
+use App\Services\Safety\DeletionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\Branch;
@@ -23,6 +26,8 @@ use Illuminate\Support\Facades\Auth;
 
 class BranchOperationsController extends Controller
 {
+    use RespondsToBlockedDeletion;
+
     /**
      * Executive Overview of Branch Operations, Requests & Contracts
      */
@@ -1031,6 +1036,11 @@ class BranchOperationsController extends Controller
         $branchClass = BranchClass::where('branch_id', $branch->id)->findOrFail($classId);
 
         $className = $branchClass->name;
+        try {
+            app(DeletionGuard::class)->assertDeletable('branch_classes', $branchClass->id, $className);
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
+        }
         $branchClass->delete();
 
         SystemAuditTrail::log(
@@ -1174,15 +1184,28 @@ class BranchOperationsController extends Controller
             ], 422);
         }
 
-        SystemAuditTrail::log(
-            'BRANCH_SAFE_DELETED',
-            "حذف آمن للفرع «{$branch->name}» لعدم وجود أي ارتباطات",
-            $branch->toArray(),
-            Auth::id(),
-            $branch->id
-        );
+        $guard = app(DeletionGuard::class);
+        try {
+            // Audit rows pointing at the branch would make the append-only trigger abort the FK SET NULL.
+            $guard->assertDeletable('branches', $branch->id, $branch->name);
 
-        $branch->delete();
+            \Illuminate\Support\Facades\DB::transaction(function () use ($branch, $guard) {
+                $guard->assertDeletable('branches', $branch->id, $branch->name);
+
+                // The record of the deletion must not itself reference the branch it deletes.
+                SystemAuditTrail::log(
+                    'BRANCH_SAFE_DELETED',
+                    "حذف آمن للفرع «{$branch->name}» لعدم وجود أي ارتباطات",
+                    ['branch' => $branch->toArray()],
+                    Auth::id(),
+                    null
+                );
+
+                $branch->delete();
+            });
+        } catch (DeletionBlockedException $e) {
+            return $this->blockedDeletionResponse($e);
+        }
 
         return response()->json([
             'status' => 'success',
