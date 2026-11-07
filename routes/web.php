@@ -55,6 +55,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/marks/sheets/{id}/review-print', [\App\Http\Controllers\Marks\ReviewPrintPageController::class, 'show'])
         ->whereNumber('id')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.review-print');
 
+    // US9: read-only window onto the legacy grade tables
+    Route::get('/marks/legacy', [\App\Http\Controllers\Marks\LegacyGradesPageController::class, 'show'])
+        ->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.legacy');
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();
