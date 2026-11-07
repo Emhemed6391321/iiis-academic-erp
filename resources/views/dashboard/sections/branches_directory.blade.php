@@ -271,6 +271,8 @@
                                         </div>
                                         <div>
                                             <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100" x-text="b.name"></h4>
+                                            <span x-show="!b.exam_center_code" x-cloak class="inline-block mt-0.5 px-2 py-0.5 rounded-[6px] text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">بلا رمز امتحاني</span>
+                                            <span x-show="b.exam_center_code" x-cloak class="inline-block mt-0.5 px-2 py-0.5 rounded-[6px] text-[10px] font-bold font-mono bg-sky-500/10 text-sky-600 dark:text-sky-400" x-text="'رمز الامتحان ' + b.exam_center_code"></span>
                                             <span class="text-xs text-slate-500 dark:text-slate-400" x-text="b.city + ' — ' + (b.address || 'ليبيا')"></span>
                                         </div>
                                     </div>
@@ -356,7 +358,11 @@
                                 <template x-for="b in filteredBranches()" :key="b.id">
                                     <tr class="hover:bg-[#2b78a5]/5 transition-colors">
                                         <td class="p-3.5 font-mono font-bold text-[#2b78a5] dark:text-sky-400" x-text="b.code"></td>
-                                        <td class="p-3.5 font-bold text-slate-800 dark:text-slate-100" x-text="b.name"></td>
+                                        <td class="p-3.5 font-bold text-slate-800 dark:text-slate-100">
+                                            <span x-text="b.name"></span>
+                                            <span x-show="!b.exam_center_code" x-cloak class="mr-2 px-2 py-0.5 rounded-[6px] text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">بلا رمز امتحاني</span>
+                                            <span x-show="b.exam_center_code" x-cloak class="mr-2 px-2 py-0.5 rounded-[6px] text-[10px] font-bold font-mono bg-sky-500/10 text-sky-600 dark:text-sky-400" x-text="b.exam_center_code"></span>
+                                        </td>
                                         <td class="p-3.5 text-slate-600 dark:text-slate-300" x-text="b.city"></td>
                                         <td class="p-3.5 text-slate-700 dark:text-slate-200" x-text="b.manager_name || 'معين'"></td>
                                         <td class="p-3.5">
