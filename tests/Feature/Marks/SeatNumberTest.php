@@ -78,6 +78,7 @@ class SeatNumberTest extends MarksTestCase
 
         $r = $this->generateSeats($this->branchUser('branch_manager'))->assertStatus(422);
         $this->assertStringContainsString('رمز مركز امتحان', $r->json('errors.branch.0'));
+        $this->assertStringContainsString('دليل الفروع', $r->json('errors.branch.0'), 'M-11: the message points to the branches screen');
         $this->assertSame(0, DB::table('seat_numbers')->count());
         $this->assertNull($this->seatOf($e));
         $this->assertSame(0, $this->seatAuditCount());
@@ -257,5 +258,17 @@ class SeatNumberTest extends MarksTestCase
             }
         }
         $this->assertSame([basename((new \ReflectionClass(SeatNumberGenerator::class))->getFileName())], $writers);
+    }
+
+    public function test_central_diploma_numbers_use_level_three_and_a_two_digit_year(): void
+    {
+        // M-9: confirms the current implementation: level 3 and {year} = the last two digits of the year's start year
+        $this->seatWorld();
+        $a = $this->named($this->branchA, 'أحمد', 3);
+        $hq = $this->hqDirector();
+        $this->actingAs($hq)->putJson('/api/v1/marks/seats/pattern', ['year' => $this->yearId, 'scope' => 'CENTRAL', 'pattern' => '{level}{year}{seq:5}'])->assertOk();
+
+        $this->actingAs($hq)->postJson('/api/v1/marks/seats/generate-central', ['year' => $this->yearId])->assertOk()->assertJsonPath('data.issued', 1);
+        $this->assertSame('33100001', $this->seatOf($a, 'CENTRAL'));
     }
 }

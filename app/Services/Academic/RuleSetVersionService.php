@@ -25,7 +25,7 @@ final class RuleSetVersionService
 
     /** Rule columns a caller may set (the key columns and bookkeeping are handled separately). */
     private const RULE_FIELDS = [
-        'max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_mode', 'exam_min_percent_bp', 'exam_min_rounding',
+        'max_mark', 'min_mark', 'max_coursework', 'max_exam', 'max_period', 'exam_min_mode', 'exam_min_percent_bp', 'exam_min_rounding',
         'exam_min_value', 'require_total_min', 'require_exam_min', 'raise_points', 'raise_scope', 'raise_in_second_round',
         'second_round_max_exam', 'is_exemptible', 'term_scheme', 'combine_method', 'terms', 'notes',
     ];

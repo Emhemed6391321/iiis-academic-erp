@@ -64,6 +64,7 @@
                     <template x-for="m in ac.ed.generalErrors" :key="m"><div x-text="m"></div></template>
                 </div>
 
+                <p class="text-[11px] text-slate-500 font-bold" data-ac-period-cap-hint>«حد الفترة الدورية»: الدرجة العظمى للفترة الدورية الواحدة في الصف الثالث (لكل مقرر ولكل عام). إن تُرك فارغاً يُقيَّد رصد الفترة بكبرى أعمال السنة ويظهر تنبيه في التحقق.</p>
                 <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <table class="text-xs text-right min-w-full">
                         <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">

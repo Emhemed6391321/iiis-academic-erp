@@ -70,6 +70,10 @@ final class RuleSetSnapshotBuilder
             foreach (self::DECIMAL_FIELDS as $field) {
                 $rule[$field] = $row->{$field} === null ? null : Decimal::format(Decimal::fromScalar($row->{$field}));
             }
+            // M-6: a NULL cap is omitted, so snapshots (and hashes) of years that never set it stay byte-identical
+            if ($row->max_period !== null) {
+                $rule['max_period'] = Decimal::format(Decimal::fromScalar($row->max_period));
+            }
             foreach (self::BOOLEAN_FIELDS as $field) {
                 $rule[$field] = (bool) $row->{$field};
             }

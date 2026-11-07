@@ -104,15 +104,21 @@ class SheetStateMachine
     ): MarkSheet {
         $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
         $override = false;
+        $unlockBypass = null;
         $imported = $sheet->source !== MarkSheet::SOURCE_ENTRY;
         if ($gated && ! $imported && ! $this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
-            if (! $actor->isSuperAdmin()) {
-                $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $note); // throws
+            if ($actor->isSuperAdmin()) {
+                $override = true; // audited inside the transaction
+            } else {
+                // M-7: re-approving a sheet whose cells an approved unlock request opened is allowed after the period closed
+                $unlockBypass = $action === 'REAPPROVE' ? $this->gate->unlockBypassForSheet($sheet->id) : null;
+                if ($unlockBypass === null) {
+                    $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $note); // throws
+                }
             }
-            $override = true; // audited inside the transaction
         }
 
-        $fresh = BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $expectedVersion, $action, $from, $to, $auditEvent, $note, $columns, $override, $levelOrder, $requireComplete, $requireUnlocked, $needsCentral, $confirmedMarks): MarkSheet {
+        $fresh = BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $expectedVersion, $action, $from, $to, $auditEvent, $note, $columns, $override, $unlockBypass, $levelOrder, $requireComplete, $requireUnlocked, $needsCentral, $confirmedMarks): MarkSheet {
             $current = MarkSheet::withoutGlobalScopes()->findOrFail($sheet->id);
             // imported history is read-only; the one exception is re-locking a cell that an approved unlock request opened
             if ($current->source !== MarkSheet::SOURCE_ENTRY && $action !== 'REAPPROVE') {
@@ -142,6 +148,9 @@ class SheetStateMachine
             }
             if ($override) {
                 $this->gate->assertOpen($current->period_key, $current->branch_id, $current->academic_year_id, $levelOrder, $actor, $note);
+            }
+            if ($unlockBypass !== null) {
+                $this->gate->recordUnlockBypass($current->period_key, $current->branch_id, $current->academic_year_id, $levelOrder, $unlockBypass, $actor);
             }
 
             $values = ['status' => $to, 'version' => $expectedVersion + 1, 'updated_at' => now()] + $columns;

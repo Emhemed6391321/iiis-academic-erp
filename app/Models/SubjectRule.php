@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class SubjectRule extends Model
 {
     protected $fillable = [
-        'rule_set_version_id', 'study_year_id', 'subject_id', 'enrollment_type', 'max_mark', 'min_mark', 'max_coursework', 'max_exam',
+        'rule_set_version_id', 'study_year_id', 'subject_id', 'enrollment_type', 'max_mark', 'min_mark', 'max_coursework', 'max_exam', 'max_period',
         'exam_min_mode', 'exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'require_total_min', 'require_exam_min',
         'raise_points', 'raise_scope', 'raise_in_second_round', 'second_round_max_exam', 'is_exemptible', 'term_scheme',
         'combine_method', 'terms', 'row_version', 'notes',

@@ -36,11 +36,12 @@ class EnrollmentLedger
             return false;
         }
 
-        return in_array(
-            strtolower((string) DB::table('system_central_settings')->where('setting_key', self::FLAG)->value('setting_value')),
-            ['1', 'true', 'on'],
-            true
-        );
+        $value = DB::table('system_central_settings')->where('setting_key', self::FLAG)->value('setting_value');
+        if ($value === null) {
+            return true; // decision M-12: ON by default; only an explicit value turns the hook off
+        }
+
+        return in_array(strtolower((string) $value), ['1', 'true', 'on'], true);
     }
 
     // ----------------------------------------------------------------- create

@@ -32,6 +32,7 @@ return [
         'UNLOCK_REQUESTED',
         'UNLOCK_REJECTED',
         'PERIOD_OVERRIDE_USED',
+        'ACADEMIC_YEAR_GRADE_SYSTEM_SET', // decision M-5: the audited switch of a year's grade system
     ],
 
     // Events that must name the approving user.
@@ -136,5 +137,7 @@ return [
         'SHEET_ROSTER_SYNCED',
         // feature 004 US5: the requester withdraws a pending single-cell unlock request
         'UNLOCK_CANCELLED',
+        // decision M-5: marks:set-grade-system (MARKS / LEGACY owner of an academic year)
+        'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
     ],
 ];

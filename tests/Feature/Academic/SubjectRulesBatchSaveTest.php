@@ -244,7 +244,9 @@ class SubjectRulesBatchSaveTest extends AcademicTestCase
         $warnings = collect($response->json('data.warnings'));
         $this->assertTrue($warnings->contains('path', 'levels.1'));
         $this->assertTrue($warnings->contains('path', 'levels.2'));
-        $this->assertSame(['LEVEL_HAS_NO_RULES'], $warnings->pluck('code')->unique()->values()->all());
+        // decision M-6: level-3 rules without a period cap now carry the PERIOD_CAP_MISSING warning (never an error)
+        $this->assertSame(['LEVEL_HAS_NO_RULES', 'PERIOD_CAP_MISSING'], $warnings->pluck('code')->unique()->sort()->values()->all());
+        $this->assertTrue($warnings->where('code', 'PERIOD_CAP_MISSING')->every(fn ($w) => str_starts_with($w['path'], 'rules.3.')));
     }
 
     public function test_delete_is_allowed_only_on_a_draft_and_is_audited(): void

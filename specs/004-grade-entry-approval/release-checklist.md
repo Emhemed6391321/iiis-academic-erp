@@ -54,7 +54,7 @@ Additional open points raised during the build:
 ## 5. Migration rehearsal (T097)
 
 - [ ] Restored production backup used; baseline counts and SHA-256 for `grade_batches, student_grades, grade_logs, system_audit_trails, students, courses` recorded.
-- [ ] `php artisan migrate --pretend` reviewed (6 additive migrations: marks core tables, unlock requests, seat and confidential tables, academic-year grade systems, permissions and roles seed, default seat patterns).
+- [ ] `php artisan migrate --pretend` reviewed (8 additive migrations: marks core tables, unlock requests, seat and confidential tables, academic-year grade systems, permissions and roles seed, default seat patterns, branch-manager audit grant `2026_12_01_000007`, nullable `subject_rules.max_period` column `2026_12_01_000008`).
 - [ ] `php artisan migrate` run twice (second run is a no-op), under 30 seconds.
 - [ ] Counts and hashes of the legacy tables are identical afterwards (legacy grades untouched).
 
@@ -65,6 +65,19 @@ Additional open points raised during the build:
 ## 7. Server scheduler
 
 - [ ] The server runs the Laravel scheduler (one cron line for `php artisan schedule:run`); 004 itself adds no new scheduled job, but the 003 nightly enrollment backfill (01:30) depends on it. Decision taken at deploy and recorded.
+
+## 7a. Grade system of 2026-2027 (client decision M-5, legacy-ownership-plan section 4)
+
+The first year on the new marks system is 2026-2027. The operator switches it through the audited command BEFORE `marks_entry` is opened, on a restored copy first and on production only with the per-release approval. The command never copies or deletes legacy rows and writes the year row plus a ledger entry (`ACADEMIC_YEAR_GRADE_SYSTEM_SET`) with the reason.
+
+- [ ] Dry run first (writes nothing; lists any draft, submitted or rejected legacy batch that blocks the switch):
+  `php artisan marks:set-grade-system 2026-2027 MARKS --reason="بدء العام الدراسي 2026-2027 على نظام رصد الدرجات الجديد" --by=<super_admin email or id> --dry-run`
+- [ ] If it lists legacy batches, finish them (approve or reject and archive) in the old screens, then repeat the dry run until it reports that the switch can be executed.
+- [ ] Real run (same command without `--dry-run`):
+  `php artisan marks:set-grade-system 2026-2027 MARKS --reason="بدء العام الدراسي 2026-2027 على نظام رصد الدرجات الجديد" --by=<super_admin email or id>`
+- [ ] Verify: `academic_year_grade_systems` shows `MARKS` for 2026-2027 with `decided_by`, `decided_at` and the note; the audit viewer shows the `ACADEMIC_YEAR_GRADE_SYSTEM_SET` entry; legacy table counts and SHA-256 (`grade_batches, student_grades, grade_logs`) are identical before and after.
+- [ ] Earlier years stay `LEGACY` (read-only, imported later by feature 007). `MARKS -> LEGACY` is refused once any sheet exists for the year.
+- [ ] Head of studies and exams enters the period caps of grade 3 per subject (column «حد الفترة الدورية» in the rule editor) before the first P1/P2 sheet is opened; until then cells fall back to the coursework maximum and the validator warns.
 
 ## 8. Release hygiene
 

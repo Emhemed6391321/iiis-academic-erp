@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Schema;
  * enrollments:backfill command; chunked, ONE summary audit entry) and seeding of the promotion-hook flag.
  *
  * Insert-only: it never updates or deletes a student or any other existing row, and running it again creates nothing.
- * The flag academic.enrollment_ledger_on_promotion is seeded OFF ('0'): the legacy yearly progression is unchanged
- * until the studies office switches the ledger hook on; a value somebody already chose is never overwritten.
+ * The flag academic.enrollment_ledger_on_promotion is seeded ON ('1', client decision M-12; this migration was not deployed
+ * before that decision): the yearly progression writes the ledger. A missing row also counts as ON; a value somebody
+ * already chose is never overwritten.
  */
 return new class extends Migration
 {
@@ -26,7 +27,7 @@ return new class extends Migration
             && ! DB::table('system_central_settings')->where('setting_key', EnrollmentLedger::FLAG)->exists()) {
             DB::table('system_central_settings')->insert([
                 'setting_key' => EnrollmentLedger::FLAG,
-                'setting_value' => '0',
+                'setting_value' => '1',
                 'updated_at' => now(),
             ]);
         }

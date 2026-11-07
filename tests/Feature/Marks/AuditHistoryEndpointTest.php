@@ -17,14 +17,6 @@ class AuditHistoryEndpointTest extends MarksTestCase
 
     private const URL = '/api/v1/marks/audit';
 
-    /** Gives the branch manager role the audit permission (it is a central permission by default). */
-    private function grantAuditViewToBranchManagers(): void
-    {
-        $role = DB::table('roles')->where('name', 'branch_manager')->value('id');
-        $perm = DB::table('permissions')->where('code', 'marks.audit_view')->value('id');
-        DB::table('role_permissions')->insertOrIgnore(['role_id' => $role, 'permission_id' => $perm]);
-    }
-
     /** @return array{0: \App\Models\Marks\MarkSheet, 1: \App\Models\Marks\Mark, 2: \App\Models\Marks\Mark} a locked sheet whose first cell went through a whole unlock cycle */
     private function historyWorld(): array
     {
@@ -50,13 +42,12 @@ class AuditHistoryEndpointTest extends MarksTestCase
         [$sheet, $cell] = $this->historyWorld();
         $query = ['enrollment' => $cell->enrollment_id, 'subject' => $sheet->subject_id, 'sheet' => $sheet->id];
 
-        // (c) branch roles without the permission: 403
-        foreach ([$this->asBranch(), $this->branchUser('branch_exams_officer'), $this->userWithRole('hq_exams_director')] as $user) {
+        // (c) roles without the permission: 403 (decision M-10: the branch manager now holds it, the exams officer does not)
+        foreach ([$this->branchUser('branch_exams_officer'), $this->userWithRole('hq_exams_director')] as $user) {
             $this->history($query, $user)->assertStatus(403);
         }
 
-        // (a) a holder of the permission in the own branch
-        $this->grantAuditViewToBranchManagers();
+        // (a) a holder of the permission in the own branch (the branch manager, by the default role matrix)
         $manager = $this->branchUser('branch_manager');
         $own = $this->history($query, $manager)->assertOk()->assertJson(['success' => true]);
         $this->assertNotEmpty($own->json('data.entries'));
@@ -149,7 +140,7 @@ class AuditHistoryEndpointTest extends MarksTestCase
     {
         [$sheet] = $this->historyWorld();
 
-        $without = $this->actingAs($this->asBranch())->get("/marks/sheets/{$sheet->id}")->assertOk()->getContent();
+        $without = $this->actingAs($this->branchUser('branch_exams_officer'))->get("/marks/sheets/{$sheet->id}")->assertOk()->getContent();
         $this->assertStringNotContainsString('history-drawer', $without);
         $this->assertStringNotContainsString('@click="openHistory(', $without);
         $this->assertStringNotContainsString('سجل الخانة', $without);

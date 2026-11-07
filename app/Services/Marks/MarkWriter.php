@@ -46,18 +46,12 @@ class MarkWriter
 
         // (2) period gate: a closed period stops everybody except a super_admin, whose override is audited with the save
         $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
-        $override = false;
-        if (! $this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
-            if (! $actor->isSuperAdmin()) {
-                $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $reason); // throws
-            }
-            $override = true; // recorded inside the save transaction
-        }
+        [$override, $unlockBypass] = $this->closedPeriodState($sheet, $actor, $levelOrder, $reason, $this->markIdsOf($cells));
 
         // (3) shape and limits, (4) editability
         $normalised = $this->validate($sheet, $cells);
 
-        return BusyRetry::run(fn () => DB::transaction(fn () => $this->apply($sheet, $actor, $normalised, $batchUuid, $reason, $override, $levelOrder)));
+        return BusyRetry::run(fn () => DB::transaction(fn () => $this->apply($sheet, $actor, $normalised, $batchUuid, $reason, $override, $levelOrder, $unlockBypass)));
 
     }
 
@@ -84,8 +78,8 @@ class MarkWriter
 
         $prepared = [];
         foreach ($groups as $group) {
-            [$levelOrder, $override] = $this->periodState($group['sheet'], $actor, $reason);
-            $prepared[] = ['sheet' => $group['sheet'], 'levelOrder' => $levelOrder, 'override' => $override, 'cells' => $this->validate($group['sheet'], $group['cells'])];
+            [$levelOrder, $override, $unlockBypass] = $this->periodState($group['sheet'], $actor, $reason, $this->markIdsOf($group['cells']));
+            $prepared[] = ['sheet' => $group['sheet'], 'levelOrder' => $levelOrder, 'override' => $override, 'unlockBypass' => $unlockBypass, 'cells' => $this->validate($group['sheet'], $group['cells'])];
         }
 
         return BusyRetry::run(fn () => DB::transaction(function () use ($prepared, $actor, $batchUuid, $reason): array {
@@ -94,7 +88,7 @@ class MarkWriter
             $conflicts = [];
             foreach ($prepared as $p) {
                 try {
-                    $one = $this->apply($p['sheet'], $actor, $p['cells'], $batchUuid, $reason, $p['override'], $p['levelOrder']);
+                    $one = $this->apply($p['sheet'], $actor, $p['cells'], $batchUuid, $reason, $p['override'], $p['levelOrder'], $p['unlockBypass']);
                     $saved += $one['saved'];
                     array_push($cells, ...$one['cells']);
                 } catch (VersionConflictException $e) {
@@ -110,21 +104,52 @@ class MarkWriter
     }
 
     /**
-     * Period gate shared with save(): a closed period stops everybody except a super_admin (audited override inside the transaction).
+     * Period gate shared with save(): a closed period stops everybody except a super_admin (audited override inside the
+     * transaction) and, per decision M-7, a save whose every cell is opened by an approved unlock request.
      *
-     * @return array{0: int, 1: bool} level order, whether the override is used
+     * @param  int[]  $markIds
+     * @return array{0: int, 1: bool, 2: ?array} level order, whether the override is used, the unlock requests used
      */
-    private function periodState(MarkSheet $sheet, User $actor, ?string $reason): array
+    private function periodState(MarkSheet $sheet, User $actor, ?string $reason, array $markIds): array
     {
         $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
+
+        return [$levelOrder, ...$this->closedPeriodState($sheet, $actor, $levelOrder, $reason, $markIds)];
+    }
+
+    /**
+     * @param  int[]  $markIds
+     * @return array{0: bool, 1: ?array} [super_admin override used, unlock request ids that bypass the closed period]
+     */
+    private function closedPeriodState(MarkSheet $sheet, User $actor, int $levelOrder, ?string $reason, array $markIds): array
+    {
         if ($this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
-            return [$levelOrder, false];
+            return [false, null];
         }
-        if (! $actor->isSuperAdmin()) {
+        if ($actor->isSuperAdmin()) {
+            return [true, null]; // recorded inside the save transaction
+        }
+        $bypass = $this->gate->unlockBypassFor($sheet->id, $markIds);
+        if ($bypass === null) {
             $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $reason); // throws
         }
 
-        return [$levelOrder, true];
+        return [false, $bypass];
+    }
+
+    /**
+     * @param  array<int, mixed>  $cells
+     * @return int[]
+     */
+    private function markIdsOf(array $cells): array
+    {
+        $ids = [];
+        foreach ($cells as $cell) {
+            $id = is_array($cell) ? ($cell['mark_id'] ?? null) : null;
+            $ids[] = is_int($id) || (is_string($id) && ctype_digit($id)) ? (int) $id : 0;
+        }
+
+        return $ids;
     }
 
     /**
@@ -191,7 +216,7 @@ class MarkWriter
      * @param  array<int, array{mark: Mark, status: string, value: ?string, expected: int}>  $cells
      * @return array{saved: int, cells: array<int, array{mark_id: int, version: int}>}
      */
-    private function apply(MarkSheet $sheet, User $actor, array $cells, ?string $batchUuid, ?string $reason, bool $override, int $levelOrder): array
+    private function apply(MarkSheet $sheet, User $actor, array $cells, ?string $batchUuid, ?string $reason, bool $override, int $levelOrder, ?array $unlockBypass = null): array
     {
         if ($override) {
             $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $reason);
@@ -249,6 +274,10 @@ class MarkWriter
             $changed[] = $current;
         }
         if ($records !== []) {
+            if ($unlockBypass !== null) {
+                // M-7: the closed period was passed through an approved unlock request, never silently
+                $this->gate->recordUnlockBypass($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $unlockBypass, $actor);
+            }
             $this->auditor->recordMany($records);
             MarkSheet::withoutGlobalScopes()->whereKey($sheet->id)->update(['updated_at' => now()]);
         }
