@@ -5,6 +5,7 @@ namespace App\Services\Academic;
 use App\Contracts\Academic\YearCloseGuard;
 use App\Exceptions\Academic\AcademicYearException;
 use App\Models\AcademicYear;
+use App\Models\OperationalWindow;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -54,6 +55,9 @@ final class AcademicYearLifecycleService
                 entityId: $year->id,
                 new: $this->snapshot($year),
             ));
+
+            // the ten assessment periods exist from day one, disabled and undated (feature 003 US2, FR-008)
+            OperationalWindow::provisionPeriodsForYear($year->id, $this->actorId());
 
             return $year->fresh();
         });

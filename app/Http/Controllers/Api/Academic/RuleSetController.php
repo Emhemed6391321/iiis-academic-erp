@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Http\Controllers\Api\Academic;
+
+use App\Domain\Rules\Validation\Violation;
+use App\Exceptions\Academic\RuleSetException;
+use App\Exceptions\AuditWriteFailedException;
+use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\RuleSet;
+use App\Models\RuleSetVersion;
+use App\Services\Academic\RuleSetComparer;
+use App\Services\Academic\RuleSetSnapshotBuilder;
+use App\Services\Academic\RuleSetVersionService;
+use Closure;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+/**
+ * contracts/api.md "حزم القواعد": rule sets and their versions. Reads need rules.view, creating a draft rules.edit,
+ * publish / withdraw rules.publish (route middleware, so edit without publish can never publish). There is no freeze
+ * route: freezing happens only on the CentralResultsApproved event.
+ */
+class RuleSetController extends Controller
+{
+    /** state conflicts that are a 409 rather than a 422 */
+    private const CONFLICT_CODES = ['STALE_ROW_VERSION', 'FROZEN_IMMUTABLE', 'VERSION_NOT_EDITABLE', 'ALREADY_USED', 'NOT_DRAFT', 'NOT_PUBLISHED'];
+
+    public function __construct(
+        private readonly RuleSetVersionService $versions,
+        private readonly RuleSetSnapshotBuilder $builder,
+        private readonly RuleSetComparer $comparer,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $sets = RuleSet::query()
+            ->when($request->filled('year_id'), fn ($q) => $q->where('academic_year_id', (int) $request->input('year_id')))
+            ->with('versions')
+            ->orderBy('academic_year_id')
+            ->get();
+
+        return $this->ok('', $sets->map(fn (RuleSet $set) => [
+            'id' => $set->id,
+            'academic_year_id' => $set->academic_year_id,
+            'versions' => $set->versions->map(fn (RuleSetVersion $v) => $this->summary($v))->values()->all(),
+        ])->values()->all());
+    }
+
+    public function store(Request $request, int $yearId): JsonResponse
+    {
+        $year = AcademicYear::findOrFail($yearId);
+        $validator = Validator::make($request->all(), [
+            'mode' => 'required|in:blank,copy',
+            'source_version_id' => 'required_if:mode,copy|nullable|integer|exists:rule_set_versions,id',
+            'reason' => 'nullable|string|max:500',
+        ]);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+
+        return $this->guarded(function () use ($request, $year): JsonResponse {
+            $source = $request->input('mode') === 'copy' ? RuleSetVersion::findOrFail((int) $request->input('source_version_id')) : null;
+            $version = $this->versions->createVersion($year, (string) $request->input('mode'), $source, $request->input('reason'));
+
+            return $this->ok('تم إنشاء إصدار جديد كمسودة.', $this->summary($version), 201);
+        });
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $version = RuleSetVersion::with('ruleSet')->findOrFail($id);
+        $content = $this->builder->content($version);
+
+        $levels = [];
+        foreach ($content['levels'] as $level) {
+            $levels[$level] = [];
+        }
+        foreach ($content['rules'] as $rule) {
+            $levels[$rule['level']][] = $rule;
+        }
+
+        return $this->ok('', $this->summary($version) + [
+            'academic_year_id' => $version->ruleSet->academic_year_id,
+            'policy' => $version->policy,
+            'levels' => $levels,
+            'validation' => $this->validation($version),
+        ]);
+    }
+
+    public function validateVersion(int $id): JsonResponse
+    {
+        return $this->ok('', $this->validation(RuleSetVersion::findOrFail($id)));
+    }
+
+    public function publish(int $id): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+
+        return $this->guarded(function () use ($version): JsonResponse {
+            $published = $this->versions->publish($version);
+
+            return $this->ok('تم نشر الإصدار.', $this->summary($published) + ['warnings' => $this->validation($published)['warnings']]);
+        });
+    }
+
+    public function withdraw(Request $request, int $id): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+        $validator = Validator::make($request->all(), ['reason' => 'required|string|min:5|max:500'], ['reason.required' => 'يجب إدخال سبب السحب لتوثيقه في سجل التدقيق.']);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+
+        return $this->guarded(function () use ($request, $version): JsonResponse {
+            $draft = $this->versions->withdraw($version, (string) $request->input('reason'));
+
+            return $this->ok('تم سحب الإصدار إلى مسودة.', $this->summary($draft));
+        });
+    }
+
+    /** Printable overview of every level (FR-048). */
+    public function print(int $id): View
+    {
+        $version = RuleSetVersion::with('ruleSet.academicYear')->findOrFail($id);
+        $content = $this->builder->content($version);
+        $policy = [];
+        $this->comparer->walk($content['policy'], 'policy', $policy);
+
+        $levels = [];
+        foreach ($content['levels'] as $level) {
+            $levels[$level] = [];
+        }
+        foreach ($content['rules'] as $rule) {
+            $levels[$rule['level']][] = $rule;
+        }
+
+        return view('academic.rule_version_print', [
+            'version' => $version,
+            'year' => $version->ruleSet->academicYear,
+            'policy' => $policy,
+            'levels' => $levels,
+            'validation' => $this->validation($version),
+        ]);
+    }
+
+    public function compare(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), ['a' => 'required|integer', 'b' => 'required|integer']);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+        $a = RuleSetVersion::findOrFail((int) $request->input('a'));
+        $b = RuleSetVersion::findOrFail((int) $request->input('b'));
+
+        return $this->ok('', ['a' => $this->summary($a), 'b' => $this->summary($b), 'differences' => $this->comparer->compare($a, $b)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(RuleSetVersion $v): array
+    {
+        return [
+            'id' => $v->id,
+            'rule_set_id' => $v->rule_set_id,
+            'version_no' => $v->version_no,
+            'status' => $v->status,
+            'row_version' => $v->row_version,
+            'content_hash' => $v->content_hash,
+            'change_reason' => $v->change_reason,
+            'copied_from_version_id' => $v->copied_from_version_id,
+            'published_at' => $v->published_at?->toIso8601String(),
+            'frozen_at' => $v->frozen_at?->toIso8601String(),
+            'first_used_at' => $v->first_used_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array{errors: array<int, array<string, string>>, warnings: array<int, array<string, string>>} */
+    private function validation(RuleSetVersion $version): array
+    {
+        $errors = [];
+        $warnings = [];
+        foreach ($this->versions->validate($version) as $violation) {
+            $row = ['path' => $violation->path, 'code' => $violation->code, 'message' => $violation->messageAr];
+            if ($violation->severity === Violation::ERROR) {
+                $errors[] = $row;
+            } else {
+                $warnings[] = $row;
+            }
+        }
+
+        return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
+    private function guarded(Closure $action): JsonResponse
+    {
+        try {
+            return $action();
+        } catch (RuleSetException $e) {
+            $status = in_array($e->codeName, self::CONFLICT_CODES, true) ? 409 : 422;
+
+            return $this->fail($e->getMessage(), $status, $e->codeName, $e->errors);
+        } catch (AuditWriteFailedException) {
+            return $this->fail('تعذّر توثيق العملية في سجل التدقيق؛ لم يُحفظ أي تغيير.', 500, 'AUDIT_FAILED');
+        }
+    }
+
+    private function ok(string $message, mixed $data = null, int $status = 200): JsonResponse
+    {
+        return response()->json(['success' => true, 'status' => 'success', 'message' => $message, 'data' => $data], $status);
+    }
+
+    /** @param array<int, array<string, string>> $errors */
+    private function fail(string $message, int $status, ?string $code = null, array $errors = []): JsonResponse
+    {
+        return response()->json(array_filter(
+            ['success' => false, 'status' => 'error', 'message' => $message, 'code' => $code, 'errors' => $errors ?: null],
+            fn ($v) => $v !== null,
+        ), $status);
+    }
+}

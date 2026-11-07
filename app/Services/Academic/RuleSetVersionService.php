@@ -1,0 +1,504 @@
+<?php
+
+namespace App\Services\Academic;
+
+use App\Domain\Rules\Validation\PolicyShapeValidator;
+use App\Domain\Rules\Validation\RuleSetValidator;
+use App\Domain\Rules\Validation\Violation;
+use App\Exceptions\Academic\RuleSetException;
+use App\Models\AcademicYear;
+use App\Models\RuleSet;
+use App\Models\RuleSetVersion;
+use App\Models\StudyYear;
+use App\Models\SubjectRule;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The only writer of rule-set versions (feature 003 US4, research R5). Every write runs in one transaction together
+ * with its AcademicAudit entry, so an audit failure rolls the change back. Only a DRAFT is mutable; PUBLISHED changes
+ * only through withdraw / freeze / first use; FROZEN accepts nothing.
+ */
+final class RuleSetVersionService
+{
+    public const ENROLLMENT_TYPES = ['REGULAR', 'INTISAB'];
+
+    /** Rule columns a caller may set (the key columns and bookkeeping are handled separately). */
+    private const RULE_FIELDS = [
+        'max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_mode', 'exam_min_percent_bp', 'exam_min_rounding',
+        'exam_min_value', 'require_total_min', 'require_exam_min', 'raise_points', 'raise_scope', 'raise_in_second_round',
+        'second_round_max_exam', 'is_exemptible', 'term_scheme', 'combine_method', 'terms', 'notes',
+    ];
+
+    /** Fields a brand-new rule must provide (the table has no default for them). */
+    private const REQUIRED_NEW_RULE_FIELDS = ['max_mark', 'min_mark', 'max_coursework', 'max_exam', 'terms'];
+
+    private const MIN_REASON = 5;
+
+    public function __construct(
+        private readonly AcademicAudit $audit,
+        private readonly RuleSetSnapshotBuilder $builder,
+        private readonly RuleSetComparer $comparer,
+    ) {}
+
+    /**
+     * Creates the next DRAFT of a year: blank, or a copy of any version (previous year or previous version of the same
+     * year). The source is read only. A version after the first one needs a documented reason (constitution II).
+     */
+    public function createVersion(AcademicYear|int $year, string $mode, ?RuleSetVersion $source = null, ?string $reason = null): RuleSetVersion
+    {
+        if (! in_array($mode, ['blank', 'copy'], true)) {
+            throw new RuleSetException('MODE_INVALID', 'نمط الإنشاء يجب أن يكون blank أو copy.');
+        }
+        if ($mode === 'copy' && $source === null) {
+            throw new RuleSetException('SOURCE_REQUIRED', 'اختر الإصدار المراد النسخ منه.');
+        }
+        $yearId = $year instanceof AcademicYear ? $year->id : $year;
+
+        return DB::transaction(function () use ($yearId, $mode, $source, $reason): RuleSetVersion {
+            $set = RuleSet::firstOrCreate(['academic_year_id' => $yearId]);
+            $versionNo = ((int) RuleSetVersion::where('rule_set_id', $set->id)->max('version_no')) + 1;
+            $reason = $reason === null ? null : trim($reason);
+            if ($versionNo > 1 && mb_strlen((string) $reason) < self::MIN_REASON) {
+                throw new RuleSetException('REASON_REQUIRED', 'يجب إدخال سبب الإصدار الجديد (5 أحرف على الأقل) لتوثيقه.');
+            }
+
+            $version = RuleSetVersion::create([
+                'rule_set_id' => $set->id,
+                'version_no' => $versionNo,
+                'status' => RuleSetVersion::DRAFT,
+                'policy' => $mode === 'copy' ? $source->policy : ['schema_version' => 1],
+                'policy_schema_version' => $mode === 'copy' ? $source->policy_schema_version : 1,
+                'row_version' => 1,
+                'copied_from_version_id' => $mode === 'copy' ? $source->id : null,
+                'change_reason' => $reason === '' ? null : $reason,
+                'created_by' => Auth::id(),
+            ]);
+
+            $copied = $mode === 'copy' ? $this->copyRules($source, $version) : 0;
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_VERSION_CREATED',
+                entityType: 'rule_set_version',
+                entityId: $version->id,
+                new: ['academic_year_id' => $yearId, 'version_no' => $versionNo, 'mode' => $mode, 'copied_from_version_id' => $source?->id, 'rules_copied' => $copied],
+                reason: $reason ?: null,
+            ));
+
+            return $version->fresh();
+        });
+    }
+
+    /** A new DRAFT copied from a published or frozen version of the same year; the reason is mandatory. */
+    public function createAmendment(RuleSetVersion $from, string $reason): RuleSetVersion
+    {
+        return $this->createVersion((int) $from->ruleSet()->value('academic_year_id'), 'copy', $from, $reason);
+    }
+
+    /**
+     * Replaces the policy of a DRAFT. $expectedRowVersion is the row_version the editor loaded; a different current
+     * value means somebody saved first (STALE_ROW_VERSION).
+     *
+     * @param  array<string, mixed>  $policy
+     */
+    public function updatePolicy(RuleSetVersion $version, array $policy, int $expectedRowVersion): RuleSetVersion
+    {
+        return DB::transaction(function () use ($version, $policy, $expectedRowVersion): RuleSetVersion {
+            $current = $this->editable($version);
+
+            $errors = array_filter((new PolicyShapeValidator())->validate($policy), fn (Violation $v) => $v->severity === Violation::ERROR);
+            if ($errors !== []) {
+                throw new RuleSetException('POLICY_INVALID', 'سياسة العام غير صالحة؛ صحّح الحقول المعلَّمة.', $this->errorList($errors));
+            }
+
+            [$old, $new] = $this->changedPaths($current->policy, $policy);
+            if ($old === [] && $new === []) {
+                return $current;
+            }
+
+            $updated = DB::table('rule_set_versions')
+                ->where('id', $current->id)->where('status', RuleSetVersion::DRAFT)->where('row_version', $expectedRowVersion)
+                ->update(['policy' => json_encode($policy, JSON_UNESCAPED_UNICODE), 'row_version' => $expectedRowVersion + 1, 'updated_at' => now()]);
+            if ($updated !== 1) {
+                throw new RuleSetException('STALE_ROW_VERSION', 'عُدِّل هذا الإصدار من مستخدم آخر؛ أعد تحميله ثم أعد المحاولة.');
+            }
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_POLICY_CHANGED',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                old: $old,
+                new: $new,
+            ));
+
+            return $current->fresh();
+        });
+    }
+
+    /**
+     * Creates or updates the rule identified by (level or study_year_id, subject_id, enrollment_type) in a DRAFT.
+     * For an existing rule $expectedRowVersion guards against a concurrent save.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function saveRule(RuleSetVersion $version, array $attributes, ?int $expectedRowVersion = null): SubjectRule
+    {
+        return DB::transaction(function () use ($version, $attributes, $expectedRowVersion): SubjectRule {
+            $current = $this->editable($version);
+            $studyYearId = $this->studyYearId($attributes);
+            $subjectId = (int) ($attributes['subject_id'] ?? 0);
+            $type = (string) ($attributes['enrollment_type'] ?? '');
+            if (! in_array($type, self::ENROLLMENT_TYPES, true) || $subjectId === 0) {
+                throw new RuleSetException('RULE_KEY_INVALID', 'يلزم تحديد المستوى والمقرر وصفة القيد (REGULAR أو INTISAB).');
+            }
+
+            $fields = array_intersect_key($attributes, array_flip(self::RULE_FIELDS));
+            if (array_key_exists('terms', $fields)) {
+                $fields['terms'] = json_encode($fields['terms'], JSON_UNESCAPED_UNICODE);
+            }
+
+            $rule = SubjectRule::where(['rule_set_version_id' => $current->id, 'study_year_id' => $studyYearId, 'subject_id' => $subjectId, 'enrollment_type' => $type])->first();
+
+            if ($rule === null) {
+                $missing = array_diff(self::REQUIRED_NEW_RULE_FIELDS, array_keys($fields));
+                if ($missing !== []) {
+                    throw new RuleSetException('RULE_INCOMPLETE', 'قاعدة جديدة تحتاج الحقول: ' . implode('، ', $missing));
+                }
+                $rule = SubjectRule::create($fields + [
+                    'rule_set_version_id' => $current->id, 'study_year_id' => $studyYearId, 'subject_id' => $subjectId,
+                    'enrollment_type' => $type, 'row_version' => 1,
+                ]);
+                $this->audit->record(new AcademicAuditEvent(
+                    eventType: 'RULES_CHANGED',
+                    entityType: 'rule_set_version',
+                    entityId: $current->id,
+                    new: $this->plainValues($fields),
+                    payload: ['rule_id' => $rule->id, 'operation' => 'created'],
+                ));
+
+                return $rule->fresh();
+            }
+
+            if ($expectedRowVersion !== null && $rule->row_version !== $expectedRowVersion) {
+                throw new RuleSetException('STALE_ROW_VERSION', 'عُدِّلت هذه القاعدة من مستخدم آخر؛ أعد تحميلها ثم أعد المحاولة.');
+            }
+
+            $old = [];
+            $new = [];
+            foreach ($fields as $field => $value) {
+                $before = $rule->getRawOriginal($field);
+                if ($this->differs($before, $value)) {
+                    $old[$field] = $this->plain($field, $before);
+                    $new[$field] = $this->plain($field, $value);
+                }
+            }
+            if ($new === []) {
+                return $rule;
+            }
+
+            $updated = DB::table('subject_rules')->where('id', $rule->id)->where('row_version', $rule->row_version)
+                ->update(array_intersect_key($fields, $new) + ['row_version' => $rule->row_version + 1, 'updated_at' => now()]);
+            if ($updated !== 1) {
+                throw new RuleSetException('STALE_ROW_VERSION', 'عُدِّلت هذه القاعدة من مستخدم آخر؛ أعد تحميلها ثم أعد المحاولة.');
+            }
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULES_CHANGED',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                old: $old,
+                new: $new,
+                payload: ['rule_id' => $rule->id, 'operation' => 'updated'],
+            ));
+
+            return $rule->fresh();
+        });
+    }
+
+    /** @return Violation[] errors and warnings of the version as it would be published now */
+    public function validate(RuleSetVersion $version): array
+    {
+        $content = $this->builder->content($version);
+
+        return (new RuleSetValidator())->validate($this->builder->hydrate($version, $content));
+    }
+
+    /**
+     * DRAFT -> PUBLISHED: builds the snapshot from the rows, validates it (any ERROR blocks, SC-010), stores snapshot and
+     * SHA-256, marks older PUBLISHED versions superseded.
+     *
+     * @throws RuleSetException PUBLISH_BLOCKED with the findings
+     */
+    public function publish(RuleSetVersion $version): RuleSetVersion
+    {
+        return DB::transaction(function () use ($version): RuleSetVersion {
+            $current = RuleSetVersion::findOrFail($version->id);
+            if ($current->status === RuleSetVersion::FROZEN) {
+                throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي.');
+            }
+            if ($current->status !== RuleSetVersion::DRAFT) {
+                throw new RuleSetException('NOT_DRAFT', 'الإصدار منشور بالفعل.');
+            }
+
+            $content = $this->builder->content($current);
+            $hash = $this->builder->hash($content);
+            $errors = array_filter((new RuleSetValidator())->validate($this->builder->hydrate($current, $content, $hash)), fn (Violation $v) => $v->severity === Violation::ERROR);
+            if ($errors !== []) {
+                throw new RuleSetException('PUBLISH_BLOCKED', 'لا يمكن نشر الإصدار قبل معالجة الأخطاء المعروضة.', $this->errorList($errors));
+            }
+
+            RuleSetVersion::transition(function () use ($current, $content, $hash): void {
+                $current->forceFill([
+                    'status' => RuleSetVersion::PUBLISHED, 'snapshot' => $content, 'content_hash' => $hash,
+                    'published_at' => now(), 'published_by' => Auth::id(), 'row_version' => $current->row_version + 1,
+                ])->save();
+                $this->refreshSupersession((int) $current->rule_set_id);
+            });
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_VERSION_PUBLISHED',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                old: ['status' => RuleSetVersion::DRAFT],
+                new: ['status' => RuleSetVersion::PUBLISHED, 'version_no' => $current->version_no, 'content_hash' => $hash],
+            ));
+
+            return $current->fresh();
+        });
+    }
+
+    /** PUBLISHED -> DRAFT. Only while unused and not frozen, with a reason. */
+    public function withdraw(RuleSetVersion $version, string $reason): RuleSetVersion
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < self::MIN_REASON) {
+            throw new RuleSetException('REASON_REQUIRED', 'يجب إدخال سبب السحب (5 أحرف على الأقل) لتوثيقه.');
+        }
+
+        return DB::transaction(function () use ($version, $reason): RuleSetVersion {
+            $current = RuleSetVersion::findOrFail($version->id);
+            if ($current->status === RuleSetVersion::FROZEN) {
+                throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يُسحب.');
+            }
+            if ($current->status !== RuleSetVersion::PUBLISHED) {
+                throw new RuleSetException('NOT_PUBLISHED', 'الإصدار ليس منشوراً حتى يُسحب.');
+            }
+            if ($current->first_used_at !== null) {
+                throw new RuleSetException('ALREADY_USED', 'استُعمل هذا الإصدار في الرصد ولا يمكن سحبه؛ أنشئ إصداراً جديداً بسبب موثّق.');
+            }
+
+            $hash = $current->content_hash;
+            RuleSetVersion::transition(function () use ($current): void {
+                $current->forceFill([
+                    'status' => RuleSetVersion::DRAFT, 'snapshot' => null, 'content_hash' => null,
+                    'published_at' => null, 'published_by' => null, 'row_version' => $current->row_version + 1,
+                ])->save();
+                $this->refreshSupersession((int) $current->rule_set_id);
+            });
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_VERSION_WITHDRAWN',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                old: ['status' => RuleSetVersion::PUBLISHED, 'content_hash' => $hash],
+                new: ['status' => RuleSetVersion::DRAFT],
+                reason: $reason,
+            ));
+
+            return $current->fresh();
+        });
+    }
+
+    /**
+     * PUBLISHED -> FROZEN on central approval. Idempotent: an already frozen version returns false and is not touched.
+     *
+     * @return bool true when this call froze the version
+     */
+    public function freeze(RuleSetVersion $version, string $approvalRef, ?int $approvedBy = null): bool
+    {
+        return DB::transaction(function () use ($version, $approvalRef, $approvedBy): bool {
+            $current = RuleSetVersion::findOrFail($version->id);
+            if ($current->status === RuleSetVersion::FROZEN) {
+                return false;
+            }
+            if ($current->status !== RuleSetVersion::PUBLISHED) {
+                throw new RuleSetException('NOT_PUBLISHED', 'لا يُجمَّد إلا إصدار منشور.');
+            }
+
+            RuleSetVersion::transition(fn () => $current->forceFill([
+                'status' => RuleSetVersion::FROZEN, 'frozen_at' => now(), 'frozen_by' => $approvedBy ?? Auth::id(), 'freeze_ref' => $approvalRef,
+            ])->save());
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_VERSION_FROZEN',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                old: ['status' => RuleSetVersion::PUBLISHED],
+                new: ['status' => RuleSetVersion::FROZEN, 'freeze_ref' => $approvalRef],
+                approverId: $approvedBy,
+                actorId: $approvedBy ?? Auth::id(),
+            ));
+
+            return true;
+        });
+    }
+
+    /**
+     * Records the first use of a published version (called by 004 when the first sheet is opened). Frozen and draft
+     * versions are never written.
+     *
+     * @return bool true when this call set first_used_at
+     */
+    public function markUsed(int $versionId): bool
+    {
+        return DB::transaction(function () use ($versionId): bool {
+            $current = RuleSetVersion::find($versionId);
+            if ($current === null || $current->status !== RuleSetVersion::PUBLISHED || $current->first_used_at !== null) {
+                return false;
+            }
+
+            RuleSetVersion::transition(fn () => $current->forceFill(['first_used_at' => now()])->save());
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'RULE_VERSION_FIRST_USED',
+                entityType: 'rule_set_version',
+                entityId: $current->id,
+                new: ['version_no' => $current->version_no, 'content_hash' => $current->content_hash],
+            ));
+
+            return true;
+        });
+    }
+
+    private function editable(RuleSetVersion $version): RuleSetVersion
+    {
+        $current = RuleSetVersion::findOrFail($version->id);
+        if ($current->status === RuleSetVersion::FROZEN) {
+            throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يقبل أي تعديل.');
+        }
+        if ($current->status !== RuleSetVersion::DRAFT) {
+            throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ أنشئ إصداراً جديداً بسبب موثّق.');
+        }
+
+        return $current;
+    }
+
+    /** Copies every rule row of $source into $target (bulk insert; $target is a brand-new DRAFT). */
+    private function copyRules(RuleSetVersion $source, RuleSetVersion $target): int
+    {
+        $count = 0;
+        DB::table('subject_rules')->where('rule_set_version_id', $source->id)->orderBy('id')->chunkById(100, function ($rows) use ($target, &$count): void {
+            $insert = [];
+            foreach ($rows as $row) {
+                $copy = (array) $row;
+                unset($copy['id']);
+                $insert[] = array_merge($copy, ['rule_set_version_id' => $target->id, 'row_version' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            DB::table('subject_rules')->insert($insert);
+            $count += count($insert);
+        });
+
+        return $count;
+    }
+
+    /** Keeps superseded_at informational: set on PUBLISHED versions below the effective one, cleared on the effective one. */
+    private function refreshSupersession(int $ruleSetId): void
+    {
+        $versions = RuleSetVersion::where('rule_set_id', $ruleSetId)->whereIn('status', [RuleSetVersion::PUBLISHED, RuleSetVersion::FROZEN])->orderBy('version_no')->get();
+        $effective = $versions->last();
+        foreach ($versions as $item) {
+            if ($item->status !== RuleSetVersion::PUBLISHED) {
+                continue; // a frozen version is never written
+            }
+            $superseded = $item->id !== $effective->id;
+            if ($superseded && $item->superseded_at === null) {
+                $item->forceFill(['superseded_at' => now()])->save();
+            } elseif (! $superseded && $item->superseded_at !== null) {
+                $item->forceFill(['superseded_at' => null])->save();
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function studyYearId(array $attributes): int
+    {
+        if (! empty($attributes['study_year_id'])) {
+            return (int) $attributes['study_year_id'];
+        }
+        $id = StudyYear::where('level_order', (int) ($attributes['level'] ?? 0))->value('id');
+        if ($id === null) {
+            throw new RuleSetException('RULE_KEY_INVALID', 'المستوى غير معروف.');
+        }
+
+        return (int) $id;
+    }
+
+    /**
+     * Flat old/new values of the policy paths that differ.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>}
+     */
+    private function changedPaths(array $before, array $after): array
+    {
+        $a = [];
+        $b = [];
+        $this->comparer->walk($before, '', $a);
+        $this->comparer->walk($after, '', $b);
+        $old = [];
+        $new = [];
+        foreach ($this->comparer->diff($a, $b) as $change) {
+            $path = ltrim($change['path'], '.');
+            if ($change['change'] !== 'added') {
+                $old[$path] = $change['a'];
+            }
+            if ($change['change'] !== 'removed') {
+                $new[$path] = $change['b'];
+            }
+        }
+
+        return [$old, $new];
+    }
+
+    private function differs(mixed $before, mixed $after): bool
+    {
+        if (is_numeric($before) && is_numeric($after)) {
+            return (float) $before !== (float) $after;
+        }
+        if (is_bool($after) || is_bool($before)) {
+            return (bool) $before !== (bool) $after;
+        }
+
+        return $before !== $after;
+    }
+
+    private function plain(string $field, mixed $value): mixed
+    {
+        return $field === 'terms' && is_string($value) ? json_decode($value, true) : $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function plainValues(array $fields): array
+    {
+        $out = [];
+        foreach ($fields as $field => $value) {
+            $out[$field] = $this->plain($field, $value);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  Violation[]  $violations
+     * @return array<int, array{severity: string, path: string, code: string, message: string}>
+     */
+    private function errorList(array $violations): array
+    {
+        return array_values(array_map(fn (Violation $v) => ['severity' => $v->severity, 'path' => $v->path, 'code' => $v->code, 'message' => $v->messageAr], $violations));
+    }
+}

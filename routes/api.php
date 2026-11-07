@@ -370,6 +370,26 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/review-items', [$catalog, 'reviewItems'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
         Route::post('/review-items/{id}/resolve', [$catalog, 'resolveReviewItem'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
         Route::post('/courses/{id}/link-subject', [$catalog, 'linkCourse'])->middleware('permission:catalog.manage');
+
+        // The ten assessment periods and branch extensions (US2). Reads: windows.view|periods.manage.
+        $periods = \App\Http\Controllers\Api\Academic\AssessmentPeriodController::class;
+        Route::get('/years/{id}/periods', [$periods, 'index'])->whereNumber('id')->middleware('permission:windows.view|periods.manage');
+        Route::put('/years/{id}/periods/{periodKey}', [$periods, 'update'])->whereNumber('id')->middleware('permission:periods.manage');
+        Route::post('/years/{id}/periods/copy', [$periods, 'copy'])->whereNumber('id')->middleware('permission:periods.manage');
+        Route::post('/periods/{windowId}/extensions', [$periods, 'extend'])->whereNumber('windowId')->middleware('permission:windows.grant_exception|periods.manage');
+        Route::delete('/periods/extensions/{id}', [$periods, 'revoke'])->whereNumber('id')->middleware('permission:windows.grant_exception|periods.manage');
+        Route::get('/periods/availability', [$periods, 'availability'])->middleware('permission:windows.view|periods.manage|rules.view');
+
+        // Versioned rule sets (US4). No freeze route exists: freezing is the CentralResultsApproved listener only.
+        $ruleSets = \App\Http\Controllers\Api\Academic\RuleSetController::class;
+        Route::get('/rule-sets', [$ruleSets, 'index'])->middleware('permission:rules.view');
+        Route::post('/rule-sets/{yearId}/versions', [$ruleSets, 'store'])->whereNumber('yearId')->middleware('permission:rules.edit');
+        Route::get('/rule-versions/compare', [$ruleSets, 'compare'])->middleware('permission:rules.view');
+        Route::get('/rule-versions/{id}', [$ruleSets, 'show'])->whereNumber('id')->middleware('permission:rules.view');
+        Route::post('/rule-versions/{id}/validate', [$ruleSets, 'validateVersion'])->whereNumber('id')->middleware('permission:rules.view');
+        Route::post('/rule-versions/{id}/publish', [$ruleSets, 'publish'])->whereNumber('id')->middleware('permission:rules.publish');
+        Route::post('/rule-versions/{id}/withdraw', [$ruleSets, 'withdraw'])->whereNumber('id')->middleware('permission:rules.publish');
+        Route::get('/rule-versions/{id}/print', [$ruleSets, 'print'])->whereNumber('id')->middleware('permission:rules.view');
     });
 
     // 17. Academic Structure, Stages, Departments & Classes (الهيكل الأكاديمي والمراحل والشعب)

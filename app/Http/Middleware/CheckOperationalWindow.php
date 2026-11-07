@@ -59,6 +59,14 @@ class CheckOperationalWindow
             ->where('window_type', $windowType)
             ->first();
 
+        // Feature 003: a legacy name (S1_FINAL ...) or a canonical period key also finds the keyed period row. An exact
+        // window_type match always wins, so existing callers behave exactly as before.
+        if (!$window && ($periodKey = OperationalWindow::periodKeyForLegacyType($windowType)) !== null) {
+            $window = OperationalWindow::where('academic_year_id', $currentAcademicYear->id)
+                ->where('period_key', $periodKey)
+                ->first();
+        }
+
         if (!$window) {
             return $this->reject(
                 $request,

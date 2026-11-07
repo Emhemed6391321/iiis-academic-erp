@@ -44,6 +44,7 @@ return [
                 ['table' => 'grade_logs', 'fk' => 'course_id', 'via' => ['table' => 'courses', 'fk' => 'academic_year_id'], 'label' => 'سجلات تعديل درجات مقررات العام'],
                 ['table' => 'student_attendance', 'fk' => 'academic_year_id', 'label' => 'سجلات حضور وغياب'],
                 ['table' => 'attendance_warning_notices', 'fk' => 'academic_year_id', 'label' => 'إنذارات غياب'],
+                ['table' => 'rule_sets', 'fk' => 'academic_year_id', 'label' => 'حزمة قواعد التقويم'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق السنة الدراسية بدل حذفها'],
@@ -128,6 +129,15 @@ return [
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل المقرر بدل حذفه'],
+        ],
+        'rule_sets' => [
+            'label' => 'حزمة قواعد التقويم',
+            'table' => 'rule_sets',
+            'blockers' => [
+                ['table' => 'rule_set_versions', 'fk' => 'rule_set_id', 'label' => 'إصدارات قواعد'],
+            ],
+            'blocker_columns' => [],
+            'alternative' => ['action' => 'withdraw', 'label' => 'سحب الإصدار غير المستعمل إلى مسودة بدل حذف الحزمة'],
         ],
     ],
 ];

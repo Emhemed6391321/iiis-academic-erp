@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\BelongsToBranch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OperationalWindowException extends Model
 {
     use HasFactory;
+    // READ isolation (contracts/api.md): a branch user only sees its own branch's extensions; the trait's branch()
+    // relation is overridden by the explicit one below.
+    use BelongsToBranch;
 
     protected $fillable = [
         'window_id',

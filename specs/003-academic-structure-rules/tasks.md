@@ -117,16 +117,16 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 ## Phase 5: User Story 2 — Ten assessment periods and branch extensions (P1)
 
 ### Tests (write first)
-- [ ] T056 [P] [US2] `tests/Feature/Academic/PeriodAvailabilityServiceTest.php`: `isOpen(periodKey, branchId, academicYearId, levelOrder, at)` for all ten keys; `level_scope` ALL/L12/L3; branch extension opens only that branch; expired extension closed; visible < 1 s after save (SC-009).
-- [ ] T057 [P] [US2] `tests/Feature/Academic/AssessmentPeriodEndpointsTest.php`: routes of `contracts/api.md` "الفترات العشر" → 403/200 (`periods.manage`; extension also `windows.grant_exception`), close-before-open rejected, copy with year shift, extension requires reason and audits `PERIOD_EXTENDED_FOR_BRANCH`, revoke audits, branch user sees only their branch's extensions (404 on foreign window exception id), non-director cannot edit dates.
-- [ ] T058 [P] [US2] `tests/Feature/Academic/OperationalWindowCoexistenceTest.php`: legacy `S1_FINAL`/`S2_FINAL`/`S2_FINAL_EXAM` resolve to `S1_EXAM`/`S2_EXAM`; duplicate mapping leaves second row keyless + `WINDOW_KEY_CONFLICT`; `window_type` never modified; existing `OperationalWindowGovernanceTest` and `TimeWindowEnforcementTest` run UNMODIFIED and pass; `check.window:S1_FINAL` still works.
+- [x] T056 [P] [US2] `tests/Feature/Academic/PeriodAvailabilityServiceTest.php`: `isOpen(periodKey, branchId, academicYearId, levelOrder, at)` for all ten keys; `level_scope` ALL/L12/L3; branch extension opens only that branch; expired extension closed; visible < 1 s after save (SC-009).
+- [x] T057 [P] [US2] `tests/Feature/Academic/AssessmentPeriodEndpointsTest.php`: routes of `contracts/api.md` "الفترات العشر" → 403/200 (`periods.manage`; extension also `windows.grant_exception`), close-before-open rejected, copy with year shift, extension requires reason and audits `PERIOD_EXTENDED_FOR_BRANCH`, revoke audits, branch user sees only their branch's extensions (404 on foreign window exception id), non-director cannot edit dates.
+- [x] T058 [P] [US2] `tests/Feature/Academic/OperationalWindowCoexistenceTest.php`: legacy `S1_FINAL`/`S2_FINAL`/`S2_FINAL_EXAM` resolve to `S1_EXAM`/`S2_EXAM`; duplicate mapping leaves second row keyless + `WINDOW_KEY_CONFLICT`; `window_type` never modified; existing `OperationalWindowGovernanceTest` and `TimeWindowEnforcementTest` run UNMODIFIED and pass; `check.window:S1_FINAL` still works.
 
 ### Implementation
-- [ ] T059 [US2] Migration `2026_11_20_000009_extend_operational_windows_with_periods.php` (`period_key`, `level_scope`, `sort_order`, unique `(academic_year_id, period_key)`, legacy key mapping, review items).
-- [ ] T060 [US2] `app/Models/OperationalWindow.php`: `PERIOD_KEYS` declarative constant (10 keys), `provisionPeriodsForYear($yearId)` (ten disabled rows, skips existing); `OperationalWindowException` gets `BelongsToBranch`.
-- [ ] T061 [US2] Extend `CheckOperationalWindow` middleware lookup (`window_type = X` OR `period_key = alias(X)`), no behaviour change for existing callers.
-- [ ] T062 [US2] `app/Services/Academic/AssessmentPeriodService.php` (set dates, copy from year with shift, extend/revoke per branch with audit) and `app/Services/Academic/PeriodAvailabilityService.php` (signature per INTEGRATION §2).
-- [ ] T063 [US2] `app/Http/Controllers/Api/Academic/AssessmentPeriodController.php` + routes incl. `GET /academic/periods/availability`; provision periods on year creation (hook in `AcademicYearLifecycleService::create`).
+- [x] T059 [US2] Migration `2026_11_20_000009_extend_operational_windows_with_periods.php` (`period_key`, `level_scope`, `sort_order`, unique `(academic_year_id, period_key)`, legacy key mapping, review items).
+- [x] T060 [US2] `app/Models/OperationalWindow.php`: `PERIOD_KEYS` declarative constant (10 keys), `provisionPeriodsForYear($yearId)` (ten disabled rows, skips existing); `OperationalWindowException` gets `BelongsToBranch`.
+- [x] T061 [US2] Extend `CheckOperationalWindow` middleware lookup (`window_type = X` OR `period_key = alias(X)`), no behaviour change for existing callers.
+- [x] T062 [US2] `app/Services/Academic/AssessmentPeriodService.php` (set dates, copy from year with shift, extend/revoke per branch with audit) and `app/Services/Academic/PeriodAvailabilityService.php` (signature per INTEGRATION §2).
+- [x] T063 [US2] `app/Http/Controllers/Api/Academic/AssessmentPeriodController.php` + routes incl. `GET /academic/periods/availability`; provision periods on year creation (hook in `AcademicYearLifecycleService::create`).
 - [ ] T064 [P] [US2] UI: `sections/assessment_periods.blade.php` + Alpine.
 
 ---
@@ -134,24 +134,24 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 ## Phase 6: User Story 4 — Versioned rule set per year: copy, publish, freeze (P1)
 
 ### Tests (write first)
-- [ ] T065 [P] [US4] `tests/Feature/Academic/RuleSetMigrationTest.php`: tables/indexes/restrict FKs of data-model §2.4–2.6, 2.9; unique `(rule_set_id, version_no)`, unique rule key; idempotent.
-- [ ] T066 [P] [US4] `tests/Feature/Academic/RuleSetVersionLifecycleTest.php`: copy from previous year/version leaves source untouched (hash before/after); draft edit audited with old/new; publish blocked on any validator ERROR (SC-010); publish stores snapshot + SHA-256; direct edit of PUBLISHED rejected; amend creates version n+1 with mandatory reason and old stays effective until the new is published; withdraw only if unused and not FROZEN, reason required; FROZEN immutable (SC-005, 0 successful writes incl. via service); concurrent edit → 409 `STALE_ROW_VERSION`; `first_used_at` via `markUsed`.
-- [ ] T067 [P] [US4] `tests/Feature/Academic/CentralResultsApprovedFreezeTest.php`: event with full payload (`academicYearId, approvalRef, approvedBy, approvedAt, ?studyYearId, ?branchId, ?round, ?releaseId`) freezes the effective PUBLISHED version and audits `RULE_VERSION_FROZEN`; second dispatch idempotent; no effective version → exception logged; later version requires reason.
-- [ ] T068 [P] [US4] `tests/Feature/Academic/RuleSetResolverTest.php`: `effectiveFor` returns snapshot and verifies `content_hash` (tampered row → error), throws `NoEffectiveRuleSet`; `limitsFor(...)` returns `MarkLimits|null`; `requiresCentral` true for `S2_EXAM, DIPLOMA_FINAL, SECOND_ROUND, SECOND_ROUND_DIPLOMA` from `policy.central_approval.required_period_keys` and always true for level-3 diploma sheets; canonical hash stable under key reordering.
-- [ ] T069 [P] [US4] `tests/Feature/Academic/RuleSetEndpointsTest.php`: routes "حزم القواعد" → `rules.view|edit|publish` matrix (edit without publish cannot publish — US10-3), 404 on foreign ids, branch user read-only, `compare?a=&b=` value-by-value diff incl. added/removed/changed, print view FR-048, `rules:verify` command detects direct-SQL tampering (R-5), no public freeze endpoint exists.
-- [ ] T070 [P] [US4] `tests/Feature/Academic/PeriodActivationRequiresPublishedRulesTest.php`: activating a non-REGISTRATION period for a year without effective version is rejected with Arabic message (US4-5); REGISTRATION exempt.
+- [x] T065 [P] [US4] `tests/Feature/Academic/RuleSetMigrationTest.php`: tables/indexes/restrict FKs of data-model §2.4–2.6, 2.9; unique `(rule_set_id, version_no)`, unique rule key; idempotent.
+- [x] T066 [P] [US4] `tests/Feature/Academic/RuleSetVersionLifecycleTest.php`: copy from previous year/version leaves source untouched (hash before/after); draft edit audited with old/new; publish blocked on any validator ERROR (SC-010); publish stores snapshot + SHA-256; direct edit of PUBLISHED rejected; amend creates version n+1 with mandatory reason and old stays effective until the new is published; withdraw only if unused and not FROZEN, reason required; FROZEN immutable (SC-005, 0 successful writes incl. via service); concurrent edit → 409 `STALE_ROW_VERSION`; `first_used_at` via `markUsed`.
+- [x] T067 [P] [US4] `tests/Feature/Academic/CentralResultsApprovedFreezeTest.php`: event with full payload (`academicYearId, approvalRef, approvedBy, approvedAt, ?studyYearId, ?branchId, ?round, ?releaseId`) freezes the effective PUBLISHED version and audits `RULE_VERSION_FROZEN`; second dispatch idempotent; no effective version → exception logged; later version requires reason.
+- [x] T068 [P] [US4] `tests/Feature/Academic/RuleSetResolverTest.php`: `effectiveFor` returns snapshot and verifies `content_hash` (tampered row → error), throws `NoEffectiveRuleSet`; `limitsFor(...)` returns `MarkLimits|null`; `requiresCentral` true for `S2_EXAM, DIPLOMA_FINAL, SECOND_ROUND, SECOND_ROUND_DIPLOMA` from `policy.central_approval.required_period_keys` and always true for level-3 diploma sheets; canonical hash stable under key reordering.
+- [x] T069 [P] [US4] `tests/Feature/Academic/RuleSetEndpointsTest.php`: routes "حزم القواعد" → `rules.view|edit|publish` matrix (edit without publish cannot publish — US10-3), 404 on foreign ids, branch user read-only, `compare?a=&b=` value-by-value diff incl. added/removed/changed, print view FR-048, `rules:verify` command detects direct-SQL tampering (R-5), no public freeze endpoint exists.
+- [x] T070 [P] [US4] `tests/Feature/Academic/PeriodActivationRequiresPublishedRulesTest.php`: activating a non-REGISTRATION period for a year without effective version is rejected with Arabic message (US4-5); REGISTRATION exempt.
 
 ### Implementation
-- [ ] T071 [US4] Migration `2026_11_20_000007_create_rule_set_tables.php` (`rule_sets`, `rule_set_versions`, `subject_rules`, `rule_simulation_cases`; string statuses; json; restrict FKs).
-- [ ] T072 [P] [US4] Models `RuleSet`, `RuleSetVersion`, `SubjectRule` (saving/deleting guards: only DRAFT mutable via service; `row_version` bump/check), `RuleSimulationCase`.
-- [ ] T073 [US4] `app/Services/Academic/RuleSetSnapshotBuilder.php` (rows → `RuleSetSnapshot` + canonical SHA-256).
-- [ ] T074 [US4] `app/Services/Academic/RuleSetVersionService.php` (create blank/copy, amend, publish via `RuleSetValidator`, withdraw, freeze, `markUsed`) — all writes through `AcademicAudit` in one transaction; append `rule_sets` row to `config/deletion_guard.php`.
-- [ ] T075 [US4] `app/Services/Academic/RuleSetResolver.php` (+ `MarkLimits`, `NoEffectiveRuleSet`) per INTEGRATION §2.
-- [ ] T076 [P] [US4] `app/Services/Academic/RuleSetComparer.php` (flat-key diff).
-- [ ] T077 [US4] `app/Events/CentralResultsApproved.php` + `app/Listeners/FreezeRuleSetOnCentralApproval.php` (register in `EventServiceProvider`/auto-discovery; defined here, dispatched by 005).
-- [ ] T078 [US4] Console command `rules:verify` (rebuild snapshots, compare hash) in `app/Console/Commands/RulesVerify.php`.
-- [ ] T079 [US4] Wire the period-activation guard (T070) into `AssessmentPeriodService` using `RuleSetResolver::hasEffective`.
-- [ ] T080 [US4] `app/Http/Controllers/Api/Academic/RuleSetController.php` + routes (`GET rule-sets`, `POST rule-sets/{year}/versions`, `GET rule-versions/{id}`, `POST validate|publish|withdraw`, `GET print`, `GET compare`).
+- [x] T071 [US4] Migration `2026_11_20_000007_create_rule_set_tables.php` (`rule_sets`, `rule_set_versions`, `subject_rules`, `rule_simulation_cases`; string statuses; json; restrict FKs).
+- [x] T072 [P] [US4] Models `RuleSet`, `RuleSetVersion`, `SubjectRule` (saving/deleting guards: only DRAFT mutable via service; `row_version` bump/check), `RuleSimulationCase`.
+- [x] T073 [US4] `app/Services/Academic/RuleSetSnapshotBuilder.php` (rows → `RuleSetSnapshot` + canonical SHA-256).
+- [x] T074 [US4] `app/Services/Academic/RuleSetVersionService.php` (create blank/copy, amend, publish via `RuleSetValidator`, withdraw, freeze, `markUsed`) — all writes through `AcademicAudit` in one transaction; append `rule_sets` row to `config/deletion_guard.php`.
+- [x] T075 [US4] `app/Services/Academic/RuleSetResolver.php` (+ `MarkLimits`, `NoEffectiveRuleSet`) per INTEGRATION §2.
+- [x] T076 [P] [US4] `app/Services/Academic/RuleSetComparer.php` (flat-key diff).
+- [x] T077 [US4] `app/Events/CentralResultsApproved.php` + `app/Listeners/FreezeRuleSetOnCentralApproval.php` (register in `EventServiceProvider`/auto-discovery; defined here, dispatched by 005).
+- [x] T078 [US4] Console command `rules:verify` (rebuild snapshots, compare hash) in `app/Console/Commands/RulesVerify.php`.
+- [x] T079 [US4] Wire the period-activation guard (T070) into `AssessmentPeriodService` using `RuleSetResolver::hasEffective`.
+- [x] T080 [US4] `app/Http/Controllers/Api/Academic/RuleSetController.php` + routes (`GET rule-sets`, `POST rule-sets/{year}/versions`, `GET rule-versions/{id}`, `POST validate|publish|withdraw`, `GET print`, `GET compare`).
 - [ ] T081 [P] [US4] UI: `sections/rule_sets.blade.php` (versions list, status, publish/withdraw) + `rule_compare.blade.php` + Alpine.
 
 ---
