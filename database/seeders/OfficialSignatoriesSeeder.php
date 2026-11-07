@@ -56,6 +56,9 @@ class OfficialSignatoriesSeeder extends Seeder
             ['doc' => 'data_quality', 'slot' => 'verified_by', 'label' => 'رئيس قسم الشؤون التعليمية بالفرع', 'pos' => null, 'override' => 'رئيس قسم الشؤون التعليمية بالفرع'],
             ['doc' => 'data_quality', 'slot' => 'approved_by', 'label' => 'مدير فرع المعهد', 'pos' => 'DIR_BRANCH', 'override' => 'مدير فرع المعهد التخصصي'],
 
+            ['doc' => 'grade_review_sheet', 'slot' => 'verified_by', 'label' => 'رئيس قسم الدراسة والامتحانات بالفرع', 'pos' => null, 'override' => 'رئيس قسم الدراسة والامتحانات'],
+            ['doc' => 'grade_review_sheet', 'slot' => 'approved_by', 'label' => 'مدير فرع المعهد', 'pos' => 'DIR_BRANCH', 'override' => 'مدير فرع المعهد'],
+
             ['doc' => 'administrative_decision', 'slot' => 'issued_by', 'label' => 'مدير مكتب الدراسة والامتحانات (الجهة المصدرة)', 'pos' => 'HEAD_EXAMS', 'override' => 'مدير مكتب الدراسة والامتحانات'],
             ['doc' => 'administrative_decision', 'slot' => 'approved_by', 'label' => 'يعتمد / المدير العام', 'pos' => 'DIR_GEN', 'override' => 'المدير العام للمعهد'],
         ];

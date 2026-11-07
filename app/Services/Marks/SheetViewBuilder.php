@@ -103,6 +103,7 @@ class SheetViewBuilder
             ],
             'can_enter' => $canEnter,
             'groups' => $groups,
+            'can_approve' => $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,
             'cells' => $cells,
         ];
     }

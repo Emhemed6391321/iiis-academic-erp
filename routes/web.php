@@ -38,6 +38,8 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     // US2: by-student entry screen
     Route::get('/marks/by-student/{enrollment}', [\App\Http\Controllers\Marks\ByStudentPageController::class, 'show'])
         ->whereNumber('enrollment')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.by-student');
+    Route::get('/marks/sheets/{id}/review-print', [\App\Http\Controllers\Marks\ReviewPrintPageController::class, 'show'])
+        ->whereNumber('id')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.review-print');
 
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
