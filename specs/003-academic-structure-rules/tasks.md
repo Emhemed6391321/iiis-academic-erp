@@ -176,7 +176,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 
 ### Tests (write first)
 - [x] T090 [P] [US6] `tests/Feature/Academic/YearPolicyEndpointTest.php`: `PUT rule-versions/{id}/policy` (draft only, `row_version`) persists per year independently — absence limit 4 for one year / 3 for another (`second_round.absence_limit_by_type`); excused treatment SECOND_ROUND|SPECIAL_EXAM; `fail_outcome` both values; repeat limits and `exceptional_year`; blind exemption + medical report; `appeals.{max_subjects,deadline_days,day_counting,failed_only}`; `supplementary.enabled` default false + `max_subjects`; band gap/overlap rejected (`BANDS_NOT_COVERING`); non-integer/negative limits rejected; unknown/retired keys rejected; `expected_totals` per level optional; audit `RULE_POLICY_CHANGED` with diff.
-- [ ] T091 [P] [US6] `tests/Feature/Academic/PolicyChangesEngineOutputTest.php`: changing a policy value in a draft changes `SimulationService` output immediately (SC-002 second half), using the engine through the service.
+- [x] T091 [P] [US6] `tests/Feature/Academic/PolicyChangesEngineOutputTest.php`: changing a policy value in a draft changes `SimulationService` output immediately (SC-002 second half), using the engine through the service.
 
 ### Implementation
 - [x] T092 [US6] Policy endpoint + service method in `RuleSetVersionService::updatePolicy` + controller route; validation via `PolicyShapeValidator` + `RuleSetValidator`.
@@ -188,14 +188,14 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 ## Phase 9: User Story 7 — Preview and simulation; impact preview (P2)
 
 ### Tests (write first)
-- [ ] T094 [P] [US7] `tests/Feature/Academic/SimulationServiceTest.php`: no write — query counter shows 0 INSERT/UPDATE outside the audit ledger (and none for simulation itself); per-subject result with status/reason/raise/total/percent/band/eligibility (FR-065); `?compare_with=` returns both results side by side; 12 subjects computed in < 3 s (SC-011); named cases CRUD (`rules.edit` write, `is_golden` undeletable) and `POST simulation-cases/{id}/run {version_id}`; reference case yields 517/880.
-- [ ] T095 [P] [US7] `tests/Feature/Academic/RuleImpactPreviewTest.php`: with a fake `MarkSetProvider` from fixtures, two versions → affected list (subjects/overall verdict change), zero writes, publishing a new version changes no stored result (Q-003b/FR-078); without a bound provider the endpoint returns `501 NOT_AVAILABLE_YET`; requires `rules.impact_preview`.
-- [ ] T096 [P] [US7] `tests/Feature/Academic/SimulationEndpointsTest.php`: permissions (`rules.view` simulate; branch users may simulate but cannot save cases), validation errors 422.
+- [x] T094 [P] [US7] `tests/Feature/Academic/SimulationServiceTest.php`: no write — query counter shows 0 INSERT/UPDATE outside the audit ledger (and none for simulation itself); per-subject result with status/reason/raise/total/percent/band/eligibility (FR-065); `?compare_with=` returns both results side by side; 12 subjects computed in < 3 s (SC-011); named cases CRUD (`rules.edit` write, `is_golden` undeletable) and `POST simulation-cases/{id}/run {version_id}`; reference case yields 517/880.
+- [x] T095 [P] [US7] `tests/Feature/Academic/RuleImpactPreviewTest.php`: with a fake `MarkSetProvider` from fixtures, two versions → affected list (subjects/overall verdict change), zero writes, publishing a new version changes no stored result (Q-003b/FR-078); without a bound provider the endpoint returns `501 NOT_AVAILABLE_YET`; requires `rules.impact_preview`.
+- [x] T096 [P] [US7] `tests/Feature/Academic/SimulationEndpointsTest.php`: permissions (`rules.view` simulate; branch users may simulate but cannot save cases), validation errors 422.
 
 ### Implementation
-- [ ] T097 [US7] `app/Services/Academic/SimulationService.php`.
-- [ ] T098 [P] [US7] `app/Contracts/Academic/MarkSetProvider.php` + `app/Services/Academic/RuleImpactPreviewService.php`.
-- [ ] T099 [US7] `app/Http/Controllers/Api/Academic/RuleSimulationController.php` + routes (`simulate`, `simulation-cases`, `impact-preview`).
+- [x] T097 [US7] `app/Services/Academic/SimulationService.php`.
+- [x] T098 [P] [US7] `app/Contracts/Academic/MarkSetProvider.php` + `app/Services/Academic/RuleImpactPreviewService.php`.
+- [x] T099 [US7] `app/Http/Controllers/Api/Academic/RuleSimulationController.php` + routes (`simulate`, `simulation-cases`, `impact-preview`).
 - [ ] T100 [P] [US7] UI: `sections/rule_simulator.blade.php` + Alpine (paste marks, side-by-side compare, saved cases).
 
 ---

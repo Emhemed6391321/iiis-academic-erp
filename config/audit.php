@@ -104,5 +104,8 @@ return [
         'ACADEMIC_YEAR_UPDATED',
         'SECTION_CREATED',
         'SECTION_UPDATED',
+        // feature 003 US7: saved simulation cases (simulation and impact preview themselves write nothing)
+        'SIMULATION_CASE_SAVED',
+        'SIMULATION_CASE_DELETED',
     ],
 ];

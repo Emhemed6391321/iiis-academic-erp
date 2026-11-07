@@ -393,6 +393,15 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/rule-versions/{id}/publish', [$ruleSets, 'publish'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::post('/rule-versions/{id}/withdraw', [$ruleSets, 'withdraw'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::get('/rule-versions/{id}/print', [$ruleSets, 'print'])->whereNumber('id')->middleware('permission:rules.view');
+
+        // Simulation, named cases and impact preview (US7). Simulation and preview write nothing; only case writes do.
+        $simulation = \App\Http\Controllers\Api\Academic\RuleSimulationController::class;
+        Route::post('/rule-versions/{id}/simulate', [$simulation, 'simulate'])->whereNumber('id')->middleware('permission:rules.view');
+        Route::post('/rule-versions/{id}/impact-preview', [$simulation, 'impactPreview'])->whereNumber('id')->middleware('permission:rules.impact_preview');
+        Route::get('/simulation-cases', [$simulation, 'cases'])->middleware('permission:rules.view');
+        Route::post('/simulation-cases', [$simulation, 'storeCase'])->middleware('permission:rules.edit');
+        Route::delete('/simulation-cases/{id}', [$simulation, 'destroyCase'])->whereNumber('id')->middleware('permission:rules.edit');
+        Route::post('/simulation-cases/{id}/run', [$simulation, 'runCase'])->whereNumber('id')->middleware('permission:rules.view');
     });
 
     // 17. Academic Structure, Stages, Departments & Classes (الهيكل الأكاديمي والمراحل والشعب)

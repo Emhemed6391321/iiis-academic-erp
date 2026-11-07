@@ -57,4 +57,17 @@ trait BuildsRuleSets
 
         return $versionId;
     }
+
+    /** Inserts the golden reference simulation case exactly as the pack seeder does (these tests do not run the pack seeder). */
+    protected function seedGoldenCase(): int
+    {
+        $case = (require database_path('data/academic/simulation_cases.php'))[0];
+
+        return (int) DB::table('rule_simulation_cases')->insertGetId([
+            'name' => $case['name'], 'study_year_id' => DB::table('study_years')->where('level_order', $case['level'])->value('id'),
+            'enrollment_type' => $case['enrollment_type'], 'round' => $case['round'], 'marks' => json_encode($case['marks']),
+            'flags' => json_encode($case['flags']), 'expected' => json_encode($case['expected']), 'is_golden' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
 }
