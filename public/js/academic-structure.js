@@ -129,6 +129,8 @@
                 sections: [], newSection: { open: false, name: '', section_code: '' },
                 reviewItems: [], reviewResolved: '0', resolve: { id: null, note: '' },
                 catalogTab: 'subjects',
+                // branch exam codes (T118 screen)
+                ec: { rows: [], official: [], loaded: false, open: false, edits: {}, reasons: {}, rowErr: {}, saving: null },
                 // periods
                 periods: [], branches: [], periodsYearId: null,
                 periodDraft: {}, extForm: { windowId: null, branch_id: '', extended_until: '', reason: '' },
@@ -1219,6 +1221,60 @@
                 if (d.validation) ed.validation = d.validation;
                 ed.policyReason = '';
                 this.acDone('policy', res, 'تم حفظ سياسة العام.');
+            },
+
+            // ---------- branch exam codes 201..320 (branch_exam_codes.manage; the server is the authority) ----------
+            acLoadExamCodes: async function () {
+                if (!this.hasPermission('branches.view') && !this.hasPermission('branch_exam_codes.manage')) return;
+                this.acBegin('examCodes');
+                var res = await this.acReq('GET', '/branch-exam-codes');
+                this.acEnd('examCodes');
+                if (!res.ok) { this.acFail('examCodes', res, 'تعذر تحميل الرموز الامتحانية للفروع.'); return; }
+                var d = res.data.data || {};
+                this.ac.ec.rows = d.branches || [];
+                this.ac.ec.official = d.official || [];
+                this.ac.ec.loaded = true;
+                this.ac.ec.edits = {};
+                this.ac.ec.reasons = {};
+                this.ac.ec.rowErr = {};
+            },
+            acExamCodeValue: function (row) {
+                var v = this.ac.ec.edits[row.id];
+                return v === undefined ? (row.exam_center_code === null || row.exam_center_code === undefined ? '' : String(row.exam_center_code)) : v;
+            },
+            acExamCodeDirty: function (row) {
+                var v = String(this.acExamCodeValue(row)).trim();
+                var cur = row.exam_center_code === null || row.exam_center_code === undefined ? '' : String(row.exam_center_code);
+                return v !== cur;
+            },
+            acUseExamSuggestion: function (row) {
+                if (row.suggestion) this.ac.ec.edits[row.id] = String(row.suggestion.code);
+            },
+            acSaveExamCode: async function (row) {
+                var raw = String(this.acExamCodeValue(row)).trim();
+                var code = null;
+                if (raw !== '') {
+                    if (!/^\d+$/.test(raw) || Number(raw) < 201 || Number(raw) > 320) {
+                        this.ac.ec.rowErr[row.id] = 'رمز الامتحان يجب أن يكون رقماً صحيحاً بين 201 و320.';
+                        return;
+                    }
+                    code = Number(raw);
+                }
+                var reason = (this.ac.ec.reasons[row.id] || '').trim();
+                this.ac.ec.rowErr[row.id] = '';
+                this.ac.ec.saving = row.id;
+                var res = await this.acReq('PUT', '/branch-exam-codes/' + row.id, { exam_center_code: code, reason: reason || null });
+                this.ac.ec.saving = null;
+                if (!res.ok) {
+                    var m = this.acMsg(res, 'تعذر حفظ الرمز الامتحاني.');
+                    if (res.status === 422 && res.data && res.data.code === 'EXAM_CODE_DUPLICATE') m += ' اختر رمزاً غير مستخدم.';
+                    this.ac.ec.rowErr[row.id] = m;
+                    this.showToast(m);
+                    return;
+                }
+                this.acDone('examCodes', res, 'تم تحديث الرمز الامتحاني للفرع.');
+                await this.acLoadExamCodes();
+                if (typeof this.loadBranchOperations === 'function') { try { this.loadBranchOperations(); } catch (e) { /* best effort */ } }
             }
         };
     }

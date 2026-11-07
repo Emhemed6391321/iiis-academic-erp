@@ -421,3 +421,47 @@
             <!-- ================================================================= -->
             <!-- 16. CENTRAL ADMINISTRATIVE SETTINGS HUB (الإعدادات الإدارية المركزية) -->
             <!-- ================================================================= -->
+
+@if(auth()->user() && auth()->user()->hasPermission('branch_exam_codes.manage'))
+{{-- 003 T118: branch exam center codes 201..320 entry. Logic: public/js/academic-structure.js (acLoadExamCodes / acSaveExamCode). --}}
+<div x-show="currentSection === 'branches_directory'" x-cloak data-ac-write="branch-exam-codes" data-ac-screen="branch-exam-codes" class="mt-6 p-6 rounded-[20px] border space-y-4"
+     :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <h4 class="text-sm font-black">الرموز الامتحانية للفروع (من 201 إلى 320)</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">أسند رمز كل فرع يدوياً أو اتركه فارغاً لتفريغه. الرمز رقم صحيح بين 201 و320 ولا يتكرر بين الفروع، ويُوثَّق كل تغيير في سجل التدقيق.</p>
+        </div>
+        <button type="button" @click="ac.ec.open = !ac.ec.open; if (ac.ec.open) acLoadExamCodes()" class="px-4 py-2 rounded-xl bg-[#2b78a5] text-white text-xs font-bold" x-text="ac.ec.open ? 'إخفاء' : 'تعديل الرمز الامتحاني'">تعديل الرمز الامتحاني</button>
+    </div>
+    <div x-show="ac.ec.open" x-cloak class="space-y-3">
+        <p x-show="ac.err.examCodes" x-text="ac.err.examCodes" class="text-xs font-bold text-rose-600"></p>
+        <p x-show="ac.notice.examCodes" x-text="ac.notice.examCodes" class="text-xs font-bold text-emerald-600"></p>
+        <p x-show="ac.busy.examCodes" class="text-xs text-slate-500">جارٍ التحميل...</p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead><tr class="text-right text-slate-500"><th class="p-2">الفرع</th><th class="p-2">الرمز الحالي</th><th class="p-2">الاقتراح الرسمي</th><th class="p-2">الرمز الجديد</th><th class="p-2">السبب (اختياري)</th><th class="p-2"></th></tr></thead>
+                <tbody>
+                    <template x-for="r in ac.ec.rows" :key="r.id">
+                        <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-200'" :data-ec-row="r.id">
+                            <td class="p-2 font-bold" x-text="r.name"></td>
+                            <td class="p-2 font-mono" x-text="r.exam_center_code || 'بلا رمز'"></td>
+                            <td class="p-2">
+                                <template x-if="r.suggestion">
+                                    <button type="button" @click="acUseExamSuggestion(r)" class="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 font-mono font-bold" x-text="r.suggestion.code + ' — استخدم'"></button>
+                                </template>
+                                <span x-show="!r.suggestion" class="text-slate-400">—</span>
+                            </td>
+                            <td class="p-2"><input type="text" inputmode="numeric" maxlength="3" :value="acExamCodeValue(r)" @input="ac.ec.edits[r.id] = $event.target.value" placeholder="201-320" class="w-24 px-2 py-1 rounded-lg border font-mono text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></td>
+                            <td class="p-2"><input type="text" maxlength="500" :value="ac.ec.reasons[r.id] || ''" @input="ac.ec.reasons[r.id] = $event.target.value" class="w-48 px-2 py-1 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></td>
+                            <td class="p-2">
+                                <button type="button" @click="acSaveExamCode(r)" :disabled="!acExamCodeDirty(r) || ac.ec.saving === r.id" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold disabled:opacity-40">حفظ</button>
+                                <p x-show="ac.ec.rowErr[r.id]" x-text="ac.ec.rowErr[r.id]" class="text-[11px] font-bold text-rose-600 mt-1"></p>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endif
