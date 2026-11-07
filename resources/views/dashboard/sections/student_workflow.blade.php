@@ -778,6 +778,7 @@
                     </template>
                 </tbody>
             </table>
+        </div>
 
         <!-- تفاصيل الطلب: القيم القديمة والجديدة (FR-040) والمرفقات والبت بالسبب -->
         <div x-show="centralQ.detail" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
