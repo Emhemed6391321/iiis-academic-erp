@@ -248,6 +248,36 @@ class RolePermissionMatrixTest extends TestCase
         $this->assertSame([], $held('branch_registrar'));
     }
 
+    // ------------------------------------------------------------------
+    // 005: صلاحيات النتائج والأدوار والطعون والترحيل (INTEGRATION 3.2)
+    // ------------------------------------------------------------------
+
+    public function test_results_permissions_follow_the_matrix(): void
+    {
+        $codes = \Tests\Feature\Results\ResultsPermissionMatrixTest::CODES;
+        $this->assertCount(17, $codes);
+        $this->assertSame(17, \App\Models\Permission::whereIn('code', $codes)->count());
+
+        $sa = Role::where('name', 'super_admin')->firstOrFail();
+        foreach ($codes as $code) {
+            $this->assertTrue($sa->permissions->contains('code', $code), "super_admin lacks $code");
+        }
+
+        $held = fn (string $role) => Role::where('name', $role)->firstOrFail()->permissions()->whereIn('code', $codes)->pluck('code')->sort()->values()->all();
+        $this->assertSame(
+            ['appeals.file', 'enrollment_changes.request', 'results.announce', 'results.request_release', 'results.view', 'rollover.plan', 'rollover.run'],
+            $held('branch_manager'),
+        );
+        $this->assertSame(
+            ['appeals.file', 'appeals.review', 'enrollment_changes.apply_suspension', 'enrollment_changes.request', 'results.compute', 'results.view'],
+            $held('branch_exams_officer'),
+        );
+        $this->assertSame(['appeals.decide', 'results.approve_release', 'results.view'], $held('hq_exams_director'));
+        $this->assertCount(14, $held('hq_studies_exams_office_director'));
+        $this->assertSame([], $held('hq_it_office'), 'IT holds no results permission (separation of duties)');
+        $this->assertSame([], $held('branch_registrar'));
+    }
+
     public function test_branches_director_is_global_and_supervises_all_branches(): void
     {
         $director = $this->seeded('branches.director@iiis.sch.ly');

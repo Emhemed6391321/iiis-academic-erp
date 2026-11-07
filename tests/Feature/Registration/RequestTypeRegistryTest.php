@@ -32,7 +32,12 @@ class RequestTypeRegistryTest extends RegistrationTestCase
 
     public function test_registry_boots_without_the_004_005_permissions_existing(): void
     {
-        $this->assertSame(0, DB::table('permissions')->whereIn('code', ['results.approve_release'])->count()); // marks.unlock_decide is created by feature 004 (T013) since 2.9.0
+        // marks.unlock_decide is created by feature 004 (T013) since 2.9.0 and results.approve_release by feature 005 (T016) since 2.10.0;
+        // the registry never needs them to exist at boot, so it still boots when they are removed.
+        $this->assertSame(1, DB::table('permissions')->whereIn('code', ['results.approve_release'])->count());
+        DB::table('role_permissions')->whereIn('permission_id', DB::table('permissions')->whereIn('code', ['results.approve_release', 'marks.unlock_decide'])->pluck('id'))->delete();
+        DB::table('permissions')->whereIn('code', ['results.approve_release', 'marks.unlock_decide'])->delete();
+        $this->assertSame(0, DB::table('permissions')->whereIn('code', ['results.approve_release', 'marks.unlock_decide'])->count());
         $this->assertNotEmpty(app(RequestTypeRegistry::class)->all());
         // handlers resolve for the types usable today
         $this->assertNotNull(app(RequestTypeRegistry::class)->handler('GRADE_UNLOCK'));

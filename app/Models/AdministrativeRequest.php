@@ -25,6 +25,12 @@ class AdministrativeRequest extends Model
     public const TYPE_EXCEPTIONAL_YEAR = 'EXCEPTIONAL_YEAR';
     public const TYPE_DECISION_CORRECTION = 'DECISION_CORRECTION';
     public const TYPE_GRADE_UNLOCK = 'GRADE_UNLOCK'; // feature 004; decided with marks.unlock_decide (config/admin_requests.php)
+    // feature 005; RESULTS_APPROVAL is decided with results.approve_release (payload.kind RELEASE|RECOMPUTE|ROLLOVER|YEAR_CLOSE|YEAR_REOPEN), the others with enrollment_changes.decide
+    public const TYPE_RESULTS_APPROVAL = 'RESULTS_APPROVAL';
+    public const TYPE_ENROLLMENT_SUSPENSION = 'ENROLLMENT_SUSPENSION';
+    public const TYPE_ENROLLMENT_RESUME = 'ENROLLMENT_RESUME';
+    public const TYPE_FILE_WITHDRAWAL = 'FILE_WITHDRAWAL';
+    public const TYPE_NEXT_YEAR_TYPE_CHANGE = 'NEXT_YEAR_TYPE_CHANGE';
 
     public const STATUS_PENDING = 'PENDING_HQ';
     public const STATUS_APPROVED = 'APPROVED';

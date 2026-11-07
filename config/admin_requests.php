@@ -124,7 +124,7 @@ return [
             'notice' => ['approved' => 'تصحيح قرار سابق|صدر القرار {decision_no} بتصحيح قرار سابق.', 'rejected' => 'رفض تصحيح قرار|لم يُعتمد طلب التصحيح ({request_no}): {notes}'],
         ],
 
-        // Types owned by later features; they decide with THEIR permission. GRADE_UNLOCK (004 US5) has its handler; RESULTS_APPROVAL (005) is still a placeholder.
+        // Types owned by later features; they decide with THEIR permission. GRADE_UNLOCK (004 US5) has its handler; RESULTS_APPROVAL and the four enrollment-change types (005) are placeholders until their handlers land (005 US3-US6).
         'GRADE_UNLOCK' => [
             'label' => 'فك اعتماد درجات',
             'decide_permission' => 'marks.unlock_decide',
@@ -139,6 +139,42 @@ return [
             'decide_permission' => 'results.approve_release',
             'handler' => NullHandler::class,
             'requires_student' => false,
+            'workflow_managed' => false,
+            'enabled_in_ui' => false,
+            'notice' => ['approved' => '', 'rejected' => ''],
+        ],
+        'ENROLLMENT_SUSPENSION' => [
+            'label' => 'إيقاف قيد',
+            'decide_permission' => 'enrollment_changes.decide',
+            'handler' => NullHandler::class,
+            'requires_student' => true,
+            'workflow_managed' => false,
+            'enabled_in_ui' => false,
+            'notice' => ['approved' => '', 'rejected' => ''],
+        ],
+        'ENROLLMENT_RESUME' => [
+            'label' => 'استئناف قيد',
+            'decide_permission' => 'enrollment_changes.decide',
+            'handler' => NullHandler::class,
+            'requires_student' => true,
+            'workflow_managed' => false,
+            'enabled_in_ui' => false,
+            'notice' => ['approved' => '', 'rejected' => ''],
+        ],
+        'FILE_WITHDRAWAL' => [
+            'label' => 'سحب ملف',
+            'decide_permission' => 'enrollment_changes.decide',
+            'handler' => NullHandler::class,
+            'requires_student' => true,
+            'workflow_managed' => false,
+            'enabled_in_ui' => false,
+            'notice' => ['approved' => '', 'rejected' => ''],
+        ],
+        'NEXT_YEAR_TYPE_CHANGE' => [
+            'label' => 'تغيير صفة القيد للعام القادم',
+            'decide_permission' => 'enrollment_changes.decide',
+            'handler' => NullHandler::class,
+            'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
             'notice' => ['approved' => '', 'rejected' => ''],

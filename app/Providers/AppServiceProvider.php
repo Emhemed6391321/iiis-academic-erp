@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Marks\MarksAuditor::class, \App\Services\Marks\LedgerMarksAuditor::class);
         // Default FIRST-round roster; feature 005 rebinds the round-specific resolver.
         $this->app->bind(\App\Contracts\Marks\SheetRosterResolver::class, \App\Services\Marks\DefaultSheetRosterResolver::class);
+        // Feature 005: year closing events are append-only; results are read by 006/008 only through the read model.
+        \App\Services\Safety\AppendOnlyGuard::register('year_closing_events', 'trg_yearclose', null, 'YEAR_CLOSING_APPEND_ONLY');
+        $this->app->bind(\App\Contracts\Results\ResultsReadModel::class, \App\Services\Results\EloquentResultsReadModel::class);
 
         // Standalone XLSX Engine fallback autoloader
         spl_autoload_register(function ($class) {

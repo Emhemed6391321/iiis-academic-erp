@@ -149,6 +149,11 @@ return [
                 ['table' => 'marks', 'fk' => 'enrollment_id', 'label' => 'درجات مرصودة'],
                 ['table' => 'seat_numbers', 'fk' => 'enrollment_id', 'label' => 'أرقام جلوس'],
                 ['table' => 'confidential_numbers', 'fk' => 'enrollment_id', 'label' => 'أرقام سرية'],
+                // feature 005: derived results, appeals and rollover items point at the enrollment
+                ['table' => 'enrollment_results', 'fk' => 'enrollment_id', 'label' => 'نتائج سنوية'],
+                ['table' => 'subject_results', 'fk' => 'enrollment_id', 'label' => 'نتائج مقررات'],
+                ['table' => 'appeals', 'fk' => 'enrollment_id', 'label' => 'طعون'],
+                ['table' => 'rollover_items', 'fk' => 'source_enrollment_id', 'label' => 'بنود ترحيل سنوي'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'void', 'label' => 'إلغاء سجل القيد مع ذكر السبب بدل حذفه'],

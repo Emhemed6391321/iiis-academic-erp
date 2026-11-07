@@ -45,6 +45,13 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.approve_branch',
         'marks.unlock_request',
         'marks.seats_branch',
+        'results.view', // feature 005 (INTEGRATION 3.2): the branch requests release, announces, files appeals and plans its own rollover
+        'results.request_release',
+        'results.announce',
+        'appeals.file',
+        'enrollment_changes.request',
+        'rollover.plan',
+        'rollover.run',
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */
@@ -66,6 +73,16 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.seats_central',
         'marks.confidential_manage',
         'marks.audit_view',
+        'results.compute', // feature 005: central results work stays at HQ / the exams officer
+        'results.approve_release',
+        'results.recompute_request',
+        'results.recompute_approve',
+        'appeals.review',
+        'appeals.decide',
+        'enrollment_changes.decide',
+        'enrollment_changes.apply_suspension',
+        'rollover.override',
+        'year.close',
     ];
 
     private User $manager;

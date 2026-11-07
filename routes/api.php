@@ -535,5 +535,14 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');
     });
+
+    // =========================================================================
+    // 26. Results, rounds, appeals, enrollment changes and yearly rollover (feature 005, module results_rollover; closed
+    //     until a super_admin opens it). The story phases add the routes inside these groups; every route carries
+    //     `permission:<code>` (contracts/results-api.md) and a foreign-branch test. Module closed = 423 MODULE_CLOSED.
+    // =========================================================================
+    Route::middleware('module.closed:results_rollover')->group(function () {
+        // /results/*, /rounds/*, /releases/*, /appeals/*, /enrollment-changes/*, /rollover/*, /recompute-runs/*
+    });
 });
 
