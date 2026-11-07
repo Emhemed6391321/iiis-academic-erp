@@ -62,9 +62,13 @@ class SheetViewBuilder
         $canEnter = $this->canEnter($actor, $sheet);
         $open = in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY;
 
+        // US7: a cell is editable only inside an open period (a super_admin may override, audited, on save)
+        $period = $this->gate->status($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder);
+        $periodOpen = $period['open'] || $actor->isSuperAdmin();
+
         $unlocks = $this->openUnlocks($marks);
         $canRequestUnlock = $actor->hasPermission('marks.unlock_request') && ! $open;
-        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open, $unlocks, $canRequestUnlock): array {
+        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open, $unlocks, $canRequestUnlock, $periodOpen): array {
             $enrollment = $enrollments[$m->enrollment_id] ?? null;
             $student = $enrollment ? ($students[$enrollment->student_id] ?? null) : null;
 
@@ -82,7 +86,7 @@ class SheetViewBuilder
                 'max_value' => $m->max_value !== null ? (float) $m->max_value : null,
                 'min_value' => $m->min_value !== null ? (float) $m->min_value : null,
                 'roster_state' => $m->roster_state,
-                'editable' => $canEnter && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
+                'editable' => $canEnter && $periodOpen && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
                 'derived' => $preview[$m->enrollment_id] ?? null,
                 // US5 BEGIN: the single-cell unlock state of this cell
                 'unlock' => $unlocks[$m->id] ?? null,
@@ -103,7 +107,8 @@ class SheetViewBuilder
                 'level_order' => $levelOrder,
                 'locked' => ! $open,
             ],
-            'period' => $this->gate->status($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder),
+            'period' => $period,
+            'window_closes_at' => $period['until'], // US7: end of the window (or of this branch's extension); null when the period is not configured
             'progress' => [
                 'total' => $marks->count(),
                 'required' => $required->count(),

@@ -79,6 +79,17 @@
         <div class="msg warn" style="margin-top:8px" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
     </div>
 
+    {{-- US7 BEGIN: assessment-period banner and countdown --}}
+    <div id="period-banner" class="msg" :class="period.open ? 'okm' : 'err'" x-show="sheet.id" x-cloak>
+        <template x-if="period.open">
+            <span>فترة الرصد مفتوحة<span x-show="windowClosesAt"> وتنتهي في <b x-text="windowClosesText()"></b> (متبقٍ: <b x-text="countdownText()"></b>)</span>.</span>
+        </template>
+        <template x-if="!period.open">
+            <span><b x-text="periodClosedText()"></b> لا يمكن إدخال الدرجات أو اعتماد الكشف حتى تُفتح الفترة من جديد.</span>
+        </template>
+    </div>
+    {{-- US7 END --}}
+
     {{-- US2 BEGIN: entry-mode switcher (by subject = this page, by student, by group) and roster sync --}}
     <div class="card" id="mode-switcher">
         <div class="bar" style="margin-bottom:0">
@@ -298,6 +309,9 @@ function marksSheetPage(sheetId) {
         savedAt: '',
         sheet: {},
         period: { open: true },
+        windowClosesAt: null, // US7
+        nowTick: Date.now(),  // US7: refreshed by a timer so the countdown moves
+        tickTimer: null,      // US7
         progress: { required: 0, filled_required: 0 },
         group: '',          // US2: department filter (group mode)
         groups: [],         // US2
@@ -322,6 +336,26 @@ function marksSheetPage(sheetId) {
         reapproveError: '',
         // US5 END
 
+        // US7 BEGIN: period banner helpers
+        windowClosesText() { return this.windowClosesAt ? new Date(this.windowClosesAt).toLocaleString('ar-LY') : ''; },
+        countdownText() {
+            if (!this.windowClosesAt) { return ''; }
+            const ms = new Date(this.windowClosesAt).getTime() - this.nowTick;
+            if (ms <= 0) { return 'انتهت'; }
+            const mins = Math.floor(ms / 60000);
+            const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+            return (d ? d + ' يوم ' : '') + (h || d ? h + ' ساعة ' : '') + m + ' دقيقة';
+        },
+        periodClosedText() {
+            const when = this.windowClosesText();
+            switch (this.period.reason_code) {
+                case 'NOT_STARTED': return 'فترة الرصد لم تبدأ بعد' + (when ? ' (تبدأ في ' + when + ').' : '.');
+                case 'NOT_CONFIGURED': case 'DISABLED': return 'فترة الرصد غير مفتوحة لهذا العام.';
+                case 'LEVEL_NOT_IN_SCOPE': return 'فترة الرصد لا تشمل هذه المرحلة الدراسية.';
+                default: return 'فترة الرصد مغلقة' + (when ? ' (انتهت في ' + when + ').' : '.');
+            }
+        },
+        // US7 END
         periodLabel() { return PERIODS[this.sheet.period_key] || '...'; },
         componentLabel() { return COMPONENTS[this.sheet.component] || '...'; },
         roundLabel() { return ROUNDS[this.sheet.round] || '...'; },
@@ -351,6 +385,8 @@ function marksSheetPage(sheetId) {
                 this.groups = body.data.groups || []; // US2
                 this.sheet = body.data.sheet;
                 this.period = body.data.period;
+                this.windowClosesAt = body.data.window_closes_at || null; // US7
+                if (!this.tickTimer) { this.tickTimer = setInterval(() => { this.nowTick = Date.now(); }, 30000); } // US7
                 this.progress = body.data.progress;
                 this.canEnter = !!body.data.can_enter;
                 this.canReapprove = !!body.data.can_reapprove; // US5

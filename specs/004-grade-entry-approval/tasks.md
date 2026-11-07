@@ -193,13 +193,13 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T077 [P] [US7] `tests/Feature/Marks/PeriodGatingTest.php`: closed period => 422 `period_closed` showing the end date (US7.1, SC-002 100%); inside window passes; exception for branch A opens A only (US7.2); applies to create, save, approve (each of the 10 `period_key`s covered by a data-driven case); approval after expiry blocked; mid-save expiry rejected without losing other sheets; `super_admin` bypass writes `PERIOD_OVERRIDE_USED`; no `AssessmentPeriod` symbol exists.
-- [ ] T078 [P] [US7] `tests/Feature/Marks/SecondRoundCellsTest.php`: with a fake `SheetRosterResolver` returning failed-subject pairs, only those cells exist/open when `SECOND_ROUND` is open (US7.3, FR-010); real binding is 005's.
+- [x] T077 [P] [US7] `tests/Feature/Marks/PeriodGatingTest.php`: closed period => 422 `period_closed` showing the end date (US7.1, SC-002 100%); inside window passes; exception for branch A opens A only (US7.2); applies to create, save, approve (each of the 10 `period_key`s covered by a data-driven case); approval after expiry blocked; mid-save expiry rejected without losing other sheets; `super_admin` bypass writes `PERIOD_OVERRIDE_USED`; no `AssessmentPeriod` symbol exists.
+- [x] T078 [P] [US7] `tests/Feature/Marks/SecondRoundCellsTest.php`: with a fake `SheetRosterResolver` returning failed-subject pairs, only those cells exist/open when `SECOND_ROUND` is open (US7.3, FR-010); real binding is 005's.
 
 ### Implementation
 
-- [ ] T079 [US7] Wire `MarksPeriodGate` into `SheetFactory`, `MarkWriter` and `SheetStateMachine` (pass `levelOrder`; central actions are not branch-window gated unless the rule set says so) and expose `window_closes_at` on `GET /sheets/{id}`.
-- [ ] T080 [P] [US7] Period banner/countdown in `resources/views/marks/sheet.blade.php`.
+- [x] T079 [US7] Wire `MarksPeriodGate` into `SheetFactory`, `MarkWriter` and `SheetStateMachine` (pass `levelOrder`; central actions are not branch-window gated unless the rule set says so) and expose `window_closes_at` on `GET /sheets/{id}`.
+- [x] T080 [P] [US7] Period banner/countdown in `resources/views/marks/sheet.blade.php`.
 
 ---
 
