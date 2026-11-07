@@ -174,9 +174,11 @@
 - [x] T077 [P] [US7] Write failing `tests/Feature/Registration/CoreDataBranchIsolationTest.php`: `POST|GET /students/{id}/core-change-requests` other-branch -> 404; user lacking `students.approve_branch` cannot submit a core change request.
 - [x] T078 [US7] Create `app/Services/Registration/CoreDataGuard.php` (`assertEditable(Student, array $incoming, User)`; approved = status not in NEW_DRAFT/REJECTED_REVISION/PENDING_HQ or `approved_at` set) and call it from `StudentController::update` (central path requires `reason` and uses `issueDirectDecision('CORE_DATA_CHANGE')` + `AuditLedger` old/new).
 - [x] T079 [US7] Create `app/Http/Controllers/Api/CoreDataChangeController.php` (`POST|GET /students/{student}/core-change-requests`, proof files <= 5 to the vault) and `app/Services/AdminRequests/Handlers/CoreDataChangeHandler.php` (identity re-check via `validatedIdentity()` logic, apply only `approved_fields`, status-history `DATA_UPDATE`, ledger `CORE_DATA_CHANGED`, exemption sync hook, notice). Makes T076 pass.
-- [ ] T080 [P] [US7] UI (server and markup tests green in `CoreDataUiMarkupTest`; the browser pass of the lock box and the request form is NOT run yet): add the "طلب تعديل بيانات" button/modal to the edit-student modal footer in `resources/views/dashboard/sections/students.blade.php` + handling of `CORE_DATA_LOCKED` in `scripts.blade.php`; old/new side-by-side in the central detail (`central-requests.js`).
+- [x] T080 [P] [US7] UI (server and markup tests green in `CoreDataUiMarkupTest`; the browser pass of the lock box and the request form is NOT run yet): add the "طلب تعديل بيانات" button/modal to the edit-student modal footer in `resources/views/dashboard/sections/students.blade.php` + handling of `CORE_DATA_LOCKED` in `scripts.blade.php`; old/new side-by-side in the central detail (`central-requests.js`).
 
 ---
+
+**US7 browser review (coordinator, 2026-11-07)** — Playwright on a COPY DB as the Tripoli branch manager: edit enrolled student 1260006, change first name, real save → edit modal stays open with banner + box «البيانات الأساسية مقفلة بعد الاعتماد» naming the changed field («الاسم الأول»), reason field, proofs picker, button «طلب تعديل بيانات» → request REQ-2026-000003 type CORE_DATA_CHANGE PENDING_HQ with old/new values; name unchanged before approval. Non-core edit (phone) saves directly and closes the modal. Full suite 842 passed (flaky streaming-memory test fixed to measure real usage).
 
 ## Phase 10: User Story 8 — blind computer exemption (P2) — FR-044..047, SC-009
 
