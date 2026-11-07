@@ -316,6 +316,7 @@
                     ['key' => 'diploma', 'href' => '/marks/diploma', 'perm' => 'marks.enter_diploma', 'label' => 'درجات امتحان الدبلوم', 'icon' => 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z'],
                     ['key' => 'seats', 'href' => '/marks/seats', 'perm' => 'marks.seats_branch|marks.seats_central', 'label' => 'أرقام الجلوس', 'icon' => 'M7 20l4-16m2 16l4-16M6 9h14M4 15h14'],
                     ['key' => 'confidential', 'href' => '/marks/confidential', 'perm' => 'marks.confidential_manage', 'label' => 'الأرقام السرية', 'icon' => 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z'],
+                    ['key' => 'legacy', 'href' => '/marks/legacy', 'perm' => 'marks.view', 'label' => 'الدرجات القديمة (للقراءة)', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ] as $mkItem) {
                     if ($mkUser->hasPermission($mkItem['perm'])) {
                         $mkLinks[] = $mkItem;

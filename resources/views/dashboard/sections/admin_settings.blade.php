@@ -123,6 +123,15 @@
                 <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-600"
                     x-text="adminSettings.backupsList.length"></span>
             </button>
+
+            @if(auth()->user()?->isSuperAdmin())
+            <button @click="adminSettings.activeTab = 'modules'; loadFeatureSwitches()" data-testid="modules-tab-button"
+                class="px-4 py-2.5 rounded-[12px] text-xs font-extrabold transition-all flex items-center gap-2 whitespace-nowrap"
+                :class="adminSettings.activeTab === 'modules' ? (darkMode ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' : 'bg-amber-600 text-white shadow-md shadow-amber-600/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-amber-100/60 text-slate-700')">
+                <span>🔌</span>
+                <span>وحدات النظام (فتح وإغلاق)</span>
+            </button>
+            @endif
         </div>
     </div>
 
@@ -1243,6 +1252,69 @@
             </form>
         </div>
     </div>
+
+    @if(auth()->user()?->isSuperAdmin())
+    <!-- TAB 8: MODULE SWITCHES (super_admin only; GET/PUT /api/v1/system/feature-switches) -->
+    <div x-show="adminSettings.activeTab === 'modules'" id="module-switches-panel" class="space-y-4">
+        <div class="p-4 rounded-[18px] border text-xs font-bold leading-6"
+            :class="darkMode ? 'bg-slate-900/90 border-slate-800 text-slate-300' : 'bg-amber-50 border-amber-200 text-amber-900'">
+            الوحدات الجديدة تبقى مغلقة حتى تفتحها أنت بعد اعتماد نتائج القبول. كل فتح أو إغلاق يتطلب سبباً مكتوباً ويُسجَّل في سجل العمليات باسمك.
+        </div>
+
+        <div x-show="adminSettings.featureSwitches.error" class="p-3 rounded-xl text-xs font-bold bg-red-50 border border-red-200 text-red-700"
+            x-text="adminSettings.featureSwitches.error"></div>
+        <div x-show="adminSettings.featureSwitches.loading" class="text-xs font-bold text-slate-400">جارٍ التحميل...</div>
+
+        <div class="rounded-[18px] border overflow-hidden" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-sm'">
+            <table class="w-full text-right text-xs">
+                <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
+                    <tr>
+                        <th class="px-4 py-3 font-extrabold">الوحدة</th>
+                        <th class="px-4 py-3 font-extrabold">الحالة</th>
+                        <th class="px-4 py-3 font-extrabold">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="item in adminSettings.featureSwitches.list" :key="item.key">
+                        <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                            <td class="px-4 py-3 font-bold" x-text="item.label"></td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-1 rounded-full text-[11px] font-extrabold"
+                                    :class="item.open ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 text-slate-500'"
+                                    x-text="item.open ? 'مفتوحة' : 'مغلقة'"></span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button type="button" @click="requestFeatureSwitch(item)"
+                                    :disabled="adminSettings.featureSwitches.saving"
+                                    class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold text-white disabled:opacity-50"
+                                    :class="item.open ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'"
+                                    x-text="item.open ? 'إغلاق الوحدة' : 'فتح الوحدة'"></button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <div x-show="adminSettings.featureSwitches.pending" id="module-switch-confirm"
+            class="p-5 rounded-[18px] border space-y-3" :class="darkMode ? 'bg-slate-900 border-amber-500/40' : 'bg-white border-amber-300 shadow-md'">
+            <div class="text-sm font-extrabold"
+                x-text="adminSettings.featureSwitches.pending ? ((adminSettings.featureSwitches.pending.open ? 'تأكيد إغلاق الوحدة: ' : 'تأكيد فتح الوحدة: ') + adminSettings.featureSwitches.pending.label) : ''"></div>
+            <label class="block text-xs font-bold text-slate-500">سبب التغيير (إلزامي)
+                <textarea x-model="adminSettings.featureSwitches.reason" rows="2" maxlength="500" id="module-switch-reason"
+                    class="mt-1 w-full px-3 py-2 rounded-xl border text-xs"
+                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300'"></textarea>
+            </label>
+            <div class="text-[11px] text-slate-400" x-text="'لا يقل السبب عن ' + adminSettings.featureSwitches.minReason + ' أحرف.'"></div>
+            <div class="flex gap-2 justify-end">
+                <button type="button" @click="cancelFeatureSwitch()" class="px-4 py-2 rounded-xl text-xs border">إلغاء</button>
+                <button type="button" @click="submitFeatureSwitch()" :disabled="adminSettings.featureSwitches.saving"
+                    class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50"
+                    x-text="adminSettings.featureSwitches.saving ? 'جارٍ التنفيذ...' : 'تأكيد التنفيذ'"></button>
+            </div>
+        </div>
+    </div>
+    @endif
 
 </div>
 

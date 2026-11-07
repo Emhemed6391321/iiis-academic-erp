@@ -1000,6 +1000,7 @@
                     admissionRules: { loading: false, saving: false, loaded: false, rules: [], cities: '', referenceDate: '', defaults: [] },
                     nationalities: { loading: false, saving: false, loaded: false, list: [], newName: '' },
                     backupsList: [],
+                    featureSwitches: { loading: false, saving: false, list: [], error: '', pending: null, reason: '', minReason: {{ (int) config('audit.min_reason_length', 5) }} },
                     backupsSummary: {},
                     isLoadingBackups: false,
                     isCreatingBackup: false,
@@ -8955,6 +8956,73 @@ async loadBranchOperations() {
                         console.error('Error loading backups list:', e);
                     } finally {
                         this.adminSettings.isLoadingBackups = false;
+                    }
+                },
+
+                // Module switches (super_admin): GET/PUT /api/v1/system/feature-switches
+                async loadFeatureSwitches() {
+                    if (!this.isSuperAdmin) return;
+                    const fs = this.adminSettings.featureSwitches;
+                    fs.loading = true; fs.error = '';
+                    try {
+                        const res = await fetch('/api/v1/system/feature-switches', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+                        const json = await res.json().catch(() => ({}));
+                        if (res.ok && json.success) {
+                            fs.list = json.data || [];
+                        } else {
+                            fs.error = json.message || 'تعذر تحميل حالة الوحدات.';
+                        }
+                    } catch (e) {
+                        fs.error = 'تعذر الاتصال بالخادم.';
+                    } finally {
+                        fs.loading = false;
+                    }
+                },
+
+                requestFeatureSwitch(item) {
+                    const fs = this.adminSettings.featureSwitches;
+                    fs.pending = item; fs.reason = ''; fs.error = '';
+                },
+
+                cancelFeatureSwitch() {
+                    const fs = this.adminSettings.featureSwitches;
+                    fs.pending = null; fs.reason = ''; fs.error = '';
+                },
+
+                async submitFeatureSwitch() {
+                    const fs = this.adminSettings.featureSwitches;
+                    if (!fs.pending || fs.saving) return;
+                    const reason = (fs.reason || '').trim();
+                    if (reason.length < fs.minReason) {
+                        fs.error = 'سبب التغيير إلزامي ويجب ألا يقل عن ' + fs.minReason + ' أحرف.';
+                        return;
+                    }
+                    const target = !fs.pending.open;
+                    fs.saving = true; fs.error = '';
+                    try {
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const res = await fetch('/api/v1/system/feature-switches/' + encodeURIComponent(fs.pending.key), {
+                            method: 'PUT',
+                            credentials: 'same-origin',
+                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({ open: target, reason: reason })
+                        });
+                        const json = await res.json().catch(() => ({}));
+                        if (res.ok && json.success) {
+                            this.showToast(json.message || 'تم تحديث حالة الوحدة.');
+                            fs.pending = null; fs.reason = '';
+                            await this.loadFeatureSwitches();
+                        } else if (res.status === 403) {
+                            fs.error = 'تغيير حالة الوحدات محصور بالمدير العام.';
+                        } else if (res.status === 422) {
+                            fs.error = (json.errors && Object.values(json.errors).flat()[0]) || json.message || 'البيانات المدخلة غير صالحة.';
+                        } else {
+                            fs.error = json.message || 'تعذر تغيير حالة الوحدة.';
+                        }
+                    } catch (e) {
+                        fs.error = 'تعذر الاتصال بالخادم.';
+                    } finally {
+                        fs.saving = false;
                     }
                 },
 
