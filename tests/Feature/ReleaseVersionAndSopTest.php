@@ -115,7 +115,7 @@ class ReleaseVersionAndSopTest extends TestCase
         }
 
         $this->assertTrue($dates['2.5.9'] < $dates['2.5.10'] && $dates['2.5.10'] < $dates['2.5.11'] && $dates['2.5.11'] < $dates['2.6.0'], 'Releases are not ordered by deployed_at');
-        $this->assertSame('2.7.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
+        $this->assertSame('2.8.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
     }
 
     public function test_safety_sop_codes_one_to_four_exist_exactly_once(): void
@@ -139,7 +139,7 @@ class ReleaseVersionAndSopTest extends TestCase
             $release->deployed_at,
             '2.7.0 must be deployed after 2.6.0'
         );
-        $this->assertSame('2.7.0', SystemChangelog::latestPublishedVersion());
+        $this->assertSame('2.8.0', SystemChangelog::latestPublishedVersion());
 
         // Every visible behaviour change of 002 is named in the administrator-facing text (T088).
         // R-2 (client decision, INTEGRATION.md section 12): the three-word term was replaced by «اسم الأم» (mandatory, no word count).
@@ -158,5 +158,41 @@ class ReleaseVersionAndSopTest extends TestCase
             $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
         }
         $this->assertSame(0, preg_match("/code: 'SOP-REG-06'/", $sop), 'No SOP-REG-06 was specified for 002');
+    }
+
+    public function test_release_2_8_0_is_seeded_after_2_7_0_and_requires_a_migration(): void
+    {
+        $this->artisan('db:seed', ['--class' => \Database\Seeders\SystemChangelogSeeder::class])->assertSuccessful();
+
+        $release = SystemChangelog::where('version', '2.8.0')->first();
+        $this->assertNotNull($release, 'Changelog 2.8.0 is missing');
+        $this->assertTrue((bool) $release->requires_migration, '2.8.0 adds migrations');
+        $this->assertTrue((bool) $release->is_published);
+        $this->assertGreaterThan(
+            SystemChangelog::where('version', '2.7.0')->value('deployed_at'),
+            $release->deployed_at,
+            '2.8.0 must be deployed after 2.7.0'
+        );
+        $this->assertSame('2.8.0', SystemChangelog::latestPublishedVersion());
+
+        foreach ([
+            'الأعوام الدراسية', 'هجرية', 'مقترحة', 'التاريخية', 'كتالوج', 'عشر فترات', 'تمديد', 'إصدارات', 'مسودة',
+            'rules:verify', 'نظامي', 'انتساب', 'لا يُنشر أي شيء تلقائياً', 'سياسة العام', 'أيام التظلم', 'المحاكاة', 'معاينة',
+            'سجل القيد السنوي', 'academic.enrollment_ledger_on_promotion', 'مُطفأ', '201', '320', 'بلا رمز امتحاني', 'بنود المراجعة',
+            'academic:verify-links', 'academic:review-report', 'enrollments:backfill', 'academic:snapshot-counts', 'academic:diff-counts',
+            'المُجدول', '13 ترحيلاً', 'دون حذف', 'دليل الاستعادة',
+        ] as $term) {
+            $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.8.0 text must mention: {$term}");
+        }
+    }
+
+    public function test_academic_sop_codes_one_to_ten_exist_exactly_once(): void
+    {
+        $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (range(1, 10) as $n) {
+            $code = sprintf('SOP-ACA-%02d', $n);
+            $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
+        }
+        $this->assertSame(0, preg_match("/code: 'SOP-ACA-11'/", $sop), 'No SOP-ACA-11 was specified for 003');
     }
 }
