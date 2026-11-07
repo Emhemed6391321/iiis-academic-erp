@@ -509,6 +509,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // US3: branch final approval and the printable review sheet
         Route::post('/sheets/{id}/approve-branch', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'approveBranch'])->whereNumber('id')->middleware('permission:marks.approve_branch');
         Route::get('/sheets/{id}/review-print', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'reviewPrint'])->whereNumber('id')->middleware('permission:marks.view');
+
+        // US4: central approval queue (HQ only; branch roles are also refused in the controller).
+        Route::get('/central/queue', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'queue'])->middleware('permission:marks.approve_central');
+        Route::post('/central/sheets/{id}/approve', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'approve'])->whereNumber('id')->middleware('permission:marks.approve_central');
+        Route::post('/central/sheets/{id}/return', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'return'])->whereNumber('id')->middleware('permission:marks.approve_central');
         // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');
