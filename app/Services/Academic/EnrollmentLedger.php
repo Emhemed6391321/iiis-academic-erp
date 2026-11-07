@@ -1,0 +1,379 @@
+<?php
+
+namespace App\Services\Academic;
+
+use App\Exceptions\Academic\EnrollmentLedgerException;
+use App\Models\EnrollmentStatusChange;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * The only writer of the yearly enrollment ledger (feature 003, INTEGRATION 4.1). Every change is insert-only or a
+ * status/void transition, goes through AcademicAudit (a failed audit write rolls the change back) and joins the
+ * caller's transaction (nested = savepoint). Enrollments are voided, never deleted.
+ *
+ * Audit entries are recorded with the system-actor allowance: the nightly backfill, migrations and the progression
+ * run by a console job have no signed-in user; a signed-in user is always recorded as the actor.
+ */
+class EnrollmentLedger
+{
+    /** system_central_settings key; absent or not '1' = the legacy progression is left exactly as it was. */
+    public const FLAG = 'academic.enrollment_ledger_on_promotion';
+
+    public function __construct(
+        private readonly AcademicAudit $audit,
+        private readonly ReviewItemRecorder $review,
+    ) {}
+
+    // ------------------------------------------------------------------ flag
+
+    public function promotionHookEnabled(): bool
+    {
+        if (! Schema::hasTable('student_enrollments') || ! Schema::hasTable('system_central_settings')) {
+            return false;
+        }
+
+        return in_array(
+            strtolower((string) DB::table('system_central_settings')->where('setting_key', self::FLAG)->value('setting_value')),
+            ['1', 'true', 'on'],
+            true
+        );
+    }
+
+    // ----------------------------------------------------------------- create
+
+    /**
+     * @param  array<string, mixed>  $attrs  student_id, academic_year_id, study_year_id, branch_id, enrollment_type, source
+     *                                       (+ optional department_id, annual_status, previous_enrollment_id,
+     *                                       is_exceptional_year, created_by_decision_id, actor_id)
+     * @param  bool  $audit  false only for the bulk backfill, which records ONE summary entry instead of one per row
+     *
+     * @throws EnrollmentLedgerException
+     */
+    public function create(array $attrs, bool $audit = true): StudentEnrollment
+    {
+        $status = (string) ($attrs['annual_status'] ?? 'ENROLLED');
+        $source = (string) ($attrs['source'] ?? '');
+        $type = (string) ($attrs['enrollment_type'] ?? '');
+        if (! in_array($status, StudentEnrollment::STATUSES, true)) {
+            throw new EnrollmentLedgerException('STATUS_UNKNOWN', 'حالة القيد السنوي غير معروفة.');
+        }
+        if (! in_array($source, StudentEnrollment::SOURCES, true)) {
+            throw new EnrollmentLedgerException('SOURCE_UNKNOWN', 'مصدر سجل القيد غير معروف.');
+        }
+        if (! in_array($type, StudentEnrollment::TYPES, true)) {
+            throw new EnrollmentLedgerException('TYPE_UNKNOWN', 'صفة القيد يجب أن تكون نظامي أو انتساب.');
+        }
+        foreach (['student_id', 'academic_year_id', 'study_year_id', 'branch_id'] as $required) {
+            if (empty($attrs[$required])) {
+                throw new EnrollmentLedgerException('INCOMPLETE', 'بيانات القيد ناقصة: ' . $required);
+            }
+        }
+
+        return DB::transaction(function () use ($attrs, $status, $source, $type, $audit): StudentEnrollment {
+            if ($this->liveRow((int) $attrs['student_id'], (int) $attrs['academic_year_id']) !== null) {
+                throw new EnrollmentLedgerException('ENROLLMENT_EXISTS', 'للطالب قيد قائم في هذا العام الدراسي؛ يُلغى القيد الخاطئ أولاً ثم يُنشأ بديله.');
+            }
+
+            $enrollment = new StudentEnrollment([
+                'student_id' => (int) $attrs['student_id'],
+                'academic_year_id' => (int) $attrs['academic_year_id'],
+                'study_year_id' => (int) $attrs['study_year_id'],
+                'branch_id' => (int) $attrs['branch_id'],
+                'enrollment_type' => $type,
+                'department_id' => $attrs['department_id'] ?? null,
+                'annual_status' => $status,
+                'source' => $source,
+                'previous_enrollment_id' => $attrs['previous_enrollment_id'] ?? null,
+                'active_slot' => 1,
+                'status_changed_at' => now(),
+                'is_exceptional_year' => (bool) ($attrs['is_exceptional_year'] ?? false),
+                'created_by_decision_id' => $attrs['created_by_decision_id'] ?? null,
+            ]);
+            $enrollment->save();
+
+            if ($audit) {
+                $this->audit->record(new AcademicAuditEvent(
+                    eventType: 'ENROLLMENT_CREATED',
+                    entityType: 'student_enrollment',
+                    entityId: $enrollment->id,
+                    new: $this->snapshot($enrollment),
+                    actorId: isset($attrs['actor_id']) ? (int) $attrs['actor_id'] : null,
+                    branchId: $enrollment->branch_id,
+                ), allowSystemActor: true);
+            }
+
+            return $enrollment;
+        });
+    }
+
+    /**
+     * Missing pieces that stop a ledger row from being derived from the legacy student columns (empty = complete).
+     * A reference that points at a row that no longer exists counts as missing.
+     *
+     * @param  ?int  $yearId  the academic year the row is for (default: the student's registered year, else the current year)
+     * @param  ?array<string, array<int, true>>  $known  id sets of branches / study_years / academic_years (bulk callers)
+     * @return string[]
+     */
+    public function missingData(object $student, ?int $yearId = null, ?array $known = null): array
+    {
+        $exists = fn (string $table, mixed $id): bool => ! empty($id)
+            && ($known !== null ? isset($known[$table][(int) $id]) : DB::table($table)->where('id', (int) $id)->exists());
+
+        $year = $yearId ?? ($student->enrolled_academic_year_id ?: $this->currentYearId());
+        $missing = [];
+        if (! $exists('branches', $student->branch_id ?? null)) {
+            $missing[] = 'branch_id';
+        }
+        if (! $exists('study_years', $student->current_study_year_id ?? null)) {
+            $missing[] = 'current_study_year_id';
+        }
+        if (! $exists('academic_years', $year)) {
+            $missing[] = 'academic_year';
+        }
+        if (! in_array((string) ($student->study_type ?? ''), StudentEnrollment::TYPES, true)) {
+            $missing[] = 'study_type';
+        }
+
+        return $missing;
+    }
+
+    /**
+     * Attributes of the enrollment a student currently holds (level, branch, type as recorded on the student).
+     *
+     * @return array<string, mixed>
+     */
+    public function attributesFromStudent(object $student, string $source, ?int $yearId = null): array
+    {
+        return [
+            'student_id' => (int) $student->id,
+            'academic_year_id' => $yearId ?? (int) ($student->enrolled_academic_year_id ?: $this->currentYearId()),
+            'study_year_id' => (int) $student->current_study_year_id,
+            'branch_id' => (int) $student->branch_id,
+            'enrollment_type' => (string) $student->study_type,
+            'department_id' => $student->department_id ?: null,
+            'source' => $source,
+        ];
+    }
+
+    /**
+     * Registration hook (K-9): idempotent, joins the registration transaction. A repeat call returns the live row.
+     *
+     * @throws EnrollmentLedgerException when the student lacks level, branch, year or type
+     */
+    public function createForRegistration(Student $student): StudentEnrollment
+    {
+        $missing = $this->missingData($student);
+        if ($missing !== []) {
+            throw new EnrollmentLedgerException('STUDENT_INCOMPLETE', 'بيانات الطالب لا تكفي لإنشاء سجل القيد السنوي: ' . implode('، ', $missing));
+        }
+
+        return DB::transaction(function () use ($student): StudentEnrollment {
+            $attrs = $this->attributesFromStudent($student, 'REGISTRATION');
+            $live = $this->liveRow($attrs['student_id'], $attrs['academic_year_id']);
+
+            return $live ?? $this->create($attrs);
+        });
+    }
+
+    /** Records the open question for a student the ledger cannot be derived for (never blocks the caller). */
+    public function reportIncomplete(object $student, array $missing, string $context): void
+    {
+        $this->review->record('BACKFILL_EXCEPTION', 'student', (int) $student->id, ['missing' => $missing, 'context' => $context]);
+    }
+
+    /**
+     * INTEGRATION 4.1: insert-only follow-up of $source in $toAcademicYearId. Sets previous_enrollment_id and
+     * source=PROMOTION; the source row is left untouched. Syncs the legacy student columns only behind FLAG.
+     * Idempotent: if the student already has a live row in the target year it is returned unchanged.
+     *
+     * @param  array<string, mixed>  $opts  annual_status (ENROLLED|PROVISIONAL), department_id, branch_id,
+     *                                      is_exceptional_year, created_by_decision_id, actor_id
+     *
+     * @throws EnrollmentLedgerException
+     */
+    public function createFollowUp(StudentEnrollment $source, int $studyYearId, string $enrollmentType, int $toAcademicYearId, array $opts = []): StudentEnrollment
+    {
+        $status = (string) ($opts['annual_status'] ?? 'ENROLLED');
+        if (! in_array($status, ['ENROLLED', 'PROVISIONAL'], true)) {
+            throw new EnrollmentLedgerException('STATUS_UNKNOWN', 'القيد التابع يُنشأ بحالة مقيد أو مؤقت فقط.');
+        }
+        if ($source->isVoided()) {
+            throw new EnrollmentLedgerException('SOURCE_VOIDED', 'لا يمكن البناء على قيد ملغى.');
+        }
+
+        return DB::transaction(function () use ($source, $studyYearId, $enrollmentType, $toAcademicYearId, $opts, $status): StudentEnrollment {
+            $live = $this->liveRow((int) $source->student_id, $toAcademicYearId);
+            if ($live !== null) {
+                return $live;
+            }
+
+            $next = $this->create([
+                'student_id' => $source->student_id,
+                'academic_year_id' => $toAcademicYearId,
+                'study_year_id' => $studyYearId,
+                'branch_id' => $opts['branch_id'] ?? $source->branch_id,
+                'enrollment_type' => $enrollmentType,
+                'department_id' => $opts['department_id'] ?? $source->department_id,
+                'annual_status' => $status,
+                'source' => 'PROMOTION',
+                'previous_enrollment_id' => $source->id,
+                'is_exceptional_year' => $opts['is_exceptional_year'] ?? false,
+                'created_by_decision_id' => $opts['created_by_decision_id'] ?? null,
+                'actor_id' => $opts['actor_id'] ?? null,
+            ]);
+
+            if ($status === 'ENROLLED' && $this->promotionHookEnabled()) {
+                $this->syncLegacyStudent((int) $source->student_id, $studyYearId, $toAcademicYearId);
+            }
+
+            return $next;
+        });
+    }
+
+    /**
+     * The enrollment a student is promoted FROM: its live row in $fromYearId, or (when none exists yet) a BACKFILL row
+     * built from the student as it is BEFORE the progression changes it. Null (+ review item) when that is impossible.
+     */
+    public function sourceForProgression(Student $student, int $fromYearId): ?StudentEnrollment
+    {
+        $live = $this->liveRow((int) $student->id, $fromYearId);
+        if ($live !== null) {
+            return $live;
+        }
+        $missing = $this->missingData($student, $fromYearId);
+        if ($missing !== []) {
+            $this->reportIncomplete($student, $missing, 'progression');
+
+            return null;
+        }
+
+        return $this->create($this->attributesFromStudent($student, 'BACKFILL', $fromYearId));
+    }
+
+    // ----------------------------------------------------------------- change
+
+    /** @throws EnrollmentLedgerException */
+    public function changeStatus(StudentEnrollment $enrollment, string $to, string $reason, ?int $actorId = null): StudentEnrollment
+    {
+        $reason = $this->requireReason($reason);
+        if (! in_array($to, StudentEnrollment::STATUSES, true)) {
+            throw new EnrollmentLedgerException('STATUS_UNKNOWN', 'حالة القيد السنوي غير معروفة.');
+        }
+        if ($enrollment->isVoided()) {
+            throw new EnrollmentLedgerException('ENROLLMENT_VOIDED', 'القيد ملغى ولا تتغير حالته.');
+        }
+        if ($enrollment->annual_status === $to) {
+            throw new EnrollmentLedgerException('NO_CHANGE', 'الحالة المطلوبة هي الحالة الحالية.');
+        }
+
+        return DB::transaction(function () use ($enrollment, $to, $reason, $actorId): StudentEnrollment {
+            $from = $enrollment->annual_status;
+            $actor = $actorId ?? Auth::id();
+            $enrollment->forceFill(['annual_status' => $to, 'status_changed_at' => now()])->save();
+            EnrollmentStatusChange::create([
+                'enrollment_id' => $enrollment->id,
+                'from_status' => $from,
+                'to_status' => $to,
+                'reason' => $reason,
+                'changed_by' => $actor,
+                'created_at' => now(),
+            ]);
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'ENROLLMENT_STATUS_CHANGED',
+                entityType: 'student_enrollment',
+                entityId: $enrollment->id,
+                old: ['annual_status' => $from],
+                new: ['annual_status' => $to],
+                reason: $reason,
+                actorId: $actorId,
+                branchId: $enrollment->branch_id,
+            ), allowSystemActor: true);
+
+            return $enrollment;
+        });
+    }
+
+    /** Voids a wrong row (frees the active slot so it can be recreated). Never deletes. */
+    public function void(StudentEnrollment $enrollment, string $reason, ?int $actorId = null): StudentEnrollment
+    {
+        $reason = $this->requireReason($reason);
+        if ($enrollment->isVoided()) {
+            throw new EnrollmentLedgerException('ENROLLMENT_VOIDED', 'القيد ملغى مسبقاً.');
+        }
+
+        return DB::transaction(function () use ($enrollment, $reason, $actorId): StudentEnrollment {
+            $enrollment->forceFill([
+                'voided_at' => now(),
+                'voided_by' => $actorId ?? Auth::id(),
+                'void_reason' => $reason,
+                'active_slot' => null,
+            ])->save();
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'ENROLLMENT_VOIDED',
+                entityType: 'student_enrollment',
+                entityId: $enrollment->id,
+                old: $this->snapshot($enrollment),
+                new: ['voided' => true],
+                reason: $reason,
+                actorId: $actorId,
+                branchId: $enrollment->branch_id,
+            ), allowSystemActor: true);
+
+            return $enrollment;
+        });
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** The live (not voided) row of a student in a year, ignoring the branch scope. */
+    public function liveRow(int $studentId, int $academicYearId): ?StudentEnrollment
+    {
+        return StudentEnrollment::withoutGlobalScopes()
+            ->where('student_id', $studentId)
+            ->where('academic_year_id', $academicYearId)
+            ->where('active_slot', 1)
+            ->first();
+    }
+
+    public function currentYearId(): ?int
+    {
+        $id = DB::table('academic_years')->where('is_current', true)->orderBy('id')->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    private function requireReason(string $reason): string
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < (int) config('audit.min_reason_length', 5)) {
+            throw new EnrollmentLedgerException('REASON_REQUIRED', 'يجب كتابة سبب واضح (٥ أحرف على الأقل).');
+        }
+
+        return $reason;
+    }
+
+    /** @return array<string, mixed> */
+    private function snapshot(StudentEnrollment $e): array
+    {
+        return $e->only(['student_id', 'academic_year_id', 'study_year_id', 'branch_id', 'enrollment_type', 'annual_status', 'source', 'previous_enrollment_id']);
+    }
+
+    /** Behind FLAG only: keep the two legacy student columns equal to the newest enrollment. Writes only when they differ. */
+    private function syncLegacyStudent(int $studentId, int $studyYearId, int $academicYearId): void
+    {
+        $student = DB::table('students')->where('id', $studentId)->first(['current_study_year_id', 'enrolled_academic_year_id']);
+        if ($student === null) {
+            return;
+        }
+        if ((int) $student->current_study_year_id !== $studyYearId || (int) $student->enrolled_academic_year_id !== $academicYearId) {
+            DB::table('students')->where('id', $studentId)->update([
+                'current_study_year_id' => $studyYearId,
+                'enrolled_academic_year_id' => $academicYearId,
+            ]);
+        }
+    }
+}

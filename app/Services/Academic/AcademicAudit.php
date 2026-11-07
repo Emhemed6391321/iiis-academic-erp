@@ -13,8 +13,9 @@ class AcademicAudit
 {
     public function __construct(private readonly AuditLedger $ledger) {}
 
-    public function record(AcademicAuditEvent $event): void
+    /** @param  bool  $allowSystemActor  scheduled/console jobs (the nightly backfill) have no signed-in user */
+    public function record(AcademicAuditEvent $event, bool $allowSystemActor = false): void
     {
-        $this->ledger->record($event->toRecord());
+        $this->ledger->record($event->toRecord(), $allowSystemActor);
     }
 }

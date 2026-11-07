@@ -67,5 +67,18 @@ class RegistrationEnrollmentService
     protected function afterEnrollment(Student $student, User $actor, ?int $decisionId): void
     {
         app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
+
+        // 003 US8 (K-9): the yearly enrollment-ledger row, in this same transaction. Guarded: a no-op while the table does not
+        // exist. A student whose level/branch/year is unknown never blocks the registration - it becomes a review item and the
+        // nightly enrollments:backfill reports it; any real failure propagates and rolls the registration back.
+        if (\Illuminate\Support\Facades\Schema::hasTable('student_enrollments')) {
+            $ledger = app(\App\Services\Academic\EnrollmentLedger::class);
+            $missing = $ledger->missingData($student);
+            if ($missing === []) {
+                $ledger->createForRegistration($student);
+            } else {
+                $ledger->reportIncomplete($student, $missing, 'registration');
+            }
+        }
     }
 }

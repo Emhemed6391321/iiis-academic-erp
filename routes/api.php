@@ -407,6 +407,12 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/simulation-cases', [$simulation, 'storeCase'])->middleware('permission:rules.edit');
         Route::delete('/simulation-cases/{id}', [$simulation, 'destroyCase'])->whereNumber('id')->middleware('permission:rules.edit');
         Route::post('/simulation-cases/{id}/run', [$simulation, 'runCase'])->whereNumber('id')->middleware('permission:rules.view');
+
+        // Enrollment ledger (US8): READ ONLY. The ledger is written by EnrollmentLedger only (promotion, backfill, registration).
+        $enrollments = \App\Http\Controllers\Api\Academic\EnrollmentController::class;
+        Route::get('/enrollments', [$enrollments, 'index'])->middleware('permission:enrollments.view');
+        Route::get('/enrollments/review', [$enrollments, 'review'])->middleware('permission:enrollments.view');
+        Route::get('/students/{student}/enrollments', [$enrollments, 'forStudent'])->whereNumber('student')->middleware('permission:enrollments.view');
     });
 
     // 17. Academic Structure, Stages, Departments & Classes (الهيكل الأكاديمي والمراحل والشعب)

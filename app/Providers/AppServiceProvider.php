@@ -15,6 +15,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Academic\YearCloseGuard::class, \App\Contracts\Academic\NullYearCloseGuard::class);
         // Feature 002: numbered administrative decisions are append-only (corrections are later decisions).
         \App\Services\Safety\AppendOnlyGuard::register('administrative_decisions', 'trg_decision', null, 'DECISION_APPEND_ONLY');
+        // Feature 003 US8: the enrollment status-change chain is append-only.
+        \App\Services\Safety\AppendOnlyGuard::register('enrollment_status_changes', 'trg_enrollchg', null, 'ENROLLMENT_CHANGE_APPEND_ONLY');
 
         // Standalone XLSX Engine fallback autoloader
         spl_autoload_register(function ($class) {

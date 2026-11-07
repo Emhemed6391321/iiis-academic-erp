@@ -28,6 +28,7 @@ return [
                 ['table' => 'enrollment_status_requests', 'fk' => 'student_id', 'label' => 'طلبات حالة القيد'],
                 ['table' => 'study_type_change_requests', 'fk' => 'student_id', 'label' => 'طلبات صفة القيد'],
                 ['table' => 'document_verifications', 'fk' => 'student_id', 'label' => 'وثائق صادرة'],
+                ['table' => 'student_enrollments', 'fk' => 'student_id', 'label' => 'سجلات قيد سنوي'],
             ],
             'blocker_columns' => [
                 ['column' => 'academic_number', 'label' => 'رقم قيد رسمي'],
@@ -45,6 +46,7 @@ return [
                 ['table' => 'student_attendance', 'fk' => 'academic_year_id', 'label' => 'سجلات حضور وغياب'],
                 ['table' => 'attendance_warning_notices', 'fk' => 'academic_year_id', 'label' => 'إنذارات غياب'],
                 ['table' => 'rule_sets', 'fk' => 'academic_year_id', 'label' => 'حزمة قواعد التقويم'],
+                ['table' => 'student_enrollments', 'fk' => 'academic_year_id', 'label' => 'سجلات قيد سنوي'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق السنة الدراسية بدل حذفها'],
@@ -55,6 +57,7 @@ return [
             'blockers' => [
                 ['table' => 'courses', 'fk' => 'study_year_id', 'label' => 'مقررات'],
                 ['table' => 'students', 'fk' => 'current_study_year_id', 'label' => 'طلاب'],
+                ['table' => 'student_enrollments', 'fk' => 'study_year_id', 'label' => 'سجلات قيد سنوي'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل السنة الدراسية'],
@@ -65,6 +68,7 @@ return [
             'blockers' => [
                 ['table' => 'courses', 'fk' => 'department_id', 'label' => 'مقررات'],
                 ['table' => 'students', 'fk' => 'department_id', 'label' => 'طلاب'],
+                ['table' => 'student_enrollments', 'fk' => 'department_id', 'label' => 'سجلات قيد سنوي'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل القسم'],
@@ -97,6 +101,7 @@ return [
             'blockers' => [
                 ['table' => 'system_audit_trails', 'fk' => 'branch_id', 'label' => 'سجلات تدقيق'],
                 ['table' => 'students', 'fk' => 'branch_id', 'label' => 'طلاب'],
+                ['table' => 'student_enrollments', 'fk' => 'branch_id', 'label' => 'سجلات قيد سنوي'],
                 ['table' => 'grade_logs', 'fk' => 'branch_id', 'label' => 'سجلات تعديل الدرجات'],
                 ['table' => 'student_attendance', 'fk' => 'branch_id', 'label' => 'سجلات حضور وغياب'],
                 ['table' => 'attendance_warning_notices', 'fk' => 'branch_id', 'label' => 'إنذارات غياب'],
