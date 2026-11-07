@@ -139,14 +139,14 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T055 [P] [US4] `tests/Feature/Marks/CentralQueueTest.php`: S2 sheet appears with branch/course/branch-approval date, S1 sheet absent (D5), diploma always present, branch user 403 (US4.5), IMPORT-source sheets never appear (INTEGRATION 4.7).
-- [ ] T056 [P] [US4] `tests/Feature/Marks/CentralApproveReturnTest.php`: approve -> `central_approved` with actor audited (US4.2); return needs non-empty reason else 422, sheet becomes editable by branch with audited path (US4.3); `{version}` conflict 409; `SheetCentralApproved` / `SheetReturned` events fired once; approver without `marks.approve_central` 403; IT role 403.
-- [ ] T057 [P] [US4] `tests/Feature/Marks/MarksBranchIsolation_CentralTest.php` for `/central/*` (HQ-only: branch roles 403; HQ sees all branches via explicit `withoutGlobalScopes` only behind the permission).
+- [x] T055 [P] [US4] `tests/Feature/Marks/CentralQueueTest.php`: S2 sheet appears with branch/course/branch-approval date, S1 sheet absent (D5), diploma always present, branch user 403 (US4.5), IMPORT-source sheets never appear (INTEGRATION 4.7).
+- [x] T056 [P] [US4] `tests/Feature/Marks/CentralApproveReturnTest.php`: approve -> `central_approved` with actor audited (US4.2); return needs non-empty reason else 422, sheet becomes editable by branch with audited path (US4.3); `{version}` conflict 409; `SheetCentralApproved` / `SheetReturned` events fired once; approver without `marks.approve_central` 403; IT role 403.
+- [x] T057 [P] [US4] `tests/Feature/Marks/MarksBranchIsolation_CentralTest.php` for `/central/*` (HQ-only: branch roles 403; HQ sees all branches via explicit `withoutGlobalScopes` only behind the permission).
 
 ### Implementation
 
-- [ ] T058 [US4] Extend `SheetStateMachine` with `centralApprove` / `return`; `app/Http/Controllers/Api/Marks/CentralApprovalController.php`: `GET /central/queue`, `POST /central/sheets/{id}/approve`, `POST /central/sheets/{id}/return`.
-- [ ] T059 [P] [US4] `resources/views/marks/central-queue.blade.php` (filters by branch/level/period; return dialog with mandatory reason).
+- [x] T058 [US4] Extend `SheetStateMachine` with `centralApprove` / `return`; `app/Http/Controllers/Api/Marks/CentralApprovalController.php`: `GET /central/queue`, `POST /central/sheets/{id}/approve`, `POST /central/sheets/{id}/return`.
+- [x] T059 [P] [US4] `resources/views/marks/central-queue.blade.php` (filters by branch/level/period; return dialog with mandatory reason).
 
 ---
 

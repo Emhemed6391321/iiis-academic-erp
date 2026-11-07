@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers\Api\Marks;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Marks\ApproveSheetRequest;
+use App\Http\Requests\Marks\ReturnSheetRequest;
+use App\Models\Marks\MarkSheet;
+use App\Services\Marks\CentralQueueBuilder;
+use App\Services\Marks\SheetStateMachine;
+use App\Services\Marks\SheetViewBuilder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * contracts/marks-api.md "central": queue, approve and return (all marks.approve_central, HQ only). The state moves
+ * belong to SheetStateMachine; this only lifts the branch scope for HQ users and refuses everybody else.
+ */
+class CentralApprovalController extends Controller
+{
+    public function __construct(
+        private readonly SheetStateMachine $machine,
+        private readonly CentralQueueBuilder $queue,
+    ) {}
+
+    public function queue(Request $request): JsonResponse
+    {
+        $this->assertHq($request);
+
+        return $this->ok('', $this->queue->build($request->user(), $request));
+    }
+
+    public function approve(ApproveSheetRequest $request, int $id): JsonResponse
+    {
+        $this->assertHq($request);
+        $sheet = $this->sheet($request, $id);
+
+        $approved = $this->machine->approveCentral($sheet, $request->user(), (int) $request->input('version'), $request->input('note'));
+
+        return $this->ok('تم الاعتماد المركزي للكشف.', SheetViewBuilder::sheetSummary($approved));
+    }
+
+    public function return(ReturnSheetRequest $request, int $id): JsonResponse
+    {
+        $this->assertHq($request);
+        $sheet = $this->sheet($request, $id);
+
+        $returned = $this->machine->returnToBranch($sheet, $request->user(), (int) $request->input('version'), (string) $request->input('reason'));
+
+        return $this->ok('أُعيد الكشف إلى الفرع.', SheetViewBuilder::sheetSummary($returned));
+    }
+
+    private function ok(string $message, mixed $data = null, int $status = 200): JsonResponse
+    {
+        return response()->json(['success' => true, 'status' => 'success', 'message' => $message, 'data' => $data], $status);
+    }
+
+    private function assertHq(Request $request): void
+    {
+        abort_unless(CentralQueueBuilder::canSee($request->user()), 403, 'الاعتماد المركزي متاح للإدارة العامة فقط.');
+    }
+
+    private function sheet(Request $request, int $id): MarkSheet
+    {
+        $sheet = MarkSheet::withoutGlobalScopes()->findOrFail($id); // HQ only (assertHq): every branch is visible
+        if ($sheet->component === MarkSheet::COMPONENT_DIPLOMA_EXAM && ! $request->user()->hasPermission('marks.enter_diploma')) {
+            abort(404);
+        }
+
+        return $sheet;
+    }
+}
