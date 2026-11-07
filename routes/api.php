@@ -514,6 +514,15 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/central/queue', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'queue'])->middleware('permission:marks.approve_central');
         Route::post('/central/sheets/{id}/approve', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'approve'])->whereNumber('id')->middleware('permission:marks.approve_central');
         Route::post('/central/sheets/{id}/return', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'return'])->whereNumber('id')->middleware('permission:marks.approve_central');
+        // US6: seat numbers (branch generation, central diploma numbering) and the committee's confidential numbers
+        Route::post('/seats/generate', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'generate'])->middleware('permission:marks.seats_branch');
+        Route::post('/seats/generate-central', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'generateCentral'])->middleware('permission:marks.seats_central');
+        Route::post('/seats/send-central', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'sendCentral'])->middleware('permission:marks.seats_central');
+        Route::get('/seats/pattern', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'showPattern'])->middleware('permission:marks.seats_branch|marks.seats_central');
+        Route::put('/seats/pattern', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'savePattern'])->middleware('permission:marks.seats_central');
+        Route::get('/seats/summary', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'summary'])->middleware('permission:marks.seats_branch|marks.seats_central');
+        Route::get('/confidential', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'index'])->middleware('permission:marks.confidential_manage');
+        Route::put('/confidential/{enrollment}', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'set'])->whereNumber('enrollment')->middleware('permission:marks.confidential_manage');
         // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');

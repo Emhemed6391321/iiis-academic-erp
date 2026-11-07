@@ -175,17 +175,17 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T069 [P] [US6] `tests/Feature/Marks/SeatNumberTest.php`: branch generate is idempotent (second click changes nothing, US6.1); new student gets next sequence only; unique per `(year, scope, branch_key, level)`; forced unique collision (pre-inserted row / injected `UniqueConstraintViolationException`) retried up to 5 times via `SerialNumberAllocator::issueInt`, no `lockForUpdate`; two branches concurrently => no duplicates; central diploma numbers unique for the whole year and visible in branch sheets after `send-central` (US6.2, FR-027); Arabic-name ordering only on first run; mirror `student_enrollments.seat_number` written by the generator only; pattern PUT 422 once `locked_at` set; branch user cannot call `generate-central`.
-- [ ] T070 [P] [US6] `tests/Feature/Marks/DiplomaEntryTest.php`: branch user entering `DIPLOMA_EXAM` => 403 (US6.4); holder of `marks.enter_diploma` (DIR/HQX) saves with same validation, absence and audit, then central approval (US6.5).
-- [ ] T071 [P] [US6] `tests/Feature/Marks/ConfidentialNumberTest.php`: only `marks.confidential_manage` reads/enters; branch user 403 and the value never appears in any branch payload (US6.3); duplicate code in a year 422; no auto-generation endpoint (Q-004a); blind sheet mode shows the code instead of the name for the committee only; `CONFIDENTIAL_SET` audited.
-- [ ] T072 [P] [US6] `tests/Feature/Marks/MarksBranchIsolation_SeatsTest.php` for `/seats/*`, `/confidential*`.
+- [x] T069 [P] [US6] `tests/Feature/Marks/SeatNumberTest.php`: branch generate is idempotent (second click changes nothing, US6.1); new student gets next sequence only; unique per `(year, scope, branch_key, level)`; forced unique collision (pre-inserted row / injected `UniqueConstraintViolationException`) retried up to 5 times via `SerialNumberAllocator::issueInt`, no `lockForUpdate`; two branches concurrently => no duplicates; central diploma numbers unique for the whole year and visible in branch sheets after `send-central` (US6.2, FR-027); Arabic-name ordering only on first run; mirror `student_enrollments.seat_number` written by the generator only; pattern PUT 422 once `locked_at` set; branch user cannot call `generate-central`.
+- [x] T070 [P] [US6] `tests/Feature/Marks/DiplomaEntryTest.php`: branch user entering `DIPLOMA_EXAM` => 403 (US6.4); holder of `marks.enter_diploma` (DIR/HQX) saves with same validation, absence and audit, then central approval (US6.5).
+- [x] T071 [P] [US6] `tests/Feature/Marks/ConfidentialNumberTest.php`: only `marks.confidential_manage` reads/enters; branch user 403 and the value never appears in any branch payload (US6.3); duplicate code in a year 422; no auto-generation endpoint (Q-004a); blind sheet mode shows the code instead of the name for the committee only; `CONFIDENTIAL_SET` audited.
+- [x] T072 [P] [US6] `tests/Feature/Marks/MarksBranchIsolation_SeatsTest.php` for `/seats/*`, `/confidential*`.
 
 ### Implementation
 
-- [ ] T073 [US6] `app/Services/Marks/SeatNumberGenerator.php` (pattern tokens `{branch_code}{level}{year}{seq:N}{section}`, branch code from `branches.exam_center_code`, one IMMEDIATE transaction per (branch, level), `issueInt`, `SEAT_ISSUED` via `recordMany`, mirror to `student_enrollments.seat_number`).
-- [ ] T074 [US6] `app/Http/Controllers/Api/Marks/SeatNumberController.php`: `POST /seats/generate` (`marks.seats_branch`), `POST /seats/generate-central`, `POST /seats/send-central`, `GET/PUT /seats/pattern` (`marks.seats_central`; branch read `marks.seats_branch`).
-- [ ] T075 [P] [US6] `app/Http/Controllers/Api/Marks/ConfidentialNumberController.php` (`PUT /confidential/{enrollment}`, `GET /confidential`).
-- [ ] T076 [P] [US6] Diploma central entry + seats + confidential UI `resources/views/marks/diploma.blade.php`, `seats.blade.php`.
+- [x] T073 [US6] `app/Services/Marks/SeatNumberGenerator.php` (pattern tokens `{branch_code}{level}{year}{seq:N}{section}`, branch code from `branches.exam_center_code`, one IMMEDIATE transaction per (branch, level), `issueInt`, `SEAT_ISSUED` via `recordMany`, mirror to `student_enrollments.seat_number`).
+- [x] T074 [US6] `app/Http/Controllers/Api/Marks/SeatNumberController.php`: `POST /seats/generate` (`marks.seats_branch`), `POST /seats/generate-central`, `POST /seats/send-central`, `GET/PUT /seats/pattern` (`marks.seats_central`; branch read `marks.seats_branch`).
+- [x] T075 [P] [US6] `app/Http/Controllers/Api/Marks/ConfidentialNumberController.php` (`PUT /confidential/{enrollment}`, `GET /confidential`).
+- [x] T076 [P] [US6] Diploma central entry + seats + confidential UI `resources/views/marks/diploma.blade.php`, `seats.blade.php`.
 
 ---
 
