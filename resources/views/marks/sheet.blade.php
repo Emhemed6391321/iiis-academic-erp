@@ -50,7 +50,7 @@
     </style>
 </head>
 <body>
-<div class="page" x-data="marksSheetPage({{ (int) $sheetId }})" x-init="load()">
+<div class="page" x-data="marksSheetPage({{ (int) $sheetId }})" x-init="load().then(() => autoSyncRoster())">
     <div class="bar">
         <h1>رصد الدرجات</h1>
         <div>
@@ -241,6 +241,8 @@ function marksSheetPage(sheetId) {
         groups: [],         // US2
         studentJump: '',    // US2: by-student mode
         syncing: false,     // US2
+        canEnter: false,
+        autoSynced: false,  // M-3: the automatic roster sync runs once per page open
         cells: [],
         timer: null,
         // US3 approval state
@@ -279,6 +281,7 @@ function marksSheetPage(sheetId) {
                 this.sheet = body.data.sheet;
                 this.period = body.data.period;
                 this.progress = body.data.progress;
+                this.canEnter = !!body.data.can_enter;
                 this.cells = body.data.cells.map(c => this.decorate(c));
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
@@ -286,6 +289,35 @@ function marksSheetPage(sheetId) {
                 this.loading = false;
             }
         },
+
+        // M-3 BEGIN: opening an editable sheet pulls late enrollments in silently; GET stays read-only, so the client asks for the sync
+        async autoSyncRoster() {
+            if (this.autoSynced) { return; }
+            this.autoSynced = true;
+            const editable = this.canEnter && ['draft', 'returned'].includes(this.sheet.status) && !this.sheet.locked && this.period && this.period.open;
+            if (!editable || this.syncing || this.saving) { return; }
+            this.syncing = true;
+            try {
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}/sync-roster`, { method: 'POST', headers: HEADERS, credentials: 'same-origin' });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.notice = 'تعذّرت المزامنة التلقائية لقائمة الطلبة؛ يمكنك استخدام زر المزامنة يدوياً.'; return; }
+                const d = body.data || {};
+                const changed = (d.added || 0) + (d.excluded || 0) + (d.reactivated || 0);
+                if (changed > 0) {
+                    const parts = [];
+                    if (d.added) { parts.push('تمت إضافة ' + d.added + ' طالباً متأخراً إلى الكشف'); }
+                    if (d.excluded) { parts.push('استُبعد ' + d.excluded + ' طالباً'); }
+                    if (d.reactivated) { parts.push('أُعيد ' + d.reactivated + ' طالباً'); }
+                    await this.load();
+                    this.notice = parts.join('، ') + '.';
+                }
+            } catch (e) {
+                this.notice = 'تعذّرت المزامنة التلقائية لقائمة الطلبة؛ يمكنك استخدام زر المزامنة يدوياً.';
+            } finally {
+                this.syncing = false;
+            }
+        },
+        // M-3 END
 
         // US2 BEGIN
         openStudent() {

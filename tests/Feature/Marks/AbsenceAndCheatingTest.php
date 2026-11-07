@@ -23,9 +23,9 @@ class AbsenceAndCheatingTest extends MarksTestCase
         $this->assertNull($m->raw_value);
 
         $r = $this->actingAs($user)->getJson("/api/v1/marks/by-student/{$e->id}")->assertOk();
-        $this->assertSame(2, $r->json('data.absence.unexcused'));
-        $this->assertSame(0, $r->json('data.absence.excused'));
-        $this->assertSame(2, $r->json('data.absence.blocking'), 'only unexcused absence counts toward the blocking counter');
+        $this->assertSame(2, $r->json('data.exam_absences.unexcused'));
+        $this->assertSame(0, $r->json('data.exam_absences.excused'));
+        $this->assertSame(0, $r->json('data.absence.blocking'), 'the blocking counter counts attendance days (M-2), not absent cells');
 
         $derived = collect($this->actingAs($user)->getJson("/api/v1/marks/sheets/{$one->id}")->json('data.cells'))->firstWhere('enrollment_id', $e->id)['derived'];
         $this->assertSame('ABSENT', $derived['result']);
@@ -40,8 +40,8 @@ class AbsenceAndCheatingTest extends MarksTestCase
         $this->assertSame('ABSENT_EXCUSED', $this->markOf($one, $e)->entry_status);
         $this->assertNull($this->markOf($one, $e)->raw_value);
         $r = $this->actingAs($user)->getJson("/api/v1/marks/by-student/{$e->id}")->assertOk();
-        $this->assertSame(1, $r->json('data.absence.excused'));
-        $this->assertSame(0, $r->json('data.absence.unexcused'));
+        $this->assertSame(1, $r->json('data.exam_absences.excused'));
+        $this->assertSame(0, $r->json('data.exam_absences.unexcused'));
         $this->assertSame(0, $r->json('data.absence.blocking'));
         $cell = collect($r->json('data.cells'))->firstWhere('mark_id', $this->markOf($one, $e)->id);
         $this->assertSame('ABSENT_EXCUSED', $cell['status']);

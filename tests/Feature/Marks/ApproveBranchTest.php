@@ -194,6 +194,24 @@ class ApproveBranchTest extends MarksTestCase
         $this->approve($sheet, $user)->assertOk();
     }
 
+    /** @isolates POST api/v1/marks/sheets/{id}/approve-branch */
+    public function test_m1_an_hq_holder_of_approve_branch_may_approve_a_sheet_of_another_branch_while_a_branch_user_gets_404(): void
+    {
+        [$sheet, $user] = $this->world(1);
+        $this->fillAll($sheet, $user);
+
+        // a branch-scoped manager of branch B cannot even see it
+        $this->approve($sheet, $this->otherBranchManager(), 1)->assertStatus(404);
+        $this->assertSame('draft', MarkSheet::withoutGlobalScopes()->find($sheet->id)->status);
+
+        // HQ studies and exams office director (no branch) holds marks.approve_branch and approves any branch (client decision M-1)
+        $hq = $this->hqDirector();
+        $this->assertTrue($hq->hasPermission('marks.approve_branch'));
+        $this->assertNotSame($this->branchA->id, $hq->branch_id);
+        $this->approve($sheet, $hq)->assertOk()->assertJson(['success' => true, 'data' => ['status' => 'branch_approved']]);
+        $this->assertSame('branch_approved', MarkSheet::withoutGlobalScopes()->find($sheet->id)->status);
+    }
+
     public function test_the_closed_module_answers_423(): void
     {
         [$sheet, $user] = $this->world(1);

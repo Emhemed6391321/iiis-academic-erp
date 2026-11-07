@@ -2,6 +2,7 @@
 
 namespace App\Services\Marks;
 
+use App\Models\AcademicYear;
 use App\Models\Department;
 use App\Models\Marks\Mark;
 use App\Models\Marks\MarkSheet;
@@ -9,7 +10,9 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Models\Subject;
+use App\Models\RuleSetVersion;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Read model of the by-student entry screen (US2): every cell of one enrollment across its sheets, with per-cell editability,
@@ -33,9 +36,11 @@ class StudentMarksViewBuilder
         $visible = $sheets->filter(fn (MarkSheet $s) => $s->component !== MarkSheet::COMPONENT_DIPLOMA_EXAM || $actor->hasPermission('marks.enter_diploma'));
         $marks = $marks->filter(fn (Mark $m) => $visible->has($m->mark_sheet_id));
 
-        // the absence counter looks at every visible sheet of the student, whatever filter the screen applies
-        $unexcused = $marks->where('entry_status', Mark::ABSENT_UNEXCUSED)->count();
-        $excused = $marks->where('entry_status', Mark::ABSENT_EXCUSED)->count();
+        // exam absences (per subject cell) over every visible sheet, whatever filter the screen applies; kept apart from the attendance days
+        $examUnexcused = $marks->where('entry_status', Mark::ABSENT_UNEXCUSED)->count();
+        $examExcused = $marks->where('entry_status', Mark::ABSENT_EXCUSED)->count();
+        $days = $this->attendanceDays($enrollment);
+        $limit = $this->absenceLimit($enrollment, $sheets);
 
         $periodState = [];
         $subjects = [];
@@ -81,8 +86,46 @@ class StudentMarksViewBuilder
                 'annual_status' => $enrollment->annual_status,
             ],
             'periods' => $visible->pluck('period_key')->unique()->values()->all(),
-            'absence' => ['unexcused' => $unexcused, 'excused' => $excused, 'blocking' => $unexcused],
+            // client decision M-2: the blocking counter is DAYS of unexcused absence from the attendance table
+            'absence' => ['unexcused' => $days['unexcused'], 'excused' => $days['excused'], 'blocking' => $days['unexcused'], 'limit' => $limit],
+            'exam_absences' => ['unexcused' => $examUnexcused, 'excused' => $examExcused],
             'cells' => $cells,
         ];
+    }
+
+    /**
+     * Distinct attendance days (student_attendance, read only) of the enrollment's student inside the academic year.
+     * The year range comes from academic_years.start_date/end_date; a missing bound is left open, and a year with neither
+     * falls back to the rows already linked to that year through student_attendance.academic_year_id.
+     *
+     * @return array{unexcused: int, excused: int}
+     */
+    private function attendanceDays(StudentEnrollment $enrollment): array
+    {
+        $year = AcademicYear::withoutGlobalScopes()->find($enrollment->academic_year_id);
+        $query = DB::table('student_attendance')->where('student_id', $enrollment->student_id);
+        if ($year?->start_date === null && $year?->end_date === null) {
+            $query->where('academic_year_id', $enrollment->academic_year_id);
+        } else {
+            if ($year->start_date !== null) {
+                $query->whereDate('record_date', '>=', $year->start_date->toDateString());
+            }
+            if ($year->end_date !== null) {
+                $query->whereDate('record_date', '<=', $year->end_date->toDateString());
+            }
+        }
+        $count = fn (string $status): int => (int) (clone $query)->where('status', $status)->distinct()->count('record_date');
+
+        return ['unexcused' => $count('ABSENT'), 'excused' => $count('EXCUSED')];
+    }
+
+    /** Limit of unexcused absence days for the enrollment type, from the rule set the sheets were built on; null = no limit known. */
+    private function absenceLimit(StudentEnrollment $enrollment, $sheets): ?int
+    {
+        $versionId = $sheets->pluck('rule_set_version_id')->filter()->first();
+        $policy = $versionId ? RuleSetVersion::find($versionId)?->policy : null;
+        $limit = $policy['second_round']['absence_limit_by_type'][$enrollment->enrollment_type] ?? null;
+
+        return $limit === null ? null : (int) $limit;
     }
 }

@@ -61,10 +61,13 @@
             <div><b>الرقم الأكاديمي:</b> <span x-text="student.academic_number || '-'"></span></div>
             <div><b>المرحلة:</b> <span x-text="student.level_name || '-'"></span></div>
             <div><b>القسم:</b> <span x-text="student.department_name || '-'"></span></div>
-            <div><b>الغياب بدون عذر:</b> <span class="badge" :class="absence.unexcused > 0 ? 'bad' : 'ok'" x-text="absence.unexcused"></span></div>
-            <div><b>الغياب بعذر:</b> <span class="badge" x-text="absence.excused"></span></div>
+            <div><b>أيام الغياب بدون عذر:</b> <span class="badge" :class="blockingReached() ? 'bad' : 'ok'" x-text="absence.unexcused"></span>
+                <span class="small" x-show="absence.limit !== null && absence.limit !== undefined" x-text="'من حد ' + absence.limit + ' أيام'"></span></div>
+            <div><b>أيام الغياب بعذر:</b> <span class="badge" x-text="absence.excused"></span></div>
+            <div><b>غياب الامتحانات بدون عذر:</b> <span class="badge" x-text="examAbsences.unexcused"></span></div>
+            <div><b>غياب الامتحانات بعذر:</b> <span class="badge" x-text="examAbsences.excused"></span></div>
         </div>
-        <div class="small" style="margin-top:6px">يُحتسب الغياب بدون عذر وحده في عدّاد الغياب المانع؛ ويحدد النظام أثره من القواعد المعتمدة.</div>
+        <div class="small" style="margin-top:6px">عدّاد الغياب المانع يُحتسب بأيام الغياب بدون عذر من سجل الحضور خلال العام الدراسي؛ أما «غياب الامتحانات» فهو عدد خانات المقررات المرصودة غياباً وهو للاطلاع فقط. ويحدد النظام الأثر من القواعد المعتمدة.</div>
     </div>
 
     <div class="card">
@@ -156,7 +159,12 @@ function marksByStudentPage(enrollmentId) {
         notice: '',
         savedAt: '',
         student: {},
-        absence: { unexcused: 0, excused: 0, blocking: 0 },
+        absence: { unexcused: 0, excused: 0, blocking: 0, limit: null },
+        examAbsences: { unexcused: 0, excused: 0 },
+        blockingReached() {
+            const l = this.absence.limit;
+            return (l === null || l === undefined) ? this.absence.unexcused > 0 : this.absence.unexcused >= l;
+        },
         periods: [],
         periodFilter: '',
         cells: [],
@@ -183,7 +191,7 @@ function marksByStudentPage(enrollmentId) {
                 const body = await res.json().catch(() => ({}));
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
                 this.student = body.data.enrollment;
-                this.absence = body.data.absence;
+                this.absence = body.data.absence; this.examAbsences = body.data.exam_absences;
                 if (!this.periodFilter) { this.periods = body.data.periods; }
                 this.cells = body.data.cells.map(c => this.decorate(c));
             } catch (e) {
@@ -276,7 +284,7 @@ function marksByStudentPage(enrollmentId) {
                 const res = await fetch(`/api/v1/marks/by-student/${this.id}`, { headers: HEADERS, credentials: 'same-origin' });
                 if (!res.ok) { return; }
                 const body = await res.json();
-                this.absence = body.data.absence;
+                this.absence = body.data.absence; this.examAbsences = body.data.exam_absences;
             } catch (e) { /* the counter is a convenience; the save already succeeded */ }
         },
 
