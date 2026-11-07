@@ -215,6 +215,15 @@ class StudyYearDeletionService
                 OperationalWindow::where('academic_year_id', $yearId)->delete();
             }
 
+            // Feature 004 ancillary rows that exist only because the year exists (the blockers above already refuse a
+            // year with sheets or issued seat numbers, so only the default pattern and system rows are left here).
+            if (Schema::hasTable('seat_number_patterns')) {
+                DB::table('seat_number_patterns')->where('academic_year_id', $yearId)->delete();
+            }
+            if (Schema::hasTable('academic_year_grade_systems')) {
+                DB::table('academic_year_grade_systems')->where('academic_year_id', $yearId)->delete();
+            }
+
             // Delete the study year
             $year->delete();
 

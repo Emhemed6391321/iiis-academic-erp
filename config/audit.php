@@ -27,10 +27,17 @@ return [
         'RULE_VERSION_WITHDRAWN',
         'ENROLLMENT_STATUS_CHANGED',
         'ENROLLMENT_VOIDED',
+        // feature 004 (grade entry and staged approval)
+        'SHEET_RETURNED',
+        'UNLOCK_REQUESTED',
+        'UNLOCK_REJECTED',
+        'PERIOD_OVERRIDE_USED',
     ],
 
     // Events that must name the approving user.
     'approver_required_events' => [
+        'UNLOCK_APPROVED',
+        'UNLOCK_REJECTED',
         'GRADE_UNLOCKED',
         'CORE_DATA_CHANGED',
         'ADMIN_DECISION_ISSUED',
@@ -38,6 +45,8 @@ return [
 
     // Events that must reference an administrative / unlock request number.
     'request_no_required_events' => [
+        'UNLOCK_APPROVED',
+        'UNLOCK_REJECTED',
         'GRADE_UNLOCKED',
         'CORE_DATA_CHANGED',
         'ADMIN_DECISION_ISSUED',
@@ -109,5 +118,19 @@ return [
         'SIMULATION_CASE_DELETED',
         // feature 003 T133: the safe deletion of an unreferenced year is audited through the throwing ledger
         'ACADEMIC_YEAR_SAFE_DELETED',
+        // feature 004 (grade entry and staged approval), tasks T004
+        'MARK_ENTERED',
+        'MARK_CHANGED',
+        'SHEET_BRANCH_APPROVED',
+        'SHEET_CENTRAL_APPROVED',
+        'SHEET_RETURNED',
+        'SHEET_REAPPROVED',
+        'UNLOCK_REQUESTED',
+        'UNLOCK_APPROVED',
+        'UNLOCK_REJECTED',
+        'CELL_RELOCKED',
+        'SEAT_ISSUED',
+        'CONFIDENTIAL_SET',
+        'PERIOD_OVERRIDE_USED',
     ],
 ];

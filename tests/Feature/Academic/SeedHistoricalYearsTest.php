@@ -47,6 +47,8 @@ class SeedHistoricalYearsTest extends TestCase
     {
         $old = DB::table('academic_years')->where('code', '2016-2017')->value('id');
         DB::table('subject_year_names')->where('academic_year_id', $old)->delete();
+        DB::table('seat_number_patterns')->where('academic_year_id', $old)->delete(); // feature 004 default rows (restrict)
+        DB::table('academic_year_grade_systems')->where('academic_year_id', $old)->delete();
         DB::table('academic_years')->where('id', $old)->delete();
         DB::table('academic_years')->insert([
             'code' => '2016-2017', 'name' => 'سنة محفوظة يدوياً', 'start_date' => '2016-09-01', 'end_date' => '2017-06-30',

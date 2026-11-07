@@ -32,7 +32,7 @@ class RequestTypeRegistryTest extends RegistrationTestCase
 
     public function test_registry_boots_without_the_004_005_permissions_existing(): void
     {
-        $this->assertSame(0, DB::table('permissions')->whereIn('code', ['marks.unlock_decide', 'results.approve_release'])->count());
+        $this->assertSame(0, DB::table('permissions')->whereIn('code', ['results.approve_release'])->count()); // marks.unlock_decide is created by feature 004 (T013) since 2.9.0
         $this->assertNotEmpty(app(RequestTypeRegistry::class)->all());
         // handlers resolve for the types usable today
         $this->assertNotNull(app(RequestTypeRegistry::class)->handler('GRADE_UNLOCK'));

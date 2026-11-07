@@ -24,6 +24,7 @@ class AdministrativeRequest extends Model
     public const TYPE_TRANSFER = 'TRANSFER';
     public const TYPE_EXCEPTIONAL_YEAR = 'EXCEPTIONAL_YEAR';
     public const TYPE_DECISION_CORRECTION = 'DECISION_CORRECTION';
+    public const TYPE_GRADE_UNLOCK = 'GRADE_UNLOCK'; // feature 004; decided with marks.unlock_decide (config/admin_requests.php)
 
     public const STATUS_PENDING = 'PENDING_HQ';
     public const STATUS_APPROVED = 'APPROVED';

@@ -218,6 +218,36 @@ class RolePermissionMatrixTest extends TestCase
         $this->assertFalse($registrar->permissions->contains('code', 'admin_requests.view_central'));
     }
 
+    // ------------------------------------------------------------------
+    // 004: صلاحيات رصد الدرجات والاعتماد المرحلي (INTEGRATION 3.2)
+    // ------------------------------------------------------------------
+
+    public function test_marks_permissions_follow_the_matrix(): void
+    {
+        $codes = [
+            'marks.view', 'marks.enter', 'marks.enter_diploma', 'marks.approve_branch', 'marks.approve_central', 'marks.unlock_request',
+            'marks.unlock_decide', 'marks.seats_branch', 'marks.seats_central', 'marks.confidential_manage', 'marks.audit_view',
+        ];
+        $this->assertSame(11, \App\Models\Permission::whereIn('code', $codes)->count());
+
+        $sa = Role::where('name', 'super_admin')->firstOrFail();
+        foreach ($codes as $code) {
+            $this->assertTrue($sa->permissions->contains('code', $code), "super_admin lacks $code");
+        }
+
+        $held = fn (string $role) => Role::where('name', $role)->firstOrFail()->permissions()->where('code', 'like', 'marks.%')->pluck('code')->sort()->values()->all();
+        $branch = ['marks.approve_branch', 'marks.enter', 'marks.seats_branch', 'marks.unlock_request', 'marks.view'];
+        $this->assertSame($branch, $held('branch_manager'));
+        $this->assertSame($branch, $held('branch_exams_officer'));
+        $this->assertSame(['marks.approve_central', 'marks.enter_diploma', 'marks.view'], $held('hq_exams_director'));
+        $this->assertSame(
+            ['marks.approve_branch', 'marks.approve_central', 'marks.audit_view', 'marks.confidential_manage', 'marks.enter_diploma', 'marks.seats_branch', 'marks.seats_central', 'marks.unlock_decide', 'marks.view'],
+            $held('hq_studies_exams_office_director'),
+        );
+        $this->assertSame([], $held('hq_it_office'), 'IT never receives marks permissions (separation of duties)');
+        $this->assertSame([], $held('branch_registrar'));
+    }
+
     public function test_branches_director_is_global_and_supervises_all_branches(): void
     {
         $director = $this->seeded('branches.director@iiis.sch.ly');

@@ -38,6 +38,8 @@ class AcademicYearLifecycleMigrationTest extends TestCase
     public function test_conversion_table_and_anomalies(): void
     {
         DB::table('subject_year_names')->delete();
+        DB::table('seat_number_patterns')->delete(); // feature 004 default rows reference the years (restrict)
+        DB::table('academic_year_grade_systems')->delete();
         DB::table('academic_years')->delete();
         $active = $this->legacyYear(['code' => '2026-2027', 'name' => '1448هـ الموافق 2026/2027م', 'is_current' => true, 'status' => 'ACTIVE', 'activated_at' => '2026-09-01 08:00:00']);
         $locked = $this->legacyYear(['code' => '2025-2026', 'name' => 'قديم', 'is_locked' => true, 'status' => 'LOCKED']);
@@ -68,6 +70,8 @@ class AcademicYearLifecycleMigrationTest extends TestCase
     public function test_legacy_flags_are_never_rewritten_by_the_backfill(): void
     {
         DB::table('subject_year_names')->delete();
+        DB::table('seat_number_patterns')->delete(); // feature 004 default rows reference the years (restrict)
+        DB::table('academic_year_grade_systems')->delete();
         DB::table('academic_years')->delete();
         $this->legacyYear(['code' => '2026-2027', 'is_current' => true, 'status' => 'ACTIVE']);
         $this->legacyYear(['code' => '2024-2025', 'is_locked' => true, 'status' => 'LOCKED']);
@@ -83,6 +87,8 @@ class AcademicYearLifecycleMigrationTest extends TestCase
     public function test_two_current_years_keep_only_the_latest_activation_active(): void
     {
         DB::table('subject_year_names')->delete();
+        DB::table('seat_number_patterns')->delete(); // feature 004 default rows reference the years (restrict)
+        DB::table('academic_year_grade_systems')->delete();
         DB::table('academic_years')->delete();
         $older = $this->legacyYear(['code' => '2022-2023', 'is_current' => true, 'activated_at' => '2022-09-01 08:00:00']);
         $newer = $this->legacyYear(['code' => '2023-2024', 'is_current' => true, 'activated_at' => '2023-09-01 08:00:00']);
@@ -97,6 +103,8 @@ class AcademicYearLifecycleMigrationTest extends TestCase
     public function test_backfill_is_idempotent(): void
     {
         DB::table('subject_year_names')->delete();
+        DB::table('seat_number_patterns')->delete(); // feature 004 default rows reference the years (restrict)
+        DB::table('academic_year_grade_systems')->delete();
         DB::table('academic_years')->delete();
         $this->legacyYear(['code' => '27', 'name' => '2027-2026', 'status' => 'DRAFT']);
         $this->migration()->backfill();

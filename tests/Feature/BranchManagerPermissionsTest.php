@@ -40,6 +40,11 @@ class BranchManagerPermissionsTest extends TestCase
         'reports.print_official',
         'rules.view', // feature 003: read-only view of the year rule sets (contracts/permissions.md)
         'enrollments.view', // feature 003: read-only view of own-branch enrollments
+        'marks.view', // feature 004 (INTEGRATION 3.2): the branch enters and approves its own raw marks
+        'marks.enter',
+        'marks.approve_branch',
+        'marks.unlock_request',
+        'marks.seats_branch',
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */
@@ -55,6 +60,12 @@ class BranchManagerPermissionsTest extends TestCase
         'users.manage',
         'audit.view',
         'windows.manage',
+        'marks.approve_central', // feature 004: central approval, unlock decisions, central seats and confidential numbers stay at HQ
+        'marks.unlock_decide',
+        'marks.enter_diploma',
+        'marks.seats_central',
+        'marks.confidential_manage',
+        'marks.audit_view',
     ];
 
     private User $manager;

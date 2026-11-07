@@ -208,6 +208,9 @@ class AcademicSystemSeeder extends Seeder
         // Feature 003: the 9 academic permissions and the hq_documents_unit_head role (idempotent, same as the migration).
         (require database_path('migrations/2026_11_20_000013_add_studies_exams_roles_and_permissions.php'))->up();
 
+        // Feature 004: the 11 marks.* permissions and their default role grants (idempotent, same as the migration).
+        (require database_path('migrations/2026_12_01_000005_seed_marks_permissions_and_roles.php'))->up();
+
         // 3. Branches
         $branchesData = [
             ['code' => '01', 'name' => 'فرع طرابلس المركزي', 'city' => 'طرابلس', 'address' => 'طريق الشط', 'phone' => '021-3344551', 'email' => 'tripoli@iiis.sch.ly'],

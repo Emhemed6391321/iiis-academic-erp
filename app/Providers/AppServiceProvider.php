@@ -17,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
         \App\Services\Safety\AppendOnlyGuard::register('administrative_decisions', 'trg_decision', null, 'DECISION_APPEND_ONLY');
         // Feature 003 US8: the enrollment status-change chain is append-only.
         \App\Services\Safety\AppendOnlyGuard::register('enrollment_status_changes', 'trg_enrollchg', null, 'ENROLLMENT_CHANGE_APPEND_ONLY');
+        // Feature 004: the approval events of a mark sheet are append-only; the audit goes through the 001 ledger only.
+        \App\Services\Safety\AppendOnlyGuard::register('mark_approval_events', 'trg_markevent', null, 'MARK_EVENT_APPEND_ONLY');
+        $this->app->bind(\App\Contracts\Marks\MarksAuditor::class, \App\Services\Marks\LedgerMarksAuditor::class);
 
         // Standalone XLSX Engine fallback autoloader
         spl_autoload_register(function ($class) {

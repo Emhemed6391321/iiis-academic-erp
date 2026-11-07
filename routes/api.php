@@ -485,5 +485,18 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/{id}/restore', [\App\Http\Controllers\Api\BackupController::class, 'restoreBackup'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
         Route::delete('/{id}', [\App\Http\Controllers\Api\BackupController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
     });
+
+    // =========================================================================
+    // 24. Feature (module) switches - feature 004 owns them (INTEGRATION 2); super_admin only, reason mandatory, audited
+    // =========================================================================
+    Route::get('/system/feature-switches', [\App\Http\Controllers\Api\System\FeatureSwitchController::class, 'index'])->middleware('permission:admin_settings.view');
+    Route::put('/system/feature-switches/{key}', [\App\Http\Controllers\Api\System\FeatureSwitchController::class, 'update'])->middleware('permission:admin_settings.manage');
+
+    // =========================================================================
+    // 25. Grade entry and staged approval (feature 004, module marks_entry; closed until a super_admin opens it).
+    //     Routes are added by the story phases; every one carries `permission:<marks.*>` (contracts/marks-api.md).
+    // =========================================================================
+    Route::prefix('marks')->middleware('module.closed:marks_entry')->group(function () {
+    });
 });
 
