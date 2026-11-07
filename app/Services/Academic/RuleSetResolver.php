@@ -15,7 +15,7 @@ use InvalidArgumentException;
  */
 final class RuleSetResolver
 {
-    public const COMPONENTS = ['COURSEWORK', 'EXAM', 'TOTAL'];
+    public const COMPONENTS = ['COURSEWORK', 'EXAM', 'TOTAL', 'PERIOD'];
 
     /** Sheets of these periods are always approved centrally, whatever the year policy lists (INTEGRATION 4.2). */
     private const ALWAYS_CENTRAL_PERIOD_KEYS = ['DIPLOMA_FINAL', 'SECOND_ROUND_DIPLOMA'];
@@ -76,6 +76,8 @@ final class RuleSetResolver
 
         return match ($component) {
             'COURSEWORK' => new MarkLimits($rule->maxCoursework),
+            // M-6: the cap of one periodic assessment; until the head of studies sets it, the coursework maximum bounds the cell
+            'PERIOD' => new MarkLimits($rule->maxPeriod ?? $rule->maxCoursework),
             'EXAM' => new MarkLimits($rule->maxExam, $this->examMinimum($rule)),
             'TOTAL' => new MarkLimits($rule->maxMark, $rule->minMark),
         };

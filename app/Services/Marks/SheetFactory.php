@@ -239,14 +239,15 @@ class SheetFactory
     }
 
     /**
-     * Which rule-set component bounds a sheet component. OPEN CLIENT QUESTION: the rule pack has no per-period cap for
-     * grade-3 coursework (INTEGRATION C-8), so PERIOD cells are bounded by the whole-coursework maximum and DIPLOMA_EXAM
-     * cells by the exam maximum until the office supplies the real caps.
+     * Which rule-set component bounds a sheet component. PERIOD cells use the per-subject period cap (decision M-6,
+     * subject_rules.max_period; the resolver falls back to the coursework maximum while it is unset); DIPLOMA_EXAM cells
+     * are bounded by the exam maximum.
      */
     public static function limitComponent(string $sheetComponent): string
     {
         return match ($sheetComponent) {
-            MarkSheet::COMPONENT_COURSEWORK, MarkSheet::COMPONENT_PERIOD => 'COURSEWORK',
+            MarkSheet::COMPONENT_COURSEWORK => 'COURSEWORK',
+            MarkSheet::COMPONENT_PERIOD => 'PERIOD',
             default => 'EXAM',
         };
     }

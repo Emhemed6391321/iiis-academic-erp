@@ -32,6 +32,7 @@ return [
         'UNLOCK_REQUESTED',
         'UNLOCK_REJECTED',
         'PERIOD_OVERRIDE_USED',
+        'ACADEMIC_YEAR_GRADE_SYSTEM_SET', // decision M-5: the audited switch of a year's grade system
     ],
 
     // Events that must name the approving user.
@@ -161,5 +162,7 @@ return [
         'ROLLOVER_REVERTED',
         'YEAR_CLOSED',
         'YEAR_REOPENED',
+        // decision M-5: marks:set-grade-system (MARKS / LEGACY owner of an academic year)
+        'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
     ],
 ];

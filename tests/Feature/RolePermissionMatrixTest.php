@@ -237,7 +237,7 @@ class RolePermissionMatrixTest extends TestCase
 
         $held = fn (string $role) => Role::where('name', $role)->firstOrFail()->permissions()->where('code', 'like', 'marks.%')->pluck('code')->sort()->values()->all();
         $branch = ['marks.approve_branch', 'marks.enter', 'marks.seats_branch', 'marks.unlock_request', 'marks.view'];
-        $this->assertSame($branch, $held('branch_manager'));
+        $this->assertSame(['marks.approve_branch', 'marks.audit_view', 'marks.enter', 'marks.seats_branch', 'marks.unlock_request', 'marks.view'], $held('branch_manager'), 'M-10: the branch manager also reads the audit history');
         $this->assertSame($branch, $held('branch_exams_officer'));
         $this->assertSame(['marks.approve_central', 'marks.enter_diploma', 'marks.view'], $held('hq_exams_director'));
         $this->assertSame(

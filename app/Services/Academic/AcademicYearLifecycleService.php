@@ -8,6 +8,7 @@ use App\Models\AcademicYear;
 use App\Models\OperationalWindow;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The SINGLE writer of academic-year state (feature 003, research R6). `lifecycle` is the source of truth; the legacy
@@ -58,6 +59,14 @@ final class AcademicYearLifecycleService
 
             // the ten assessment periods exist from day one, disabled and undated (feature 003 US2, FR-008)
             OperationalWindow::provisionPeriodsForYear($year->id, $this->actorId());
+
+            // legacy-ownership-plan O-1 / decision M-5: a year created after the 004 backfill is owned by the new marks system
+            if (Schema::hasTable('academic_year_grade_systems')) {
+                DB::table('academic_year_grade_systems')->insertOrIgnore([
+                    'academic_year_id' => $year->id, 'system' => 'MARKS', 'decided_at' => now(),
+                    'note' => 'عام جديد بنظام رصد الدرجات الجديد', 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
 
             return $year->fresh();
         });

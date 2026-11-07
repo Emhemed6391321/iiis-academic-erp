@@ -55,4 +55,4 @@ Moving legacy grades into the new model is not done by 004. Feature 007 (histori
 - D-2: Approve the switch rules in section 4 (nothing in flight, signed acceptance per year, super_admin only, one-way once new sheets exist).
 - D-3: Approve that legacy grades of earlier years are imported by feature 007 rather than keyed again, and that until then they are read-only.
 
-Open items (engineering): O-1 record the system row when a year is created; O-2 build the audited switch tooling (not in 004 scope; today only the migration backfill writes this table); O-3 the legacy `getGradeSheet` demo fallback that leaks other branches stays unreachable because `grading` stays closed (K-14).
+Open items (engineering): O-1 DONE: `AcademicYearLifecycleService::create` now records the `MARKS` row; O-2 DONE: `php artisan marks:set-grade-system {year} {MARKS|LEGACY} --reason= --by= [--dry-run]` enforces section 4 (decisions M-5, D-1 = 2026-2027); O-3 the legacy `getGradeSheet` demo fallback that leaks other branches stays unreachable because `grading` stays closed (K-14).

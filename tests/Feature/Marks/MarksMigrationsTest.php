@@ -172,7 +172,7 @@ class MarksMigrationsTest extends AcademicTestCase
     public function test_default_role_matrix_follows_integration_3_2(): void
     {
         $matrix = [
-            'branch_manager' => ['marks.view', 'marks.enter', 'marks.approve_branch', 'marks.unlock_request', 'marks.seats_branch'],
+            'branch_manager' => ['marks.view', 'marks.enter', 'marks.approve_branch', 'marks.unlock_request', 'marks.seats_branch', 'marks.audit_view'], // audit_view: M-10 (migration 2026_12_01_000007)
             'branch_exams_officer' => ['marks.view', 'marks.enter', 'marks.approve_branch', 'marks.unlock_request', 'marks.seats_branch'],
             'hq_studies_exams_office_director' => ['marks.approve_central', 'marks.unlock_decide', 'marks.seats_branch', 'marks.seats_central',
                 'marks.confidential_manage', 'marks.audit_view', 'marks.view', 'marks.approve_branch', 'marks.enter_diploma'],
@@ -261,5 +261,21 @@ class MarksMigrationsTest extends AcademicTestCase
                 $this->assertDoesNotMatchRegularExpression("/Schema::(table|drop\\w*|rename)\\(\\s*'{$legacy}'/", $code, "{$name} must not alter {$legacy}");
             }
         }
+    }
+
+    public function test_the_branch_manager_audit_grant_migration_is_idempotent_and_additive(): void
+    {
+        $roleId = DB::table('roles')->where('name', 'branch_manager')->value('id');
+        $permId = DB::table('permissions')->where('code', 'marks.audit_view')->value('id');
+        $total = DB::table('role_permissions')->count();
+        $grant = fn () => DB::table('role_permissions')->where('role_id', $roleId)->where('permission_id', $permId)->count();
+        $this->assertSame(1, $grant());
+
+        DB::table('role_permissions')->where('role_id', $roleId)->where('permission_id', $permId)->delete();
+        $migration = require database_path('migrations/2026_12_01_000007_grant_marks_audit_view_to_branch_manager.php');
+        $migration->up();
+        $migration->up();
+        $this->assertSame(1, $grant());
+        $this->assertSame($total, DB::table('role_permissions')->count(), 'only the missing grant was re-inserted');
     }
 }

@@ -52,6 +52,7 @@ class BranchManagerPermissionsTest extends TestCase
         'enrollment_changes.request',
         'rollover.plan',
         'rollover.run',
+        'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */
@@ -72,7 +73,6 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.enter_diploma',
         'marks.seats_central',
         'marks.confidential_manage',
-        'marks.audit_view',
         'results.compute', // feature 005: central results work stays at HQ / the exams officer
         'results.approve_release',
         'results.recompute_request',
