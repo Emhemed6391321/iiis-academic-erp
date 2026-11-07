@@ -371,6 +371,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/review-items/{id}/resolve', [$catalog, 'resolveReviewItem'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
         Route::post('/courses/{id}/link-subject', [$catalog, 'linkCourse'])->middleware('permission:catalog.manage');
 
+        // Branch exam center codes 201..320 (US9). Reads: branches.view|branch_exam_codes.manage.
+        $examCodes = \App\Http\Controllers\Api\Academic\BranchExamCodeController::class;
+        Route::get('/branch-exam-codes', [$examCodes, 'index'])->middleware('permission:branches.view|branch_exam_codes.manage');
+        Route::put('/branch-exam-codes/{branchId}', [$examCodes, 'update'])->whereNumber('branchId')->middleware('permission:branch_exam_codes.manage');
+
         // The ten assessment periods and branch extensions (US2). Reads: windows.view|periods.manage.
         $periods = \App\Http\Controllers\Api\Academic\AssessmentPeriodController::class;
         Route::get('/years/{id}/periods', [$periods, 'index'])->whereNumber('id')->middleware('permission:windows.view|periods.manage');

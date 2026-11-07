@@ -233,11 +233,11 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 ## Phase 12: User Story 9 — Branch exam codes 201..320 (P3)
 
 ### Tests (write first)
-- [ ] T118 [P] [US9] `tests/Feature/Academic/BranchExamCodeTest.php`: range 201..320 enforced in PHP, unique when present, null allowed, duplicate → 422, `branches.code` never touched, change audited `BRANCH_EXAM_CODE_CHANGED`; seed matches only 1:1 normalized names and never overwrites a non-empty value; Tripoli/Gharb and test branches stay empty with `BRANCH_CODE_UNMATCHED`; branch list shows «بلا رمز امتحاني» warning; re-run = 0 changes; routes need `branch_exam_codes.manage` (read `branches.view`), branch manager cannot write.
+- [x] T118 [P] [US9] `tests/Feature/Academic/BranchExamCodeTest.php`: range 201..320 enforced in PHP, unique when present, null allowed, duplicate → 422, `branches.code` never touched, change audited `BRANCH_EXAM_CODE_CHANGED`; seed matches only 1:1 normalized names and never overwrites a non-empty value; Tripoli/Gharb and test branches stay empty with `BRANCH_CODE_UNMATCHED`; branch list shows «بلا رمز امتحاني» warning; re-run = 0 changes; routes need `branch_exam_codes.manage` (read `branches.view`), branch manager cannot write.
 
 ### Implementation
-- [ ] T119 [US9] Data file `database/data/academic/branch_exam_codes.php` (23 official rows) + migration `2026_11_20_000012_add_exam_center_code_to_branches.php`.
-- [ ] T120 [US9] `app/Services/Academic/BranchExamCodeService.php` (normalize, match 1:1, assign, report) + `BranchExamCodeController` + routes (`GET/PUT /academic/branch-exam-codes`); UI warning in the branches list view.
+- [x] T119 [US9] Data file `database/data/academic/branch_exam_codes.php` (23 official rows) + migration `2026_11_20_000012_add_exam_center_code_to_branches.php`.
+- [x] T120 [US9] `app/Services/Academic/BranchExamCodeService.php` (normalize, match 1:1, assign, report) + `BranchExamCodeController` + routes (`GET/PUT /academic/branch-exam-codes`); UI warning in the branches list view.
 
 ---
 
