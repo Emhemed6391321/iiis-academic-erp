@@ -196,7 +196,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T097 [US7] `app/Services/Academic/SimulationService.php`.
 - [x] T098 [P] [US7] `app/Contracts/Academic/MarkSetProvider.php` + `app/Services/Academic/RuleImpactPreviewService.php`.
 - [x] T099 [US7] `app/Http/Controllers/Api/Academic/RuleSimulationController.php` + routes (`simulate`, `simulation-cases`, `impact-preview`).
-- [ ] T100 [P] [US7] UI: `sections/rule_simulator.blade.php` + Alpine (paste marks, side-by-side compare, saved cases).
+- [x] T100 [P] [US7] UI: `sections/rule_simulator.blade.php` + Alpine (paste marks, side-by-side compare, saved cases).
 
 ---
 
@@ -218,7 +218,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T111 [US8] Hook `EnrollmentLedger::createForRegistration` into 002's `app/Services/Registration/RegistrationEnrollmentService.php` (one guarded call, same transaction; path per 002's final location).
 - [x] T112 [US8] Hook `EnrollmentLedger::createFollowUp` into `SettingsController::executeStudentProgression` after each `$student->update(...)`, inside its transaction and behind the flag; decision logic untouched. (`recordPromotion` is retired — INTEGRATION §4.1.)
 - [x] T113 [US8] `app/Http/Controllers/Api/Academic/EnrollmentController.php` + routes (read-only).
-- [ ] T114 [P] [US8] UI: `sections/enrollments_ledger.blade.php` + Alpine.
+- [x] T114 [P] [US8] UI: `sections/enrollments_ledger.blade.php` + Alpine.
 - [x] T115 [P] [US8] Commands `academic:snapshot-counts --out=` and `academic:diff-counts before after` (row count + sha256 per protected table; allowed-diff list per `plan.md` rehearsal step 4) in `app/Console/Commands/`, with a unit test `tests/Feature/Academic/SnapshotCountsCommandsTest.php` proving a tampered `students` row is flagged.
 
 ---

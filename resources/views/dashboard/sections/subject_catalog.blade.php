@@ -114,6 +114,37 @@
             </div>
         </div>
 
+        {{-- link a legacy course to a catalogue subject (catalog.manage) --}}
+        @if($canManageCatalog)
+        <div x-show="ac.catalogTab === 'subjects'" class="p-4 rounded-2xl border space-y-3" data-ac-form="course-link" :class="darkMode ? 'border-slate-700 bg-slate-800/40' : 'border-slate-200 bg-slate-50'">
+            <h4 class="text-sm font-black">ربط مقرر قديم بالكتالوج</h4>
+            <p class="text-[11px] text-slate-500">للمقررات التي تعذّر ربطها آلياً: اختر عاماً ثم المقرر القديم والمقرر الرسمي المقابل له واكتب سبب الربط ليُوثَّق.</p>
+            @include('dashboard.partials.academic_notice', ['screen' => 'courselink'])
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                <label class="text-xs font-bold space-y-1"><span>عام المقرر القديم</span>
+                    <select x-model="ac.courseLink.yearId" @change="acLoadCourseLink()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <option value="">— كل الأعوام —</option>
+                        <template x-for="y in ac.years" :key="y.id"><option :value="y.id" x-text="y.name"></option></template>
+                    </select></label>
+                <label class="text-xs font-bold space-y-1"><span>المقرر القديم *</span>
+                    <select x-model="ac.courseLink.courseId" @focus="ac.courseLink.loaded || acLoadCourseLink()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <option value="">— اختر —</option>
+                        <template x-for="c in ac.courseLink.courses" :key="c.id"><option :value="c.id" x-text="c.code + ' · ' + c.name + (c.subject_id ? ' (مرتبط بـ ' + acCourseSubject(c) + ')' : ' (غير مرتبط)')"></option></template>
+                    </select></label>
+                <label class="text-xs font-bold space-y-1"><span>المقرر في الكتالوج *</span>
+                    <select x-model="ac.courseLink.subjectId" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <option value="">— اختر —</option>
+                        <template x-for="s in ac.subjects" :key="s.id"><option :value="s.id" x-text="s.name + (s.official_code ? ' (' + s.official_code + ')' : '')"></option></template>
+                    </select></label>
+                <label class="text-xs font-bold space-y-1"><span>سبب الربط *</span><input type="text" x-model="ac.courseLink.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" data-ac-write="course-link" @click="acLinkCourse()" :disabled="ac.busy.courselink" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">ربط المقرر</button>
+                <button type="button" @click="acLoadCourseLink()" :disabled="ac.busy.courselink" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">تحديث القائمة</button>
+            </div>
+        </div>
+        @endif
+
         {{-- sections --}}
         <div x-show="ac.catalogTab === 'sections'" x-cloak class="space-y-4">
             @include('dashboard.partials.academic_notice', ['screen' => 'sections'])
