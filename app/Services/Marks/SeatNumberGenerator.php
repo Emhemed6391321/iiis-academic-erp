@@ -195,7 +195,9 @@ class SeatNumberGenerator
         }
 
         // A year created after the default-pattern migration has none: create the default lazily and say so.
-        return SeatNumberPattern::create([
+        // US8 (T087): not persisted here. The default is saved by issueBatch inside the same transaction as the audited numbers,
+        // so a failed audit (or a failed batch) leaves no unaudited pattern row behind.
+        return new SeatNumberPattern([
             'academic_year_id' => $yearId, 'scope' => $scope, 'pattern' => self::DEFAULT_PATTERNS[$scope],
             'sort_mode' => SeatNumberPattern::SORT_NAME_ALPHA, 'updated_by' => $actor->id,
         ]);
@@ -255,6 +257,9 @@ class SeatNumberGenerator
                 $this->auditor->recordMany($chunk);
             }
             if ($records !== []) {
+                if (! $pattern->exists) {
+                    $pattern->save(); // the lazy default, persisted together with the numbers it produced
+                }
                 SeatNumberPattern::whereKey($pattern->id)->whereNull('locked_at')->update(['locked_at' => now()]);
             }
 
