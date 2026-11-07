@@ -119,17 +119,17 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T047 [P] [US3] `tests/Feature/Marks/SheetStateMachineTest.php`: every legal transition (`draft -> branch_approved`, `branch_approved -> central_approved`, `branch_approved -> returned`, `returned -> branch_approved`, `central_approved` + unlock => re-approval) and every illegal one (e.g. `draft -> central_approved`, edit while `branch_approved`) rejected; `requires_central=false` is final at `branch_approved`; each transition writes a `mark_approval_events` row + audit in one transaction; stale `version` => 409; audit failure rolls the transition back.
-- [ ] T048 [P] [US3] `tests/Feature/Marks/ApproveBranchTest.php`: required empty cell => 422 `incomplete_sheet` with `missing:[{enrollment_id,name}]` (US3.1, SC-003); blind student computer cell not required; EXCLUDED ignored; period closed => 422; edit after approval => 423 `locked` with unlock hint (US3.4); coursework sheet and exam sheet approve independently (US3.5); another branch's user 404; user lacking `marks.approve_branch` 403.
-- [ ] T049 [P] [US3] `tests/Feature/Marks/ReviewPrintTest.php`: payload has course, round, period, branch, year, teacher, raw values only with G / cheating markers, signature lines and stamp slot (US3.2, FR-011); printed signatory names come from the server payload of the existing official-signatories service, never from admin-only `adminSettings`; branch isolation 404.
+- [x] T047 [P] [US3] `tests/Feature/Marks/SheetStateMachineTest.php`: every legal transition (`draft -> branch_approved`, `branch_approved -> central_approved`, `branch_approved -> returned`, `returned -> branch_approved`, `central_approved` + unlock => re-approval) and every illegal one (e.g. `draft -> central_approved`, edit while `branch_approved`) rejected; `requires_central=false` is final at `branch_approved`; each transition writes a `mark_approval_events` row + audit in one transaction; stale `version` => 409; audit failure rolls the transition back.
+- [x] T048 [P] [US3] `tests/Feature/Marks/ApproveBranchTest.php`: required empty cell => 422 `incomplete_sheet` with `missing:[{enrollment_id,name}]` (US3.1, SC-003); blind student computer cell not required; EXCLUDED ignored; period closed => 422; edit after approval => 423 `locked` with unlock hint (US3.4); coursework sheet and exam sheet approve independently (US3.5); another branch's user 404; user lacking `marks.approve_branch` 403.
+- [x] T049 [P] [US3] `tests/Feature/Marks/ReviewPrintTest.php`: payload has course, round, period, branch, year, teacher, raw values only with G / cheating markers, signature lines and stamp slot (US3.2, FR-011); printed signatory names come from the server payload of the existing official-signatories service, never from admin-only `adminSettings`; branch isolation 404.
 
 ### Implementation
 
-- [ ] T050 [US3] `app/Services/Marks/SheetStateMachine.php` (only writer of `mark_sheets.status`; `version` check; `mark_approval_events` + `MarksAuditor` in one transaction; dispatches `SheetBranchApproved`).
-- [ ] T051 [US3] `app/Http/Controllers/Api/Marks/SheetApprovalController.php`: `POST /sheets/{id}/approve-branch` (`{version}`, `marks.approve_branch`), missing-list builder.
-- [ ] T052 [US3] `app/Services/Marks/SheetReviewPrintBuilder.php` + `GET /sheets/{id}/review-print` (`marks.view`) + `resources/views/marks/review-print.blade.php` (CSS `@page`, raw values only).
-- [ ] T053 [P] [US3] Locked-cell UI states and approve button with missing-students dialog in `resources/views/marks/sheet.blade.php`.
-- [ ] T054 [P] [US3] `app/Services/Marks/MarkReader.php` (`approvedMarksFor(int $enrollmentId, ?string $round): array`, approved-state only) and `MarkSheet::isApproved()` (`branch_approved` when `!requires_central`, `central_approved` otherwise), consumed by 005.
+- [x] T050 [US3] `app/Services/Marks/SheetStateMachine.php` (only writer of `mark_sheets.status`; `version` check; `mark_approval_events` + `MarksAuditor` in one transaction; dispatches `SheetBranchApproved`).
+- [x] T051 [US3] `app/Http/Controllers/Api/Marks/SheetApprovalController.php`: `POST /sheets/{id}/approve-branch` (`{version}`, `marks.approve_branch`), missing-list builder.
+- [x] T052 [US3] `app/Services/Marks/SheetReviewPrintBuilder.php` + `GET /sheets/{id}/review-print` (`marks.view`) + `resources/views/marks/review-print.blade.php` (CSS `@page`, raw values only).
+- [x] T053 [P] [US3] Locked-cell UI states and approve button with missing-students dialog in `resources/views/marks/sheet.blade.php`.
+- [x] T054 [P] [US3] `app/Services/Marks/MarkReader.php` (`approvedMarksFor(int $enrollmentId, ?string $round): array`, approved-state only) and `MarkSheet::isApproved()` (`branch_approved` when `!requires_central`, `central_approved` otherwise), consumed by 005.
 
 ---
 

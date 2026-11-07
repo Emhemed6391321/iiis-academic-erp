@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Services\Marks;
+
+use App\Contracts\Marks\MarksAuditor;
+use App\Events\SheetBranchApproved;
+use App\Events\SheetCentralApproved;
+use App\Events\SheetReturned;
+use App\Exceptions\Marks\IllegalSheetTransition;
+use App\Exceptions\Marks\IncompleteSheetException;
+use App\Exceptions\Marks\InvalidMarkInput;
+use App\Exceptions\Marks\VersionConflictException;
+use App\Models\Marks\Mark;
+use App\Models\Marks\MarkApprovalEvent;
+use App\Models\Marks\MarkSheet;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
+use App\Models\StudyYear;
+use App\Models\User;
+use App\Services\Audit\AuditRecord;
+use App\Support\Database\BusyRetry;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The ONLY writer of mark_sheets.status (data-model "State machine"). Every move:
+ *  - checks the legal source states and the sheet `version` (optimistic lock, 409 on a stale one),
+ *  - updates the sheet with a version-guarded UPDATE,
+ *  - appends a mark_approval_events row and a protected audit entry through MarksAuditor,
+ * all in one short IMMEDIATE transaction wrapped by BusyRetry, so a failing audit rolls the move back.
+ *
+ *   draft | returned --approveBranch--> branch_approved --approveCentral--> central_approved   (central only if requires_central)
+ *   branch_approved --returnToBranch--> returned                                              (central only if requires_central)
+ *   branch_approved | central_approved --reapprove (after an unlock cycle)--> branch_approved (reapproval = true)
+ */
+class SheetStateMachine
+{
+    public function __construct(
+        private readonly MarksAuditor $auditor,
+        private readonly MarksPeriodGate $gate,
+    ) {}
+
+    /**
+     * Branch final approval: locks the sheet. Every required, active cell must hold a value or a status.
+     *
+     * @throws IncompleteSheetException
+     */
+    public function approveBranch(MarkSheet $sheet, User $actor, int $expectedVersion, ?string $note = null): MarkSheet
+    {
+        return $this->move($sheet, $actor, $expectedVersion, 'BRANCH_APPROVE', [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED],
+            MarkSheet::STATUS_BRANCH_APPROVED, 'SHEET_BRANCH_APPROVED', $note,
+            ['branch_approved_by' => $actor->id, 'branch_approved_at' => now(), 'reapproval' => false],
+            SheetBranchApproved::class, gated: true, requireComplete: true);
+    }
+
+    /** Central approval of a sheet whose period requires it. */
+    public function approveCentral(MarkSheet $sheet, User $actor, int $expectedVersion, ?string $note = null): MarkSheet
+    {
+        return $this->move($sheet, $actor, $expectedVersion, 'CENTRAL_APPROVE', [MarkSheet::STATUS_BRANCH_APPROVED],
+            MarkSheet::STATUS_CENTRAL_APPROVED, 'SHEET_CENTRAL_APPROVED', $note,
+            ['central_approved_by' => $actor->id, 'central_approved_at' => now()],
+            SheetCentralApproved::class, needsCentral: true);
+    }
+
+    /** Central send-back to the branch; the reason is mandatory. */
+    public function returnToBranch(MarkSheet $sheet, User $actor, int $expectedVersion, string $reason): MarkSheet
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5) {
+            throw new InvalidMarkInput('سبب الإعادة إلى الفرع مطلوب (5 أحرف على الأقل).');
+        }
+
+        return $this->move($sheet, $actor, $expectedVersion, 'RETURN', [MarkSheet::STATUS_BRANCH_APPROVED],
+            MarkSheet::STATUS_RETURNED, 'SHEET_RETURNED', $reason,
+            ['returned_by' => $actor->id, 'returned_at' => now(), 'return_reason' => $reason],
+            SheetReturned::class, needsCentral: true);
+    }
+
+    /**
+     * Re-lock after an unlock cycle: only legal while some cell still carries an approved unlock request.
+     * The sheet falls back to branch_approved with reapproval = true, so a sheet that requires central approval
+     * re-enters the central queue.
+     */
+    public function reapprove(MarkSheet $sheet, User $actor, int $expectedVersion, ?string $note = null): MarkSheet
+    {
+        return $this->move($sheet, $actor, $expectedVersion, 'REAPPROVE', [MarkSheet::STATUS_BRANCH_APPROVED, MarkSheet::STATUS_CENTRAL_APPROVED],
+            MarkSheet::STATUS_BRANCH_APPROVED, 'SHEET_REAPPROVED', $note,
+            ['branch_approved_by' => $actor->id, 'branch_approved_at' => now(), 'central_approved_by' => null, 'central_approved_at' => null, 'reapproval' => true],
+            SheetBranchApproved::class, gated: true, requireUnlocked: true);
+    }
+
+    /**
+     * @param  array<int, string>  $from
+     * @param  array<string, mixed>  $columns
+     * @param  class-string  $eventClass
+     */
+    private function move(
+        MarkSheet $sheet, User $actor, int $expectedVersion, string $action, array $from, string $to, string $auditEvent, ?string $note,
+        array $columns, string $eventClass, bool $gated = false, bool $requireComplete = false, bool $requireUnlocked = false, bool $needsCentral = false,
+    ): MarkSheet {
+        $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
+        $override = false;
+        if ($gated && ! $this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
+            if (! $actor->isSuperAdmin()) {
+                $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $note); // throws
+            }
+            $override = true; // audited inside the transaction
+        }
+
+        $fresh = BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $expectedVersion, $action, $from, $to, $auditEvent, $note, $columns, $override, $levelOrder, $requireComplete, $requireUnlocked, $needsCentral): MarkSheet {
+            $current = MarkSheet::withoutGlobalScopes()->findOrFail($sheet->id);
+            if ($current->source !== MarkSheet::SOURCE_ENTRY) {
+                throw new IllegalSheetTransition('الكشوف المستوردة من الأعوام السابقة للقراءة فقط.');
+            }
+            if ((int) $current->version !== $expectedVersion) {
+                throw new VersionConflictException([$this->staleSheet($current)], 'تغيّرت حالة الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.');
+            }
+            if (! in_array($current->status, $from, true) || ($needsCentral && ! $current->requires_central)) {
+                throw new IllegalSheetTransition;
+            }
+            if ($requireUnlocked && ! Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id')->exists()) {
+                throw new IllegalSheetTransition('لا توجد خانة مفتوحة بطلب فك اعتماد في هذا الكشف.');
+            }
+            if ($requireComplete) {
+                $missing = $this->missing($current);
+                if ($missing !== []) {
+                    throw new IncompleteSheetException($missing);
+                }
+            }
+            if ($override) {
+                $this->gate->assertOpen($current->period_key, $current->branch_id, $current->academic_year_id, $levelOrder, $actor, $note);
+            }
+
+            $values = ['status' => $to, 'version' => $expectedVersion + 1, 'updated_at' => now()] + $columns;
+            $affected = MarkSheet::withoutGlobalScopes()->whereKey($current->id)->where('version', $expectedVersion)->whereIn('status', $from)->update($values);
+            if ($affected !== 1) {
+                throw new VersionConflictException([$this->staleSheet(MarkSheet::withoutGlobalScopes()->findOrFail($current->id))], 'تغيّرت حالة الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.');
+            }
+
+            if ($action === 'REAPPROVE') {
+                $locked = Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id');
+                $unlockIds = (clone $locked)->pluck('unlock_request_id')->unique()->all();
+                $locked->update(['unlock_request_id' => null, 'updated_at' => now()]);
+                DB::table('unlock_requests')->whereIn('id', $unlockIds)->update(['status' => 'CONSUMED', 'open_key' => null, 'consumed_at' => now(), 'updated_at' => now()]);
+            }
+
+            MarkApprovalEvent::create([
+                'mark_sheet_id' => $current->id, 'action' => $action, 'from_status' => $current->status, 'to_status' => $to,
+                'actor_id' => $actor->id, 'note' => $note,
+            ]);
+            $this->auditor->record(new AuditRecord(
+                eventType: $auditEvent,
+                entityType: 'mark_sheet',
+                entityId: "sheet:{$current->id}",
+                old: ['status' => $current->status, 'version' => (int) $current->version],
+                new: ['status' => $to, 'version' => $expectedVersion + 1],
+                reason: $note,
+                actorId: $actor->id,
+                branchId: $current->branch_id,
+            ));
+
+            return MarkSheet::withoutGlobalScopes()->findOrFail($current->id);
+        }));
+
+        DB::afterCommit(fn () => event(new $eventClass(
+            $fresh->id, $fresh->branch_id, $fresh->academic_year_id, $fresh->study_level_id, $fresh->subject_id, $fresh->period_key, $fresh->round,
+        )));
+
+        return $fresh;
+    }
+
+    /** @return array<int, array{enrollment_id: int, name: ?string}> active required cells that are still empty */
+    public function missing(MarkSheet $sheet): array
+    {
+        $rows = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)
+            ->where('is_required', true)->where('roster_state', Mark::ROSTER_ACTIVE)->where('entry_status', Mark::EMPTY)
+            ->orderBy('id')->get(['id', 'enrollment_id']);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $rows->pluck('enrollment_id'))->get()->keyBy('id');
+        $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+
+        return $rows->map(fn ($m) => [
+            'enrollment_id' => (int) $m->enrollment_id,
+            'name' => $students[$enrollments[$m->enrollment_id]->student_id ?? 0]->full_name ?? null,
+        ])->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function staleSheet(MarkSheet $s): array
+    {
+        return ['sheet_id' => $s->id, 'server_status' => $s->status, 'server_version' => (int) $s->version];
+    }
+}

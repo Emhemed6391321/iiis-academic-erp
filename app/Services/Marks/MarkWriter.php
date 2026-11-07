@@ -129,6 +129,7 @@ class MarkWriter
 
         // fresh state inside the transaction (the validated rows may be a moment old)
         $fresh = Mark::withoutGlobalScopes()->whereIn('id', array_map(fn ($c) => $c['mark']->id, $cells))->get()->keyBy('id');
+        $this->assertStillOpen($sheet, $fresh); // US3: an approval that committed after validation locks the sheet
         $conflicts = [];
         $changes = [];
         $result = [];
@@ -190,6 +191,20 @@ class MarkWriter
         }
 
         return ['saved' => count($changes), 'cells' => $result];
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, Mark>  $fresh */
+    private function assertStillOpen(MarkSheet $sheet, $fresh): void
+    {
+        $status = MarkSheet::withoutGlobalScopes()->whereKey($sheet->id)->value('status');
+        if (in_array($status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true)) {
+            return;
+        }
+        foreach ($fresh as $mark) {
+            if ($mark->unlock_request_id === null) {
+                throw new SheetLockedException;
+            }
+        }
     }
 
     private function same(?string $old, ?string $new): bool

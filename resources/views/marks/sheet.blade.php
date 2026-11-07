@@ -38,6 +38,15 @@
         button.btn.sec { background: #fff; color: #14268d; }
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
         .small { font-size: 12px; color: #64748b; }
+        /* US3: locked cells, approval bar and the approve / missing-students dialog */
+        tr.locked td { background: #f8fafc; }
+        a.btn { display: inline-block; text-decoration: none; padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #fff; color: #14268d; font-size: 14px; }
+        button.btn.approve { background: #166534; border-color: #166534; }
+        .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+        .dialog { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding: 16px 18px; }
+        .dialog h2 { margin: 0 0 8px; font-size: 18px; color: #14268d; }
+        .dialog ol { margin: 8px 0; padding-inline-start: 22px; }
+        .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     </style>
 </head>
 <body>
@@ -70,6 +79,17 @@
         <div class="msg warn" style="margin-top:8px" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
     </div>
 
+    {{-- US3: review print and branch final approval --}}
+    <div class="card" id="approval-bar">
+        <div class="bar" style="margin-bottom:0">
+            <div class="small">قبل الاعتماد اطبع كشف المراجعة وراجعه مع أوراق الإجابة. بعد الاعتماد يُقفل الكشف كاملاً.</div>
+            <div>
+                <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener">طباعة كشف المراجعة</a>
+                <button type="button" class="btn approve" x-show="sheet.can_approve" @click="askApprove()" :disabled="saving || approving">اعتماد نهائي</button>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="bar">
             <div class="small">
@@ -98,12 +118,14 @@
                 </thead>
                 <tbody>
                     <template x-for="(cell, idx) in cells" :key="cell.mark_id">
-                        <tr :class="{ dirty: cell.dirty, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE' }">
+                        <tr :class="{ dirty: cell.dirty, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', locked: sheet.locked && !cell.editable }">
                             <td class="num" x-text="idx + 1"></td>
                             <td>
                                 <span x-text="cell.student_name || '-'"></span>
                                 <span class="badge" x-show="!cell.is_required">غير مطلوب</span>
                                 <span class="badge warn" x-show="cell.roster_state !== 'ACTIVE'">خارج الكشف</span>
+                                <span class="badge" x-show="sheet.locked && !cell.editable && cell.roster_state === 'ACTIVE'">مقفلة</span>
+                                <span class="badge ok" x-show="sheet.locked && cell.editable">مفتوحة بطلب فك اعتماد</span>
                                 <span class="cellmsg" x-show="cell.message" x-text="cell.message"></span>
                             </td>
                             <td class="num" x-text="cell.academic_number || '-'"></td>
@@ -132,6 +154,35 @@
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا يوجد طلاب مقيّدون في هذا الكشف.</div>
         <div class="small" style="margin-top:8px">المجموع والنتيجة تُحسبان تلقائياً من القواعد المعتمدة ولا تُدخلان يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
     </div>
+
+    {{-- US3: confirm approval --}}
+    <div class="overlay" id="approve-dialog" x-cloak x-show="dialog === 'confirm'">
+        <div class="dialog">
+            <h2>اعتماد الكشف نهائياً</h2>
+            <p>سيُقفل الكشف بعد الاعتماد ولا يُعدَّل أي رقم فيه إلا بطلب فك اعتماد فردي يوافق عليه مدير مكتب الدراسة والامتحانات. هل راجعت الدرجات مع أوراق الإجابة؟</p>
+            <div class="msg err" x-show="approveError" x-text="approveError"></div>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="closeDialog()" :disabled="approving">إلغاء</button>
+                <button type="button" class="btn approve" @click="approve()" :disabled="approving" x-text="approving ? 'جارٍ الاعتماد...' : 'نعم، اعتماد نهائي'"></button>
+            </div>
+        </div>
+    </div>
+
+    {{-- US3: students still without a mark --}}
+    <div class="overlay" id="missing-dialog" x-cloak x-show="dialog === 'missing'">
+        <div class="dialog">
+            <h2>الطلاب الذين لم تُرصد درجاتهم</h2>
+            <p>لا يمكن اعتماد الكشف قبل أن يكون لكل طالب درجة أو حالة (غائب أو غش). أدخل ما يلزم لهؤلاء الطلاب ثم أعد الاعتماد.</p>
+            <ol>
+                <template x-for="m in missing" :key="m.enrollment_id">
+                    <li x-text="m.name || ('طالب رقم ' + m.enrollment_id)"></li>
+                </template>
+            </ol>
+            <div class="actions">
+                <button type="button" class="btn" @click="closeDialog()">حسناً، سأكمل الإدخال</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -159,6 +210,11 @@ function marksSheetPage(sheetId) {
         progress: { required: 0, filled_required: 0 },
         cells: [],
         timer: null,
+        // US3 approval state
+        dialog: '',
+        approving: false,
+        approveError: '',
+        missing: [],
 
         periodLabel() { return PERIODS[this.sheet.period_key] || '...'; },
         componentLabel() { return COMPONENTS[this.sheet.component] || '...'; },
@@ -293,6 +349,47 @@ function marksSheetPage(sheetId) {
             if (status === 404) { return 'الكشف غير موجود أو لا يتبع فرعك.'; }
             if (status === 401) { return 'انتهت الجلسة، سجّل الدخول من جديد.'; }
             return body.message || 'حدث خطأ غير متوقع، أعد المحاولة.';
+        },
+
+        // ---- US3: branch final approval ----
+        closeDialog() { this.dialog = ''; this.approveError = ''; },
+
+        async askApprove() {
+            this.notice = '';
+            this.errorMessage = '';
+            await this.save(); // unsaved edits are saved first so the approval sees them
+            if (this.dirtyCount() > 0) { return; }
+            await this.load();
+            this.dialog = 'confirm';
+        },
+
+        async approve() {
+            this.approving = true;
+            this.approveError = '';
+            try {
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}/approve-branch`, {
+                    method: 'POST', headers: HEADERS, credentials: 'same-origin',
+                    body: JSON.stringify({ version: this.sheet.version })
+                });
+                const body = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    this.dialog = '';
+                    this.notice = body.message || 'تم اعتماد الكشف.';
+                    await this.load();
+                } else if (res.status === 422 && body.code === 'incomplete_sheet') {
+                    this.missing = (body.errors && body.errors.missing) || [];
+                    this.dialog = 'missing';
+                } else if (res.status === 409) {
+                    this.approveError = body.message || 'تغيّر الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.';
+                    await this.load();
+                } else {
+                    this.approveError = this.explain(res.status, body);
+                }
+            } catch (e) {
+                this.approveError = 'تعذّر الاتصال بالخادم. لم يُعتمد الكشف، أعد المحاولة.';
+            } finally {
+                this.approving = false;
+            }
         },
 
         uuid() {

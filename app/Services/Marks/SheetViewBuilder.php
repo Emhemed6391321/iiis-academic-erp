@@ -98,6 +98,7 @@ class SheetViewBuilder
                 'filled_required' => $required->where('entry_status', '!=', Mark::EMPTY)->count(),
             ],
             'can_enter' => $canEnter,
+            'can_approve' => $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,
             'cells' => $cells,
         ];
     }
