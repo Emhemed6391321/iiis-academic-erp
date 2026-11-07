@@ -77,4 +77,74 @@ class FrontendApiContractTest extends TestCase
         $this->assertGreaterThan(100, $checked, 'the scanner found suspiciously few fetch calls');
         $this->assertSame([], $problems, "UI calls without a matching API route:\n" . implode("\n", $problems));
     }
+
+    /**
+     * 003 T117: the academic screens live in public/js/academic-structure.js and call the API through acReq(METHOD, path);
+     * the literal-fetch scanner above cannot see those, so every acReq path is resolved here against the route table.
+     */
+    public function test_academic_module_api_calls_match_registered_routes(): void
+    {
+        $js = (string) file_get_contents(public_path('js/academic-structure.js'));
+        $routes = [];
+        foreach (\Illuminate\Support\Facades\Route::getRoutes() as $route) {
+            foreach ($route->methods() as $method) {
+                $routes[$method][] = preg_replace('/\{[^}]+\}/', '{p}', trim($route->uri(), '/'));
+            }
+        }
+
+        preg_match_all("/acReq\('(GET|POST|PUT|PATCH|DELETE)',\s*/", $js, $calls, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $this->assertGreaterThan(30, count($calls), 'the scanner must see the module calls');
+        foreach ($calls as $call) {
+            $method = $call[1][0];
+            $uri = 'api/v1/academic/' . $this->pathFromExpression($js, $call[0][1] + strlen($call[0][0]));
+            $this->assertContains($uri, $routes[$method] ?? [], "{$method} {$uri} has no matching route");
+        }
+    }
+
+    /** Turns the JS path expression ('/years/' + id + '/labels', optional query) into a route template with {p}. */
+    private function pathFromExpression(string $js, int $offset): string
+    {
+        $depth = 0;
+        $quote = null;
+        $expr = '';
+        for ($i = $offset, $n = strlen($js); $i < $n; $i++) {
+            $c = $js[$i];
+            if ($quote !== null) {
+                $expr .= $c;
+                if ($c === $quote) {
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($c === "'") {
+                $quote = $c;
+            } elseif ($c === '(') {
+                $depth++;
+            } elseif ($c === ')') {
+                if ($depth === 0) {
+                    break;
+                }
+                $depth--;
+            } elseif ($c === ',' && $depth === 0) {
+                break;
+            }
+            $expr .= $c;
+        }
+
+        $path = '';
+        foreach (preg_split('/\s\+\s/', trim($expr)) as $token) {
+            if (preg_match("/^'([^']*)'$/", $token, $m)) {
+                $path .= $m[1];
+            } elseif (! str_starts_with($token, '(') && ! str_contains($token, "'")) {
+                $path .= '{p}';
+            } elseif (! str_ends_with($path, '/') && $path !== '') {
+                // a conditional query string such as (flag ? '?x=1' : '')
+                continue;
+            } else {
+                $path .= '{p}';
+            }
+        }
+
+        return trim(preg_replace('/\?.*$/', '', $path), '/');
+    }
 }

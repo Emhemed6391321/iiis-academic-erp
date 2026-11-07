@@ -88,7 +88,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T042 [US1] Inventory pass (risk R-7): grep every query that fills year pickers (`AcademicYear::all()` etc.), switch to `selectable()`; record the list in `specs/003-academic-structure-rules/checklists/year-selector-inventory.md`; add a regression assertion in `AcademicYearEndpointsTest`.
 - [x] T043 [US1] `app/Http/Controllers/Api/Academic/AcademicYearController.php` + routes in `routes/api.php` (`GET/POST /academic/years`, `PATCH …/labels`, `POST …/activate`, `POST …/close`, `DELETE …`), permission middleware, **no** `module.closed`/Shielded group.
 - [x] T044 [US1] Extend `StudyYearDeletionService` so year deletion returns the Arabic reason + reference counts (enrollments, rule sets, periods, grades) instead of a raw FK error (FR-005). `config/deletion_guard.php` rows (append only, 001 registry) are added by the task that creates each table: `subjects` in T053, `rule_sets` in T074, `student_enrollments` in T107.
-- [ ] T045 [P] [US1] UI: `resources/views/dashboard/sections/academic_years.blade.php` + Alpine component in `resources/views/dashboard/modals/academic_scripts.blade.php` (list, relabel with reason, activate with confirm, close).
+- [x] T045 [P] [US1] UI: `resources/views/dashboard/sections/academic_years.blade.php` + Alpine component in `resources/views/dashboard/modals/academic_scripts.blade.php` (list, relabel with reason, activate with confirm, close).
 
 **Checkpoint**: US1 independently demonstrable.
 
@@ -110,7 +110,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T052 [P] [US3] Models `app/Models/Subject.php`, `SubjectYearName.php` (delete guards).
 - [x] T053 [US3] `app/Services/Academic/SubjectCatalogService.php` (create/update/deactivate/name-per-year/equivalent link/section CRUD/manual course link; usage counting for FR-021) + append `subjects` (and `departments` section usage) rows to `config/deletion_guard.php`.
 - [x] T054 [US3] `app/Http/Controllers/Api/Academic/SubjectCatalogController.php` + routes; wire `CourseController::store` auto-link and `duplicateCourses` `subject_id` copy.
-- [ ] T055 [P] [US3] UI: `sections/subject_catalog.blade.php` + Alpine in `academic_scripts.blade.php`.
+- [x] T055 [P] [US3] UI: `sections/subject_catalog.blade.php` + Alpine in `academic_scripts.blade.php`.
 
 ---
 
@@ -127,7 +127,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T061 [US2] Extend `CheckOperationalWindow` middleware lookup (`window_type = X` OR `period_key = alias(X)`), no behaviour change for existing callers.
 - [x] T062 [US2] `app/Services/Academic/AssessmentPeriodService.php` (set dates, copy from year with shift, extend/revoke per branch with audit) and `app/Services/Academic/PeriodAvailabilityService.php` (signature per INTEGRATION §2).
 - [x] T063 [US2] `app/Http/Controllers/Api/Academic/AssessmentPeriodController.php` + routes incl. `GET /academic/periods/availability`; provision periods on year creation (hook in `AcademicYearLifecycleService::create`).
-- [ ] T064 [P] [US2] UI: `sections/assessment_periods.blade.php` + Alpine.
+- [x] T064 [P] [US2] UI: `sections/assessment_periods.blade.php` + Alpine.
 
 ---
 
@@ -152,7 +152,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T078 [US4] Console command `rules:verify` (rebuild snapshots, compare hash) in `app/Console/Commands/RulesVerify.php`.
 - [x] T079 [US4] Wire the period-activation guard (T070) into `AssessmentPeriodService` using `RuleSetResolver::hasEffective`.
 - [x] T080 [US4] `app/Http/Controllers/Api/Academic/RuleSetController.php` + routes (`GET rule-sets`, `POST rule-sets/{year}/versions`, `GET rule-versions/{id}`, `POST validate|publish|withdraw`, `GET print`, `GET compare`).
-- [ ] T081 [P] [US4] UI: `sections/rule_sets.blade.php` (versions list, status, publish/withdraw) + `rule_compare.blade.php` + Alpine.
+- [x] T081 [P] [US4] UI: `sections/rule_sets.blade.php` (versions list, status, publish/withdraw) + `rule_compare.blade.php` + Alpine.
 
 ---
 
@@ -168,7 +168,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 - [x] T086 [US5] Data files `database/data/academic/rulepack_2015.php`, `rulepack_2017.php`, `rulepack_2018plus.php` (typed values only; policy block per `data-model.md` §3.1 with canonical INTEGRATION keys).
 - [x] T087 [US5] `app/Services/Academic/RulePackSeeder.php` + migration `2026_11_20_000008_seed_rule_set_drafts.php` (13 rule sets, version 1 DRAFT, review items for every uncertain value, one summary audit entry `ACADEMIC_SEED_APPLIED`, calls seeder idempotently).
 - [x] T088 [US5] Batch rule save/delete in `RuleSetVersionService` (or `RuleBatchService`) + endpoints `PUT …/rules`, `DELETE …/rules/{rule}` in `RuleSetController`.
-- [ ] T089 [P] [US5] UI: `sections/rule_editor.blade.php` (grid subject × field per level and enrollment type, live Arabic validation by cell, print overview FR-048) + Alpine.
+- [x] T089 [P] [US5] UI: `sections/rule_editor.blade.php` (grid subject × field per level and enrollment type, live Arabic validation by cell, print overview FR-048) + Alpine.
 
 ---
 
@@ -180,8 +180,8 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 
 ### Implementation
 - [x] T092 [US6] Policy endpoint + service method in `RuleSetVersionService::updatePolicy` + controller route; validation via `PolicyShapeValidator` + `RuleSetValidator`.
-- [ ] T093a [P] [US6] Settings UI for `appeals.day_counting` (C-3): selector with ANNOUNCEMENT_IS_DAY_1 / NEXT_DAY / WORKING_DAYS inside the appeals section of the year-policy form in `sections/rule_editor.blade.php` (and the central settings page entry that links to it); draft-only, `row_version`, audit with reason; seeded ANNOUNCEMENT_IS_DAY_1 as editable draft, no default enforced in code; schema `year-policy.schema.json` accepts the 3 values; test in `YearPolicyEndpointTest` (each value persists, unknown value -> 422).
-- [ ] T093 [P] [US6] UI: policy form in `sections/rule_editor.blade.php` (bands editor with computed "to", absence/exemption/appeals/repeat/supplementary/age sections).
+- [x] T093a [P] [US6] Settings UI for `appeals.day_counting` (C-3): selector with ANNOUNCEMENT_IS_DAY_1 / NEXT_DAY / WORKING_DAYS inside the appeals section of the year-policy form in `sections/rule_editor.blade.php` (and the central settings page entry that links to it); draft-only, `row_version`, audit with reason; seeded ANNOUNCEMENT_IS_DAY_1 as editable draft, no default enforced in code; schema `year-policy.schema.json` accepts the 3 values; test in `YearPolicyEndpointTest` (each value persists, unknown value -> 422).
+- [x] T093 [P] [US6] UI: policy form in `sections/rule_editor.blade.php` (bands editor with computed "to", absence/exemption/appeals/repeat/supplementary/age sections).
 
 ---
 
@@ -225,8 +225,8 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 
 ## Phase 11: User Story 10 — Roles, permissions UI behaviour (P2)
 
-- [ ] T116 [P] [US10] `tests/Feature/Academic/AcademicPermissionsUiTest.php`: sidebar group «الهيكل الأكاديمي والقواعد» visible by `hasPermission()`; branch manager/officer see rules and enrollments read-only (no edit/publish controls rendered), `hq_exams_director` edits but cannot publish (US10-3), `hq_it_office` sees nothing, documents head sees enrollments only; nothing placed under the locked `study_and_exams` «قريباً» section.
-- [ ] T117 [US10] Sidebar group and permission-conditional controls in the dashboard layout views; update `AlpineStateContractTest`, `FrontendApiContractTest`, `ApiRoutesSmokeTest` for the new `/api/v1/academic/*` routes and Alpine component.
+- [x] T116 [P] [US10] `tests/Feature/Academic/AcademicPermissionsUiTest.php`: sidebar group «الهيكل الأكاديمي والقواعد» visible by `hasPermission()`; branch manager/officer see rules and enrollments read-only (no edit/publish controls rendered), `hq_exams_director` edits but cannot publish (US10-3), `hq_it_office` sees nothing, documents head sees enrollments only; nothing placed under the locked `study_and_exams` «قريباً» section.
+- [x] T117 [US10] Sidebar group and permission-conditional controls in the dashboard layout views; update `AlpineStateContractTest`, `FrontendApiContractTest`, `ApiRoutesSmokeTest` for the new `/api/v1/academic/*` routes and Alpine component.
 
 ---
 
