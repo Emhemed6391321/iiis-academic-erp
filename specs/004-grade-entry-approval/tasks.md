@@ -242,10 +242,10 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 - [ ] T096 [P] Full-suite run `php artisan test --filter=Marks` plus the existing suite; fix regressions in `RolePermissionMatrixTest` / `BranchManagerPermissionsTest`.
 - [ ] T097 Migration rehearsal (plan section "Migration rehearsal") on a restored prod backup: baseline counts + SHA-256 for `grade_batches, student_grades, grade_logs, system_audit_trails, students, courses`; `migrate --pretend`, `migrate` twice, < 30 s; hashes identical; permissions on `super_admin`; `audit:verify-chain` passes; rollback rehearsal (restore backup, old release boots). Keep report with the release.
-- [ ] T098 [P] Add changelog version **2.9.0** to `database/seeders/SystemChangelogSeeder.php` (Arabic entry for grade entry & approval, module closed by default); one version per feature.
-- [ ] T099 [P] Add SOP entries to `resources/views/dashboard/sections/procedures.blade.php`: sheet entry and the three modes, branch final approval, central approval/return, unlock request (director only, single cell), seat numbers, confidential numbers, opening the module (GM only after acceptance).
-- [ ] T100 Make `tests/Feature/ReleaseVersionAndSopTest.php` pass for 2.9.0 (latest published version shown in sidebar; SOP present).
-- [ ] T101 [P] Acceptance/open checklist `specs/004-grade-entry-approval/release-checklist.md`: gate G4 items (003 live, `FeatureSwitch` test green, load test report, >= 1 PUBLISHED rule version for the target year to OPEN, module stays closed until the GM opens it after acceptance, verified predeploy backup).
+- [x] T098 [P] Add changelog version **2.9.0** to `database/seeders/SystemChangelogSeeder.php` (Arabic entry for grade entry & approval, module closed by default); one version per feature.
+- [x] T099 [P] Add SOP entries to `resources/views/dashboard/sections/procedures.blade.php`: sheet entry and the three modes, branch final approval, central approval/return, unlock request (director only, single cell), seat numbers, confidential numbers, opening the module (GM only after acceptance).
+- [x] T100 Make `tests/Feature/ReleaseVersionAndSopTest.php` pass for 2.9.0 (latest published version shown in sidebar; SOP present).
+- [x] T101 [P] Acceptance/open checklist `specs/004-grade-entry-approval/release-checklist.md`: gate G4 items (003 live, `FeatureSwitch` test green, load test report, >= 1 PUBLISHED rule version for the target year to OPEN, module stays closed until the GM opens it after acceptance, verified predeploy backup).
 - [ ] T102 Run `quickstart.md` end to end on the restored copy (steps 1-8), including the manual SC-001 timing (40-student sheet entered, saved and review-printed in < 10 min) and SC-009.
 
 ---
