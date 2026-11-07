@@ -543,6 +543,16 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     // =========================================================================
     Route::middleware('module.closed:results_rollover')->group(function () {
         // /results/*, /rounds/*, /releases/*, /appeals/*, /enrollment-changes/*, /rollover/*, /recompute-runs/*
+
+        // US1: compute with the rule engine, list, enrollment detail. No route accepts a result value (Principle V).
+        Route::post('/results/compute', [\App\Http\Controllers\Api\Results\ResultController::class, 'compute'])->middleware('permission:results.compute');
+        Route::get('/results', [\App\Http\Controllers\Api\Results\ResultController::class, 'index'])->middleware('permission:results.view');
+        Route::get('/results/enrollments/{id}', [\App\Http\Controllers\Api\Results\ResultController::class, 'show'])->whereNumber('id')->middleware('permission:results.view');
+        // US1 / Q-003b: recompute after a rule-set change only by explicit central request -> preview -> approval -> apply
+        Route::post('/recompute-runs', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'store'])->middleware('permission:results.recompute_request');
+        Route::get('/recompute-runs/{id}', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'show'])->whereNumber('id')->middleware('permission:results.recompute_request|results.recompute_approve');
+        Route::post('/recompute-runs/{id}/approve', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'approve'])->whereNumber('id')->middleware('permission:results.recompute_approve');
+        Route::post('/recompute-runs/{id}/apply', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'apply'])->whereNumber('id')->middleware('permission:results.recompute_approve');
     });
 });
 

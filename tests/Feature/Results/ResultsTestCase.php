@@ -147,6 +147,78 @@ abstract class ResultsTestCase extends MarksTestCase
         return Mark::factory()->create($attrs);
     }
 
+    /**
+     * Approved sheets for every subject of a level (S1/S2 coursework and exam, the periods the golden pack's terms need) with
+     * the marks each enrollment's preset gives. Caps come from the year's published snapshot, so presets scale with the pack.
+     * Presets: pass | fail1 | fail3 | absent_unexcused | absent4 | absent_excused | blind (no cells for the exemptible subject)
+     * or a callable (int $subjectCode, string $field, float $cap): float|string|null (null = no cell at all).
+     *
+     * @param  array<int, string|callable>  $presets  enrollment id => preset
+     * @return array<string, MarkSheet>  "code:period" => sheet
+     */
+    protected function approveLevelMarks(Branch $branch, int $level, array $presets, string $type = 'REGULAR', ?int $yearId = null, ?array $onlyCodes = null): array
+    {
+        $yearId ??= $this->yearId;
+        $snapshot = app(\App\Services\Academic\RuleSetResolver::class)->effectiveFor($yearId);
+        $periods = ['S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'], 'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam']];
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_keys($presets))->get()->keyBy('id');
+
+        $sheets = [];
+        foreach ($snapshot->subjectRules($level, $type) as $rule) {
+            $code = (int) $rule->officialCode;
+            if ($onlyCodes !== null && ! in_array($code, $onlyCodes, true)) {
+                continue;
+            }
+            foreach ($periods as $period => [$termKey, $field]) {
+                $term = collect($rule->terms)->firstWhere('key', $termKey);
+                $cap = ($field === 'exam' ? $term->maxExam : $term->maxCoursework) / 100;
+                if ($cap <= 0) {
+                    continue; // the field does not exist for this enrollment type (Intisab coursework)
+                }
+                $sheet = $this->approvedSheet($branch, $level, $code, $period, 'FIRST', $yearId, strtoupper($field));
+                foreach ($presets as $enrollmentId => $preset) {
+                    $value = is_callable($preset) ? $preset($code, $field, (float) $cap) : $this->presetValue($preset, $code, $field, (float) $cap);
+                    if ($value !== null) {
+                        $this->putMark($sheet, $enrollments[$enrollmentId], $value);
+                    }
+                }
+                $sheets["{$code}:{$period}"] = $sheet;
+            }
+        }
+
+        return $sheets;
+    }
+
+    private function presetValue(string $preset, int $code, string $field, float $cap): float|string|null
+    {
+        $pass = round($cap * 0.8, 2);
+        $fail = round($cap * 0.2, 2);
+
+        return match ($preset) {
+            'pass' => $pass,
+            'fail1' => $code === 1101 ? $fail : $pass,
+            'fail3' => in_array($code, [1101, 1102, 1103], true) ? $fail : $pass,
+            'absent_unexcused' => $code === 1101 && $field === 'exam' ? 'ABSENT_UNEXCUSED' : $pass,
+            'absent4' => in_array($code, [1101, 1102, 1103, 1104], true) && $field === 'exam' ? 'ABSENT_UNEXCUSED' : $pass,
+            'absent_excused' => $code === 1101 && $field === 'exam' ? 'ABSENT_EXCUSED' : $pass,
+            'blind' => $code === 1111 ? null : $pass,
+            default => throw new \InvalidArgumentException("preset {$preset}"),
+        };
+    }
+
+    /** A new academic year (own code and dates) with the golden pack published under $mutate's policy. */
+    protected function yearWithPolicy(string $code, callable $mutate): int
+    {
+        $this->actingAs($this->superAdmin());
+        [$from] = explode('-', $code);
+        $id = app(AcademicYearLifecycleService::class)->create([
+            'code' => $code, 'name' => "عام {$code}", 'start_date' => "{$from}-09-01", 'end_date' => ($from + 1) . '-06-30',
+        ])->id;
+        $this->publishRulesFor($id, $mutate);
+
+        return $id;
+    }
+
     protected function subjectCode(int $subjectId): int
     {
         return (int) DB::table('subjects')->where('id', $subjectId)->value('official_code');

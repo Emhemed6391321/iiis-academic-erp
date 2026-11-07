@@ -98,9 +98,11 @@ class StudentMarksViewBuilder
      * The year range comes from academic_years.start_date/end_date; a missing bound is left open, and a year with neither
      * falls back to the rows already linked to that year through student_attendance.academic_year_id.
      *
+     * Public because feature 005 stores the same counter with the result (client decision M-2).
+     *
      * @return array{unexcused: int, excused: int}
      */
-    private function attendanceDays(StudentEnrollment $enrollment): array
+    public function attendanceDays(StudentEnrollment $enrollment): array
     {
         $year = AcademicYear::withoutGlobalScopes()->find($enrollment->academic_year_id);
         $query = DB::table('student_attendance')->where('student_id', $enrollment->student_id);
