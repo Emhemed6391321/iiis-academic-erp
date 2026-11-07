@@ -40,6 +40,12 @@ Schedule::command('iiis:backup-run --type=scheduled')
     ->runInBackground();
 
 
+// 6. US5 (002): تنبيهات اقتراب نهاية نوافذ التسجيل والرصد. idempotent؛ لا يعتمد على عامل طوابير. الخادم لا يشغّل schedule:run بعد (انظر docs/ops/release-checklist.md)
+Schedule::command('windows:send-deadline-alerts')
+    ->hourly()
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

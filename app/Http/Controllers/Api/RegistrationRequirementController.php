@@ -32,6 +32,11 @@ class RegistrationRequirementController extends Controller
             'blind_labels' => Student::BLIND_DISABILITY_LABELS,
             'field_catalog' => collect(RegistrationRequirementsRepository::FIELD_CATALOG)->map(fn ($v) => ['label' => $v[0], 'step' => $v[1]]),
             'core_catalog' => RegistrationRequirementsRepository::CORE_CATALOG,
+            // US9: whether the caller may finalise a registration (students.approve_branch when the flag is on).
+            'approval' => [
+                'enforced' => \App\Services\Registration\RegistrationSubmissionService::approvalEnforced(),
+                'can_approve' => \App\Services\Registration\RegistrationSubmissionService::canApprove(Auth::user()),
+            ],
         ]);
     }
 

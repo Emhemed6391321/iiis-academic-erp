@@ -63,8 +63,9 @@ class RegistrationEnrollmentService
         });
     }
 
-    /** Single extension point (see class docblock). Intentionally empty in this release batch. */
+    /** Single extension point (see class docblock). US8: the computer exemption is derived at enrolment. */
     protected function afterEnrollment(Student $student, User $actor, ?int $decisionId): void
     {
+        app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
     }
 }

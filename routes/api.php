@@ -110,6 +110,10 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::put('/settings/registration-requirements', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'settingsUpdate'])->middleware('permission:admin_settings.manage');
     Route::get('/settings/registration-core-fields', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'coreFieldsShow'])->middleware('permission:admin_settings.view|admin_settings.manage');
     Route::put('/settings/registration-core-fields', [\App\Http\Controllers\Api\RegistrationRequirementController::class, 'coreFieldsUpdate'])->middleware('permission:admin_settings.manage');
+    // US5 / T074: deadline banners (any signed-in user, branch-scoped inside the controller) and the alert settings.
+    Route::get('/deadline-banners', [\App\Http\Controllers\Api\DeadlineBannerController::class, 'index']);
+    Route::get('/settings/deadline-alerts', [\App\Http\Controllers\Api\DeadlineBannerController::class, 'settingsShow'])->middleware('permission:windows.view|windows.manage');
+    Route::put('/settings/deadline-alerts', [\App\Http\Controllers\Api\DeadlineBannerController::class, 'settingsUpdate'])->middleware('permission:windows.manage');
     Route::get('/registration-drafts', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'index'])->middleware('permission:students.create');
     Route::post('/registration-drafts', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'store'])->middleware('permission:students.create');
     Route::get('/registration-drafts/{draft}', [\App\Http\Controllers\Api\RegistrationDraftController::class, 'show'])->middleware('permission:students.create')->whereNumber('draft');
@@ -131,6 +135,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/students/{student}/restore', [StudentController::class, 'restore'])->middleware('permission:students.archive|students.create');
     Route::delete('/students/{student}', [StudentController::class, 'destroy'])->middleware('permission:students.delete');
     Route::post('/students/{student}/resubmit-exceptional', [\App\Http\Controllers\Api\ExceptionalRegistrationController::class, 'resubmit'])->middleware('permission:students.create')->whereNumber('student');
+    // US7: core-data change requests of an approved student (branch: request; the lock itself is in StudentController::update).
+    Route::post('/students/{student}/core-change-requests', [\App\Http\Controllers\Api\CoreDataChangeController::class, 'store'])->middleware('permission:students.create')->whereNumber('student');
+    Route::get('/students/{student}/core-change-requests', [\App\Http\Controllers\Api\CoreDataChangeController::class, 'index'])->middleware('permission:students.view')->whereNumber('student');
     Route::post('/students/{student}/submit-hq', [StudentController::class, 'submitToHq'])->middleware('permission:students.submit_hq');
     Route::post('/students/{student}/approve-hq', [StudentController::class, 'approveByHq'])->middleware('permission:students.approve_hq');
     Route::post('/students/{student}/reject-hq', [StudentController::class, 'rejectByHq'])->middleware('permission:students.approve_hq');

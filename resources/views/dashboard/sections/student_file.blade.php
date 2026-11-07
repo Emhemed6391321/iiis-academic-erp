@@ -336,6 +336,7 @@
                                         <div class="flex items-center justify-between">
                                             <span class="font-bold text-xs" :class="studentFile.student.has_disability ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'" x-text="studentFile.student.has_disability ? '♿ طالب من ذوي الاحتياجات الخاصة / إعاقة' : '✅ لا توجد إعاقات مسجلة'"></span>
                                             <span x-show="studentFile.student.has_disability" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500 text-white" x-text="studentFile.student.disability_type || 'إعاقة'"></span>
+                                            <span x-show="studentFile.student.computer_exempt" data-computer-exempt class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-600 text-white">معفى من الحاسوب</span>
                                         </div>
                                         <p x-show="studentFile.student.has_disability && studentFile.student.disability_details" class="text-xs text-slate-600 dark:text-slate-300 mt-1" x-text="studentFile.student.disability_details"></p>
                                     </div>

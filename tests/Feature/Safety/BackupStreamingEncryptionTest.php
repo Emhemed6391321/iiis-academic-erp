@@ -87,11 +87,14 @@ class BackupStreamingEncryptionTest extends TestCase
         fclose($h);
         unset($block);
 
-        $before = memory_get_usage(true);
+        // Measure real usage (not the 2MB-granular "true" allocator size, which made this flaky at exactly 8MB
+        // late in a long suite). The old bug loaded the whole 24MB file (+ its ciphertext), far above 8MB.
+        gc_collect_cycles();
+        $before = memory_get_usage(false);
         memory_reset_peak_usage();
         $this->encrypt($src, "{$this->dir}/big.enc");
         EnterpriseBackupService::decryptFile("{$this->dir}/big.enc", "{$this->dir}/big.out");
-        $grew = memory_get_peak_usage(true) - $before;
+        $grew = memory_get_peak_usage(false) - $before;
 
         $this->assertLessThan(8 * 1024 * 1024, $grew, 'Encrypt/decrypt of 24MB must stay well under 8MB extra memory');
         $this->assertSame(hash_file('sha256', $src), hash_file('sha256', "{$this->dir}/big.out"));

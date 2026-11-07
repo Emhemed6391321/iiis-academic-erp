@@ -201,6 +201,7 @@
     function freshState() {
         return {
             missing: false,
+            canApprove: null,
             loading: false,
             loadError: '',
             requirements: null,
@@ -247,8 +248,13 @@
             regMaxUnlocked: function () {
                 return core.maxUnlocked(this.regForm(), this.regWizard.requirements, this.regAttachedTypes());
             },
+            regIsBlind: function () {
+                var f = this.createStudentModal.form;
+                return !!f.has_disability && ['بصرية / كف بصر', 'بصرية', 'العمى / كف البصر'].indexOf(f.disability_type) !== -1;
+            },
             regCanApprove: function () {
-                return !this.createStudentModal.submitting
+                // US9: null (unknown) and false both keep the button disabled (fail closed); the server re-checks anyway.
+                return this.regWizard.canApprove === true && !this.createStudentModal.submitting
                     && core.allComplete(this.regForm(), this.regWizard.requirements, this.regAttachedTypes());
             },
             regMissingList: function () {
@@ -306,6 +312,10 @@
                         }
                     });
                 }
+
+                // US9: the server states whether this user may finalise (flag off = everyone who may create today).
+                var gate = await api('/api/v1/students/registration-requirements');
+                this.regWizard.canApprove = !!(gate.ok && gate.data && gate.data.approval && gate.data.approval.can_approve === true);
 
                 await this.regResolve();
                 this.regWizard.dirty = false;

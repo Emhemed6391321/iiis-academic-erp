@@ -1231,6 +1231,42 @@
             <!-- Modal Body (Form) -->
             <form @submit.prevent="submitEditStudent()" novalidate class="p-6 overflow-y-auto flex-1 text-xs space-y-6">
 
+                <!-- US7 / T080: core data of an approved student. Branch: file a request. HQ: save with the reason. -->
+                <template x-if="editStudentModal.coreLock">
+                    <div data-core-lock class="p-4 rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/10 text-amber-900 dark:text-amber-200 space-y-3">
+                        <div class="font-black text-sm" x-text="editStudentModal.coreLock.code === 'REASON_REQUIRED' ? 'تعديل بيانات أساسية لطالب معتمد يتطلب سبباً' : 'البيانات الأساسية مقفلة بعد الاعتماد'"></div>
+                        <p class="text-[12px] font-bold" x-text="editStudentModal.coreLock.message"></p>
+                        <ul class="list-disc pr-5 text-[12px]">
+                            <template x-for="(field, i) in editStudentModal.coreLock.fields" :key="i">
+                                <li x-text="coreFieldLabel(field)"></li>
+                            </template>
+                        </ul>
+                        <div>
+                            <label class="block font-bold mb-1 text-[12px]">سبب التعديل <span class="text-rose-500">*</span></label>
+                            <textarea rows="2" maxlength="2000" x-model="editStudentModal.coreLock.reason" data-core-reason
+                                      class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-[12px] outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                        </div>
+                        <div x-show="editStudentModal.coreLock.code === 'CORE_DATA_LOCKED'">
+                            <label class="block font-bold mb-1 text-[12px]">مرفقات الإثبات <span class="text-slate-500 font-normal">(حتى 5 ملفات)</span></label>
+                            <input type="file" multiple accept="application/pdf,image/*" data-core-proofs class="block w-full text-[12px]"
+                                   @change="editStudentModal.coreLock.proofs = Array.from($event.target.files || [])">
+                        </div>
+                        <p class="text-[12px] font-bold text-rose-600" x-show="editStudentModal.coreLock.error" x-text="editStudentModal.coreLock.error"></p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" x-show="editStudentModal.coreLock.code === 'CORE_DATA_LOCKED'" @click="submitCoreChangeRequest()"
+                                    :disabled="editStudentModal.coreLock.submitting" data-core-request
+                                    class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black disabled:opacity-50">
+                                <span x-text="editStudentModal.coreLock.submitting ? 'جاري الرفع...' : 'طلب تعديل بيانات'"></span>
+                            </button>
+                            <button type="button" x-show="editStudentModal.coreLock.code === 'REASON_REQUIRED'" @click="submitEditStudent()"
+                                    :disabled="editStudentModal.submitting" data-core-save-with-reason
+                                    class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black disabled:opacity-50">
+                                حفظ التعديل بالسبب (قرار مباشر برقم)
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
                 <!-- ==================================================== -->
                 <!-- TAB 1: البيانات الشخصية والمدنية                      -->
                 <!-- ==================================================== -->

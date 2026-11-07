@@ -13,5 +13,5 @@ use App\Models\User;
  */
 interface RequestHandler
 {
-    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor): void;
+    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor, array $input = []): void;
 }

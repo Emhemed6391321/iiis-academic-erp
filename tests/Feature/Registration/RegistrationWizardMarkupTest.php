@@ -46,7 +46,8 @@ class RegistrationWizardMarkupTest extends RegistrationTestCase
         $html = $this->dashboard();
 
         $this->assertSame(1, substr_count($html, 'data-reg-approve'));
-        $this->assertMatchesRegularExpression('/<template x-if="regTabIndex\(\) === 5">\s*<button type="submit" :disabled="!regCanApprove\(\)" data-reg-approve/', $html);
+        // US9: the button is also hidden for users without the approval permission (regWizard.canApprove), still step 5 only.
+        $this->assertMatchesRegularExpression('/<template x-if="regTabIndex\(\) === 5 && regWizard\.canApprove !== false">\s*<button type="submit" :disabled="!regCanApprove\(\)" data-reg-approve/', $html);
         $this->assertStringContainsString('data-reg-missing', $html);
     }
 

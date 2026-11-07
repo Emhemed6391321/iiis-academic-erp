@@ -6,6 +6,7 @@ use App\Models\AdministrativeDecision;
 use App\Models\AdministrativeRequest;
 use App\Models\Student;
 use App\Models\StudentTransfer;
+use Tests\Feature\Registration\Concerns\BuildsStudentUpdatePayload;
 use Tests\Feature\Registration\Concerns\SubmitsExceptionalRegistrations;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 class CentralApprovalRoutingMatrixTest extends RegistrationTestCase
 {
     use SubmitsExceptionalRegistrations;
+    use BuildsStudentUpdatePayload;
 
     protected function setUp(): void
     {
@@ -104,6 +106,30 @@ class CentralApprovalRoutingMatrixTest extends RegistrationTestCase
         ], $this->branchA->id))->assertStatus(409)->assertJsonPath('reasons.0.type', 'AGE_EXCEPTION');
 
         $this->assertSame($before, $this->studentCount());
+    }
+
+    /**
+     * Case 3 (T070, US7): a core-data edit of an approved student is not executed from the branch path. The branch is
+     * refused with CORE_DATA_LOCKED, the change is only recorded as a CORE_DATA_CHANGE request, and HQ decides it.
+     */
+    #[Test]
+    public function case_3_a_core_data_edit_after_approval_is_routed_to_a_request_and_applied_only_by_hq(): void
+    {
+        $this->studentA->forceFill(['birth_place' => 'طرابلس'])->saveQuietly();
+
+        $this->actingAs($this->managerA)->putJson("/api/v1/students/{$this->studentA->id}", $this->storedUpdatePayload($this->studentA->fresh(), [
+            'birth_place' => 'بنغازي',
+        ]))->assertStatus(422)->assertJsonPath('code', 'CORE_DATA_LOCKED');
+        $this->assertSame('طرابلس', $this->studentA->fresh()->birth_place);
+
+        $this->actingAs($this->managerA)->post("/api/v1/students/{$this->studentA->id}/core-change-requests", [
+            'changes' => ['birth_place' => 'بنغازي'], 'reason' => 'تصحيح مكان الميلاد بعد مراجعة الوثيقة',
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $request = AdministrativeRequest::withoutGlobalScopes()->where('request_type', AdministrativeRequest::TYPE_CORE_DATA_CHANGE)->firstOrFail();
+        $this->assertSame('PENDING_HQ', $request->status);
+        $this->assertSame('طرابلس', $this->studentA->fresh()->birth_place, 'the request alone moves nothing');
+        $this->assertSame(0, AdministrativeDecision::withoutGlobalScopes()->count());
     }
 
     #[Test]

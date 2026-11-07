@@ -84,6 +84,8 @@ class StudentEditAndPermissionsTest extends TestCase
             'blood_type' => 'O+',
             'health_status' => 'سليم',
             'notes' => 'تم التحديث بموجب وثائق الرقم الوطني الجديدة',
+            // US7 (FR-040, SC-008): an HQ edit of core data carries the reason its numbered decision needs.
+            'reason' => 'تحديث بيانات الهوية بموجب الوثائق الرسمية الجديدة',
         ];
 
         $response = $this->putJson("/api/v1/students/{$student->id}", $updateData);

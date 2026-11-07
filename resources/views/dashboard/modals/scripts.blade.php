@@ -874,6 +874,7 @@
                     submitting: false,
                     activeTab: 'personal',
                     errorMessage: '',
+                    coreLock: null,
                     studentId: null,
                     attachedDocs: [],
                     form: {
@@ -1849,6 +1850,7 @@
                     if (!st) return;
                     this.editStudentModal.studentId = st.id;
                     this.editStudentModal.errorMessage = '';
+                    this.editStudentModal.coreLock = null;
                     this.editStudentModal.submitting = false;
                     this.editStudentModal.activeTab = 'personal';
                     this.editStudentModal.attachedDocs = []; this.editStudentModal.otherDocTitle = "";
@@ -1919,6 +1921,61 @@
                     this.editStudentModal.open = true;
                 },
 
+                coreFieldLabel(key) {
+                    const labels = new Map([
+                        ['first_name', 'الاسم الأول'], ['father_name', 'اسم الأب'], ['grandfather_name', 'اسم الجد'], ['family_name', 'اللقب'],
+                        ['mother_name', 'اسم الأم'], ['national_id', 'الرقم الوطني'], ['administrative_number', 'الرقم الإداري'],
+                        ['passport_number', 'رقم جواز السفر'], ['birth_date', 'تاريخ الميلاد'], ['birth_place', 'مكان الميلاد'],
+                        ['gender', 'الجنس'], ['nationality', 'الجنسية'], ['nationality_category', 'تصنيف الجنسية'],
+                        ['department_id', 'الشعبة'], ['study_type', 'صفة القيد'], ['health_status', 'الحالة الصحية'],
+                        ['has_disability', 'الإعاقة'], ['disability_type', 'نوع الإعاقة'], ['current_study_year_id', 'المرحلة الدراسية'],
+                    ]);
+                    return labels.get(key) || key;
+                },
+
+                /** US7 / T080: the branch files a core-change request (old/new values, reason, up to 5 proofs). Nothing is applied yet. */
+                async submitCoreChangeRequest() {
+                    const lock = this.editStudentModal.coreLock;
+                    const studentId = this.editStudentModal.studentId;
+                    if (!lock || lock.submitting || !studentId) return;
+                    lock.error = '';
+                    if ((lock.reason || '').trim().length < 10) {
+                        lock.error = 'اكتب سبب التعديل (10 أحرف على الأقل).';
+                        return;
+                    }
+                    lock.submitting = true;
+                    try {
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const fd = new FormData();
+                        lock.fields.forEach((field) => {
+                            let value = this.editStudentModal.form[field];
+                            if (typeof value === 'boolean') value = value ? '1' : '0';
+                            fd.append(`changes[${field}]`, value === null || value === undefined ? '' : String(value));
+                        });
+                        fd.append('reason', lock.reason.trim());
+                        (lock.proofs || []).slice(0, 5).forEach((file) => fd.append('proof[]', file));
+                        const res = await fetch(`/api/v1/students/${studentId}/core-change-requests`, {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: fd
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.success) {
+                            this.editStudentModal.coreLock = null;
+                            this.editStudentModal.errorMessage = '';
+                            this.showToast(data.message || 'رُفع طلب تعديل البيانات إلى الإدارة العامة.');
+                            this.editStudentModal.open = false;
+                        } else {
+                            lock.error = data.message || 'تعذر رفع طلب تعديل البيانات.';
+                        }
+                    } catch (err) {
+                        console.error('Error submitting the core-change request:', err);
+                        lock.error = 'تعذر الاتصال بالخادم لرفع طلب تعديل البيانات.';
+                    } finally {
+                        lock.submitting = false;
+                    }
+                },
+
                 async submitEditStudent() {
                     if (!this.editStudentModal.studentId) return;
                     this.editStudentModal.submitting = true;
@@ -1942,6 +1999,10 @@
 
                         const payload = { ...this.editStudentModal.form };
                         delete payload.disability_report_base64;
+                        // US7: a central user saving a core change sends the reason the numbered decision needs.
+                        if (this.editStudentModal.coreLock && this.editStudentModal.coreLock.reason) {
+                            payload.reason = this.editStudentModal.coreLock.reason.trim();
+                        }
                         const res = await fetch(`/api/v1/students/${this.editStudentModal.studentId}`, {
                             method: 'PUT',
                             headers: {
@@ -1951,7 +2012,18 @@
                             body: JSON.stringify(payload)
                         });
                         const data = await res.json();
+                        // US7: a core field of an approved student is locked for the branch (CORE_DATA_LOCKED, with a request path)
+                        // or needs a reason from HQ (REASON_REQUIRED). The form stays open and says exactly what to do.
+                        if (!res.ok && (data.code === 'CORE_DATA_LOCKED' || data.code === 'REASON_REQUIRED')) {
+                            this.editStudentModal.coreLock = {
+                                code: data.code, fields: data.fields || [], message: data.message || '', reason: '',
+                                proofs: [], submitting: false, error: '',
+                            };
+                            this.editStudentModal.errorMessage = data.message || 'البيانات الأساسية لطالب معتمد لا تُعدَّل مباشرة.';
+                            return;
+                        }
                         if (data.status === 'success' || data.success) {
+                            this.editStudentModal.coreLock = null;
                             const docFailures = await this.uploadAdmissionDocuments(this.editStudentModal.studentId, this.editStudentModal.attachedDocs);
                             this.editStudentModal.open = false;
                             this.showToast(docFailures.length

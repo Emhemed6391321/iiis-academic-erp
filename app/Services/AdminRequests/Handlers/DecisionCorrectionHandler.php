@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  */
 class DecisionCorrectionHandler implements RequestHandler
 {
-    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor): void
+    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor, array $input = []): void
     {
         $targetId = (int) ($request->payload['supersedes_decision_id'] ?? 0);
 

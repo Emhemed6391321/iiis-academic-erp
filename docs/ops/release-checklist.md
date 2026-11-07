@@ -73,3 +73,16 @@ Still to be done ON THE SERVER before any 002 deploy (not executed here):
 - [ ] confirm 001 v2.6.0 is live and `php artisan audit:verify-chain` exits 0 on production;
 - [ ] confirm a verified `backups_ledger` row `kind=PREDEPLOY` exists (`iiis:predeploy-backup`);
 - [ ] run `iiis:rehearse-migration --live-copy --with-seeders` against the production copy and attach `rehearsal.json` (expect `administrative_requests` to grow by the number of `PENDING_HQ` students without a request).
+
+## Feature 002 (2.7.0) - batch 5: deadline alerts (US5), core data (US7), computer exemption (US8), approval permission (US9)
+
+**Deadline alerts need a cron line that is NOT installed yet.** The production server runs no scheduler (`schedule:run` is not in cron; only the backup line is). The alert command is written so that nothing breaks when it never runs: the banners are computed live, and no feature waits for it. When the client agrees, add this single line to the server crontab (root), and nowhere else:
+
+```
+5 * * * * cd /var/www/iiis_erp && flock -n /tmp/iiis-deadline-alerts.lock /usr/local/bin/frankenphp php-cli artisan windows:send-deadline-alerts >> /var/log/iiis-deadline-alerts.log 2>&1
+```
+
+- The command is idempotent (`deadline_alerts` unique key): running it hourly, twice, or late never sends a notice twice; a late run sends one notice per window and branch, not one per missed threshold.
+- Dry run on the server (safe, writes nothing): `php artisan windows:send-deadline-alerts --dry-run`.
+- `routes/console.php` already lists the hourly entry (`withoutOverlapping`). It only takes effect if `schedule:run` is ever cron-driven, which is a separate, deliberate decision (O-1 in this file); do not add `schedule:run` for this alone.
+- Until the cron line exists, branches see the banners (computed live) but no notices are written. The client must be told this.

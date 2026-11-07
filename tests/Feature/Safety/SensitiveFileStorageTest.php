@@ -139,14 +139,15 @@ class SensitiveFileStorageTest extends TestCase
 
     public function test_file_rejection_aborts_whole_request_and_leaves_no_orphans(): void
     {
+        // US7: a branch cannot change a core field of an approved student, so the file path is exercised with a non-core field.
         $res = $this->actingAs($this->managerA)->putJson("/api/v1/students/{$this->studentA->id}", $this->updatePayload($this->studentA, [
-            'first_name' => 'اسم_جديد',
+            'address' => 'عنوان جديد للاختبار',
             'profile_photo_base64' => $this->dataUri(self::PNG),
             'signature_base64' => $this->dataUri('not an image at all', 'image/png'),
         ]));
         $res->assertStatus(422)->assertJson(['code' => 'FILE_REJECTED', 'field' => 'signature']);
         $s = $this->studentA->fresh();
-        $this->assertNotSame('اسم_جديد', $s->first_name);
+        $this->assertNotSame('عنوان جديد للاختبار', $s->address);
         $this->assertNull($s->profile_photo_path);
         $this->assertSame([], $this->vaultFiles(), 'the photo stored before the rejection must be removed');
     }

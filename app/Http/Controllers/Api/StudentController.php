@@ -155,6 +155,16 @@ class StudentController extends Controller
     public function register(Request $request, bool $exceptional): JsonResponse
     {
         $user = Auth::user();
+
+        // US9 / FR-036: with the flag on, a user without students.approve_branch saves drafts only (release default: off).
+        if (! RegistrationSubmissionService::canApprove($user)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'APPROVAL_NOT_ALLOWED',
+                'message' => 'لا تملك صلاحية اعتماد التسجيل من الفرع (students.approve_branch). يمكنك حفظ الملف كمسودة فقط.',
+            ], 403);
+        }
+
         $submission = app(RegistrationSubmissionService::class);
         $routing = app(RegistrationRoutingService::class);
         $windowBranch = (int) ($this->ruleBranchId($request, $user) ?? 1);
@@ -426,6 +436,20 @@ class StudentController extends Controller
                     $submission->convertDraft($draft, $created, $user?->id);
                 }
 
+                // US9.3: an ordinary enrolment is audited with the registering user and the time (ledger row, same transaction).
+                if (! $pending) {
+                    app(\App\Services\Audit\AuditLedger::class)->record(new \App\Services\Audit\AuditRecord(
+                        eventType: 'STUDENT_REGISTERED',
+                        entityType: 'student',
+                        entityId: $created->id,
+                        new: ['academic_status' => $created->academic_status, 'academic_number' => $created->academic_number],
+                        actorId: $user?->id,
+                        branchId: $created->branch_id !== null ? (int) $created->branch_id : null,
+                        description: 'قيد طالب مباشرة من الفرع (رقم القيد ' . $created->academic_number . ')',
+                        payload: ['student_id' => $created->id, 'route' => 'DIRECT'],
+                    ));
+                }
+
                 if ($pending) {
                     $exceptionalRequest = $submission->createExceptionalRequest(
                         $created, array_column($described, 'type'), $justification, $guardian, $user, ['details' => array_column($described, 'detail', 'type')], $draft?->id
@@ -565,6 +589,24 @@ class StudentController extends Controller
             unset($validated['branch_id'], $validated['academic_number'], $validated['academic_status']);
         }
 
+        // 3b. US7 / FR-039: core data of an approved student changes only through HQ. A branch is refused (use a request);
+        // HQ changes it with a reason, and a numbered decision is issued in the same transaction below. Nothing is stored yet.
+        if (!$user) {
+            abort(401);
+        }
+        $reason = trim((string) $request->input('reason', ''));
+        try {
+            $coreChanges = app(\App\Services\Registration\CoreDataGuard::class)->assertEditable($student, $validated, $user, $reason);
+        } catch (\App\Exceptions\CoreDataLockedException $e) {
+            return response()->json([
+                'success' => false,
+                'code' => $e->errorCode,
+                'fields' => $e->fields,
+                'request_endpoint' => "/api/v1/students/{$student->id}/core-change-requests",
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
         // Format chronic diseases list
         if (!empty($validated['chronic_diseases_list']) && is_array($validated['chronic_diseases_list'])) {
             $validated['chronic_diseases'] = implode('، ', $validated['chronic_diseases_list']);
@@ -579,7 +621,8 @@ class StudentController extends Controller
 
         // 5. Update Student in Transaction
         $dirtyKeys = [];
-        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user) {
+        $decision = null;
+        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user, $coreChanges, $reason, &$decision) {
             $student->fill($validated);
             $dirtyKeys = array_keys($student->getDirty());
             $student->save();
@@ -598,18 +641,56 @@ class StudentController extends Controller
                     'editor_name' => $user ? $user->name : 'النظام',
                 ],
             ]);
+
+            // US7.5: a central change of core data is a numbered decision plus a CORE_DATA_CHANGED entry (old, new, reason).
+            if ($coreChanges !== []) {
+                $decision = $this->issueCoreDataDecision($student, $coreChanges, $reason, $user);
+            }
         });
 
         // 6. Handle New Attached Documents if provided
         $this->handleAttachedDocuments($request, $student, $user);
 
+        // 7. US8 (HQ and branch): the computer exemption follows the health status and the signed report.
+        app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
+
         return response()->json([
             'success' => true,
-            'message' => 'تم حفظ وتحديث بيانات الطالب بنجاح.',
+            'message' => $decision
+                ? 'تم حفظ البيانات الأساسية بقرار مباشر رقم ' . $decision->decision_number . '.'
+                : 'تم حفظ وتحديث بيانات الطالب بنجاح.',
             'student' => $student->fresh(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear', 'documents', 'approver']),
             'data'    => $student->fresh(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear', 'documents', 'approver']),
             'updated_fields' => $dirtyKeys,
+            'decision' => $decision ? ['id' => $decision->id, 'decision_number' => $decision->decision_number] : null,
         ]);
+    }
+
+    /** US7.5: the numbered direct decision and the ledger entry (old/new values, reason, request number, approver). */
+    private function issueCoreDataDecision(Student $student, array $changes, string $reason, \App\Models\User $user): \App\Models\AdministrativeDecision
+    {
+        $decision = app(AdministrativeRequestService::class)->issueDirectDecision(
+            AdministrativeRequest::TYPE_CORE_DATA_CHANGE, $student, AdministrativeRequestService::OUTCOME_APPROVED, $user, $reason,
+            ['justification' => $reason, 'payload' => ['changes' => $changes, 'reason' => $reason, 'direct' => true]]
+        );
+        $requestNo = AdministrativeRequest::withoutGlobalScopes()->whereKey($decision->request_id)->value('request_no');
+
+        app(\App\Services\Audit\AuditLedger::class)->record(new \App\Services\Audit\AuditRecord(
+            eventType: 'CORE_DATA_CHANGED',
+            entityType: 'student',
+            entityId: $student->id,
+            old: collect($changes)->map(fn ($c) => $c['old'])->all(),
+            new: collect($changes)->map(fn ($c) => $c['new'])->all(),
+            reason: $reason,
+            requestNo: $requestNo,
+            approverId: $user->id,
+            actorId: $user->id,
+            branchId: $student->branch_id !== null ? (int) $student->branch_id : null,
+            description: "تعديل مباشر للبيانات الأساسية من الإدارة العامة ({$requestNo})",
+            payload: ['student_id' => $student->id, 'decision_number' => $decision->decision_number, 'direct' => true],
+        ));
+
+        return $decision;
     }
 
     /**

@@ -157,7 +157,7 @@ class DecisionNumberingConcurrencyTest extends TestCase
 
 class FailingHandlerForTest implements \App\Services\AdminRequests\Handlers\RequestHandler
 {
-    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor): void
+    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor, array $input = []): void
     {
         throw new \RuntimeException('handler failed');
     }

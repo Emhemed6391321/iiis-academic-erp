@@ -12,7 +12,7 @@ use App\Models\User;
  */
 class DecisionOnlyHandler implements RequestHandler
 {
-    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor): void
+    public function handle(AdministrativeRequest $request, AdministrativeDecision $decision, User $actor, array $input = []): void
     {
         // intentionally empty
     }

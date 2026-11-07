@@ -11,6 +11,12 @@
     <div class="text-slate-500">عند وجود سبب يستوجب الاعتماد المركزي (سن، جنسية، صف، أو انتهاء فترة التسجيل) تظهر الأسباب كلها ويمكن رفع طلب تسجيل استثنائي.</div>
 </div>
 
+{{-- US8: a blind student needs the signed PDF medical report before approval; the exemption is then derived by the server. --}}
+<div x-show="regIsBlind()" x-cloak data-reg-blind-note
+     class="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-[11px] font-bold">
+    الطالب المكفوف: يلزم التقرير الطبي بصيغة PDF موقّع قبل الاعتماد، وعند الاعتماد يُعفى الطالب من مادة الحاسوب فقط.
+</div>
+
 <template x-if="regWizard.exceptional">
 <div data-reg-exceptional
      class="p-4 rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/10 text-amber-900 dark:text-amber-200 space-y-3">

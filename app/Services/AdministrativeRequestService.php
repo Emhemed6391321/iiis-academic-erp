@@ -189,9 +189,9 @@ class AdministrativeRequestService
      * يصدر قرار الاعتماد أو الرفض في معاملة واحدة: القرار برقمه، أثر المعالج، حالة الطلب، سجل التدقيق، وإشعار الفرع.
      * فشل أي خطوة يلغي الكل (لا ثغرة في الترقيم).
      */
-    public function decide(AdministrativeRequest $request, User $decider, string $outcome, ?string $notes): AdministrativeDecision
+    public function decide(AdministrativeRequest $request, User $decider, string $outcome, ?string $notes, array $input = []): AdministrativeDecision
     {
-        return DB::transaction(function () use ($request, $decider, $outcome, $notes) {
+        return DB::transaction(function () use ($request, $decider, $outcome, $notes, $input) {
             // lockForUpdate is a no-op on SQLite; the unique request_id on decisions is the real double-decision guard.
             $locked = AdministrativeRequest::withoutGlobalScopes()->whereKey($request->id)->lockForUpdate()->firstOrFail();
 
@@ -213,7 +213,7 @@ class AdministrativeRequestService
                 'decision_notes' => $notes,
             ]);
 
-            $this->registry->handler($locked->request_type)->handle($locked->fresh(), $decision, $decider);
+            $this->registry->handler($locked->request_type)->handle($locked->fresh(), $decision, $decider, $input);
 
             $this->issuer->afterDecision($locked->fresh(), $decision, $decider);
 

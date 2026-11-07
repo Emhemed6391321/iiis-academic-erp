@@ -461,6 +461,9 @@ class StudentFileController extends Controller
         }
         $document->delete();
 
+        // US8: removing the medical report removes the computer exemption (derived flag).
+        app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
+
         $this->logEvent(
             $student,
             'DOCUMENT_DELETE',

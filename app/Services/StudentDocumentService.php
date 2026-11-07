@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Student;
 use App\Models\StudentDocument;
+use App\Services\Registration\ComputerExemptionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -128,6 +129,11 @@ class StudentDocumentService
                 $missingDocs[] = $label;
             } elseif (blank($doc->file_path) || !Storage::disk('local')->exists($doc->file_path)) {
                 $unreadable[] = $label;
+            } elseif ($type === ComputerExemptionService::REPORT_TYPE
+                && app(ComputerExemptionService::class)->isBlind($student)
+                && $doc->mime_type !== ComputerExemptionService::REPORT_MIME) {
+                // US8: a blind student's report must be a signed PDF; anything else must be uploaded again.
+                $unreadable[] = $label . ' (يجب أن يكون PDF موقّعاً؛ أعد رفعه)';
             }
         }
 
@@ -187,6 +193,15 @@ class StudentDocumentService
             return ['success' => false, 'message' => $vaultResult['error'], 'document' => null, 'replaced' => false];
         }
 
+        // US8 / FR-044: a blind student's medical report must be a signed PDF (the exemption depends on it).
+        if ($documentType === ComputerExemptionService::REPORT_TYPE
+            && app(ComputerExemptionService::class)->isBlind($student)
+            && $vaultResult['mime'] !== ComputerExemptionService::REPORT_MIME) {
+            $this->vault->discard([$vaultResult['path']]);
+
+            return ['success' => false, 'message' => 'التقرير الطبي للكفيف يجب أن يكون ملف PDF موقّعاً.', 'document' => null, 'replaced' => false];
+        }
+
         $existing = $documentType === 'OTHER'
             ? null
             : StudentDocument::where('student_id', $student->id)->where('document_type', $documentType)->first();
@@ -220,6 +235,9 @@ class StudentDocumentService
             $this->deleteStoredFile($existing);
             $existing->delete();
         }
+
+        // US8: the computer exemption follows the report (derived, never typed).
+        app(ComputerExemptionService::class)->sync($student);
 
         return ['success' => true, 'message' => 'تم حفظ المستند وربطه بملف الطالب.', 'document' => $document, 'replaced' => (bool) $existing];
     }

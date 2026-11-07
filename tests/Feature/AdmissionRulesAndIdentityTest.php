@@ -297,10 +297,12 @@ class AdmissionRulesAndIdentityTest extends TestCase
         $student = Student::where('national_id', '119000000001')->firstOrFail();
 
         // The client sends a foreign nationality and MALE, but the national ID starts with 2, so the server stores FEMALE and ليبي.
+        // US7 (FR-040, SC-008): an HQ edit of core data carries the reason its numbered decision needs.
         $this->actingAs($this->hq)->putJson("/api/v1/students/{$student->id}", $this->editPayload($student, [
             'nationality' => 'فرنسي',
             'national_id' => '200000000001',
             'gender' => 'MALE',
+            'reason' => 'تصحيح الرقم الوطني بعد مراجعة الوثيقة الأصلية',
         ]))->assertOk();
 
         $this->assertDatabaseHas('students', ['id' => $student->id, 'nationality' => 'ليبي', 'gender' => 'FEMALE', 'national_id' => '200000000001']);
@@ -326,8 +328,9 @@ class AdmissionRulesAndIdentityTest extends TestCase
         $student = Student::where('administrative_number', 'ADM-7788')->firstOrFail();
 
         // No category in the payload: the stored LIBYAN_NO_NATIONAL_ID applies, so the nationality is forced to ليبي.
+        // US7 (FR-040, SC-008): an HQ edit of core data carries the reason its numbered decision needs.
         $this->actingAs($this->hq)->putJson("/api/v1/students/{$student->id}", $this->editPayload($student, [
-            'nationality' => 'فرنسي', 'gender' => 'FEMALE',
+            'nationality' => 'فرنسي', 'gender' => 'FEMALE', 'reason' => 'تصحيح الجنس والجنسية بعد مراجعة الوثيقة',
         ]))->assertOk();
 
         $this->assertDatabaseHas('students', ['id' => $student->id, 'nationality' => 'ليبي', 'gender' => 'FEMALE', 'nationality_category' => 'LIBYAN_NO_NATIONAL_ID']);

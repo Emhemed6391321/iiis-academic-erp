@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AdminRequests\Handlers\CoreDataChangeHandler;
 use App\Services\AdminRequests\Handlers\DecisionCorrectionHandler;
 use App\Services\AdminRequests\Handlers\DecisionOnlyHandler;
 use App\Services\AdminRequests\Handlers\ExceptionalRegistrationHandler;
@@ -70,7 +71,7 @@ return [
         'CORE_DATA_CHANGE' => [
             'label' => 'تعديل بيانات أساسية',
             'decide_permission' => 'admin_requests.decide.core_data_change',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => CoreDataChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => true,

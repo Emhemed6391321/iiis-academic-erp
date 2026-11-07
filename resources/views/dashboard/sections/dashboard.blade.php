@@ -1,4 +1,6 @@
             <div x-show="currentSection === 'dashboard'" class="space-y-6">
+                {{-- US5 / T074: deadline banners (live, branch-scoped) --}}
+                @include('dashboard.partials.deadline_banner')
                 
                 <!-- 1. ترويسة القيادة والموقف الميداني الفوري (Executive Mission Control Header) -->
                 <div class="p-6 rounded-[24px] border relative overflow-hidden transition-all duration-300"

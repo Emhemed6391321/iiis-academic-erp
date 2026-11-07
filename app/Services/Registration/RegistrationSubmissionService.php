@@ -38,6 +38,24 @@ class RegistrationSubmissionService
         $this->vault ??= app(SecureFileVaultService::class);
     }
 
+    /** Institute setting: with 1 only holders of students.approve_branch may enrol (US9). Release default 0 = today's behaviour. */
+    public const FLAG_ENFORCE_APPROVAL = 'registration.enforce_branch_approval_permission';
+
+    public static function approvalEnforced(): bool
+    {
+        return in_array((string) \App\Services\AdminSettingsService::getSetting(self::FLAG_ENFORCE_APPROVAL, '0'), ['1', 'true'], true);
+    }
+
+    /** May this user finalise a registration (direct enrolment or exceptional submission)? */
+    public static function canApprove(?User $user): bool
+    {
+        if (! self::approvalEnforced()) {
+            return true;
+        }
+
+        return $user !== null && $user->hasPermission('students.approve_branch');
+    }
+
     /**
      * Mandatory fields that are blank or break an inline rule.
      *

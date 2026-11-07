@@ -176,6 +176,11 @@ class AdministrativeRequestController extends Controller
             'payload' => 'nullable|array',
         ]);
 
+        // US7: core-data changes are filed from the student file (POST /students/{id}/core-change-requests), never here.
+        if ($validated['request_type'] === AdministrativeRequest::TYPE_CORE_DATA_CHANGE) {
+            return response()->json(['success' => false, 'code' => 'USE_CORE_CHANGE_REQUEST', 'message' => 'طلب تعديل البيانات الأساسية يُرفع من ملف الطالب (طلب تعديل بيانات).'], 422);
+        }
+
         $type = $this->registry->get($validated['request_type']);
         if ($type === null || empty($type['enabled_in_ui']) || ! empty($type['workflow_managed'])) {
             return response()->json([
@@ -238,6 +243,9 @@ class AdministrativeRequestController extends Controller
         $validated = $request->validate([
             'outcome' => 'required|in:' . AdministrativeRequestService::OUTCOME_APPROVED . ',' . AdministrativeRequestService::OUTCOME_REJECTED,
             'notes' => 'nullable|string|max:2000',
+            // US7: a core-data change may be approved field by field (default: every requested field).
+            'approved_fields' => 'nullable|array',
+            'approved_fields.*' => 'string|max:60',
         ]);
 
         if ($validated['outcome'] === AdministrativeRequestService::OUTCOME_REJECTED && empty($validated['notes'])) {
@@ -256,7 +264,12 @@ class AdministrativeRequestController extends Controller
         }
 
         try {
-            $decision = $this->requests->decide($target, $user, $validated['outcome'], $validated['notes'] ?? null);
+            $decision = $this->requests->decide($target, $user, $validated['outcome'], $validated['notes'] ?? null, [
+                'approved_fields' => $validated['approved_fields'] ?? null,
+            ]);
+        } catch (\App\Exceptions\DecisionBlockedException $e) {
+            // Refused at execution (e.g. a duplicate identity): nothing is issued and the request stays pending.
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage(), 'details' => $e->details], 422);
         } catch (\App\Exceptions\RegistrationBlockedException $e) {
             // The enrolment was refused inside the decision transaction: nothing was issued, the request stays pending.
             return response()->json(['success' => false, 'message' => $e->getMessage(), 'blockers' => $e->blockers], 422);
