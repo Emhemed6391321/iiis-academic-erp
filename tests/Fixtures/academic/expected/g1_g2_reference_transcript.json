@@ -1,0 +1,24 @@
+{
+  "description": "Golden expectations for the reference transcript 2023-2024 (round 2, level 3). G1 uses total_only marks, G2 the split variant. Reason codes, not texts.",
+  "ruleset": "rulesets/y2018_plus.json",
+  "level": 3,
+  "enrollment_type": "REGULAR",
+  "round": "SECOND",
+  "level_result": {
+    "total_mark": 51700,
+    "total_max": 88000,
+    "percent_bp": 5875,
+    "percent_display": "58.75",
+    "grade_band": "ACCEPTABLE",
+    "outcome": "PASSED",
+    "passed_all_subjects": true,
+    "failed_subject_keys": []
+  },
+  "subjects": {
+    "3101": {"status": "PASS", "max": 8000, "min": 4000, "exam_min_effective": 1900},
+    "3106": {"status": "PASS", "max": 4000, "min": 2000, "exam_min_effective": 1000},
+    "3111": {"status": "PASS", "max": 8000, "min": 3200, "exam_min_effective": 1900}
+  },
+  "g1_only_reason": "EXAM_SPLIT_UNKNOWN",
+  "g2_must_not_contain_reason": "EXAM_SPLIT_UNKNOWN"
+}

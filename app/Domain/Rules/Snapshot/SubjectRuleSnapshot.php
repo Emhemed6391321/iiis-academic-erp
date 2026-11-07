@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Domain\Rules\Snapshot;
+
+use App\Domain\Rules\Support\Decimal;
+
+/**
+ * One subject rule of one level and enrollment type, frozen in a rule-set snapshot.
+ * Every mark value is hundredths; exam minimum percentage is basis points.
+ */
+final readonly class SubjectRuleSnapshot
+{
+    /** @param TermRule[] $terms */
+    public function __construct(
+        public int $level,
+        public int $subjectId,
+        public ?int $officialCode,
+        public string $name,
+        public string $enrollmentType,
+        public int $sortOrder,
+        public int $maxMark,
+        public int $minMark,
+        public int $maxCoursework,
+        public int $maxExam,
+        public string $examMinMode,
+        public ?int $examMinPercentBp,
+        public ?string $examMinRounding,
+        public ?int $examMinValue,
+        public bool $requireTotalMin,
+        public bool $requireExamMin,
+        public ?int $raisePoints,
+        public string $raiseScope,
+        public bool $raiseInSecondRound,
+        public ?int $secondRoundMaxExam,
+        public bool $isExemptible,
+        public string $termScheme,
+        public string $combineMethod,
+        public array $terms,
+    ) {}
+
+    /** @param array<string, mixed> $raw */
+    public static function fromArray(array $raw): self
+    {
+        $terms = array_map(fn (array $t) => TermRule::fromArray($t), $raw['terms'] ?? []);
+
+        return new self(
+            level: (int) $raw['level'],
+            subjectId: (int) $raw['subject_id'],
+            officialCode: isset($raw['official_code']) ? (int) $raw['official_code'] : null,
+            name: (string) ($raw['name'] ?? ''),
+            enrollmentType: (string) $raw['enrollment_type'],
+            sortOrder: (int) ($raw['sort_order'] ?? 0),
+            maxMark: Decimal::fromScalar($raw['max_mark']),
+            minMark: Decimal::fromScalar($raw['min_mark']),
+            maxCoursework: Decimal::fromScalar($raw['max_coursework']),
+            maxExam: Decimal::fromScalar($raw['max_exam']),
+            examMinMode: (string) ($raw['exam_min_mode'] ?? 'NONE'),
+            examMinPercentBp: isset($raw['exam_min_percent_bp']) ? (int) $raw['exam_min_percent_bp'] : null,
+            examMinRounding: isset($raw['exam_min_rounding']) ? (string) $raw['exam_min_rounding'] : null,
+            examMinValue: Decimal::fromNullable($raw['exam_min_value'] ?? null),
+            requireTotalMin: (bool) ($raw['require_total_min'] ?? true),
+            requireExamMin: (bool) ($raw['require_exam_min'] ?? false),
+            raisePoints: Decimal::fromNullable($raw['raise_points'] ?? null),
+            raiseScope: (string) ($raw['raise_scope'] ?? 'NONE'),
+            raiseInSecondRound: (bool) ($raw['raise_in_second_round'] ?? false),
+            secondRoundMaxExam: Decimal::fromNullable($raw['second_round_max_exam'] ?? null),
+            isExemptible: (bool) ($raw['is_exemptible'] ?? false),
+            termScheme: (string) ($raw['term_scheme'] ?? 'SINGLE'),
+            combineMethod: (string) ($raw['combine_method'] ?? 'SUM_TERMS'),
+            terms: $terms,
+        );
+    }
+}

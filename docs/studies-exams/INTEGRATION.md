@@ -159,7 +159,7 @@ Already existing and reused (not re-created): `windows.view`, `windows.manage`, 
 | `repeat_limit` | `repeat.max_consecutive_by_type` |
 | `exceptional_years_max` / `exceptional_year_fail_action` | `repeat.exceptional_year.count` / `.then` |
 | `appeal_max_subjects` / `appeal_days` | `appeals.max_subjects` / `appeals.deadline_days` |
-| (day counting) | **NEW** `appeals.day_counting` = `ANNOUNCEMENT_DAY_IS_DAY_1` (default) \| `NEXT_DAY_IS_DAY_1` |
+| (day counting) | **NEW** `appeals.day_counting` = `ANNOUNCEMENT_IS_DAY_1` (seeded default, editable) \| `NEXT_DAY` \| `WORKING_DAYS` — superseded by §11 C-3 |
 | `supplementary_enabled` / `_max_subjects` | `supplementary.enabled` / `.max_subjects` |
 | `intisab_min_age` | **CHANGED** `registration_age.intisab_min_age` (int\|null; 22 for years before 2026-2027, 19 from 2026-2027). 003's old `registration_age.{REGULAR,INTISAB}.max_age` is removed (semantics were ambiguous). `AdmissionRulesService` (002) stays the live source until 005 makes it read the TARGET year's policy. |
 | `suspension_window_days` | **NEW** `enrollment_changes.suspension_window_days` |
@@ -167,7 +167,7 @@ Already existing and reused (not re-created): `windows.view`, `windows.manage`, 
 | 004 "requires central for (level, term, round)" | **NEW** `central_approval.required_period_keys: string[]` (seed: `S2_EXAM, DIPLOMA_FINAL, SECOND_ROUND, SECOND_ROUND_DIPLOMA`), plus rule "level 3 diploma sheets always central" inside `RuleSetResolver::requiresCentral` |
 | 008 `reports.top_students.count` | **NEW** `reports.top_students_count` (int, seed 10) |
 
-- Seeded defaults owned by 003 and reconciled here (005's spec text must be read against this): `excused_absence_treatment=SECOND_ROUND` (signed PDF p10; 005 spec says SPECIAL_EXAM — client confirmation C-13), `absence_limit_by_type={REGULAR:4, INTISAB:3}` (conflict C4: 4 vs 3), `fail_outcome=REPEAT_YEAR_ANY_FAIL`, `appeals={max_subjects:3, deadline_days:3, day_counting: ANNOUNCEMENT_DAY_IS_DAY_1}`, `repeat.exceptional_year={enabled:true,count:1,then:CONVERT_TO_INTISAB}`, `supplementary.enabled=false`. Every uncertain seed creates an `academic_review_items` row (`SEED_ASSUMPTION`); rule packs stay DRAFT until the office publishes.
+- Seeded defaults owned by 003 and reconciled here (005's spec text must be read against this): `excused_absence_treatment=SECOND_ROUND` (signed PDF p10; 005 spec says SPECIAL_EXAM — client confirmation C-13), `absence_limit_by_type={REGULAR:4, INTISAB:3}` (conflict C4: 4 vs 3), `fail_outcome=REPEAT_YEAR_ANY_FAIL`, `appeals={max_subjects:3, deadline_days:3, day_counting: ANNOUNCEMENT_IS_DAY_1}`, `repeat.exceptional_year={enabled:true,count:1,then:CONVERT_TO_INTISAB}`, `supplementary.enabled=false`. Every uncertain seed creates an `academic_review_items` row (`SEED_ASSUMPTION`); rule packs stay DRAFT until the office publishes.
 - Freeze: `FreezeRuleSetOnCentralApproval` (003) listens to `CentralResultsApproved`. 005 exposes the `year.close` flow but delegates the lifecycle write to `AcademicYearLifecycleService` (003's sole writer of year state); 003's `POST /academic/years/{id}/close` consults a `YearCloseGuard` interface that 005 binds (all branches rolled over, or central decision). Before 005 ships the guard is a no-op.
 
 ### 4.3 Who computes the year-level outcome (decision: avoid duplication)

@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Domain\Rules\Result;
+
+/** Stable reason codes. Tests and reports depend on these codes, never on the Arabic text. */
+enum Reason: string
+{
+    case TOTAL_MIN_MET = 'TOTAL_MIN_MET';
+    case TOTAL_MIN_NOT_MET = 'TOTAL_MIN_NOT_MET';
+    case EXAM_MIN_MET = 'EXAM_MIN_MET';
+    case EXAM_MIN_NOT_MET = 'EXAM_MIN_NOT_MET';
+    case EXAM_SPLIT_UNKNOWN = 'EXAM_SPLIT_UNKNOWN';
+    case RAISED_SUBJECT_TOTAL = 'RAISED_SUBJECT_TOTAL';
+    case RAISED_EXAM_MIN = 'RAISED_EXAM_MIN';
+    case RAISE_NOT_APPLICABLE_ROUND = 'RAISE_NOT_APPLICABLE_ROUND';
+    case RAISE_DEFICIT_TOO_LARGE = 'RAISE_DEFICIT_TOO_LARGE';
+    case EXEMPT_APPLIED = 'EXEMPT_APPLIED';
+    case EXEMPT_REJECTED_NO_REPORT = 'EXEMPT_REJECTED_NO_REPORT';
+    case EXEMPT_NOT_ALLOWED = 'EXEMPT_NOT_ALLOWED';
+    case ABSENT_EXCUSED = 'ABSENT_EXCUSED';
+    case ABSENT_UNEXCUSED = 'ABSENT_UNEXCUSED';
+    case CHEATING_ZERO = 'CHEATING_ZERO';
+    case MARK_EXCEEDS_MAX = 'MARK_EXCEEDS_MAX';
+    case MARK_MISSING = 'MARK_MISSING';
+    case RULE_MISSING = 'RULE_MISSING';
+    case ROUNDED_HALF_UP = 'ROUNDED_HALF_UP';
+    case ALL_PASSED = 'ALL_PASSED';
+    case FAILED_SUBJECTS_ELIGIBLE = 'FAILED_SUBJECTS_ELIGIBLE';
+    case FAILED_SUBJECTS_EXCEED_LIMIT = 'FAILED_SUBJECTS_EXCEED_LIMIT';
+    case ABSENCE_LIMIT_REACHED = 'ABSENCE_LIMIT_REACHED';
+    case EXCUSED_TO_SECOND_ROUND = 'EXCUSED_TO_SECOND_ROUND';
+    case EXCUSED_TO_SPECIAL_EXAM = 'EXCUSED_TO_SPECIAL_EXAM';
+    case SECOND_ROUND_FAIL_REPEAT_YEAR = 'SECOND_ROUND_FAIL_REPEAT_YEAR';
+    /** Added for the engine: the fail setting does not decide this case, so the year is left undecided. */
+    case SECOND_ROUND_FAIL_OUTCOME_UNDEFINED = 'SECOND_ROUND_FAIL_OUTCOME_UNDEFINED';
+    /** Added for the engine: some subject could not be evaluated (missing marks or rule). */
+    case INCOMPLETE_SUBJECTS = 'INCOMPLETE_SUBJECTS';
+}

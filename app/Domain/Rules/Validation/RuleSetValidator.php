@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Domain\Rules\Validation;
+
+use App\Domain\Rules\Snapshot\RuleSetSnapshot;
+use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
+
+/**
+ * Validates a whole rule-set snapshot before publishing (contracts/rule-engine.md "المدقق").
+ * Blocking ERROR findings stop a publish; WARNING findings are reported but do not block.
+ */
+final class RuleSetValidator
+{
+    /** @return Violation[] */
+    public function validate(RuleSetSnapshot $snapshot): array
+    {
+        $out = [...(new PolicyShapeValidator())->validate($snapshot->policyRaw)];
+
+        foreach ($snapshot->rules as $level => $bySubject) {
+            foreach ($bySubject as $subjectId => $byType) {
+                foreach ($byType as $type => $rule) {
+                    $out = [...$out, ...$this->ruleFindings($rule, "rules.{$level}.{$subjectId}.{$type}")];
+                }
+                $out = [...$out, ...$this->pairing($level, $subjectId, $byType)];
+            }
+        }
+
+        $out = [...$out, ...$this->levelTotals($snapshot)];
+
+        foreach ($snapshot->levels as $level) {
+            if (($snapshot->rules[$level] ?? []) === []) {
+                $out[] = new Violation(Violation::WARNING, "levels.{$level}", 'LEVEL_HAS_NO_RULES', "المستوى {$level} لا يحتوي على قواعد مقررات بعد.");
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return Violation[] */
+    private function ruleFindings(SubjectRuleSnapshot $r, string $path): array
+    {
+        $out = [];
+        $numbers = ['max_mark' => $r->maxMark, 'min_mark' => $r->minMark, 'max_coursework' => $r->maxCoursework, 'max_exam' => $r->maxExam];
+        foreach ($numbers as $field => $value) {
+            if ($value < 0) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.{$field}", 'NEGATIVE_VALUE', 'القيمة لا يجوز أن تكون سالبة.');
+            }
+        }
+        if ($r->minMark > $r->maxMark) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.min_mark", 'MIN_GT_MAX', 'الدرجة الصغرى لا يجوز أن تتجاوز الكبرى.');
+        }
+        if ($r->maxCoursework + $r->maxExam !== $r->maxMark) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.max_mark", 'SPLIT_SUM_MISMATCH', 'مجموع كبرى الأعمال وكبرى الامتحان يجب أن يساوي الكبرى.');
+        }
+        if ($r->examMinMode === 'ABSOLUTE' && $r->examMinValue !== null && $r->examMinValue > $r->maxExam) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.exam_min_value", 'EXAM_MIN_GT_EXAM_MAX', 'حد الامتحان الأدنى يتجاوز كبرى الامتحان.');
+        }
+        if ($r->examMinValue !== null && $r->examMinValue < 0) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.exam_min_value", 'NEGATIVE_VALUE', 'القيمة لا يجوز أن تكون سالبة.');
+        }
+        if ($r->examMinMode === 'PERCENT' && $r->examMinPercentBp === null) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.exam_min_percent_bp", 'EXAM_MIN_PERCENT_REQUIRED', 'حد الامتحان بالنسبة يتطلب نسبة محددة.');
+        }
+
+        $out = [...$out, ...$this->termFindings($r, $path)];
+
+        if ($r->name === '') {
+            $out[] = new Violation(Violation::ERROR, "{$path}.name", 'SUBJECT_MISSING', 'المقرر بلا اسم في الكتالوج.');
+        }
+
+        return $out;
+    }
+
+    /** @return Violation[] */
+    private function termFindings(SubjectRuleSnapshot $r, string $path): array
+    {
+        $out = [];
+        $checks = [
+            ['coursework', array_map(fn ($t) => $t->maxCoursework, $r->terms), $r->maxCoursework],
+            ['exam', array_map(fn ($t) => $t->maxExam, $r->terms), $r->maxExam],
+        ];
+        foreach ($checks as [$label, $caps, $max]) {
+            $set = array_values(array_filter($caps, fn ($v) => $v !== null));
+            if ($set === []) {
+                continue;
+            }
+            $complete = count($set) === count($caps);
+            if (array_sum($set) > $max || ($complete && array_sum($set) !== $max)) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$label}", 'TERMS_SUM_MISMATCH', 'مجموع سقوف الفترات لا يطابق كبرى المقرر.');
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, SubjectRuleSnapshot>  $byType
+     * @return Violation[]
+     */
+    private function pairing(int $level, int $subjectId, array $byType): array
+    {
+        $out = [];
+        foreach (['REGULAR', 'INTISAB'] as $type) {
+            if (! isset($byType[$type])) {
+                $out[] = new Violation(Violation::ERROR, "rules.{$level}.{$subjectId}.{$type}", 'RULE_MISSING_FOR_ENROLLMENT_TYPE', "لا توجد قاعدة لصفة القيد {$type} لهذا المقرر.");
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return Violation[] */
+    private function levelTotals(RuleSetSnapshot $snapshot): array
+    {
+        $out = [];
+        foreach ($snapshot->policy->expectedTotals as $level => $expected) {
+            $sum = 0;
+            foreach ($snapshot->subjectRules((int) $level, 'REGULAR') as $rule) {
+                $sum += $rule->maxMark;
+            }
+            if ($sum !== 0 && $sum !== $expected) {
+                $out[] = new Violation(Violation::ERROR, "policy.expected_totals.{$level}", 'LEVEL_TOTAL_MISMATCH', 'مجموع كبريات المستوى لا يطابق الإجمالي المتوقع.');
+            }
+        }
+
+        return $out;
+    }
+}

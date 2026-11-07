@@ -1,0 +1,163 @@
+{
+    "level": 3,
+    "enrollment_type": "REGULAR",
+    "round": "SECOND",
+    "subjects": {
+        "3101": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 28
+                }
+            }
+        },
+        "3102": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 28
+                }
+            }
+        },
+        "3103": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 30
+                }
+            }
+        },
+        "3104": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 28
+                }
+            }
+        },
+        "3105": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 20
+                }
+            }
+        },
+        "3106": {
+            "terms": {
+                "P1": {
+                    "coursework": 5
+                },
+                "P2": {
+                    "coursework": 6
+                },
+                "FINAL": {
+                    "exam": 12
+                }
+            }
+        },
+        "3107": {
+            "terms": {
+                "P1": {
+                    "coursework": 6
+                },
+                "P2": {
+                    "coursework": 7
+                },
+                "FINAL": {
+                    "exam": 16
+                }
+            }
+        },
+        "3108": {
+            "terms": {
+                "P1": {
+                    "coursework": 8
+                },
+                "P2": {
+                    "coursework": 8
+                },
+                "FINAL": {
+                    "exam": 26
+                }
+            }
+        },
+        "3109": {
+            "terms": {
+                "P1": {
+                    "coursework": 8
+                },
+                "P2": {
+                    "coursework": 8
+                },
+                "FINAL": {
+                    "exam": 25
+                }
+            }
+        },
+        "3110": {
+            "terms": {
+                "P1": {
+                    "coursework": 8
+                },
+                "P2": {
+                    "coursework": 8
+                },
+                "FINAL": {
+                    "exam": 27
+                }
+            }
+        },
+        "3111": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 29
+                }
+            }
+        },
+        "3112": {
+            "terms": {
+                "P1": {
+                    "coursework": 10
+                },
+                "P2": {
+                    "coursework": 10
+                },
+                "FINAL": {
+                    "exam": 36
+                }
+            }
+        }
+    }
+}

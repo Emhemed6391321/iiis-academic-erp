@@ -38,6 +38,8 @@ class BranchManagerPermissionsTest extends TestCase
         'grades.submit_batch',
         'curriculum.view',
         'reports.print_official',
+        'rules.view', // feature 003: read-only view of the year rule sets (contracts/permissions.md)
+        'enrollments.view', // feature 003: read-only view of own-branch enrollments
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */
