@@ -64,12 +64,16 @@ class RegistrationServerValidationTest extends RegistrationTestCase
         $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'STUDENT_CREATION_BLOCKED')->count());
     }
 
-    public function test_mother_name_needs_at_least_three_words(): void
+    /**
+     * R-2 (client decision): the mother's name stays mandatory but the THREE-WORD rule is removed. This test used to
+     * assert that "فاطمة محمد" was refused; it now asserts the decided behaviour (see MotherNameRuleTest).
+     */
+    public function test_mother_name_is_mandatory_and_has_no_word_count_r2(): void
     {
-        $this->submit($this->registrationPayload(['mother_name' => 'فاطمة محمد'], $this->branchA->id))
+        $this->submit($this->registrationPayload(['mother_name' => ''], $this->branchA->id))
             ->assertStatus(422)->assertJsonValidationErrors(['mother_name']);
 
-        $this->submit($this->registrationPayload(['mother_name' => 'فاطمة   محمد   علي'], $this->branchA->id))->assertCreated();
+        $this->submit($this->registrationPayload(['mother_name' => 'فاطمة محمد'], $this->branchA->id))->assertCreated();
     }
 
     public function test_requirements_changed_after_a_draft_save_are_applied_at_submit(): void

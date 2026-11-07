@@ -83,9 +83,6 @@ class RegistrationSubmissionService
             }
 
             $rules = (array) $field['rules'];
-            if (isset($rules['min_words']) && count(preg_split('/\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY)) < (int) $rules['min_words']) {
-                $errors[$key][] = "{$label} يجب أن يتكون من {$rules['min_words']} كلمات على الأقل.";
-            }
             if (isset($rules['digits']) && ! preg_match('/^\d{' . (int) $rules['digits'] . '}$/', preg_replace('/\s+/', '', $value))) {
                 $errors[$key][] = "{$label} يجب أن يتكون من {$rules['digits']} رقماً بالضبط.";
             }

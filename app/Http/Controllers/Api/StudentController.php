@@ -595,16 +595,31 @@ class StudentController extends Controller
             abort(401);
         }
         $reason = trim((string) $request->input('reason', ''));
-        try {
-            $coreChanges = app(\App\Services\Registration\CoreDataGuard::class)->assertEditable($student, $validated, $user, $reason);
-        } catch (\App\Exceptions\CoreDataLockedException $e) {
-            return response()->json([
-                'success' => false,
-                'code' => $e->errorCode,
-                'fields' => $e->fields,
-                'request_endpoint' => "/api/v1/students/{$student->id}/core-change-requests",
-                'message' => $e->getMessage(),
-            ], 422);
+        $guard = app(\App\Services\Registration\CoreDataGuard::class);
+        $coreChanges = [];
+        $branchCoreChanges = [];
+        if (!$user->hasGlobalAccessScope() && $guard->isApproved($student)) {
+            // R-6 (client decision): a branch edit of an approved student saves the NON-core fields now and files ONE
+            // CORE_DATA_CHANGE request for the core fields, in the same action. Refusals happen before anything is written.
+            $branchCoreChanges = $guard->changedCore($student, $validated);
+            if ($branchCoreChanges !== []) {
+                if ($refusal = $this->refuseBranchCoreEdit($student, $branchCoreChanges, $reason)) {
+                    return $refusal;
+                }
+                $validated = array_diff_key($validated, array_flip($guard->coreFields()));
+            }
+        } else {
+            try {
+                $coreChanges = $guard->assertEditable($student, $validated, $user, $reason);
+            } catch (\App\Exceptions\CoreDataLockedException $e) {
+                return response()->json([
+                    'success' => false,
+                    'code' => $e->errorCode,
+                    'fields' => $e->fields,
+                    'request_endpoint' => "/api/v1/students/{$student->id}/core-change-requests",
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
         }
 
         // Format chronic diseases list
@@ -622,7 +637,8 @@ class StudentController extends Controller
         // 5. Update Student in Transaction
         $dirtyKeys = [];
         $decision = null;
-        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user, $coreChanges, $reason, &$decision) {
+        $coreRequest = null;
+        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user, $coreChanges, $reason, &$decision, $branchCoreChanges, &$coreRequest) {
             $student->fill($validated);
             $dirtyKeys = array_keys($student->getDirty());
             $student->save();
@@ -646,6 +662,11 @@ class StudentController extends Controller
             if ($coreChanges !== []) {
                 $decision = $this->issueCoreDataDecision($student, $coreChanges, $reason, $user);
             }
+
+            // R-6: the branch's core part is filed in the same transaction as the non-core save (all or nothing).
+            if ($branchCoreChanges !== []) {
+                $coreRequest = $this->fileBranchCoreRequest($student, $branchCoreChanges, $reason, $user);
+            }
         });
 
         // 6. Handle New Attached Documents if provided
@@ -654,7 +675,7 @@ class StudentController extends Controller
         // 7. US8 (HQ and branch): the computer exemption follows the health status and the signed report.
         app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
 
-        return response()->json([
+        $payload = [
             'success' => true,
             'message' => $decision
                 ? 'تم حفظ البيانات الأساسية بقرار مباشر رقم ' . $decision->decision_number . '.'
@@ -663,7 +684,83 @@ class StudentController extends Controller
             'data'    => $student->fresh(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear', 'documents', 'approver']),
             'updated_fields' => $dirtyKeys,
             'decision' => $decision ? ['id' => $decision->id, 'decision_number' => $decision->decision_number] : null,
-        ]);
+        ];
+
+        if ($coreRequest) {
+            // R-6: one message for the whole action (saved + request number). Core fields stay unchanged until HQ approves.
+            $payload['message'] = $dirtyKeys !== []
+                ? 'تم حفظ البيانات غير الأساسية مباشرة، ورُفع طلب تعديل البيانات الأساسية (' . $coreRequest->request_no . ') إلى الإدارة العامة. لم يُطبَّق أي تعديل أساسي قبل الاعتماد.'
+                : 'رُفع طلب تعديل البيانات (' . $coreRequest->request_no . ') إلى الإدارة العامة. لم يُطبَّق أي تعديل قبل الاعتماد.';
+            $payload['core_request'] = [
+                'id' => $coreRequest->id,
+                'request_no' => $coreRequest->request_no,
+                'status' => $coreRequest->status,
+                'fields' => array_keys($branchCoreChanges),
+            ];
+        }
+
+        return response()->json($payload);
+    }
+
+    /**
+     * R-6: refusals of a branch core edit, checked BEFORE anything is saved. Null = the core part can be filed.
+     *
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes
+     */
+    private function refuseBranchCoreEdit(Student $student, array $changes, string $reason): ?JsonResponse
+    {
+        $fields = array_keys($changes);
+        if (mb_strlen($reason) < 10) {
+            return response()->json([
+                'success' => false,
+                'code' => 'REASON_REQUIRED',
+                'request_flow' => true,
+                'fields' => $fields,
+                'message' => 'البيانات الأساسية لطالب معتمد تُعدَّل بطلب إلى الإدارة العامة: اكتب سبب التعديل (10 أحرف على الأقل). لم يُحفظ شيء بعد.',
+                'errors' => ['reason' => ['سبب التعديل إلزامي (10 أحرف على الأقل).']],
+            ], 422);
+        }
+
+        $pending = AdministrativeRequest::withoutGlobalScopes()
+            ->where('student_id', $student->id)
+            ->where('request_type', AdministrativeRequest::TYPE_CORE_DATA_CHANGE)
+            ->where('status', AdministrativeRequest::STATUS_PENDING)
+            ->exists();
+        if ($pending) {
+            return response()->json([
+                'success' => false,
+                'code' => 'PENDING_REQUEST_EXISTS',
+                'message' => 'يوجد طلب تعديل بيانات أساسية معلّق لهذا الطالب؛ انتظر قراره. لم يُحفظ شيء من هذا التعديل.',
+            ], 409);
+        }
+
+        foreach (['national_id', 'administrative_number', 'passport_number'] as $identity) {
+            if (isset($changes[$identity]) && filled($changes[$identity]['new'])
+                && Student::withoutGlobalScopes()->where('id', '!=', $student->id)->where($identity, $changes[$identity]['new'])->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'DUPLICATE_IDENTITY',
+                    'message' => 'الهوية المدخلة مسجّلة لطالب آخر؛ لم يُحفظ شيء من هذا التعديل.',
+                ], 409);
+            }
+        }
+
+        return null;
+    }
+
+    /** R-6: the CORE_DATA_CHANGE request of a branch edit (the request the core-change endpoint files, without proofs). */
+    private function fileBranchCoreRequest(Student $student, array $changes, string $reason, \App\Models\User $user): AdministrativeRequest
+    {
+        return app(AdministrativeRequestService::class)->submit([
+            'request_type' => AdministrativeRequest::TYPE_CORE_DATA_CHANGE,
+            'subject_name' => (string) $student->full_name,
+            'national_id' => $student->national_id,
+            'passport_number' => $student->passport_number,
+            'administrative_number' => $student->administrative_number,
+            'justification' => $reason,
+            'student_id' => $student->id,
+            'payload' => ['changes' => $changes, 'reason' => $reason, 'proof_file_ids' => []],
+        ], (int) $student->branch_id, $user);
     }
 
     /** US7.5: the numbered direct decision and the ledger entry (old/new values, reason, request number, approver). */

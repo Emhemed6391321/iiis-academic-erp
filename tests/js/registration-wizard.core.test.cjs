@@ -15,7 +15,7 @@ assert.strictEqual(typeof sandbox.registrationWizardMixin, 'function', 'registra
 const f = (key, step, required, extra) => Object.assign({ key, label: key, step, required, rules: {} }, extra || {});
 const requirements = {
     fields: [
-        f('first_name', 1, true), f('mother_name', 1, true, { rules: { min_words: 3 } }),
+        f('first_name', 1, true), f('mother_name', 1, true),
         f('national_id', 1, true, { rules: { digits: 12 } }), f('birth_date', 1, true),
         f('phone', 2, true), f('department_id', 2, true),
         f('health_status', 4, true), f('address', 2, false),
@@ -45,9 +45,11 @@ const cleared = Object.assign(full(), { first_name: '   ' });
 assert.strictEqual(core.maxUnlocked(cleared, requirements, ['BIRTH_CERT']), 1);
 assert.strictEqual(core.allComplete(cleared, requirements, ['BIRTH_CERT']), false);
 
-// 5. Inline rules: mother's name needs 3 words, national id exactly 12 digits (spaces ignored).
-assert.ok(core.fieldIssue({ mother_name: 'فاطمة محمد' }, requirements.fields[1]));
+// 5. Inline rules: national id exactly 12 digits (spaces ignored). R-2 (client decision): the mother's name stays
+// mandatory but has NO word-count rule any more, so one word is accepted and an empty value is still refused.
+assert.strictEqual(core.fieldIssue({ mother_name: 'فاطمة' }, requirements.fields[1]), '');
 assert.strictEqual(core.fieldIssue({ mother_name: 'فاطمة  محمد   علي' }, requirements.fields[1]), '');
+assert.ok(core.fieldIssue({ mother_name: '' }, requirements.fields[1]), 'R-2: the mother name is still mandatory');
 assert.ok(core.fieldIssue({ national_id: '12345' }, requirements.fields[2]));
 assert.strictEqual(core.fieldIssue({ national_id: '1199 5000 0000' }, requirements.fields[2]), '');
 

@@ -109,8 +109,10 @@ class CentralApprovalRoutingMatrixTest extends RegistrationTestCase
     }
 
     /**
-     * Case 3 (T070, US7): a core-data edit of an approved student is not executed from the branch path. The branch is
-     * refused with CORE_DATA_LOCKED, the change is only recorded as a CORE_DATA_CHANGE request, and HQ decides it.
+     * Case 3 (T070, US7): a core-data edit of an approved student is not executed from the branch path. The change is
+     * only recorded as a CORE_DATA_CHANGE request, and HQ decides it.
+     * R-6 (client decision): a branch save without a reason is refused as REASON_REQUIRED before anything is written
+     * (the request needs the reason); the change is then filed by the request endpoint.
      */
     #[Test]
     public function case_3_a_core_data_edit_after_approval_is_routed_to_a_request_and_applied_only_by_hq(): void
@@ -119,7 +121,7 @@ class CentralApprovalRoutingMatrixTest extends RegistrationTestCase
 
         $this->actingAs($this->managerA)->putJson("/api/v1/students/{$this->studentA->id}", $this->storedUpdatePayload($this->studentA->fresh(), [
             'birth_place' => 'بنغازي',
-        ]))->assertStatus(422)->assertJsonPath('code', 'CORE_DATA_LOCKED');
+        ]))->assertStatus(422)->assertJsonPath('code', 'REASON_REQUIRED');
         $this->assertSame('طرابلس', $this->studentA->fresh()->birth_place);
 
         $this->actingAs($this->managerA)->post("/api/v1/students/{$this->studentA->id}/core-change-requests", [

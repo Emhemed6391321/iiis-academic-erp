@@ -25,7 +25,7 @@ return new class extends Migration
                 ['key' => 'father_name', 'step' => 1, 'required' => true],
                 ['key' => 'grandfather_name', 'step' => 1, 'required' => true],
                 ['key' => 'family_name', 'step' => 1, 'required' => true],
-                ['key' => 'mother_name', 'step' => 1, 'required' => true, 'rules' => ['min_words' => 3]],
+                ['key' => 'mother_name', 'step' => 1, 'required' => true],
                 ['key' => 'national_id', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['LIBYAN']], 'rules' => ['digits' => 12]],
                 ['key' => 'administrative_number', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['LIBYAN_NO_NATIONAL_ID']]],
                 ['key' => 'passport_number', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['OTHER']]],

@@ -275,6 +275,8 @@ class StudentTransferWorkflow
             'student' => Student::withoutGlobalScopes()->find($transfer->student_id),
             'branch_id' => $transfer->from_branch_id,
             'summary' => "نقل الطالب من الفرع #{$transfer->from_branch_id} إلى الفرع #{$transfer->to_branch_id}: {$transfer->reason}",
+            // R-5: the receiving branch sees the decision as well (AdministrativeDecision::counterpartyBranch).
+            'payload' => ['counterparty_branch_id' => (int) $transfer->to_branch_id],
         ], $outcome, $actor, $notes !== null && $notes !== '' ? $notes : null);
     }
 

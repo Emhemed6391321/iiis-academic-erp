@@ -136,6 +136,8 @@ class DecisionIssuer
                 'branch_id' => $request->branch_id,
                 'supersedes_decision_id' => $supersedes,
                 'reasons' => $request->reasons,
+                // R-5: the receiving branch of a transfer, carried on the request payload by the transfer workflow.
+                'counterparty_branch_id' => $request->payload['counterparty_branch_id'] ?? null,
             ]));
     }
 

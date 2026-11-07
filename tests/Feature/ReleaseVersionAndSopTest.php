@@ -142,8 +142,9 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertSame('2.7.0', SystemChangelog::latestPublishedVersion());
 
         // Every visible behaviour change of 002 is named in the administrator-facing text (T088).
+        // R-2 (client decision, INTEGRATION.md section 12): the three-word term was replaced by «اسم الأم» (mandatory, no word count).
         foreach ([
-            'تاريخ الميلاد', 'خمس', 'ثلاث كلمات', 'التقرير الطبي', 'الحاسوب', 'مرفوض', 'طلب تسجيل استثنائي',
+            'تاريخ الميلاد', 'خمس', 'اسم الأم', 'التقرير الطبي', 'الحاسوب', 'مرفوض', 'طلب تسجيل استثنائي',
             'رقم القيد', 'القرارات', 'طلب تعديل بيانات', 'سبب', 'تنبيهات', 'قائمة المتطلبات', 'قابلة للتعديل',
         ] as $term) {
             $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.7.0 text must mention: {$term}");

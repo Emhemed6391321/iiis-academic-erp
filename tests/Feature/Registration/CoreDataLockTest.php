@@ -45,13 +45,15 @@ class CoreDataLockTest extends RegistrationTestCase
     }
 
     #[Test]
-    public function a_branch_edit_of_a_core_field_after_approval_is_refused_with_the_request_endpoint(): void
+    public function a_branch_edit_of_a_core_field_after_approval_needs_a_reason_and_saves_nothing(): void
     {
+        // R-6 (client decision): the branch no longer gets a blanket CORE_DATA_LOCKED. A core change is filed as a
+        // request, and that needs the reason first, so the refusal is REASON_REQUIRED (request_flow) and nothing is written.
         $this->putAs($this->managerA, $this->studentA, ['birth_place' => 'بنغازي'])
             ->assertStatus(422)
-            ->assertJsonPath('code', 'CORE_DATA_LOCKED')
-            ->assertJsonPath('fields.0', 'birth_place')
-            ->assertJsonPath('request_endpoint', "/api/v1/students/{$this->studentA->id}/core-change-requests");
+            ->assertJsonPath('code', 'REASON_REQUIRED')
+            ->assertJsonPath('request_flow', true)
+            ->assertJsonPath('fields.0', 'birth_place');
 
         $this->assertSame('طرابلس', $this->studentA->fresh()->birth_place, 'nothing is written');
     }
@@ -206,7 +208,8 @@ class CoreDataLockTest extends RegistrationTestCase
             'reason' => 'إضافة الهاتف إلى الحقول الأساسية بقرار الإدارة',
         ])->assertOk();
 
+        // R-6: a mixed save by the branch files a request (it needs a reason first), so the code is REASON_REQUIRED here.
         $this->putAs($this->managerA, $this->studentA, ['phone' => '0915555555'])
-            ->assertStatus(422)->assertJsonPath('code', 'CORE_DATA_LOCKED');
+            ->assertStatus(422)->assertJsonPath('code', 'REASON_REQUIRED');
     }
 }

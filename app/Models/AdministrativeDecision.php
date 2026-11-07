@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\AppendOnly;
-use App\Models\Scopes\BranchScope;
+use App\Models\Scopes\DecisionBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +26,7 @@ class AdministrativeDecision extends Model
         'decision_type',
         'student_id',
         'branch_id',
+        'counterparty_branch_id',
         'supersedes_decision_id',
         'reasons',
     ];
@@ -38,10 +39,11 @@ class AdministrativeDecision extends Model
     /**
      * READ-only branch isolation. Deliberately NOT the BelongsToBranch trait: its creating hook would stamp a branch on
      * decisions issued by HQ users (who have none). Legacy decisions with a NULL branch stay visible to central users only.
+     * R-5: the receiving branch of a transfer (counterparty_branch_id) sees the decision too.
      */
     protected static function booted(): void
     {
-        static::addGlobalScope(new BranchScope);
+        static::addGlobalScope(new DecisionBranchScope);
     }
 
     public function request(): BelongsTo
@@ -57,6 +59,12 @@ class AdministrativeDecision extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** R-5: the receiving branch of a transfer decision (null for every other decision type). */
+    public function counterpartyBranch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'counterparty_branch_id');
     }
 
     public function supersedes(): BelongsTo

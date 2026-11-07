@@ -21,7 +21,7 @@ class StudentDataQualityController extends Controller
     protected array $fieldsCatalog = [
         // 1. البيانات الشخصية
         'full_name' => ['label' => 'الاسم الرباعي الكامل', 'category' => 'personal', 'type' => 'composite'],
-        'mother_name' => ['label' => 'اسم الأم الثلاثي', 'category' => 'personal', 'type' => 'string'],
+        'mother_name' => ['label' => 'اسم الأم', 'category' => 'personal', 'type' => 'string'],
         'academic_number' => ['label' => 'رقم القيد الأكاديمي', 'category' => 'personal', 'type' => 'string'],
         'national_id' => ['label' => 'الرقم الوطني', 'category' => 'personal', 'type' => 'string'],
         'gender' => ['label' => 'الجنس (ذكر / أنثى)', 'category' => 'personal', 'type' => 'string'],

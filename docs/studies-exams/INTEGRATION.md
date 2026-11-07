@@ -397,3 +397,16 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | N-2 | Intisab annual renewal: rollover creates a **provisional** INTISAB enrollment; the branch confirms renewal during the registration window; unconfirmed ⇒ counted as dropout (منقطع) for that year. |
 | N-3 | `documents.reprint` also granted to `hq_documents_unit_head` for **central** documents (branch roles reprint branch documents). |
 | N-4 | Imported students who studied in several institutes are assigned to the branch of their **latest enrollment**; history keeps the institute per year. |
+
+## 12. Client resolutions — registration review (2026-11-07) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| R-1 | Medical report required for BLIND students only, PDF only — confirmed. |
+| R-2 | Mother's name: NOT required to be three words. Keep it mandatory (as before 002) but drop the three-word rule (server + wizard + requirements). |
+| R-3 | Branch direct change of enrollment status / study type: goes through a CENTRAL REQUEST as in the plan (T059/T062). The existing UI buttons must open/submit the request instead of failing (never a silent or raw error). |
+| R-4 | Placement change: no decision type needed. |
+| R-5 | Transfer decisions are visible to the RECEIVING branch as well as the sending branch. |
+| R-6 | Branch edit mixing core and non-core fields after approval: save the non-core fields directly and send the core fields as a «طلب تعديل بيانات» request (one action, clear message). |
+| R-7 | Document replacement deletes the replaced document — keep current behaviour. |
+| R-8 | Decide rights for grade-2/3 requests: per permissions granted later in the matrix — keep current. |
