@@ -30,7 +30,7 @@ Hard rule: no deploy, push or server change without explicit per-release approva
 ## D. Operations
 
 - [ ] **O-1 scheduler running**: `schedule:run` (cron or equivalent) is confirmed running on the VPS. The nightly `enrollments:backfill --since` safety net, the 02:00 backup and the 03:30 `audit:verify-chain` depend on it.
-- [ ] **K-10 legacy rollover**: the legacy `executeStudentProgression` / year rollover is **not run** between the 003 deploy and the 005 deploy unless the flag `academic.enrollment_ledger_on_promotion` is on (default on). Tell the studies office in writing.
+- [ ] **K-10 legacy rollover**: the legacy `executeStudentProgression` / year rollover is **not run** between the 003 deploy and the 005 deploy unless the flag `academic.enrollment_ledger_on_promotion` is on. The flag is seeded OFF (`'0'`, migration 2026_11_20_000011); plan.md said default on — the client must decide before release whether to switch it on. Tell the studies office in writing.
 - [ ] **R-3 timing**: deploy **outside peak hours** (branches entering data). SQLite has a single writer; the backfill holds short transactions of at most 200 students, and `database is locked` retries are expected only briefly.
 - [ ] The release has its changelog entry (`SystemChangelogSeeder`) and its SOP directory entry (`procedures.blade.php`); the deploy script seeds them.
 - [ ] Rollback plan: restore the `PREDEPLOY` backup. Migrations never drop columns or data, so a code rollback alone leaves the added columns in place harmlessly.
@@ -45,3 +45,4 @@ Hard rule: no deploy, push or server change without explicit per-release approva
 
 - [ ] `php artisan migrate --force` output shows the 13 migrations once; `php artisan academic:verify-links` exits 0 on the server.
 - [ ] Closed modules (`grading`, `study_and_exams`, `transcripts`, `batch_print`) still answer 423; the academic screens open for authorized roles only (FR-074).
+- [ ] **Scheduler on the server**: production cron today runs backups only. The nightly `enrollments:backfill --since` (01:30) and other scheduled jobs run only if `* * * * * php artisan schedule:run` is installed. Decide and install at deploy time (user action).
