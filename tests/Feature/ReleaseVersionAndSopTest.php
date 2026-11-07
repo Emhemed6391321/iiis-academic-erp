@@ -115,7 +115,7 @@ class ReleaseVersionAndSopTest extends TestCase
         }
 
         $this->assertTrue($dates['2.5.9'] < $dates['2.5.10'] && $dates['2.5.10'] < $dates['2.5.11'] && $dates['2.5.11'] < $dates['2.6.0'], 'Releases are not ordered by deployed_at');
-        $this->assertSame('2.6.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
+        $this->assertSame('2.7.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
     }
 
     public function test_safety_sop_codes_one_to_four_exist_exactly_once(): void
@@ -124,5 +124,38 @@ class ReleaseVersionAndSopTest extends TestCase
         foreach (['SOP-SAF-01', 'SOP-SAF-02', 'SOP-SAF-03', 'SOP-SAF-04'] as $code) {
             $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
         }
+    }
+
+    public function test_release_2_7_0_is_seeded_after_2_6_0_and_requires_a_migration(): void
+    {
+        $this->artisan('db:seed', ['--class' => \Database\Seeders\SystemChangelogSeeder::class])->assertSuccessful();
+
+        $release = SystemChangelog::where('version', '2.7.0')->first();
+        $this->assertNotNull($release, 'Changelog 2.7.0 is missing');
+        $this->assertTrue((bool) $release->requires_migration, '2.7.0 adds migrations');
+        $this->assertTrue((bool) $release->is_published);
+        $this->assertGreaterThan(
+            SystemChangelog::where('version', '2.6.0')->value('deployed_at'),
+            $release->deployed_at,
+            '2.7.0 must be deployed after 2.6.0'
+        );
+        $this->assertSame('2.7.0', SystemChangelog::latestPublishedVersion());
+
+        // Every visible behaviour change of 002 is named in the administrator-facing text (T088).
+        foreach ([
+            'تاريخ الميلاد', 'خمس', 'ثلاث كلمات', 'التقرير الطبي', 'الحاسوب', 'مرفوض', 'طلب تسجيل استثنائي',
+            'رقم القيد', 'القرارات', 'طلب تعديل بيانات', 'سبب', 'تنبيهات', 'قائمة المتطلبات', 'قابلة للتعديل',
+        ] as $term) {
+            $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.7.0 text must mention: {$term}");
+        }
+    }
+
+    public function test_registration_sop_codes_one_to_five_exist_exactly_once(): void
+    {
+        $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (['SOP-REG-01', 'SOP-REG-02', 'SOP-REG-03', 'SOP-REG-04', 'SOP-REG-05'] as $code) {
+            $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
+        }
+        $this->assertSame(0, preg_match("/code: 'SOP-REG-06'/", $sop), 'No SOP-REG-06 was specified for 002');
     }
 }

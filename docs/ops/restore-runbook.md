@@ -28,3 +28,16 @@ Use only when the feature misbehaves; restoring data from the snapshot (steps ab
 - Local QR: set `config('qr.enabled')` to false (`config/qr.php`); the student card falls back to the textual number.
 - Legacy vault migration: `iiis:vault-migrate-legacy` never deletes originals; undo a pass with `--rollback=<csv>`. `--finalize` (original removal) is deferred and refuses to run in 2.6.0, so there is nothing to undo there.
 - Data: restore from the pre-deploy snapshot with the steps above only if migrations misbehaved.
+
+## Rollback of the 2.7.0 registration fixes (feature 002, T095)
+
+Use when a 2.7.0 behaviour misbehaves in production. Nothing here restores deleted data, because 2.7.0 deletes nothing. Migrations are additive and stay in place.
+
+1. **Wizard UI (old tabs return)**: in `resources/views/dashboard/sections/students.blade.php` remove the 002 includes `dashboard.partials.registration_stepper`, `dashboard.partials.registration_drafts`, `dashboard.partials.registration_review` and `dashboard.partials.registration_footer`. In `resources/views/dashboard/modals/scripts.blade.php` remove the mixin lines `...window.registrationWizardMixin()` and `...window.centralRequestsMixin()`. Defaults fixes (no default birth date, mandatory mother name) stay in place.
+2. **Approval permission without deploy**: set `registration.enforce_branch_approval_permission` to `0` (the release default). Branch users keep approving as before.
+3. **Legacy request number without deploy**: set `registration.legacy_request_number_enabled` to `1` only if a branch still needs the removed «رقم طلب الاعتماد» field. Only approved, unconsumed, unlinked legacy requests are accepted.
+4. **Hard 403 for late registration**: re-add the `check.window:REGISTRATION` middleware to `POST /students` in `routes/api.php` (currently `academic.year.active` and `permission:students.create` only). Late or closed registrations then return 403 again instead of routing to an exceptional request.
+5. **Requirements**: restore the previous requirements JSON from the ledger old value of the `REGISTRATION_REQUIREMENTS_CHANGED` entry (settings screen, or a direct update of that setting).
+6. **Deadline alerts**: remove the cron line from the server crontab if it was added. Banners are computed live and need no rollback.
+7. **Backfilled requests**: the migration `2026_11_12_000007_backfill_pending_registration_requests` created one `administrative_requests` row per `PENDING_HQ` student that lacked one. These rows are identifiable by `payload.backfilled = true`. Do not delete them: decisions reference them. Reject or decide them through the central queue if the student should not stay pending.
+8. **Full restore**: only from the 001 pre-deploy snapshot, using the steps above in this runbook. Do this only if a 2.7.0 migration itself corrupted data.

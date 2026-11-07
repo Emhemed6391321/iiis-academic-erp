@@ -64,7 +64,6 @@ class AcademicNumberGeneratorService
     {
         return Student::withoutGlobalScopes()
             ->where('academic_number', 'LIKE', "{$prefix}%")
-            ->lockForUpdate()
             ->orderBy('academic_number', 'DESC')
             ->value('academic_number');
     }

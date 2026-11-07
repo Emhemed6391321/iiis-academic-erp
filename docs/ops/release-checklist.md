@@ -86,3 +86,17 @@ Still to be done ON THE SERVER before any 002 deploy (not executed here):
 - Dry run on the server (safe, writes nothing): `php artisan windows:send-deadline-alerts --dry-run`.
 - `routes/console.php` already lists the hourly entry (`withoutOverlapping`). It only takes effect if `schedule:run` is ever cron-driven, which is a separate, deliberate decision (O-1 in this file); do not add `schedule:run` for this alone.
 - Until the cron line exists, branches see the banners (computed live) but no notices are written. The client must be told this.
+
+## Feature 002 (2.7.0) - T086 concurrency and performance evidence (local, 2026-11-07)
+
+Measured on the dev workstation (Windows, PHP 8.2, file-based SQLite through `UsesFileSqlite`). No server contact.
+
+| Check | Result |
+|---|---|
+| `DecisionNumberingConcurrencyTest` (100 decisions over two PDO connections: unique and gap-free; forced collision retried; failed transaction leaves no hole; request numbers unique) | 4 tests passed |
+| `AcademicNumberRetryTest` (forced academic-number collision retried once; identity collision not retried) | 3 tests passed |
+| Numbering code uses no row locks (`RegistrationConstitutionGuardTest`) | passed; `lockForUpdate` removed from `AcademicNumberGeneratorService::latestNumber` (a no-op on SQLite, and the UNIQUE index plus retry is the real guard) |
+
+Not run yet (needs the staging copy and the VPS, so it stays open in `tasks.md` T086):
+- 20 simultaneous `POST /students` with unique identities on a staging copy: expected 20 unique academic numbers and zero 5xx. Record the `busy_timeout` waits from the logs.
+- `ab -n 200 -c 5` on the resolve endpoint: p95 < 100 ms. `ab` is not installed on the dev workstation.
