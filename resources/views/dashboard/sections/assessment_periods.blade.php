@@ -25,7 +25,7 @@
                 <tbody>
                     <template x-for="p in ac.periods" :key="p.period_key">
                         <tr class="border-t align-top" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-period-row>
-                            <td class="px-3 py-2.5 font-bold"><span x-text="acPeriodLabel(p.period_key)"></span><div class="text-[10px] font-mono text-slate-400" x-text="p.period_key"></div></td>
+                            <td class="px-3 py-2.5 font-bold"><span x-text="acPeriodLabel(p.period_key)"></span><div class="text-[9px] font-mono font-normal text-slate-300 dark:text-slate-600" dir="ltr" data-ac-period-key x-text="p.period_key"></div></td>
                             <template x-if="ac.periodDraft[p.period_key]">
                                 <td class="px-3 py-2.5">
                                     @if($canManagePeriods)
@@ -70,7 +70,7 @@
                                         <div class="font-bold" x-text="acBranchName(e.branch_id) + ' — حتى ' + String(e.extended_until).slice(0, 16).replace('T', ' ')"></div>
                                         <div class="text-slate-500" x-text="e.reason"></div>
                                         @if($canExtend)
-                                        <button type="button" data-ac-write="extension-revoke" @click="ac.revokeForm = { id: e.id, reason: '' }" class="mt-1 px-2 py-0.5 rounded border text-[10px] font-bold text-rose-700">سحب التمديد</button>
+                                        <button type="button" data-ac-write="extension-revoke" @click="acStartRevoke(e)" class="mt-1 px-2 py-0.5 rounded border text-[10px] font-bold text-rose-700">سحب التمديد</button>
                                         @endif
                                     </div>
                                 </template>

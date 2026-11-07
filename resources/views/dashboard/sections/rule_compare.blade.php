@@ -5,12 +5,12 @@
         <label class="text-xs font-bold space-y-1"><span>الإصدار (أ)</span>
             <select x-model="ac.compare.a" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                 <option value="">— اختر —</option>
-                <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
             </select></label>
         <label class="text-xs font-bold space-y-1"><span>الإصدار (ب)</span>
             <select x-model="ac.compare.b" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                 <option value="">— اختر —</option>
-                <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
             </select></label>
         <button type="button" data-ac-action="compare" @click="acRunCompare()" :disabled="ac.busy.rulesets" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">قارن</button>
     </div>

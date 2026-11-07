@@ -352,7 +352,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::prefix('academic')->group(function () {
         $years = \App\Http\Controllers\Api\Academic\AcademicYearController::class;
         $catalog = \App\Http\Controllers\Api\Academic\SubjectCatalogController::class;
-        Route::get('/years', [$years, 'index'])->middleware('permission:windows.view|academic_years.manage');
+        Route::get('/years', [$years, 'index'])->middleware('permission:windows.view|academic_years.manage|rules.view|enrollments.view|catalog.manage|periods.manage');
         Route::post('/years', [$years, 'store'])->middleware('permission:academic_years.manage');
         Route::patch('/years/{id}/labels', [$years, 'labels'])->middleware('permission:academic_years.manage');
         Route::post('/years/{id}/activate', [$years, 'activate'])->middleware('permission:academic_years.manage');

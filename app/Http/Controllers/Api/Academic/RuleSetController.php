@@ -188,8 +188,7 @@ class RuleSetController extends Controller
     {
         $version = RuleSetVersion::with('ruleSet.academicYear')->findOrFail($id);
         $content = $this->builder->content($version);
-        $policy = [];
-        $this->comparer->walk($content['policy'], 'policy', $policy);
+        $policy = (array) $content['policy'];
 
         $levels = [];
         foreach ($content['levels'] as $level) {
@@ -202,7 +201,10 @@ class RuleSetController extends Controller
         return view('academic.rule_version_print', [
             'version' => $version,
             'year' => $version->ruleSet->academicYear,
-            'policy' => $policy,
+            'instituteName' => (string) (\App\Services\AdminSettingsService::getInstituteProfile()['institute_name'] ?? 'المعهد التخصصي للعلوم الشرعية'),
+            'bands' => \App\Support\AcademicLabels::bands((array) ($policy['grade_bands'] ?? [])),
+            'expectedTotals' => \App\Support\AcademicLabels::expectedTotals((array) ($policy['expected_totals'] ?? [])),
+            'policySections' => \App\Support\AcademicLabels::policySections($policy),
             'levels' => $levels,
             'validation' => $this->validation($version),
         ]);

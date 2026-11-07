@@ -24,6 +24,20 @@ class AcademicYearEndpointsTest extends AcademicTestCase
         $this->postJson('/api/v1/academic/years', $this->newDraft())->assertForbidden();
     }
 
+    public function test_read_only_academic_roles_can_list_years_but_not_write(): void
+    {
+        // branch manager: rules.view + enrollments.view (no windows.view): the year pickers of the academic screens need the list
+        foreach (['branch_manager', 'hq_exams_director', 'branch_exams_officer'] as $role) {
+            $this->actingAs($this->userWithRole($role, $this->branchA));
+            $years = $this->getJson('/api/v1/academic/years?include_historical=1')->assertOk()->json('data');
+            $this->assertNotEmpty($years, $role);
+            $this->assertArrayHasKey('is_historical', $years[0]);
+            $this->postJson('/api/v1/academic/years', $this->newDraft('2031-2032'))->assertForbidden();
+            $this->postJson('/api/v1/academic/years/1/activate', ['confirm' => true])->assertForbidden();
+            $this->deleteJson('/api/v1/academic/years/1')->assertForbidden();
+        }
+    }
+
     public function test_branch_user_can_read_but_never_write(): void
     {
         $this->actingAs($this->userWithRole('branch_manager', $this->branchA));

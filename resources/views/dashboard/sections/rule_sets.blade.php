@@ -31,7 +31,7 @@
             <label class="text-xs font-bold space-y-1" x-show="ac.newVersion.mode === 'copy'"><span>الإصدار المنسوخ منه *</span>
                 <select x-model="ac.newVersion.source_version_id" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">— اختر —</option>
-                    <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                    <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
                 </select></label>
             <label class="text-xs font-bold space-y-1"><span>سبب الإصدار <span x-show="acVersions().length">* (إلزامي بعد الإصدار الأول)</span></span><input type="text" x-model="ac.newVersion.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <div class="md:col-span-3 flex gap-2">
@@ -94,8 +94,8 @@
         <div x-show="ac.validation.versionId" x-cloak data-ac-validation class="p-4 rounded-2xl border space-y-2" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
             <h4 class="text-sm font-black">نتيجة التحقق من الإصدار</h4>
             <ul class="text-xs space-y-1">
-                <template x-for="e in ac.validation.errors" :key="e.path + e.code"><li class="text-rose-700 dark:text-rose-300"><span class="font-black">خطأ:</span> <span x-text="e.message"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(e.path)"></span></li></template>
-                <template x-for="w in ac.validation.warnings" :key="w.path + w.code"><li class="text-amber-700 dark:text-amber-300"><span class="font-black">تنبيه:</span> <span x-text="w.message"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(w.path)"></span></li></template>
+                <template x-for="e in ac.validation.errors" :key="e.path + e.code"><li class="text-rose-700 dark:text-rose-300"><span class="font-black">خطأ:</span> <span x-text="acArabicize(e.message)"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(e.path)"></span></li></template>
+                <template x-for="w in ac.validation.warnings" :key="w.path + w.code"><li class="text-amber-700 dark:text-amber-300"><span class="font-black">تنبيه:</span> <span x-text="acArabicize(w.message)"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(w.path)"></span></li></template>
             </ul>
         </div>
 

@@ -11,7 +11,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
                 <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" x-model="ac.includeHistorical" @change="acLoadYears()" class="rounded">
+                    <input type="checkbox" x-model="ac.includeHistorical" class="rounded">
                     <span>عرض الأعوام التاريخية</span>
                 </label>
                 <button type="button" @click="acLoadYears()" class="px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-[#e8ebf2] bg-[#f6f7fb] text-slate-600'">تحديث</button>
@@ -55,7 +55,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="y in ac.years" :key="y.id">
+                    <template x-for="y in acYearsShown()" :key="y.id">
                         <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-year-row>
                             <td class="px-3 py-2.5 font-bold"><span x-text="y.name"></span> <span class="text-[10px] text-slate-400" x-text="'(' + y.code + ')'"></span>
                                 <span x-show="y.is_historical" class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-black">تاريخي</span></td>
@@ -79,7 +79,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!ac.years.length && !ac.busy.years"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">لا توجد أعوام لعرضها.</td></tr>
+                    <tr x-show="!acYearsShown().length && !ac.busy.years"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">لا توجد أعوام لعرضها.</td></tr>
                 </tbody>
             </table>
         </div>

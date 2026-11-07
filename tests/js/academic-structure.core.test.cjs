@@ -111,8 +111,13 @@ const respond = (status, body) => ({ ok: status >= 200 && status < 300, status, 
     assert.strictEqual(app.ac.ed.policy.second_round.absence_limit_by_type.REGULAR, null);
     app.acSetP('appeals.deadline_days', '7', 'int');
     assert.strictEqual(app.ac.ed.policy.appeals.deadline_days, 7);
-    app.acSetExpectedTotal(1, '1000');
-    assert.strictEqual(app.ac.ed.policy.expected_totals[1], 1000);
+    app.acSetExpectedTotal(1, '1000'); // typed in marks, stored in hundredths (engine unit), displayed back in marks
+    assert.strictEqual(app.ac.ed.policy.expected_totals[1], 100000);
+    assert.strictEqual(app.acExpectedTotal(1), '1000');
+    app.acSetExpectedTotal(2, '880.5');
+    assert.strictEqual(app.ac.ed.policy.expected_totals[2], 88050);
+    assert.strictEqual(app.acExpectedTotal(2), '880.5');
+    app.acSetExpectedTotal(2, '');
     app.acSetExpectedTotal(1, '');
     assert.ok(!('expected_totals' in app.ac.ed.policy));
     app.acCentralToggle('REGISTRATION', true);
@@ -193,6 +198,79 @@ const respond = (status, body) => ({ ok: status >= 200 && status < 300, status, 
     nextResponse = respond(409, { status: 'error', code: 'STALE_ROW_VERSION', message: 'stale' });
     await app.acDeleteRule(withId);
     assert.match(app.ac.err.editor, /مستخدم آخر/);
+
+    // 15. Display formatting (hundredths -> marks): integers without decimals, otherwise up to 2 decimals; stored units untouched.
+    assert.strictEqual(app.acMark(51700), '517');
+    assert.strictEqual(app.acMark(88000), '880');
+    assert.strictEqual(app.acMark(4800), '48');
+    assert.strictEqual(app.acMark(4850), '48.5');
+    assert.strictEqual(app.acMark(4805), '48.05');
+    assert.strictEqual(app.acMark(0), '0');
+    assert.strictEqual(app.acMark(null), '—');
+    assert.strictEqual(app.acPercentBp(5875), '58.75%');
+    assert.strictEqual(app.acPercentBp(5000), '50%');
+    assert.strictEqual(app.acShowValue(51700, 'total_mark'), '517');
+    assert.strictEqual(app.acShowValue(88000, 'total_max'), '880');
+    assert.strictEqual(app.acShowValue('PASS', 'status'), 'ناجح');
+    assert.strictEqual(app.acShowValue('REPEAT_YEAR', 'outcome'), 'إعادة السنة');
+    assert.strictEqual(app.acShowValue(null, 'mark'), '—');
+    assert.strictEqual(app.acShowValue(true), 'نعم');
+
+    // 16. Warning labels: known codes in Arabic; unknown codes have no label (the page shows a generic text + the code in small print).
+    assert.match(app.acWarning('EXAM_SPLIT_UNKNOWN'), /حد الامتحان/);
+    assert.ok(app.acWarningKnown('EXAM_SPLIT_UNKNOWN'));
+    assert.ok(!app.acWarningKnown('SOMETHING_NEW'));
+    assert.strictEqual(app.acWarning('SOMETHING_NEW'), '');
+
+    // 17. Field names inside server messages become Arabic; version labels carry the year; year groups do not touch shared state.
+    assert.strictEqual(app.acArabicize('قيمة max_mark أكبر من expected_totals'), 'قيمة الدرجة الكبرى أكبر من الإجمالي المتوقع');
+    assert.strictEqual(app.acArabicize('max_marked'), 'max_marked');
+    assert.strictEqual(app.acPathLabel('rules.1.3101.REGULAR.max_mark'), 'مستوى 1 › مقرر 3101 › نظامي › الدرجة الكبرى');
+    app.ac.years = [{ id: 1, name: '2025-2026', is_historical: false, is_current: true }, { id: 2, name: '2023-2024', is_historical: true, is_current: false }];
+    assert.strictEqual(app.acVersionLabel({ year_id: 2, version_no: 1, status: 'DRAFT' }), '2023-2024 — الإصدار 1 (مسودة)');
+    assert.deepStrictEqual(app.acYearsCurrent().map((y) => y.id), [1]);
+    assert.deepStrictEqual(app.acYearsPast().map((y) => y.id), [2]);
+    app.ac.includeHistorical = false;
+    assert.strictEqual(app.acYearsShown().length, 1);
+    assert.strictEqual(app.ac.years.length, 2, 'the years screen toggle only filters its own view');
+
+    // 18. No versions are listed without a selected year.
+    calls.length = 0;
+    app.ac.ruleSetYearId = null;
+    app.ac.ruleSets = [{ id: 1, academic_year_id: 1, versions: [{ id: 5, version_no: 1, status: 'DRAFT' }] }];
+    await app.acLoadRuleSets();
+    assert.deepStrictEqual(Array.from(app.ac.ruleSets), []);
+    assert.strictEqual(calls.length, 0, 'no request without a year');
+
+    // 19. Review items in Arabic, code kept, payload as key: value rows, English phrases translated.
+    const item = { kind: 'AMBIGUOUS_YEAR_STATE', entity_type: 'academic_year', entity_id: 7, detail: { reason: 'two current years; kept 3 active' } };
+    assert.match(app.acReviewKind(item), /حالة عام/);
+    assert.strictEqual(app.acReviewEntity(item), 'عام دراسي رقم 7');
+    assert.strictEqual(app.acReviewCode(item), 'AMBIGUOUS_YEAR_STATE · academic_year #7');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(app.acReviewDetails(item))), [{ key: 'reason', label: 'السبب', value: 'وُجد عامان حاليان؛ أُبقي العام رقم 3 نشطاً' }]);
+    const seed = { kind: 'SEED_ASSUMPTION', entity_type: 'rule_version.day_counting', entity_id: 4, detail: { topic: 'day_counting', note: 'ملاحظة' } };
+    assert.strictEqual(app.acReviewEntity(seed), 'إصدار قواعد — احتساب أيام التظلم رقم 4');
+    assert.strictEqual(app.acReviewDetails(seed)[0].value, 'احتساب أيام التظلم');
+    assert.match(app.acReviewEntity({ kind: 'SEED_ASSUMPTION', entity_type: 'academic_years_seed', entity_id: null }), /الأعوام التاريخية/);
+    const backfill = { kind: 'BACKFILL_EXCEPTION', entity_type: 'student', entity_id: 9, detail: { missing: ['branch_id', 'study_type'], context: 'backfill' } };
+    assert.strictEqual(app.acReviewDetails(backfill)[0].value, 'الفرع، صفة القيد');
+    assert.strictEqual(app.acReviewDetails(backfill)[1].value, 'التعبئة التاريخية');
+
+    // 20. One success banner at a time, and a save's own confirmation survives the reload that follows it.
+    app.ac.notice = {};
+    app.acDone('rulesets', { data: {} }, 'تم.');
+    app.acBegin('rulesets'); // the reload after the save
+    assert.strictEqual(app.ac.notice.rulesets, 'تم.');
+    app.acDone('simcases', { data: {} }, 'حُفظت الحالة.');
+    assert.strictEqual(app.ac.notice.rulesets, '', 'a new success clears the other screens');
+    app.acBegin('simulator'); // a different action
+    assert.strictEqual(app.ac.notice.simcases, '');
+
+    // 21. Equivalent link: options carry code + level, targets exclude the subject itself.
+    app.ac.subjects = [{ id: 1, name: 'القرآن', official_code: 1101, level: 1, kind: 'CURRENT' }, { id: 2, name: 'القرآن', official_code: 2101, level: 2, kind: 'CURRENT' }];
+    assert.strictEqual(app.acSubjectOptionLabel(app.ac.subjects[1]), 'القرآن — 2101 — المستوى 2');
+    assert.deepStrictEqual(app.acEquivalentTargets(app.ac.subjects[0]).map((x) => x.id), [2]);
+
 
     console.log('academic-structure core: OK');
 })().catch((e) => { console.error(e); process.exit(1); });

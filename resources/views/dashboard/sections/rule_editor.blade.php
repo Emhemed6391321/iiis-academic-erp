@@ -13,10 +13,10 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">كل قيمة هنا خاصة بالعام وقابلة للتعديل من مكتب الدراسة والامتحانات؛ لا توجد قيم ثابتة في النظام. الحفظ على دفعة واحدة: إن وُجد خطأ لا يُحفظ شيء وتُعلَّم الخلايا المعنية.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acLoadRuleSets()'])
-                <select :value="ac.ed.versionId || ''" @change="acLoadEditor($event.target.value)" data-ac-version-select class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acEditorYearChanged()'])
+                <select :value="ac.ed.versionId || ''" x-effect="acVersions(); ac.ed.versionId; $nextTick(() => { $el.value = ac.ed.versionId || ''; })" @change="acLoadEditor($event.target.value)" data-ac-version-select class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">— اختر الإصدار —</option>
-                    <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" :selected="v.id === ac.ed.versionId" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                    <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" :selected="v.id === ac.ed.versionId" x-text="acVersionLabel(v)"></option></template>
                 </select>
                 <a x-show="ac.ed.versionId" :href="acPrintUrl(ac.ed.versionId)" target="_blank" rel="noopener" data-ac-action="print" class="px-3 py-2 rounded-xl border text-xs font-bold">طباعة شاملة للمستوى</a>
             </div>
@@ -28,7 +28,7 @@
 
         <div x-show="ac.ed.versionId" x-cloak class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-black" :class="ac.ed.summary && ac.ed.summary.status === 'DRAFT' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'" x-text="ac.ed.summary ? 'الإصدار ' + ac.ed.summary.version_no + ' — ' + acStatusLabel(ac.ed.summary.status) : ''"></span>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-black" :class="ac.ed.summary && ac.ed.summary.status === 'DRAFT' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'" x-text="ac.ed.summary ? acYearLabel(ac.ed.summary.academic_year_id || ac.ruleSetYearId) + ' — الإصدار ' + ac.ed.summary.version_no + ' — ' + acStatusLabel(ac.ed.summary.status) : ''"></span>
                 <span x-show="!acEditable()" data-ac-readonly class="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-200 text-slate-700"
                       x-text="ac.ed.summary && ac.ed.summary.status !== 'DRAFT' ? 'للعرض فقط: الإصدار غير مسودة' : 'للعرض فقط: لا تملك صلاحية التحرير'"></span>
                 <div class="flex gap-2 mr-auto">
@@ -40,8 +40,8 @@
 
             {{-- live validator output --}}
             <div x-show="ac.ed.validation.errors.length || ac.ed.validation.warnings.length" x-cloak data-ac-live-validation class="p-3 rounded-xl border text-xs space-y-1" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-                <template x-for="e in ac.ed.validation.errors" :key="e.path + e.code"><div class="text-rose-700 dark:text-rose-300"><span class="font-black">خطأ:</span> <span x-text="e.message"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(e.path)"></span></div></template>
-                <template x-for="w in ac.ed.validation.warnings" :key="w.path + w.code"><div class="text-amber-700 dark:text-amber-300"><span class="font-black">تنبيه:</span> <span x-text="w.message"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(w.path)"></span></div></template>
+                <template x-for="e in ac.ed.validation.errors" :key="e.path + e.code"><div class="text-rose-700 dark:text-rose-300"><span class="font-black">خطأ:</span> <span x-text="acArabicize(e.message)"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(e.path)"></span></div></template>
+                <template x-for="w in ac.ed.validation.warnings" :key="w.path + w.code"><div class="text-amber-700 dark:text-amber-300"><span class="font-black">تنبيه:</span> <span x-text="acArabicize(w.message)"></span> <span class="text-[10px] text-slate-400" x-text="acPathLabel(w.path)"></span></div></template>
             </div>
 
             {{-- ============ RULES GRID ============ --}}
@@ -81,7 +81,7 @@
                                         <div x-text="row.name"></div>
                                         <div class="text-[10px] font-mono text-slate-400" x-text="row.official_code || ''"></div>
                                         <span x-show="acRowDirty(row)" class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-black" x-text="row.isNew ? 'جديدة' : 'معدّلة'"></span>
-                                        <template x-for="e in acLiveErrorsFor(row)" :key="e.path + e.code"><div class="text-[10px] text-rose-700 font-bold mt-1" x-text="e.message"></div></template>
+                                        <template x-for="e in acLiveErrorsFor(row)" :key="e.path + e.code"><div class="text-[10px] text-rose-700 font-bold mt-1" x-text="acArabicize(e.message)"></div></template>
                                     </td>
                                     <template x-for="c in acRuleColumns()" :key="c.key">
                                         <td class="px-2 py-2 min-w-[110px]" :data-ac-cell="c.key">
@@ -172,7 +172,7 @@
                     <template x-for="m in ac.ed.policyErrors" :key="m"><div x-text="m"></div></template>
                 </div>
                 <div x-show="acPolicyTabErrors().length" x-cloak class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs space-y-1">
-                    <template x-for="e in acPolicyTabErrors()" :key="e.path + e.code"><div><span x-text="e.message"></span> <span class="text-[10px] text-slate-500" x-text="acPathLabel(e.path)"></span></div></template>
+                    <template x-for="e in acPolicyTabErrors()" :key="e.path + e.code"><div><span x-text="acArabicize(e.message)"></span> <span class="text-[10px] text-slate-500" x-text="acPathLabel(e.path)"></span></div></template>
                 </div>
 
                 <fieldset :disabled="!acEditable()" class="space-y-5">

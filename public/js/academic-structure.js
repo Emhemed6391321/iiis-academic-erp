@@ -32,7 +32,95 @@
     var ROUND_LABELS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'ملحق' };
     var ENROLL_STATUS = { ENROLLED: 'مقيّد', PROVISIONAL: 'قيد مؤقت', SUSPENDED: 'موقوف القيد', DISCONTINUED: 'منقطع', TRANSFERRED: 'منقول', PROMOTED: 'منقول للمستوى التالي', HELD_BACK: 'معيد', FAILED: 'راسب', GRADUATED: 'متخرج' };
     var ENROLL_SOURCE = { BACKFILL: 'تعبئة تاريخية', PROMOTION: 'ترقية', MANUAL: 'يدوي', REGISTRATION: 'تسجيل', IMPORT: 'استيراد' };
-    var OUTCOME_LABELS = { PASS: 'ناجح', FAIL: 'راسب', SECOND_ROUND: 'دور ثانٍ', REPEAT: 'إعادة', SUPPLEMENTARY: 'ملحق', PASSED: 'ناجح', FAILED: 'راسب' };
+    var OUTCOME_LABELS = {
+        PASS: 'ناجح', FAIL: 'راسب', SECOND_ROUND: 'دور ثانٍ', REPEAT: 'إعادة', SUPPLEMENTARY: 'ملحق', PASSED: 'ناجح', FAILED: 'راسب',
+        REPEAT_YEAR: 'إعادة السنة', SECOND_ROUND_ELIGIBLE: 'يحق له دخول الدور الثاني', SPECIAL_EXAM_ELIGIBLE: 'يحق له امتحان خاص',
+        NOT_ELIGIBLE_ABSENCE: 'غير مؤهل بسبب الغياب', INCOMPLETE: 'غير مكتمل'
+    };
+    var SUBJECT_STATUS = { PASS: 'ناجح', FAIL: 'راسب', ABSENT: 'غائب', EXEMPT: 'معفى', CHEATING: 'غش', INCOMPLETE: 'غير مكتمل' };
+    // Engine warning / reason codes (app/Domain/Rules/Result/Reason.php). Unknown codes fall back to a generic text (acWarning).
+    var WARNING_LABELS = {
+        EXAM_SPLIT_UNKNOWN: 'تعذر فصل درجة الامتحان عن أعمال السنة لبعض المقررات، فلم يُفحص حد الامتحان الأدنى.',
+        TOTAL_MIN_MET: 'بلغ المجموع الحد الأدنى.', TOTAL_MIN_NOT_MET: 'لم يبلغ المجموع الحد الأدنى.',
+        EXAM_MIN_MET: 'بلغ الامتحان حده الأدنى.', EXAM_MIN_NOT_MET: 'لم يبلغ الامتحان حده الأدنى.',
+        RAISED_SUBJECT_TOTAL: 'رُفع مجموع المقرر.', RAISED_EXAM_MIN: 'رُفع حد الامتحان.',
+        RAISE_NOT_APPLICABLE_ROUND: 'الرفع لا ينطبق على هذا الدور.', RAISE_DEFICIT_TOO_LARGE: 'العجز أكبر من نقاط الرفع المسموحة.',
+        EXEMPT_APPLIED: 'طُبق الإعفاء.', EXEMPT_REJECTED_NO_REPORT: 'رُفض الإعفاء لعدم وجود تقرير طبي.', EXEMPT_NOT_ALLOWED: 'الإعفاء غير مسموح لهذا المقرر.',
+        ABSENT_EXCUSED: 'غياب بعذر.', ABSENT_UNEXCUSED: 'غياب بلا عذر.', CHEATING_ZERO: 'صفر بسبب الغش.',
+        MARK_EXCEEDS_MAX: 'الدرجة المدخلة أكبر من الدرجة الكبرى.', MARK_MISSING: 'درجة ناقصة.', RULE_MISSING: 'لا توجد قاعدة لهذا المقرر في الإصدار.',
+        ROUNDED_HALF_UP: 'قُرّب المجموع للأعلى عند النصف.', ALL_PASSED: 'نجح في كل المقررات.',
+        FAILED_SUBJECTS_ELIGIBLE: 'رسب في مقررات ضمن حد الدور الثاني.', FAILED_SUBJECTS_EXCEED_LIMIT: 'عدد مقررات الرسوب يتجاوز حد الدور الثاني.',
+        ABSENCE_LIMIT_REACHED: 'بلغ حد الغياب.', EXCUSED_TO_SECOND_ROUND: 'غياب بعذر يحوّل إلى الدور الثاني.', EXCUSED_TO_SPECIAL_EXAM: 'غياب بعذر يحوّل إلى امتحان خاص.',
+        SECOND_ROUND_FAIL_REPEAT_YEAR: 'الرسوب في الدور الثاني يوجب إعادة السنة.', SECOND_ROUND_FAIL_OUTCOME_UNDEFINED: 'لم تُحدَّد نتيجة الرسوب في الدور الثاني في سياسة العام.',
+        INCOMPLETE_SUBJECTS: 'بعض المقررات غير مكتملة الدرجات أو القواعد.'
+    };
+    // Field names in validation paths and messages (rules grid columns, term fields, policy keys) shown in Arabic.
+    var FIELD_LABELS = {
+        max_mark: 'الدرجة الكبرى', min_mark: 'الدرجة الصغرى', max_coursework: 'كبرى أعمال السنة', max_exam: 'كبرى الامتحان',
+        exam_min_mode: 'نمط حد الامتحان', exam_min_percent_bp: 'نسبة حد الامتحان', exam_min_rounding: 'تقريب الحد', exam_min_value: 'قيمة حد الامتحان',
+        require_total_min: 'اشتراط الصغرى', require_exam_min: 'اشتراط حد الامتحان', raise_points: 'نقاط الرفع', raise_scope: 'نطاق الرفع',
+        raise_in_second_round: 'الرفع في الدور الثاني', second_round_max_exam: 'سقف امتحان الدور الثاني', is_exemptible: 'قابل للإعفاء',
+        term_scheme: 'نظام الفترات', combine_method: 'طريقة الجمع', terms: 'الفترات', min_total: 'صغرى المجموع', min_exam: 'صغرى الامتحان',
+        expected_totals: 'الإجمالي المتوقع', grade_bands: 'فئات التقدير', from_bp: 'الحد الأدنى للفئة', label: 'العنوان', key: 'المفتاح', kind: 'النوع',
+        level: 'المستوى', subject_id: 'المقرر', enrollment_type: 'صفة القيد', policy: 'سياسة العام', appeals: 'التظلمات', day_counting: 'طريقة احتساب الأيام',
+        second_round: 'الدور الثاني', repeat: 'الإعادة', supplementary: 'الملاحق', exemption: 'الإعفاء', central_approval: 'الاعتماد المركزي',
+        total_rounding: 'تقريب المجموع', reports: 'التقارير', overall_raise: 'الرفع العام', registration_age: 'سن التسجيل', enrollment_changes: 'تغييرات القيد'
+    };
+
+    // Review items (academic_review_items): every kind / entity type / detail key the code base records, in Arabic.
+    // Unknown values are shown as-is in small grey text (the code stays visible for support in every case).
+    var REVIEW_KINDS = {
+        YEAR_LABEL_INVALID: 'تسمية عام غير صالحة أو مكررة',
+        AMBIGUOUS_YEAR_STATE: 'حالة عام ملتبسة',
+        COURSE_SUBJECT_UNMATCHED: 'مقرر قديم لم يُطابق مقرراً في الكتالوج',
+        COURSE_SUBJECT_AMBIGUOUS: 'مقرر قديم يطابق أكثر من مقرر في الكتالوج',
+        BRANCH_CODE_UNMATCHED: 'رمز امتحاني بلا فرع مطابق',
+        BACKFILL_EXCEPTION: 'طالب تعذّر إنشاء قيده التاريخي',
+        SEED_ASSUMPTION: 'افتراض في البيانات الأولية يحتاج تأكيد المكتب',
+        WINDOW_KEY_CONFLICT: 'تعارض في مفتاح فترة تشغيلية'
+    };
+    var REVIEW_ENTITIES = {
+        academic_year: 'عام دراسي', academic_years_seed: 'الأعوام التاريخية المُدخلة آلياً', subject: 'مقرر', course: 'مقرر قديم',
+        student: 'طالب', branch: 'فرع', official_exam_code: 'رمز امتحاني رسمي', operational_window: 'فترة تشغيلية', rule_version: 'إصدار قواعد'
+    };
+    var REVIEW_TOPICS = {
+        intisab_rules: 'قواعد الانتساب', min_mark_32: 'الدرجة الصغرى 32', day_counting: 'احتساب أيام التظلم', absence_limits: 'حدود الغياب',
+        intisab_min_age: 'أدنى سن للانتساب', raise_scope: 'نطاق الرفع'
+    };
+    var REVIEW_KEYS = {
+        code: 'الرمز', name: 'الاسم', reason: 'السبب', duplicate_of_id: 'مكرر مع العام رقم', inserted: 'عدد الأعوام المُدخلة', assumption: 'الافتراض',
+        year: 'العام', pack: 'حزمة القواعد', topic: 'الموضوع', note: 'ملاحظة', rule: 'القاعدة', old_name: 'الاسم القديم', current_name: 'الاسم الحالي',
+        level: 'المستوى', window_type: 'نوع الفترة', period_key: 'مفتاح الفترة', academic_year_id: 'رقم العام', missing: 'البيانات الناقصة',
+        context: 'السياق', academic_status: 'الحالة الأكاديمية', current_study_year_id: 'المستوى الحالي',
+        status: 'حالة العام', is_current: 'هو العام الحالي'
+    };
+    var REVIEW_MISSING = { branch_id: 'الفرع', current_study_year_id: 'المستوى الدراسي', academic_year: 'العام الدراسي', study_type: 'صفة القيد' };
+    var REVIEW_CONTEXT = { backfill: 'التعبئة التاريخية', progression: 'الترقية', registration: 'التسجيل' };
+    // English phrases written by seeds / migrations; translated for display only (stored rows are untouched).
+    var REVIEW_PHRASES = {
+        'gregorian label already used by another year': 'التسمية الميلادية مستخدمة في عام آخر',
+        'rename keeps identity': 'تغيير الاسم يحافظ على هوية المقرر',
+        'legacy subject: level and years to be confirmed by the office': 'مقرر تاريخي: يؤكد المكتب مستواه وأعوامه'
+    };
+    function reviewText(v) {
+        if (typeof v !== 'string') return v;
+        if (REVIEW_PHRASES[v]) return REVIEW_PHRASES[v];
+        var m = /^two current years; kept (\d+) active$/.exec(v);
+        if (m) return 'وُجد عامان حاليان؛ أُبقي العام رقم ' + m[1] + ' نشطاً';
+        return v;
+    }
+
+    // Marks come from the engine as integers in hundredths (51700 = 517). Display only: integer when whole, else up to 2 decimals.
+    function markFmt(v) {
+        if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';
+        var n = Number(v) / 100;
+        return (Math.round(n * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
+    }
+    function percentFmt(bp) {
+        if (bp === null || bp === undefined || bp === '' || isNaN(Number(bp))) return '—';
+        return (Math.round(Number(bp)) / 100).toFixed(2).replace(/\.?0+$/, '') + '%';
+    }
+    function labelFor(map, key) { return map[key] || key; }
 
     // The editable columns of the rule grid (subject x field). "type" drives the editor, nothing else.
     var RULE_COLUMNS = [
@@ -113,7 +201,7 @@
     function academicStructureMixin() {
         return {
             ac: {
-                err: {}, busy: {}, notice: {},
+                err: {}, busy: {}, notice: {}, keepNotice: null,
                 // years
                 years: [], includeHistorical: false, yearId: null, yearsLoaded: false,
                 newYear: { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' },
@@ -181,6 +269,65 @@
             acEnrollStatuses: function () { return Object.keys(ENROLL_STATUS).map(function (k) { return { value: k, label: ENROLL_STATUS[k] }; }); },
             acEnrollSourceLabel: function (key) { return ENROLL_SOURCE[key] || key || '—'; },
             acOutcomeLabel: function (key) { return OUTCOME_LABELS[key] || key || '—'; },
+            acSubjectStatusLabel: function (key) { return SUBJECT_STATUS[key] || key || '—'; },
+            // hundredths -> display units (51700 -> "517"); percentages from basis points; never changes stored or API units
+            acMark: function (v) { return markFmt(v); },
+            acPercentBp: function (bp) { return percentFmt(bp); },
+            acWarning: function (code) { return WARNING_LABELS[code] || ''; },
+            acWarningKnown: function (code) { return !!WARNING_LABELS[code]; },
+            acFieldLabel: function (key) { return FIELD_LABELS[key] || key; },
+            // Replaces raw field tokens that leak into server messages (max_mark, expected_totals ...) with their Arabic names.
+            acArabicize: function (text) {
+                var out = String(text === null || text === undefined ? '' : text);
+                Object.keys(FIELD_LABELS).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) {
+                    out = out.replace(new RegExp('(^|[^A-Za-z0-9_])' + k + '(?![A-Za-z0-9_])', 'g'), function (m, pre) { return pre + FIELD_LABELS[k]; });
+                });
+                return out;
+            },
+            // code + level beside the name: the catalogue has several subjects with the same bare name
+            acSubjectOptionLabel: function (o) { return (o.name || o.default_name) + ' — ' + (o.official_code || o.internal_code || '؟') + ' — المستوى ' + (o.level || '؟') + (o.kind === 'LEGACY' ? ' (تاريخي)' : ''); },
+            acEquivalentTargets: function (s) { return (this.ac.subjects || []).filter(function (x) { return x.id !== s.id; }); },
+            acReviewKind: function (item) { return REVIEW_KINDS[item.kind] || 'عنصر مراجعة'; },
+            acReviewEntity: function (item) {
+                var type = String(item.entity_type || '');
+                var base = type.split('.')[0];
+                var label = REVIEW_ENTITIES[base] || 'عنصر';
+                if (base === 'rule_version' && type.indexOf('.') !== -1) label += ' — ' + labelFor(REVIEW_TOPICS, type.split('.')[1]);
+                return label + (item.entity_id ? ' رقم ' + item.entity_id : '');
+            },
+            acReviewCode: function (item) { return item.kind + ' · ' + (item.entity_type || '') + (item.entity_id ? ' #' + item.entity_id : ''); },
+            // detail payload -> [{key, label, value}] with Arabic labels where known (raw key kept for support)
+            acReviewDetails: function (item) {
+                var d = item.detail;
+                if (d === null || d === undefined || d === '') return [];
+                if (typeof d !== 'object') return [{ key: '', label: 'التفاصيل', value: String(reviewText(d)) }];
+                return Object.keys(d).map(function (k) {
+                    var v = d[k];
+                    var shown;
+                    if (k === 'missing' && Array.isArray(v)) shown = v.map(function (x) { return labelFor(REVIEW_MISSING, x); }).join('، ');
+                    else if (k === 'context') shown = labelFor(REVIEW_CONTEXT, v);
+                    else if (k === 'topic') shown = labelFor(REVIEW_TOPICS, v);
+                    else if (k === 'status') shown = labelFor({ ACTIVE: 'نشط', DRAFT: 'مسودة', CLOSED: 'مغلق' }, v);
+                    else if (Array.isArray(v)) shown = v.join('، ');
+                    else if (v !== null && typeof v === 'object') shown = JSON.stringify(v);
+                    else if (v === true) shown = 'نعم';
+                    else if (v === false) shown = 'لا';
+                    else if (v === null || v === undefined) shown = '—';
+                    else shown = String(reviewText(v));
+                    return { key: k, label: REVIEW_KEYS[k] || k, value: shown };
+                });
+            },
+            acYearLabel: function (id) {
+                var y = (this.ac.years || []).filter(function (x) { return String(x.id) === String(id); })[0];
+                return y ? y.name : '';
+            },
+            acVersionLabel: function (v) {
+                var y = this.acYearLabel(v.year_id);
+                return (y ? y + ' — ' : '') + 'الإصدار ' + v.version_no + ' (' + this.acStatusLabel(v.status) + ')';
+            },
+            acYearsCurrent: function () { return (this.ac.years || []).filter(function (y) { return !y.is_historical; }); },
+            acYearsPast: function () { return (this.ac.years || []).filter(function (y) { return !!y.is_historical; }); },
+            acYearsShown: function () { return this.ac.includeHistorical ? (this.ac.years || []) : this.acYearsCurrent(); },
             acRuleColumns: function () { return RULE_COLUMNS; },
             acTermFields: function () { return TERM_FIELDS; },
             acPolicySections: function () { return POLICY_SECTIONS; },
@@ -193,7 +340,7 @@
                 if (res && (res.status === 401 || res.status === 419)) return 'انتهت الجلسة؛ حدّث الصفحة وسجّل الدخول من جديد.';
                 if (res && res.status === 403) return 'ليس لديك صلاحية تنفيذ هذا الإجراء.';
                 if (res && res.status === 409 && d.code === 'STALE_ROW_VERSION') return d.message && hasArabic(d.message) ? d.message : 'عُدِّلت هذه البيانات من مستخدم آخر؛ أُعيد تحميلها، راجعها ثم أعد المحاولة.';
-                if (d.message && hasArabic(d.message)) return d.message;
+                if (d.message && hasArabic(d.message)) return this.acArabicize(d.message);
                 if (res && res.status === 404) return 'العنصر المطلوب غير موجود.';
                 if (res && res.status === 423) return 'هذه الوحدة مقفلة حالياً.';
                 if (res && res.status >= 500) return 'تعذر إتمام العملية بسبب خطأ في الخادم؛ لم يُحفظ شيء. أعد المحاولة أو راسل الدعم.';
@@ -217,10 +364,24 @@
                 return { ok: response.ok && data.status !== 'error', status: response.status, data: data };
             },
 
-            acBegin: function (screen) { this.ac.err[screen] = ''; this.ac.notice[screen] = ''; this.ac.busy[screen] = true; },
+            // One success banner at a time: starting any action clears every screen's notice, except the one acDone just set for
+            // this same screen (the reload that follows a successful save must not wipe its own confirmation).
+            acClearNotices: function () { var n = this.ac.notice; Object.keys(n).forEach(function (k) { n[k] = ''; }); },
+            acBegin: function (screen) {
+                this.ac.err[screen] = '';
+                if (this.ac.keepNotice === screen) { this.ac.keepNotice = null; } else { this.acClearNotices(); this.ac.keepNotice = null; }
+                this.ac.busy[screen] = true;
+            },
             acEnd: function (screen) { this.ac.busy[screen] = false; },
             acFail: function (screen, res, fallback) { var m = this.acMsg(res, fallback); this.ac.err[screen] = m; this.showToast(m); return m; },
-            acDone: function (screen, res, fallback) { var m = (res.data && res.data.message) || fallback || 'تم الحفظ.'; this.ac.notice[screen] = m; this.showToast(m); },
+            acDone: function (screen, res, fallback) {
+                var m = (res.data && res.data.message) || fallback || 'تم الحفظ.';
+                this.acClearNotices();
+                this.ac.notice[screen] = m;
+                this.ac.keepNotice = screen;
+                this.showToast(m);
+            },
+            acNotice: function (screen, message) { this.acClearNotices(); this.ac.notice[screen] = message; },
 
             acOpen: function (screen) {
                 var map = { years: 'ac_years', subjects: 'ac_subjects', periods: 'ac_periods', rulesets: 'ac_rulesets', editor: 'ac_editor', simulator: 'ac_simulator', enrollments: 'ac_enrollments' };
@@ -237,13 +398,13 @@
             // ---------- years (T045) ----------
             acLoadYears: async function () {
                 this.acBegin('years');
-                var res = await this.acReq('GET', '/years' + (this.ac.includeHistorical ? '?include_historical=1' : ''));
+                var res = await this.acReq('GET', '/years?include_historical=1');
                 this.acEnd('years');
                 if (!res.ok) { this.acFail('years', res, 'تعذر تحميل الأعوام الدراسية.'); return; }
                 this.ac.years = res.data.data || [];
                 this.ac.yearsLoaded = true;
                 if (!this.ac.yearId || !this.ac.years.some(function (y) { return y.id === this.ac.yearId; }.bind(this))) {
-                    var current = this.ac.years.filter(function (y) { return y.is_current; })[0] || this.ac.years[0];
+                    var current = this.ac.years.filter(function (y) { return y.is_current; })[0] || this.acYearsCurrent()[0] || this.ac.years[0];
                     this.ac.yearId = current ? current.id : null;
                 }
             },
@@ -499,7 +660,16 @@
                 this.acDone('periods', res, 'تم نسخ التواريخ.');
                 await this.acLoadPeriods();
             },
-            acStartExtension: function (p) { this.ac.extForm = { windowId: p.id, branch_id: '', extended_until: '', reason: '' }; },
+            // The extension / revoke forms sit below the table; bring them into view when a row button opens them.
+            acScrollTo: function (selector) {
+                if (typeof this.$nextTick !== 'function') return;
+                this.$nextTick(function () {
+                    var el = document.querySelector(selector);
+                    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            },
+            acStartExtension: function (p) { this.ac.extForm = { windowId: p.id, branch_id: '', extended_until: '', reason: '' }; this.acScrollTo('[data-ac-form="extension-create"]'); },
+            acStartRevoke: function (e) { this.ac.revokeForm = { id: e.id, reason: '' }; this.acScrollTo('[data-ac-form="extension-revoke"]'); },
             acSaveExtension: async function () {
                 var f = this.ac.extForm;
                 if (!f.branch_id || !f.extended_until || !f.reason || f.reason.trim().length < 5) { this.ac.err.periods = 'اختر الفرع وتاريخ التمديد واكتب السبب (5 أحرف على الأقل).'; return; }
@@ -547,11 +717,15 @@
                 await this.acLoadRuleSets();
             },
             acLoadRuleSets: async function () {
+                if (!this.ac.ruleSetYearId) { this.ac.ruleSets = []; this.ac.ruleSetsLoaded = true; return; }
                 this.acBegin('rulesets');
                 var res = await this.acReq('GET', '/rule-sets' + (this.ac.ruleSetYearId ? '?year_id=' + this.ac.ruleSetYearId : ''));
                 this.acEnd('rulesets');
                 if (!res.ok) { this.acFail('rulesets', res, 'تعذر تحميل حزم القواعد.'); return; }
-                this.ac.ruleSets = res.data.data || [];
+                this.ac.ruleSets = (res.data.data || []).map(function (set) {
+                    (set.versions || []).forEach(function (v) { v.year_id = set.academic_year_id; });
+                    return set;
+                });
                 this.ac.ruleSetsLoaded = true;
             },
             acVersions: function () {
@@ -581,7 +755,7 @@
                 if (!res.ok) { this.acFail('rulesets', res, 'تعذر تشغيل التحقق.'); return; }
                 var d = res.data.data || {};
                 this.ac.validation = { versionId: id, errors: d.errors || [], warnings: d.warnings || [] };
-                this.ac.notice.rulesets = (d.errors || []).length ? 'يوجد ' + d.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر' + ((d.warnings || []).length ? ' (مع ' + d.warnings.length + ' تنبيه).' : '.');
+                this.acNotice('rulesets', (d.errors || []).length ? 'يوجد ' + d.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر' + ((d.warnings || []).length ? ' (مع ' + d.warnings.length + ' تنبيه).' : '.'));
             },
             acConfirmPublish: async function () {
                 var id = this.ac.publishing.id;
@@ -622,15 +796,25 @@
             acPathLabel: function (path) {
                 if (!path) return '';
                 var parts = String(path).split('.');
-                if (parts[0] === 'policy') return 'سياسة العام: ' + parts.slice(1).join(' › ');
-                if (parts[0] === 'rules') return 'مستوى ' + parts[1] + ' › مقرر ' + parts[2] + ' › ' + this.acTypeLabel(parts[3]) + ' › ' + parts.slice(4).join(' › ');
+                var self = this;
+                var tail = function (list) { return list.map(function (p) { return /^\d+$/.test(p) ? p : self.acFieldLabel(p); }).join(' › '); };
+                if (parts[0] === 'policy') return 'سياسة العام: ' + tail(parts.slice(1));
+                if (parts[0] === 'rules') return 'مستوى ' + parts[1] + ' › مقرر ' + parts[2] + ' › ' + this.acTypeLabel(parts[3]) + ' › ' + tail(parts.slice(4));
                 if (parts[0] === 'levels') return 'المستويات' + (parts[1] ? ' ' + parts[1] : '');
-                return path;
+                if (parts[0] === 'expected_totals') return 'الإجمالي المتوقع › مستوى ' + (parts[1] || '');
+                return tail(parts);
             },
-            acShowValue: function (v) {
+            acShowValue: function (v, field) {
                 if (v === null || v === undefined) return '—';
                 if (v === true) return 'نعم';
                 if (v === false) return 'لا';
+                if (field && ['total_mark', 'total_max', 'mark', 'max', 'min'].indexOf(field) !== -1) return markFmt(v);
+                if (field === 'percent_bp') return percentFmt(v);
+                if (field === 'percent_display') return v + '%';
+                if (field === 'outcome') return labelFor(OUTCOME_LABELS, v);
+                if (field === 'status') return labelFor(SUBJECT_STATUS, v);
+                if (field === 'grade_band' && typeof v === 'object') return v.label || v.key || '—';
+                if (field === 'reason_codes' && Array.isArray(v)) return v.map(function (c) { return WARNING_LABELS[c] || c; }).join('، ');
                 return typeof v === 'object' ? JSON.stringify(v) : String(v);
             },
             acOpenInEditor: async function (versionId) {
@@ -648,6 +832,14 @@
                     var draft = versions.filter(function (v) { return v.status === 'DRAFT'; })[0] || versions[0];
                     await this.acLoadEditor(draft.id);
                 }
+            },
+            acEditorYearChanged: async function () {
+                await this.acLoadRuleSets();
+                var versions = this.acVersions();
+                var ed = this.ac.ed;
+                if (ed.versionId && versions.some(function (v) { return String(v.id) === String(ed.versionId); })) return;
+                ed.versionId = null; ed.summary = null; ed.policy = null; ed.rows = [];
+                if (versions.length) await this.acLoadEditor((versions.filter(function (v) { return v.status === 'DRAFT'; })[0] || versions[0]).id);
             },
             acEditable: function () {
                 return this.ac.ed.summary && this.ac.ed.summary.status === 'DRAFT' && this.hasPermission('rules.edit');
@@ -776,7 +968,7 @@
             acSaveRules: async function () {
                 var ed = this.ac.ed;
                 var rows = (ed.rows || []).filter(this.acRowDirty.bind(this));
-                if (!rows.length) { this.ac.notice.editor = 'لا توجد تغييرات للحفظ.'; return; }
+                if (!rows.length) { this.acNotice('editor', 'لا توجد تغييرات للحفظ.'); return; }
                 if (rows.length > 100) { this.ac.err.editor = 'عدد القواعد المعدلة يتجاوز 100؛ احفظ على دفعات (بدّل المستوى أو صفة القيد ثم احفظ).'; return; }
                 var batch = rows.map(this.acRowSerialize.bind(this));
                 this.acBegin('editor');
@@ -809,15 +1001,17 @@
             // batch error path rules.{index}.{field}[.terms...] -> cell key of the row at that index
             acMapErrors: function (rows, errors) {
                 var ed = this.ac.ed;
+                var self = this;
                 var cells = {};
                 var general = [];
                 errors.forEach(function (e) {
                     var m = /^rules\.(\d+)\.(.+)$/.exec(e.path || '');
                     var row = m ? rows[Number(m[1])] : null;
-                    if (!row) { general.push(e.message || 'خطأ غير محدد.'); return; }
+                    if (!row) { general.push(self.acArabicize(e.message || 'خطأ غير محدد.')); return; }
                     var field = m[2];
                     var key = row.key + '|' + field;
-                    cells[key] = cells[key] ? cells[key] + ' / ' + e.message : e.message;
+                    var msg = self.acArabicize(e.message);
+                    cells[key] = cells[key] ? cells[key] + ' / ' + msg : msg;
                 });
                 ed.cellErrors = cells;
                 ed.generalErrors = general;
@@ -847,7 +1041,7 @@
                 this.acEnd('editor');
                 if (!res.ok) { this.acFail('editor', res, 'تعذر تشغيل التحقق.'); return; }
                 ed.validation = res.data.data || { errors: [], warnings: [] };
-                this.ac.notice.editor = (ed.validation.errors || []).length ? 'يوجد ' + ed.validation.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر.';
+                this.acNotice('editor', (ed.validation.errors || []).length ? 'يوجد ' + ed.validation.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر.');
             },
 
             // ---------- delete a draft rule (contract gap a) ----------
@@ -941,7 +1135,7 @@
                 if (m.enrollment_type) s.type = m.enrollment_type;
                 if (m.round) s.round = m.round;
                 this.ac.err.simulator = '';
-                this.ac.notice.simulator = Object.keys(m).length ? 'قُرئ المستوى وصفة القيد والدور من النص الملصوق.' : 'الدرجات سليمة الصيغة (' + Object.keys(parsed.marks).length + ' مقرر).';
+                this.acNotice('simulator', Object.keys(m).length ? 'قُرئ المستوى وصفة القيد والدور من النص الملصوق.' : 'الدرجات سليمة الصيغة (' + Object.keys(parsed.marks).length + ' مقرر).');
             },
             acSimInput: function () {
                 var s = this.ac.sim;
@@ -966,12 +1160,13 @@
                 if (!body) return;
                 var vid = s.versionId, cmp = s.compareId;
                 this.acBegin('simulator');
-                var res = await this.acReq('POST', '/rule-versions/' + vid + '/simulate' + (cmp ? '?compare_with=' + cmp : ''), body);
-                this.acEnd('simulator');
+                var res;
+                try { res = await this.acReq('POST', '/rule-versions/' + vid + '/simulate' + (cmp ? '?compare_with=' + cmp : ''), body); }
+                finally { this.acEnd('simulator'); }
                 if (!res.ok) { s.result = null; s.compareResult = null; this.acFail('simulator', res, 'تعذر تشغيل المحاكاة.'); return; }
                 this.acSimStore(res.data.data || {});
                 s.caseRun = null;
-                this.ac.notice.simulator = 'تمت المحاكاة دون حفظ أي شيء.';
+                this.acNotice('simulator', 'تمت المحاكاة دون حفظ أي شيء.');
             },
             acSimSubjects: function () {
                 var s = this.ac.sim;
@@ -1025,7 +1220,7 @@
                 s.marksText = JSON.stringify(c.marks || {}, null, 2);
                 s.result = null; s.compareResult = null; s.caseRun = null;
                 this.ac.err.simulator = '';
-                this.ac.notice.simulator = 'حُمّلت الحالة «' + c.name + '» في النموذج.';
+                this.acNotice('simulator', 'حُمّلت الحالة «' + c.name + '» في النموذج.');
             },
             acRunCase: async function (c) {
                 var s = this.ac.sim;
@@ -1038,7 +1233,7 @@
                 var d = res.data.data || {};
                 this.acSimStore(d);
                 s.caseRun = { id: c.id, name: c.name, matches: !!d.matches_expected, mismatches: d.mismatches || [], hasExpected: !!c.expected };
-                this.ac.notice.simcases = d.matches_expected ? 'نتيجة الحالة تطابق المتوقع.' : 'نتيجة الحالة تخالف المتوقع في: ' + (d.mismatches || []).map(this.acSimDiffLabel).join('، ') + '.';
+                this.acNotice('simcases', d.matches_expected ? 'نتيجة الحالة تطابق المتوقع.' : 'نتيجة الحالة تخالف المتوقع في: ' + (d.mismatches || []).map(this.acSimDiffLabel).join('، ') + '.');
             },
             acAskDeleteCase: function (c) { if (c.is_golden) { this.ac.err.simcases = 'حالة الاختبار المرجعية لا تُحذف.'; return; } this.ac.sim.deletingCase = c.id; },
             acDeleteCase: async function (c) {
@@ -1119,7 +1314,7 @@
                 this.acEnd('ledger');
                 if (!res.ok) { f.studentRows = null; this.acFail('ledger', res, 'تعذر تحميل قيود الطالب.'); return; }
                 f.studentRows = res.data.data || [];
-                if (!f.studentRows.length) this.ac.notice.ledger = 'لا توجد قيود لهذا الطالب.';
+                if (!f.studentRows.length) this.acNotice('ledger', 'لا توجد قيود لهذا الطالب.');
             },
             acLoadLedgerReview: async function () {
                 var f = this.ac.ledger;
@@ -1181,12 +1376,13 @@
                 policy.grade_bands.push({ key: '', label: '', from_bp: policy.grade_bands.length ? null : 0 });
             },
             acRemoveBand: function (index) { this.ac.ed.policy.grade_bands.splice(index, 1); },
-            acExpectedTotal: function (level) { var t = this.ac.ed.policy && this.ac.ed.policy.expected_totals; return t && !isEmpty(t[level]) ? t[level] : ''; },
+            // Stored in hundredths (88000); shown and typed in marks (880). Conversion happens only here.
+            acExpectedTotal: function (level) { var t = this.ac.ed.policy && this.ac.ed.policy.expected_totals; return t && !isEmpty(t[level]) ? markFmt(t[level]) : ''; },
             acSetExpectedTotal: function (level, raw) {
                 var policy = this.ac.ed.policy;
                 policy.expected_totals = policy.expected_totals || {};
                 if (isEmpty(raw)) delete policy.expected_totals[level];
-                else policy.expected_totals[level] = toNumber(raw);
+                else { var n = Number(raw); policy.expected_totals[level] = isNaN(n) ? raw : Math.round(n * 100); }
                 if (!Object.keys(policy.expected_totals).length) delete policy.expected_totals;
             },
             acCentralHas: function (key) { var c = this.ac.ed.policy && this.ac.ed.policy.central_approval; return !!(c && (c.required_period_keys || []).indexOf(key) !== -1); },
@@ -1210,7 +1406,8 @@
                         await this.acLoadEditor(ed.versionId);
                         return;
                     }
-                    ed.policyErrors = ((res.data && res.data.errors) || []).map(function (e) { return e.message; });
+                    var selfP = this;
+                    ed.policyErrors = ((res.data && res.data.errors) || []).map(function (e) { return selfP.acArabicize(e.message); });
                     this.acFail('policy', res, 'تعذر حفظ السياسة.');
                     return;
                 }

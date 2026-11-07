@@ -17,7 +17,7 @@
         <div class="flex gap-2 border-b pb-2" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" role="tablist">
             <button type="button" role="tab" @click="acCatalogTab('subjects')" data-ac-tab="subjects" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'subjects' ? 'bg-[#14268d] text-white' : 'border'">المقررات</button>
             <button type="button" role="tab" @click="acCatalogTab('sections')" data-ac-tab="sections" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'sections' ? 'bg-[#14268d] text-white' : 'border'">الشُّعب</button>
-            <button type="button" role="tab" @click="acCatalogTab('review')" data-ac-tab="review" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'review' ? 'bg-[#14268d] text-white' : 'border'">عناصر المراجعة</button>
+            <button type="button" role="tab" x-show="hasPermission('catalog.manage') || hasPermission('academic_years.manage') || hasPermission('branch_exam_codes.manage')" @click="acCatalogTab('review')" data-ac-tab="review" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'review' ? 'bg-[#14268d] text-white' : 'border'">عناصر المراجعة</button>
         </div>
 
         {{-- subjects --}}
@@ -88,10 +88,16 @@
                                 <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-black" :class="s.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'" x-text="s.is_active ? 'مفعّل' : 'معطّل'"></span></td>
                                 <td class="px-3 py-2.5">
                                     @if($canManageCatalog)
-                                    <select :value="s.equivalent_subject_id || ''" @change="acSetEquivalent(s, $event.target.value)" data-ac-write="subject-equivalent" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
-                                        <option value="">— بلا ربط —</option>
-                                        <template x-for="o in ac.subjects.filter(x => x.id !== s.id)" :key="o.id"><option :value="o.id" :selected="o.id === s.equivalent_subject_id" x-text="o.name"></option></template>
-                                    </select>
+                                    {{-- the server only accepts a manual equivalent for historical (LEGACY) subjects --}}
+                                    <template x-if="s.kind === 'LEGACY'">
+                                        <select :value="s.equivalent_subject_id || ''" @change="acSetEquivalent(s, $event.target.value)" data-ac-write="subject-equivalent" class="px-2 py-1 rounded border text-[11px] max-w-[260px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                            <option value="">— بلا ربط —</option>
+                                            <template x-for="o in acEquivalentTargets(s)" :key="o.id"><option :value="o.id" :selected="o.id === s.equivalent_subject_id" x-text="acSubjectOptionLabel(o)"></option></template>
+                                        </select>
+                                    </template>
+                                    <template x-if="s.kind !== 'LEGACY'">
+                                        <span class="text-[11px] text-slate-400" data-ac-equivalent-na title="ربط التكافؤ اليدوي يخص المقررات التاريخية فقط" x-text="s.equivalent_subject_id ? 'مرتبط' : 'لا ينطبق على المقرر الحالي'"></span>
+                                    </template>
                                     @else
                                     <span x-text="s.equivalent_subject_id ? 'مرتبط' : '—'"></span>
                                     @endif
@@ -200,9 +206,12 @@
                 <template x-for="item in ac.reviewItems" :key="item.id">
                     <div class="p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-review-row>
                         <div class="text-xs">
-                            <div class="font-black" x-text="item.kind"></div>
-                            <div class="text-slate-500" x-text="(item.entity_type || '') + ' #' + (item.entity_id || '')"></div>
-                            <div class="text-slate-500" x-show="item.detail" x-text="typeof item.detail === 'object' ? JSON.stringify(item.detail) : item.detail"></div>
+                            <div class="font-black" x-text="acReviewKind(item)"></div>
+                            <div class="text-slate-600 dark:text-slate-300" x-text="acReviewEntity(item)"></div>
+                            <dl class="mt-1 space-y-0.5" x-show="acReviewDetails(item).length" data-ac-review-details>
+                                <template x-for="d in acReviewDetails(item)" :key="d.key + d.value"><div class="flex gap-1.5"><dt class="text-slate-500 font-bold" x-text="d.label + ':'"></dt><dd class="text-slate-700 dark:text-slate-200" x-text="d.value"></dd></div></template>
+                            </dl>
+                            <div class="mt-1 text-[10px] text-slate-400 font-mono" dir="ltr" data-ac-review-code x-text="acReviewCode(item)"></div>
                         </div>
                         @if($canManageCatalog)
                         <button type="button" data-ac-write="review-resolve" x-show="!item.resolved_at" @click="ac.resolve = { id: item.id, note: '' }" class="px-3 py-1.5 rounded-lg border text-[11px] font-bold">إغلاق بملاحظة</button>

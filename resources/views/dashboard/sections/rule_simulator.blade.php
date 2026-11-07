@@ -26,12 +26,12 @@
                     <label class="text-xs font-bold space-y-1"><span>الإصدار *</span>
                         <select x-model="ac.sim.versionId" data-ac-sim-version class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                             <option value="">— اختر —</option>
-                            <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                            <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
                         </select></label>
                     <label class="text-xs font-bold space-y-1"><span>مقارنة مع إصدار آخر (اختياري)</span>
                         <select x-model="ac.sim.compareId" data-ac-sim-compare class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                             <option value="">— بلا مقارنة —</option>
-                            <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                            <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
                         </select></label>
                     <label class="text-xs font-bold space-y-1"><span>المستوى *</span>
                         <select x-model="ac.sim.level" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
@@ -107,16 +107,18 @@
         <div x-show="ac.sim.result" x-cloak data-ac-sim-result class="space-y-4">
             <div class="grid gap-4" :class="ac.sim.compareResult ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'">
                 <template x-for="side in [{ r: ac.sim.result, v: ac.sim.resultVersion, other: ac.sim.compareResult, tag: 'a' }, { r: ac.sim.compareResult, v: ac.sim.compareVersion, other: ac.sim.result, tag: 'b' }]" :key="side.tag">
-                    <div x-show="side.r" class="p-4 rounded-2xl border space-y-1.5" :class="darkMode ? 'border-slate-700 bg-slate-800/40' : 'border-slate-200 bg-slate-50'" :data-ac-sim-side="side.tag">
+                    <template x-if="side.r"><div class="p-4 rounded-2xl border space-y-1.5" :class="darkMode ? 'border-slate-700 bg-slate-800/40' : 'border-slate-200 bg-slate-50'" :data-ac-sim-side="side.tag">
                         <div class="text-xs font-black" x-text="side.v ? 'الإصدار ' + side.v.version_no + ' (' + acStatusLabel(side.v.status) + ')' : ''"></div>
                         <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                            <div>المجموع: <span class="font-black" :class="side.other && side.other.total_mark !== side.r.total_mark ? 'text-amber-700' : ''" x-text="(side.r.total_mark === null ? '—' : side.r.total_mark) + ' / ' + (side.r.total_max === null ? '—' : side.r.total_max)"></span></div>
+                            <div>المجموع: <span class="font-black" :class="side.other && side.other.total_mark !== side.r.total_mark ? 'text-amber-700' : ''" x-text="acMark(side.r.total_mark) + ' / ' + acMark(side.r.total_max)"></span></div>
                             <div>النسبة: <span class="font-black" :class="side.other && side.other.percent_display !== side.r.percent_display ? 'text-amber-700' : ''" x-text="side.r.percent_display === null ? '—' : side.r.percent_display + '%'"></span></div>
                             <div>التقدير: <span class="font-black" x-text="side.r.grade_band ? (side.r.grade_band.label || side.r.grade_band.key) : '—'"></span></div>
                             <div>النتيجة: <span class="font-black" :class="side.other && side.other.outcome !== side.r.outcome ? 'text-amber-700' : ''" x-text="acOutcomeLabel(side.r.outcome)"></span></div>
                         </div>
-                        <ul class="text-[11px] text-amber-800 list-disc pr-4" x-show="(side.r.warnings || []).length"><template x-for="w in (side.r.warnings || [])" :key="w"><li x-text="w"></li></template></ul>
-                    </div>
+                        <ul class="text-[11px] text-amber-800 list-disc pr-4" x-show="(side.r.warnings || []).length" data-ac-sim-warnings>
+                            <template x-for="w in (side.r.warnings || [])" :key="w"><li><span x-text="acWarningKnown(w) ? acWarning(w) : 'تنبيه من محرك القواعد لا يوجد له شرح بعد.'"></span> <span class="text-[10px] text-slate-400 font-mono" dir="ltr" x-text="w"></span></li></template>
+                        </ul>
+                    </div></template>
                 </template>
             </div>
 
@@ -131,8 +133,8 @@
                                 <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                                     <td class="px-3 py-2" x-text="d.name ? d.name + (d.official_code ? ' (' + d.official_code + ')' : '') : 'النتيجة العامة'"></td>
                                     <td class="px-3 py-2" x-text="acSimDiffLabel(d.field)"></td>
-                                    <td class="px-3 py-2 font-mono" x-text="acShowValue(d.a)"></td>
-                                    <td class="px-3 py-2 font-mono" x-text="acShowValue(d.b)"></td>
+                                    <td class="px-3 py-2 font-mono" x-text="acShowValue(d.a, d.field)"></td>
+                                    <td class="px-3 py-2 font-mono" x-text="acShowValue(d.b, d.field)"></td>
                                 </tr>
                             </template>
                         </tbody>
@@ -149,11 +151,11 @@
                         <template x-for="row in acSimSubjects()" :key="row.key">
                             <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-sim-subject>
                                 <td class="px-3 py-2 font-bold" x-text="(row.name || row.key) + (row.code ? ' (' + row.code + ')' : '')"></td>
-                                <td class="px-3 py-2 font-mono" x-text="row.a ? acShowValue(row.a.mark) : '—'"></td>
-                                <td class="px-3 py-2 font-mono" x-text="row.a ? acShowValue(row.a.max) + ' / ' + acShowValue(row.a.min) : '—'"></td>
-                                <td class="px-3 py-2"><span :class="acSimChanged(row, 'status') ? 'text-amber-700 font-black' : ''" x-text="row.a ? row.a.status : '—'"></span></td>
-                                <td class="px-3 py-2 font-mono" x-show="ac.sim.compareResult" :class="acSimChanged(row, 'mark') ? 'text-amber-700 font-black' : ''" x-text="row.b ? acShowValue(row.b.mark) : '—'"></td>
-                                <td class="px-3 py-2" x-show="ac.sim.compareResult"><span :class="acSimChanged(row, 'status') ? 'text-amber-700 font-black' : ''" x-text="row.b ? row.b.status : '—'"></span></td>
+                                <td class="px-3 py-2 font-mono" x-text="row.a ? acMark(row.a.mark) : '—'"></td>
+                                <td class="px-3 py-2 font-mono" x-text="row.a ? acMark(row.a.max) + ' / ' + acMark(row.a.min) : '—'"></td>
+                                <td class="px-3 py-2"><span :class="acSimChanged(row, 'status') ? 'text-amber-700 font-black' : ''" x-text="row.a ? acSubjectStatusLabel(row.a.status) : '—'"></span></td>
+                                <td class="px-3 py-2 font-mono" x-show="ac.sim.compareResult" :class="acSimChanged(row, 'mark') ? 'text-amber-700 font-black' : ''" x-text="row.b ? acMark(row.b.mark) : '—'"></td>
+                                <td class="px-3 py-2" x-show="ac.sim.compareResult"><span :class="acSimChanged(row, 'status') ? 'text-amber-700 font-black' : ''" x-text="row.b ? acSubjectStatusLabel(row.b.status) : '—'"></span></td>
                             </tr>
                         </template>
                     </tbody>
@@ -169,7 +171,7 @@
                 <label class="text-xs font-bold space-y-1"><span>الإصدار المرجعي</span>
                     <select x-model="ac.sim.impact.against" class="px-3 py-2 rounded-lg border text-xs min-w-[200px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                         <option value="">— اختر —</option>
-                        <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="'الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                        <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
                     </select></label>
                 <button type="button" data-ac-action="impact-preview" @click="acImpactPreview()" :disabled="ac.busy.simulator" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">معاينة الأثر</button>
             </div>

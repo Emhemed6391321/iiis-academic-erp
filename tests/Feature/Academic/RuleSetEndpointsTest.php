@@ -167,8 +167,40 @@ class RuleSetEndpointsTest extends AcademicTestCase
         $html = $response->getContent();
         $this->assertStringContainsString(DB::table('subjects')->where('official_code', 1101)->value('default_name'), $html);
         $this->assertStringContainsString(DB::table('subjects')->where('official_code', 3112)->value('default_name'), $html);
-        $this->assertStringContainsString('REGULAR', $html);
-        $this->assertStringContainsString('INTISAB', $html);
+        // the type is written in Arabic, never as the stored code
+        $this->assertStringContainsString('نظامي', $html);
+        $this->assertStringContainsString('انتساب', $html);
+    }
+
+    public function test_print_view_is_an_arabic_document_without_raw_keys_or_codes(): void
+    {
+        $id = $this->draft();
+        $this->actingAs($this->director());
+
+        $html = $this->get(self::BASE . "/rule-versions/{$id}/print")->assertOk()->getContent();
+
+        // header: institute, year, version number, Arabic status
+        $this->assertStringContainsString('2019-2020', $html);
+        $this->assertStringContainsString('رقم الإصدار', $html);
+        $this->assertStringContainsString('مسودة', $html);
+        // policy in words
+        $this->assertStringContainsString('فئات التقدير', $html);
+        $this->assertStringContainsString('تقريب للأعلى عند النصف', $html);
+        $this->assertStringContainsString('الدور الثاني', $html);
+        $this->assertStringContainsString('حد الغياب (نظامي)', $html);
+        $this->assertStringContainsString('الاعتماد المركزي', $html);
+        $this->assertStringContainsString('امتحان الفصل الثاني', $html);
+        $this->assertMatchesRegularExpression('#<td class="num">\d+(\.\d+)?%</td>#u', $html, 'band bounds are percentages');
+        // subject rules grouped per level and enrollment type, marks in display units
+        $this->assertStringContainsString('صفة القيد: نظامي', $html);
+        $this->assertStringContainsString('صفة القيد: انتساب', $html);
+        // none of the raw keys / codes the old dump exposed
+        foreach (['from_bp', 'grade_bands', 'policy.', 'S2_EXAM', 'S1_EXAM', 'DIPLOMA_FINAL', 'DRAFT', 'INTISAB', 'REGULAR', 'HALF_UP',
+            'ALL_SUBJECTS', 'SUBJECT_TOTAL', 'EXAM_MIN', ' bp,', 'NEAREST', 'ANNOUNCEMENT_IS_DAY_1', 'REPEAT_YEAR', 'DENSE'] as $raw) {
+            $this->assertStringNotContainsString($raw, $html, "raw token {$raw} leaked into the print view");
+        }
+        // marks are shown as marks (80), not as stored strings (80.00)
+        $this->assertDoesNotMatchRegularExpression('#<td class="num">\d+\.00</td>#', $html);
     }
 
     public function test_rules_verify_detects_direct_sql_tampering(): void

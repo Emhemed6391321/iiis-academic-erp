@@ -107,6 +107,74 @@ class AcademicScreensMarkupTest extends AcademicTestCase
         $this->assertMatchesRegularExpression('/res\.status === 409[^}]*acLoadEditor/s', $js);
     }
 
+    public function test_simulator_guards_each_side_with_x_if_and_formats_marks_for_display(): void
+    {
+        $blade = File::get(resource_path('views/dashboard/sections/rule_simulator.blade.php'));
+
+        // x-show still evaluates the children when side.r is null (13 TypeErrors on load): x-if does not render them
+        $this->assertStringContainsString('<template x-if="side.r">', $blade);
+        $this->assertStringNotContainsString('x-show="side.r"', $blade);
+        // engine values are hundredths: never print them raw
+        $this->assertStringNotContainsString('x-text="(side.r.total_mark === null', $blade);
+        $this->assertStringContainsString('acMark(side.r.total_mark)', $blade);
+        $this->assertStringContainsString('acMark(side.r.total_max)', $blade);
+        $this->assertStringContainsString('acShowValue(d.a, d.field)', $blade);
+        $this->assertStringContainsString('acMark(row.a.max)', $blade);
+        $this->assertStringContainsString('acWarning(w)', $blade);
+        $this->assertStringContainsString('acVersionLabel(v)', $blade);
+    }
+
+    public function test_year_picker_groups_historical_years_without_a_shared_toggle(): void
+    {
+        $picker = File::get(resource_path('views/dashboard/partials/academic_year_picker.blade.php'));
+
+        $this->assertStringContainsString('<optgroup label="الأعوام الحالية">', $picker);
+        $this->assertStringContainsString('<optgroup label="أعوام سابقة"', $picker);
+        $this->assertStringContainsString('acYearsPast()', $picker);
+        $this->assertStringNotContainsString('includeHistorical', $picker);
+    }
+
+    public function test_review_items_render_arabic_labels_and_keep_the_code_in_small_text(): void
+    {
+        $blade = File::get(resource_path('views/dashboard/sections/subject_catalog.blade.php'));
+
+        $this->assertStringContainsString('acReviewKind(item)', $blade);
+        $this->assertStringContainsString('acReviewEntity(item)', $blade);
+        $this->assertStringContainsString('acReviewDetails(item)', $blade);
+        $this->assertStringContainsString('data-ac-review-code', $blade);
+        $this->assertStringNotContainsString('JSON.stringify(item.detail)', $blade);
+
+        // every kind the model allows has an Arabic label in the script
+        $js = File::get(public_path('js/academic-structure.js'));
+        foreach (\App\Models\AcademicReviewItem::KINDS as $kind) {
+            $this->assertMatchesRegularExpression('/\b' . $kind . ": '[^']*[\x{0600}-\x{06FF}]/u", $js, "{$kind} has no Arabic review label");
+        }
+        foreach (['academic_year', 'academic_years_seed', 'subject', 'course', 'student', 'branch', 'official_exam_code', 'operational_window', 'rule_version'] as $entity) {
+            $this->assertStringContainsString($entity . ':', $js, "{$entity} entity type has no label");
+        }
+    }
+
+    public function test_equivalent_control_is_only_offered_for_historical_subjects_with_code_and_level(): void
+    {
+        $blade = File::get(resource_path('views/dashboard/sections/subject_catalog.blade.php'));
+
+        $this->assertStringContainsString("<template x-if=\"s.kind === 'LEGACY'\">", $blade);
+        $this->assertStringContainsString('acSubjectOptionLabel(o)', $blade);
+        $this->assertStringContainsString('data-ac-equivalent-na', $blade);
+    }
+
+    public function test_editor_binds_the_version_select_and_extension_forms_scroll_into_view(): void
+    {
+        $editor = File::get(resource_path('views/dashboard/sections/rule_editor.blade.php'));
+        $this->assertStringContainsString('data-ac-version-select', $editor);
+        $this->assertStringContainsString('x-effect="acVersions(); ac.ed.versionId;', $editor);
+        $this->assertStringContainsString('acEditorYearChanged()', $editor);
+
+        $periods = File::get(resource_path('views/dashboard/sections/assessment_periods.blade.php'));
+        $this->assertStringContainsString('acStartRevoke(e)', $periods);
+        $this->assertStringContainsString('scrollIntoView', File::get(public_path('js/academic-structure.js')));
+    }
+
     public function test_script_is_es2019_only(): void
     {
         $js = File::get(public_path('js/academic-structure.js'));

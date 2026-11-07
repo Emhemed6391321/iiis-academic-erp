@@ -421,3 +421,4 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | P-4 | Raise scope (exam-minimum condition, second round): set later by the user per year in the rule editor; nothing hard-coded. Seeded value stays a draft with its review item. |
 | P-5 | Intisab minimum age (22 / 19 from 2026-2027): set later by the user per year in the year policy; seeded values stay drafts with review items. |
 | P-6 | Open: actual subject lists of the 2015 and 2017 packs and the 5 legacy subjects (level/years); Hijri label rule (start−578 vs minutes table); placement wording/level scopes of the ten periods; legacy window key mapping. |
+| P-7 | Editing year labels (Hijri/Gregorian) stays with `academic_years.manage` holders (GM, head of studies & exams office); `hq_exams_director` edits rules but not year labels — confirmed intended (2026-11-07). |
