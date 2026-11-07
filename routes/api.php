@@ -497,6 +497,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     //     Routes are added by the story phases; every one carries `permission:<marks.*>` (contracts/marks-api.md).
     // =========================================================================
     Route::prefix('marks')->middleware('module.closed:marks_entry')->group(function () {
+        // US1: sheets and raw-mark entry. Permission middleware runs first; branch scope and the diploma exam are checked in the controllers.
+        Route::get('/sheets', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'index'])->middleware('permission:marks.view');
+        Route::post('/sheets', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'store'])->middleware('permission:marks.enter|marks.enter_diploma');
+        Route::get('/sheets/{id}', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'show'])->whereNumber('id')->middleware('permission:marks.view');
+        Route::post('/sheets/{id}/marks', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'save'])->whereNumber('id')->middleware('permission:marks.enter|marks.enter_diploma');
     });
 });
 

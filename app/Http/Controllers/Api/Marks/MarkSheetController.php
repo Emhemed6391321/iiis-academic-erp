@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Api\Marks;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Marks\CreateSheetRequest;
+use App\Models\Branch;
+use App\Models\Marks\MarkSheet;
+use App\Services\Marks\SheetFactory;
+use App\Services\Marks\SheetViewBuilder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * contracts/marks-api.md "sheets": list, open (idempotent) and read a mark sheet. Branch users are confined to their
+ * branch by BranchScope (a foreign id is a 404); the diploma exam is hidden from anyone without marks.enter_diploma.
+ */
+class MarkSheetController extends Controller
+{
+    public function __construct(
+        private readonly SheetFactory $factory,
+        private readonly SheetViewBuilder $views,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $query = MarkSheet::query()->orderBy('period_key')->orderBy('subject_id')->orderBy('id');
+        foreach (['year' => 'academic_year_id', 'level' => 'study_level_id', 'subject' => 'subject_id', 'period' => 'period_key', 'round' => 'round', 'status' => 'status'] as $param => $column) {
+            if ($request->filled($param)) {
+                $query->where($column, $request->input($param));
+            }
+        }
+        if ($request->filled('branch_id') && $user->hasGlobalAccessScope()) {
+            $query->where('branch_id', (int) $request->input('branch_id'));
+        }
+        if (! $user->hasPermission('marks.enter_diploma')) {
+            $query->where('component', '!=', MarkSheet::COMPONENT_DIPLOMA_EXAM);
+        }
+
+        return $this->ok('', $query->limit(500)->get()->map(fn (MarkSheet $s) => SheetViewBuilder::sheetSummary($s))->values()->all());
+    }
+
+    public function store(CreateSheetRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+        $data['round'] = $data['round'] ?? 'FIRST';
+
+        $branchId = $this->resolveBranch($request, $data['branch_id'] ?? null);
+        $component = SheetFactory::componentFor($data['period_key']);
+        $permission = $component === MarkSheet::COMPONENT_DIPLOMA_EXAM ? 'marks.enter_diploma' : 'marks.enter';
+        if (! $user->hasPermission($permission)) {
+            return $this->fail('ليست لديك صلاحية رصد هذا النوع من الكشوف.', 403, 'forbidden');
+        }
+
+        [$sheet, $created] = $this->factory->open($user, $branchId, $data);
+
+        return $this->ok($created ? 'فُتح الكشف.' : 'الكشف مفتوح مسبقاً.', SheetViewBuilder::sheetSummary($sheet), $created ? 201 : 200);
+    }
+
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $sheet = MarkSheet::findOrFail($id);
+        if ($sheet->component === MarkSheet::COMPONENT_DIPLOMA_EXAM && ! $request->user()->hasPermission('marks.enter_diploma')) {
+            abort(404);
+        }
+
+        return $this->ok('', $this->views->build($sheet, $request->user()));
+    }
+
+    /** A branch user always works in their own branch (naming another one is a 404); HQ must name the branch. */
+    private function resolveBranch(Request $request, mixed $requested): int
+    {
+        $user = $request->user();
+        if (! $user->hasGlobalAccessScope()) {
+            if ($requested !== null && (int) $requested !== (int) $user->branch_id) {
+                abort(404);
+            }
+
+            return (int) $user->branch_id;
+        }
+        if ($requested === null || ! Branch::whereKey((int) $requested)->exists()) {
+            throw ValidationException::withMessages(['branch_id' => 'حدّد الفرع.']);
+        }
+
+        return (int) $requested;
+    }
+
+    private function ok(string $message, mixed $data = null, int $status = 200): JsonResponse
+    {
+        return response()->json(['success' => true, 'status' => 'success', 'message' => $message, 'data' => $data], $status);
+    }
+
+    private function fail(string $message, int $status, string $code): JsonResponse
+    {
+        return response()->json(['success' => false, 'status' => 'error', 'code' => $code, 'message' => $message], $status);
+    }
+}
