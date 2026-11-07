@@ -107,5 +107,7 @@ return [
         // feature 003 US7: saved simulation cases (simulation and impact preview themselves write nothing)
         'SIMULATION_CASE_SAVED',
         'SIMULATION_CASE_DELETED',
+        // feature 003 T133: the safe deletion of an unreferenced year is audited through the throwing ledger
+        'ACADEMIC_YEAR_SAFE_DELETED',
     ],
 ];

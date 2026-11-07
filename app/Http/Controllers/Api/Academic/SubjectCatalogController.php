@@ -96,10 +96,13 @@ class SubjectCatalogController extends Controller
 
         return $this->guarded(function () use ($request, $id, $yearId): JsonResponse {
             $subject = Subject::findOrFail($id);
-            $old = SubjectYearName::where('subject_id', $subject->id)->where('academic_year_id', $yearId)->value('name');
-            SubjectYearName::updateOrCreate(['subject_id' => $subject->id, 'academic_year_id' => $yearId], ['name' => (string) $request->input('name')]);
-            $this->audit->record(new AcademicAuditEvent(eventType: 'SUBJECT_NAME_SET', entityType: 'subject', entityId: $subject->id,
-                old: ['name' => $old], new: ['name' => (string) $request->input('name'), 'academic_year_id' => $yearId]));
+            // One transaction: when the audit write fails the name change must not survive (FR-070).
+            DB::transaction(function () use ($request, $subject, $yearId): void {
+                $old = SubjectYearName::where('subject_id', $subject->id)->where('academic_year_id', $yearId)->value('name');
+                SubjectYearName::updateOrCreate(['subject_id' => $subject->id, 'academic_year_id' => $yearId], ['name' => (string) $request->input('name')]);
+                $this->audit->record(new AcademicAuditEvent(eventType: 'SUBJECT_NAME_SET', entityType: 'subject', entityId: $subject->id,
+                    old: ['name' => $old], new: ['name' => (string) $request->input('name'), 'academic_year_id' => $yearId]));
+            });
 
             return response()->json(['status' => 'success', 'message' => 'تم حفظ اسم المقرر لهذا العام.']);
         });

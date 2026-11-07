@@ -101,6 +101,12 @@ class AssessmentPeriodController extends Controller
             return $this->fail($validator->errors()->first(), 422);
         }
 
+        // FR-076: a branch-scoped user may only act on their own branch, even if the permission was granted to a branch role.
+        $user = $request->user();
+        if ($user && ! $user->hasGlobalAccessScope() && (int) $request->input('branch_id') !== (int) $user->branch_id) {
+            return $this->fail('لا يمكن تمديد الفترة لفرع غير فرعك.', 403);
+        }
+
         return $this->guarded(function () use ($request, $window): JsonResponse {
             $extension = $this->periods->extend($window, (int) $request->input('branch_id'), (string) $request->input('extended_until'), (string) $request->input('reason'));
 

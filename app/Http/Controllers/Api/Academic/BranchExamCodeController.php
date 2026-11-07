@@ -25,6 +25,12 @@ class BranchExamCodeController extends Controller
 
     public function update(Request $request, int $branchId): JsonResponse
     {
+        // FR-076: a branch-scoped user may only act on their own branch, even if the permission was granted to a branch role.
+        $user = $request->user();
+        if ($user !== null && ! $user->hasGlobalAccessScope() && (int) $user->branch_id !== $branchId) {
+            return response()->json(['status' => 'error', 'message' => 'لا يمكن تعديل رمز فرع غير فرعك.'], 403);
+        }
+
         $validator = Validator::make($request->all(), [
             'exam_center_code' => 'present|nullable|integer|between:' . BranchExamCodeService::MIN . ',' . BranchExamCodeService::MAX,
             'reason' => 'nullable|string|max:500',

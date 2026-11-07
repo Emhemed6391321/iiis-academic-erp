@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Exceptions\DeletionBlockedException;
 use App\Models\AcademicYear;
+use App\Services\Academic\AcademicAudit;
+use App\Services\Academic\AcademicAuditEvent;
 use App\Services\Safety\DeletionGuard;
 use App\Services\Safety\GuardResult;
 use App\Models\Course;
@@ -216,19 +218,16 @@ class StudyYearDeletionService
             // Delete the study year
             $year->delete();
 
-            // Record forensic audit log
-            if (Schema::hasTable('system_audit_trails')) {
-                try {
-                    DB::table('system_audit_trails')->insert([
-                        'user_id' => $userId,
-                        'event_type' => 'ACADEMIC_YEAR_SAFE_DELETED',
-                        'description' => "حذف آمن للعام الدراسي «{$yearName}» (رمز: {$yearCode}) بعد التحقق من خلوه التام من الارتباطات.",
-                        'ip_address' => $ip,
-                        'payload' => json_encode(['year_id' => $yearId, 'name' => $yearName, 'code' => $yearCode]),
-                        'created_at' => Carbon::now(),
-                    ]);
-                } catch (\Exception $e) {}
-            }
+            // Forensic audit through the throwing 001 ledger (Constitution IV): when it cannot write, the delete rolls back.
+            app(AcademicAudit::class)->record(new AcademicAuditEvent(
+                eventType: 'ACADEMIC_YEAR_SAFE_DELETED',
+                entityType: 'academic_year',
+                entityId: $yearId,
+                old: ['name' => $yearName, 'code' => $yearCode],
+                description: "حذف آمن للعام الدراسي «{$yearName}» (رمز: {$yearCode}) بعد التحقق من خلوه التام من الارتباطات.",
+                actorId: $userId,
+                payload: ['year_id' => $yearId, 'name' => $yearName, 'code' => $yearCode, 'ip' => $ip],
+            ));
         });
 
         return [
