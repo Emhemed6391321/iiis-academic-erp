@@ -647,7 +647,7 @@
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأم الثلاثي بالكامل <span class="text-rose-500">*</span></label>
+                            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأم بالكامل <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="createStudentModal.form.mother_name" required placeholder="مثال: خديجة مفتاح الورفلي"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
                         </div>
@@ -1261,7 +1261,8 @@
                             <button type="button" x-show="editStudentModal.coreLock.code === 'REASON_REQUIRED'" @click="submitEditStudent()"
                                     :disabled="editStudentModal.submitting" data-core-save-with-reason
                                     class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black disabled:opacity-50">
-                                حفظ التعديل بالسبب (قرار مباشر برقم)
+                                <span x-show="!editStudentModal.coreLock.requestFlow">حفظ التعديل بالسبب (قرار مباشر برقم)</span>
+                                <span x-show="editStudentModal.coreLock.requestFlow" data-core-save-with-request>حفظ التعديل وطلب تعديل البيانات</span>
                             </button>
                         </div>
                     </div>

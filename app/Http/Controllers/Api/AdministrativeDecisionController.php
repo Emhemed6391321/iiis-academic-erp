@@ -34,7 +34,7 @@ class AdministrativeDecisionController extends Controller
         ]);
 
         $query = AdministrativeDecision::query()
-            ->with(['request:id,request_no,request_type,student_id,subject_name', 'issuer:id,name', 'branch:id,name'])
+            ->with(['request:id,request_no,request_type,student_id,subject_name', 'issuer:id,name', 'branch:id,name', 'counterpartyBranch:id,name'])
             ->latest('id');
 
         if (! empty($validated['number'])) {
@@ -68,7 +68,7 @@ class AdministrativeDecisionController extends Controller
      */
     public function show(string $number): JsonResponse
     {
-        $decision = AdministrativeDecision::with(['request', 'issuer:id,name', 'branch:id,name'])
+        $decision = AdministrativeDecision::with(['request', 'issuer:id,name', 'branch:id,name', 'counterpartyBranch:id,name'])
             ->where('decision_number', $number)
             ->firstOrFail();
 
@@ -125,6 +125,8 @@ class AdministrativeDecisionController extends Controller
             'request_no' => $d->request?->request_no,
             'student' => $d->student_id ? ($students[(int) $d->student_id] ?? ['id' => (int) $d->student_id, 'name' => null, 'academic_number' => null]) : null,
             'branch' => $d->branch ? ['id' => $d->branch->id, 'name' => $d->branch->name] : null,
+            // R-5: the receiving branch of a transfer, shown next to the owner.
+            'counterparty_branch' => $d->counterpartyBranch ? ['id' => $d->counterpartyBranch->id, 'name' => $d->counterpartyBranch->name] : null,
         ];
     }
 

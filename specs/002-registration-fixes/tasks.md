@@ -91,6 +91,10 @@
 
 **US1/US2 browser review (coordinator, 2026-11-06)** — real browser (Playwright) on a COPY of the dev DB, logged in as the Tripoli branch-manager QA account: birth date empty with placeholder; steps 2-5 disabled and clicking step 4 stays on step 1; step 1 complete ⇒ next enabled ⇒ step 2 (phones mandatory per C-4); editing an existing student keeps its stored birth date/place; 0 console errors. DEFECT FOUND+FIXED: on steps 1-4 the disabled «الخطوة التالية» gave no explanation (missing list existed only on step 5) — added `data-reg-step-missing` list of the current step's gaps in `registration_footer.blade.php` + markup test. Behaviour changes to confirm with the client: medical report now required only for blind students (was any disability; matches the signed minutes); mother's name must be three words on new registrations (minutes: «اسم الأم الثلاثي»).
 
+**Client decisions review note (agent, 2026-11-07, R-2)**: the three-word rule for the mother's name is removed everywhere: server (`RegistrationSubmissionService`), requirements defaults and loading (`RegistrationRequirementsRepository`, retired `min_words` is dropped on load and refused from a client), wizard JS, the data-quality label, the seed migration and the 2.7.0 changelog text. The name stays mandatory. Tests: `MotherNameRuleTest`, `RegistrationServerValidationTest::test_mother_name_is_mandatory_and_has_no_word_count_r2`, `tests/js/registration-wizard.core.test.cjs`. Source: `docs/studies-exams/INTEGRATION.md` section 12.
+
+---
+
 ## Phase 5: User Story 3 — exceptional registration inside the form (P1) — FR-015..023
 
 **Independent test**: `ExceptionalRegistrationFlowTest` + `RegistrationRoutingTest` green; quickstart §2 items 3-5.
@@ -125,10 +129,10 @@
 
 - [x] T057 [P] [US4] Write failing `tests/Feature/Registration/AdminDecisionTypesTest.php`: one case per type (AGE, GRADE_LEVEL, LATE, NON_LIBYAN, CORE_DATA, ENROLLMENT_TYPE, ENROLLMENT_STATUS, TRANSFER, EXCEPTIONAL_YEAR, DECISION_CORRECTION): approve and reject each produce a decision with `decision_type`, `student_id`, `branch_id`, number unique; effect not applied before approval (FR-024/027); every decision writes an `AuditLedger` row with `request_no` and approver (FR-028).
 - [x] T058 [P] [US4] Write failing `tests/Feature/Registration/TransferDecisionHookTest.php`: 4-stage transfer — decision issued at HQ final approval and on rejection at stage 2/3 (same transaction as the outcome); student moved only after approval; rows `workflow_managed` with unique `(source_type, source_id)`.
-- [ ] T059 [P] [US4] Write failing `tests/Feature/Registration/StudyTypeAndStatusDecisionTest.php`: branch user direct `change-study-type`/`change-placement`/`change-status` -> 403 `USE_REQUEST_FLOW`; request-workflow final approval issues a decision; HQ direct change issues a direct decision (US4.2, US6.1).
+- [x] T059 [P] [US4] Write failing `tests/Feature/Registration/StudyTypeAndStatusDecisionTest.php`: branch user direct `change-study-type`/`change-placement`/`change-status` -> 403 `USE_REQUEST_FLOW`; request-workflow final approval issues a decision; HQ direct change issues a direct decision (US4.2, US6.1).
 - [x] T060 [P] [US4] Write failing `tests/Feature/Registration/AdminDecisionLookupTest.php`: `GET /admin-decisions?number=` from HQ and from the owning branch (renders text, number, date, issuer, printable payload with server-provided signatories), foreign branch 404, search by number returns request + student (US4.9/4.10).
 - [x] T061 [US4] Hook `DecisionIssuer` into `app/Services/StudentTransferWorkflow.php` (`approveHQFinal` and every rejection) and `app/Http/Controllers/Api/StudentWorkflowController.php` (`handleStatusAction`/`handleSystemAction` final outcomes). Makes T058 pass.
-- [ ] T062 [US4] Modify `app/Http/Controllers/Api/StudentFileController.php` (`changeStudyType`, `changeAcademicPlacement`, `changeStatus`): non-central -> 403 `USE_REQUEST_FLOW` with `flow` pointer; central applies via `AdministrativeRequestService::issueDirectDecision()` and returns `decision`. Makes T059 pass.
+- [x] T062 [US4] Modify `app/Http/Controllers/Api/StudentFileController.php` (`changeStudyType`, `changeAcademicPlacement`, `changeStatus`): non-central -> 403 `USE_REQUEST_FLOW` with `flow` pointer; central applies via `AdministrativeRequestService::issueDirectDecision()` and returns `decision`. Makes T059 pass.
 - [x] T063 [P] [US4] Create `app/Http/Controllers/Api/AdministrativeDecisionController.php` (`GET /admin-decisions`, `GET /admin-decisions/{number}` with rendered Arabic body and optional `qr_svg` via 001 `LocalQrService`), no PUT/PATCH/DELETE routes; add routes in `routes/api.php`. Signatory names/titles come from the server (`AdminSettingsService::getSignatoriesFor('administrative_decision')`), never from the client.
 - [x] T064 [P] [US4] Add the `administrative_decision` document code to `database/seeders/OfficialSignatoriesSeeder.php` (idempotent) and a test asserting the print payload carries server signatories.
 - [x] T065 [US4] Handlers for `EXCEPTIONAL_YEAR` (decision only; effect consumed later by 005 via `consumed_at`) and `DECISION_CORRECTION` (`payload.supersedes_decision_id` stored on the decision); register in `config/admin_requests.php`. Makes T057 pass.
@@ -150,6 +154,8 @@
 - T062 change-placement: no decision issued. No type in FR-024's list covers placement; client to name the type or confirm none.
 - T068: multipart attachments on `POST /admin-requests` are not implemented (no test). Everything else in T068 is.
 - T070: case 3 (core-data edit after approval) needs T078 (US7); the matrix test covers cases 1, 2, 4 (default role), 5, 6, 7, 8, 9.
+
+**Client decisions review note (agent, 2026-11-07, R-3/R-5)**: T059 and T062 are ticked for the decided scope. R-3: a branch `change-status` or `change-study-type` returns `403 USE_REQUEST_FLOW` with `flow` and `central_request` (the body `POST /student-workflow/submit` takes). The buttons `sfChangeStatus` and `sfChangeStudyType` file that central request with the typed reason and show «رُفع الطلب (رقم …) للإدارة العامة». HQ still decides directly with a numbered decision. Not routed: placement (R-4: no decision type, stays direct, so T059/T062 are proven for status and study type only). Statuses with no central track (GRADUATED, EXPELLED, TRANSFERRED, NEW_DRAFT, PENDING_HQ) return `central_request: null` with a message; they are not filed. R-5: a TRANSFER decision stores `counterparty_branch_id` (migration `2026_11_12_000008`, legacy rows back-filled) and the receiving branch sees it in lookup and print; a third branch still gets 404. Tests: `BranchChangeRequestFlowTest`, `BranchChangeRequestUiMarkupTest`, `TransferDecisionVisibilityTest`, `StudyTypeAndStatusDecisionTest`.
 - Fixed in passing: `AdministrativeRequestService::submit()` with only a `student_id` matched every pending request of that type (empty identity); it now uses the student's identity.
 
 ---
@@ -179,6 +185,10 @@
 ---
 
 **US7 browser review (coordinator, 2026-11-07)** — Playwright on a COPY DB as the Tripoli branch manager: edit enrolled student 1260006, change first name, real save → edit modal stays open with banner + box «البيانات الأساسية مقفلة بعد الاعتماد» naming the changed field («الاسم الأول»), reason field, proofs picker, button «طلب تعديل بيانات» → request REQ-2026-000003 type CORE_DATA_CHANGE PENDING_HQ with old/new values; name unchanged before approval. Non-core edit (phone) saves directly and closes the modal. Full suite 842 passed (flaky streaming-memory test fixed to measure real usage).
+
+**Client decisions review note (agent, 2026-11-07, R-6)**: a branch save of an approved student that mixes core and non-core fields saves the non-core fields and files ONE `CORE_DATA_CHANGE` request for the core fields in the same transaction. The response carries `core_request` and one message with the request number. A core change by a branch without a reason is refused as `REASON_REQUIRED` (`request_flow: true`) before anything is written; a pending core request refuses the whole save (`409 PENDING_REQUEST_EXISTS`). The lock box offers «حفظ التعديل وطلب تعديل البيانات». HQ is unchanged (direct, numbered decision). Known gap: proof files cannot be attached in this one-action save; `POST /core-change-requests` still accepts proofs, but the branch UI no longer reaches it. Tests: `CoreChangeMixedSaveTest`; `CoreDataLockTest` and `CentralApprovalRoutingMatrixTest::case_3` rewritten to the decided behaviour.
+
+---
 
 ## Phase 10: User Story 8 — blind computer exemption (P2) — FR-044..047, SC-009
 

@@ -28,11 +28,6 @@
         return v === null || v === undefined ? '' : String(v).trim();
     }
 
-    function wordCount(v) {
-        var s = str(v);
-        return s === '' ? 0 : s.split(/\s+/).length;
-    }
-
     var core = {
         TABS: TABS,
         STEP_LABELS: STEP_LABELS,
@@ -68,9 +63,6 @@
                 return 'حقل ' + label + ' إلزامي.';
             }
             var rules = field.rules || {};
-            if (rules.min_words && wordCount(value) < rules.min_words) {
-                return label + ' يجب أن يتكون من ' + rules.min_words + ' كلمات على الأقل.';
-            }
             if (rules.digits && !new RegExp('^\\d{' + rules.digits + '}$').test(str(value).replace(/\s+/g, ''))) {
                 return label + ' يجب أن يتكون من ' + rules.digits + ' رقماً بالضبط.';
             }

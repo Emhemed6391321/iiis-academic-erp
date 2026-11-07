@@ -2017,7 +2017,7 @@
                         if (!res.ok && (data.code === 'CORE_DATA_LOCKED' || data.code === 'REASON_REQUIRED')) {
                             this.editStudentModal.coreLock = {
                                 code: data.code, fields: data.fields || [], message: data.message || '', reason: '',
-                                proofs: [], submitting: false, error: '',
+                                proofs: [], submitting: false, error: '', requestFlow: !!data.request_flow,
                             };
                             this.editStudentModal.errorMessage = data.message || 'البيانات الأساسية لطالب معتمد لا تُعدَّل مباشرة.';
                             return;
@@ -2026,9 +2026,11 @@
                             this.editStudentModal.coreLock = null;
                             const docFailures = await this.uploadAdmissionDocuments(this.editStudentModal.studentId, this.editStudentModal.attachedDocs);
                             this.editStudentModal.open = false;
+                            // R-6: a branch save that also filed a core request reports both in one message (saved + request number).
+                            const coreNote = data.core_request ? data.message + ' ' : '';
                             this.showToast(docFailures.length
-                                ? 'تم حفظ بيانات الطالب، لكن تعذر رفع بعض المستندات: ' + docFailures.join(' | ')
-                                : 'تم تحديث بيانات الطالب بنجاح!');
+                                ? coreNote + 'تم حفظ بيانات الطالب، لكن تعذر رفع بعض المستندات: ' + docFailures.join(' | ')
+                                : (coreNote || 'تم تحديث بيانات الطالب بنجاح!'));
                             await this.loadRegistry(this.studentRegistry.pagination.current_page || 1);
                             if (this.studentFile && this.studentFile.student && this.studentFile.student.id === this.editStudentModal.studentId) {
                                 await this.openStudentFile(this.editStudentModal.studentId);
@@ -5683,6 +5685,28 @@ async loadBranchOperations() {
                             body: JSON.stringify({ new_status: f.newStatus, reason: f.reason }),
                         });
                         const data = await res.json();
+                        // R-3: a branch does not change the status directly. The refusal names the central request; it is filed
+                        // here with the reason typed above, and the user is told its number (never a raw error).
+                        if (!res.ok && data.code === 'USE_REQUEST_FLOW') {
+                            if (!data.central_request) {
+                                this.showToast(data.message || 'هذه الحالة تُرفع إلى الإدارة العامة بكتاب رسمي.');
+                                return;
+                            }
+                            const rr = await fetch('/api/v1/student-workflow/submit', {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ track: data.central_request.track, student_id: id, reason: f.reason, request_type: data.central_request.request_type }),
+                            });
+                            const rd = await rr.json();
+                            if (rr.ok && rd.status === 'success') {
+                                this.showToast('رُفع الطلب (رقم ' + (rd.data && rd.data.id) + ') للإدارة العامة.');
+                                this.studentFile.actionForm.newStatus = '';
+                                this.studentFile.actionForm.reason = '';
+                            } else {
+                                this.showToast(rd.message || 'تعذر رفع الطلب إلى الإدارة العامة.');
+                            }
+                            return;
+                        }
                         this.showToast(data.message || 'تم تغيير الحالة');
                         if (data.success) {
                             this.studentFile.student.academic_status = data.student.academic_status;
@@ -5710,6 +5734,27 @@ async loadBranchOperations() {
                             body: JSON.stringify({ new_type: f.newStudyType, reason: f.studyTypeReason }),
                         });
                         const data = await res.json();
+                        // R-3: a branch does not change the study type directly; the typed reason files the central request.
+                        if (!res.ok && data.code === 'USE_REQUEST_FLOW') {
+                            if (!data.central_request) {
+                                this.showToast(data.message || 'تغيير صفة القيد يُرفع إلى الإدارة العامة.');
+                                return;
+                            }
+                            const rr = await fetch('/api/v1/student-workflow/submit', {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ track: data.central_request.track, student_id: id, reason: f.studyTypeReason, new_type: data.central_request.new_type }),
+                            });
+                            const rd = await rr.json();
+                            if (rr.ok && rd.status === 'success') {
+                                this.showToast('رُفع الطلب (رقم ' + (rd.data && rd.data.id) + ') للإدارة العامة.');
+                                this.studentFile.actionForm.newStudyType = '';
+                                this.studentFile.actionForm.studyTypeReason = '';
+                            } else {
+                                this.showToast(rd.message || 'تعذر رفع الطلب إلى الإدارة العامة.');
+                            }
+                            return;
+                        }
                         this.showToast(data.message || 'تم تغيير الصفة');
                         if (data.success) {
                             this.studentFile.student.study_type = data.student.study_type;

@@ -74,7 +74,7 @@ class RegistrationRequirementsRepository
                 ['key' => 'father_name', 'step' => 1, 'required' => true],
                 ['key' => 'grandfather_name', 'step' => 1, 'required' => true],
                 ['key' => 'family_name', 'step' => 1, 'required' => true],
-                ['key' => 'mother_name', 'step' => 1, 'required' => true, 'rules' => ['min_words' => 3]],
+                ['key' => 'mother_name', 'step' => 1, 'required' => true],   // R-2: mandatory, no word-count rule
                 ['key' => 'national_id', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['LIBYAN']], 'rules' => ['digits' => 12]],
                 ['key' => 'administrative_number', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['LIBYAN_NO_NATIONAL_ID']]],
                 ['key' => 'passport_number', 'step' => 1, 'required' => true, 'when' => ['nationality_category' => ['OTHER']]],
@@ -113,7 +113,26 @@ class RegistrationRequirementsRepository
             return self::defaults();
         }
 
-        return $decoded;
+        return self::withoutRetiredRules($decoded);
+    }
+
+    /**
+     * R-2 (client decision): the three-word rule (min_words) is retired. Rows saved before the decision still carry it;
+     * it is dropped on load so the settings screen can save the document back, and the validator refuses it from a client.
+     */
+    public static function withoutRetiredRules(array $req): array
+    {
+        foreach ($req['fields'] as $i => $field) {
+            if (! is_array($field['rules'] ?? null)) {
+                continue;
+            }
+            unset($req['fields'][$i]['rules']['min_words']);
+            if ($req['fields'][$i]['rules'] === []) {
+                unset($req['fields'][$i]['rules']);
+            }
+        }
+
+        return $req;
     }
 
     public function coreFields(): array
@@ -175,7 +194,7 @@ class RegistrationRequirementsRepository
                 $fail($path, "يجب تحديد إلزامي/اختياري للحقل {$key}.");
             }
             foreach ((array) ($field['rules'] ?? []) as $rule => $value) {
-                if (! in_array($rule, ['min_words', 'digits'], true) || ! is_int($value) || $value < 1) {
+                if (! in_array($rule, ['digits'], true) || ! is_int($value) || $value < 1) {
                     $fail($path, "قاعدة غير صالحة على الحقل {$key}.");
                 }
             }

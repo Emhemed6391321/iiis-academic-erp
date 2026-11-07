@@ -491,6 +491,11 @@ class StudentFileController extends Controller
             'document'   => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
+        // R-3 (client decision): a branch never changes the status directly; it files a central request.
+        if (! $user->hasGlobalAccessScope()) {
+            return $this->useRequestFlow('status-request', $this->centralStatusRequestFor((string) $request->new_status), (string) $request->new_status);
+        }
+
         $docPath = null;
         if ($request->hasFile('document')) {
             $vaultResult = app(SecureFileVaultService::class)->storeSecure(
@@ -547,6 +552,12 @@ class StudentFileController extends Controller
             'ref_number' => 'nullable|string',
         ]);
 
+        // R-3 (client decision): a branch never changes the study type directly; it files a central request.
+        $user = Auth::user();
+        if ($user && ! $user->hasGlobalAccessScope()) {
+            return $this->useRequestFlow('study-type-request', ['track' => 'system', 'new_type' => (string) $request->new_type]);
+        }
+
         if ($student->study_type === $request->new_type) {
             return response()->json(['success' => false, 'message' => 'الطالب مسجل بهذه الصفة بالفعل.'], 422);
         }
@@ -573,6 +584,38 @@ class StudentFileController extends Controller
             'student' => $student->fresh()->only(['id', 'study_type', 'study_type_label']),
             'decision' => $this->decisionSummary($decision),
         ]);
+    }
+
+    /**
+     * R-3 (client decision, tasks T059/T062): the 403 a branch gets for a direct status or study-type change. It names the
+     * central request the screen must file (`central_request`, the same shape POST /student-workflow/submit takes), so the
+     * existing button can file it with the reason the user typed. `central_request` is null when no central track exists.
+     */
+    private function useRequestFlow(string $flow, ?array $central, ?string $newStatus = null): JsonResponse
+    {
+        $message = $flow === 'study-type-request'
+            ? 'تغيير صفة القيد لا يُنفَّذ مباشرة من الفرع؛ يُرفع طلب تغيير صفة القيد إلى الإدارة العامة بالسبب المكتوب، وتصدر الإدارة قرارها برقم.'
+            : ($central
+                ? 'تغيير حالة القيد لا يُنفَّذ مباشرة من الفرع؛ يُرفع طلب ' . ($central['request_type'] === 'PAUSE' ? 'إيقاف' : 'تجديد') . ' قيد إلى الإدارة العامة بالسبب المكتوب، وتصدر الإدارة قرارها برقم.'
+                : 'هذه الحالة لا يوجد لها طلب مركزي آلي بعد؛ يُرفع الأمر إلى الإدارة العامة بكتاب رسمي. (الحالة المطلوبة: ' . $newStatus . ')');
+
+        return response()->json([
+            'success' => false,
+            'code' => 'USE_REQUEST_FLOW',
+            'flow' => $flow,
+            'central_request' => $central,
+            'message' => $message,
+        ], 403);
+    }
+
+    /** Status -> central track: suspension is a PAUSE request, return to enrolment a RENEWAL request; others have none yet. */
+    private function centralStatusRequestFor(string $newStatus): ?array
+    {
+        return match ($newStatus) {
+            'SUSPENDED' => ['track' => 'status', 'request_type' => 'PAUSE'],
+            'ENROLLED_ACTIVE' => ['track' => 'status', 'request_type' => 'RENEWAL'],
+            default => null,
+        };
     }
 
     // ===================================================================
