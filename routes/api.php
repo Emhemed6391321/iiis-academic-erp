@@ -529,6 +529,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/unlock-requests/{id}/decide', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'decide'])->whereNumber('id')->middleware('permission:marks.unlock_decide');
         Route::post('/unlock-requests/{id}/cancel', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'cancel'])->whereNumber('id')->middleware('permission:marks.unlock_request');
         Route::post('/sheets/{id}/reapprove', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'reapprove'])->whereNumber('id')->middleware('permission:marks.approve_branch');
+        // US8: history of a cell or sheet from the protected audit ledger (read only)
+        Route::get('/audit', [\App\Http\Controllers\Api\Marks\MarksAuditController::class, 'index'])->middleware('permission:marks.audit_view');
         // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');

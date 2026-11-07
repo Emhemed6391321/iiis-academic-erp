@@ -50,6 +50,11 @@
     </style>
 </head>
 <body>
+{{-- US8 BEGIN --}}
+@php
+    $canAuditView = (bool) (auth()->user()?->hasPermission('marks.audit_view'));
+@endphp
+{{-- US8 END --}}
 <div class="page" x-data="marksSheetPage({{ (int) $sheetId }})" x-init="load().then(() => autoSyncRoster())">
     <div class="bar">
         <h1>رصد الدرجات</h1>
@@ -119,6 +124,11 @@
                 <a class="btn" href="/marks/unlock-requests" target="_blank" rel="noopener">طلبات فك الاعتماد</a>
                 <button type="button" class="btn approve" x-show="canReapprove" @click="askReapprove()" :disabled="saving || approving">إعادة الاعتماد</button>
                 {{-- US5 END --}}
+                {{-- US8 BEGIN --}}
+                @if($canAuditView ?? false)
+                <button type="button" class="btn sec" @click="openHistory(null)">سجل الكشف</button>
+                @endif
+                {{-- US8 END --}}
             </div>
         </div>
     </div>
@@ -150,6 +160,9 @@
                         {{-- US5 BEGIN --}}
                         <th>فك الاعتماد</th>
                         {{-- US5 END --}}
+                        {{-- US8 BEGIN --}}
+                        @if($canAuditView ?? false)<th>السجل</th>@endif
+                        {{-- US8 END --}}
                     </tr>
                 </thead>
                 <tbody>
@@ -189,6 +202,11 @@
                                 <span class="badge ok" x-show="cell.unlock && cell.unlock.status === 'APPROVED'" x-text="cell.unlock && cell.unlock.changed ? 'عُدِّلت' : 'بانتظار التعديل'"></span>
                             </td>
                             {{-- US5 END --}}
+                            {{-- US8 BEGIN --}}
+                            @if($canAuditView ?? false)
+                            <td class="num"><button type="button" class="btn sec" @click="openHistory(cell)">سجل الخانة</button></td>
+                            @endif
+                            {{-- US8 END --}}
                         </tr>
                     </template>
                 </tbody>
@@ -274,6 +292,34 @@
         </div>
     </div>
     {{-- US5 END --}}
+
+    {{-- US8 BEGIN: history drawer (only rendered for holders of marks.audit_view; the server enforces it again) --}}
+    @if($canAuditView ?? false)
+    <div class="overlay" id="history-drawer" x-cloak x-show="dialog === 'history'">
+        <div class="dialog" style="max-width:720px">
+            <h2 x-text="histTitle"></h2>
+            <div class="msg info" x-show="histBusy">جارٍ تحميل السجل...</div>
+            <div class="msg err" x-show="histError" x-text="histError"></div>
+            <div class="small" x-show="!histBusy && !histError && histEntries.length === 0">لا توجد أحداث مسجلة بعد.</div>
+            <ol style="list-style:none;padding:0;margin:0">
+                <template x-for="e in histEntries" :key="e.id">
+                    <li style="border-bottom:1px solid #e2e8f0;padding:8px 0">
+                        <div><b x-text="e.event_label"></b> <span class="small" x-text="e.at"></span></div>
+                        <div class="small" x-text="'بواسطة: ' + (e.actor && e.actor.name ? e.actor.name : '-') + (e.student_name ? ' — الطالب: ' + e.student_name : '')"></div>
+                        <div class="small" x-show="histChange(e)" x-text="histChange(e)"></div>
+                        <div class="small" x-show="e.approver && e.approver.name" x-text="'المعتمِد: ' + (e.approver ? e.approver.name : '')"></div>
+                        <div class="small" x-show="e.request_no" x-text="'رقم الطلب: ' + e.request_no"></div>
+                        <div class="small" x-show="e.reason" x-text="'السبب: ' + e.reason"></div>
+                    </li>
+                </template>
+            </ol>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="dialog = ''">إغلاق</button>
+            </div>
+        </div>
+    </div>
+    @endif
+    {{-- US8 END --}}
 </div>
 
 <script>
@@ -321,6 +367,12 @@ function marksSheetPage(sheetId) {
         confirmedMarks: [],
         reapproveError: '',
         // US5 END
+        // US8 BEGIN
+        histTitle: '',
+        histEntries: [],
+        histBusy: false,
+        histError: '',
+        // US8 END
 
         periodLabel() { return PERIODS[this.sheet.period_key] || '...'; },
         componentLabel() { return COMPONENTS[this.sheet.component] || '...'; },
@@ -632,6 +684,43 @@ function marksSheetPage(sheetId) {
             }
         },
         // US5 END
+
+        // US8 BEGIN: who changed what and when, from the protected audit ledger (GET /api/v1/marks/audit)
+        async openHistory(cell) {
+            this.dialog = 'history';
+            this.histBusy = true;
+            this.histError = '';
+            this.histEntries = [];
+            this.histTitle = cell ? 'سجل خانة: ' + (cell.student_name || '') : 'سجل الكشف';
+            const q = new URLSearchParams({ sheet: this.id });
+            if (cell) { q.set('enrollment', cell.enrollment_id); q.set('subject', this.sheet.subject_id); }
+            const names = {};
+            this.cells.forEach(c => { names[c.enrollment_id] = c.student_name; });
+            try {
+                const res = await fetch('/api/v1/marks/audit?' + q.toString(), { headers: HEADERS, credentials: 'same-origin' });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.histError = this.explain(res.status, body); return; }
+                this.histEntries = (body.data.entries || []).map(e => Object.assign({}, e, { student_name: cell ? '' : (names[e.enrollment_id] || '') }));
+            } catch (e) {
+                this.histError = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
+            } finally {
+                this.histBusy = false;
+            }
+        },
+        histValue(v) {
+            if (v === null || v === undefined) { return ''; }
+            const ENTRY = { EMPTY: 'فارغة', VALUE: 'درجة', ABSENT_EXCUSED: 'غائب بعذر', ABSENT_UNEXCUSED: 'غائب بدون عذر', CHEATING: 'غش' };
+            if (v.status !== undefined && v.value !== undefined) {
+                return v.value !== null ? String(v.value) : (ENTRY[v.status] || '-');
+            }
+            if (v.status !== undefined) { return STATUSES[v.status] || ''; }
+            return '';
+        },
+        histChange(e) {
+            const from = this.histValue(e.old), to = this.histValue(e.new);
+            return from !== '' || to !== '' ? 'من: ' + (from || '-') + ' إلى: ' + (to || '-') : '';
+        },
+        // US8 END
 
         uuid() {
             if (window.crypto && crypto.randomUUID) { return crypto.randomUUID(); }

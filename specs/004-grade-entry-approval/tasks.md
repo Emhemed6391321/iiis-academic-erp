@@ -207,16 +207,16 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T081 [P] [US8] `tests/Feature/Marks/AuditFieldsTest.php` (SC-005): each of the 13 event types writes actor, second-precision time, entity `enrollment:{id}/subject:{id}/sheet:{id}`, old, new, reason, request no., approver; draft edit has no request/approver, unlocked edit carries unlock reason + `UR-` + approver (US8.1/8.2); one entry per changed cell via `recordMany` with a contiguous `chain_seq` block and shared timestamp; unchanged cells yield none.
-- [ ] T082 [P] [US8] `tests/Feature/Marks/AuditFailureRollbackTest.php` (US8.3): `MarksAuditor` test double throws on save / approve / return / unlock decide / seat issue / reapprove => mark values, sheet status, request status and seat rows unchanged and the user gets a clear error; no `SystemAuditTrail::log()` call in `app/Services/Marks` (static check).
-- [ ] T083 [P] [US8] `tests/Feature/Marks/AuditChainTamperTest.php`: tamper one marks audit row in a test DB => `php artisan audit:verify-chain` reports the break (100% of simulated cases); audit rows survive deleting/unlocking marks (no cascade).
-- [ ] T084 [P] [US8] `tests/Feature/Marks/AuditHistoryEndpointTest.php`: `GET /audit?enrollment=&subject=&sheet=` needs `marks.audit_view`; shows who changed, when, who approved (FR-025); other branch 404; branch roles without permission 403.
+- [x] T081 [P] [US8] `tests/Feature/Marks/AuditFieldsTest.php` (SC-005): each of the 13 event types writes actor, second-precision time, entity `enrollment:{id}/subject:{id}/sheet:{id}`, old, new, reason, request no., approver; draft edit has no request/approver, unlocked edit carries unlock reason + `UR-` + approver (US8.1/8.2); one entry per changed cell via `recordMany` with a contiguous `chain_seq` block and shared timestamp; unchanged cells yield none.
+- [x] T082 [P] [US8] `tests/Feature/Marks/AuditFailureRollbackTest.php` (US8.3): `MarksAuditor` test double throws on save / approve / return / unlock decide / seat issue / reapprove => mark values, sheet status, request status and seat rows unchanged and the user gets a clear error; no `SystemAuditTrail::log()` call in `app/Services/Marks` (static check).
+- [x] T083 [P] [US8] `tests/Feature/Marks/AuditChainTamperTest.php`: tamper one marks audit row in a test DB => `php artisan audit:verify-chain` reports the break (100% of simulated cases); audit rows survive deleting/unlocking marks (no cascade).
+- [x] T084 [P] [US8] `tests/Feature/Marks/AuditHistoryEndpointTest.php`: `GET /audit?enrollment=&subject=&sheet=` needs `marks.audit_view`; shows who changed, when, who approved (FR-025); other branch 404; branch roles without permission 403.
 
 ### Implementation
 
-- [ ] T085 [US8] `app/Http/Controllers/Api/Marks/MarksAuditController.php` + route `GET /audit` (reads 001 audit store through a read-only query class `app/Services/Marks/MarkHistoryQuery.php`).
-- [ ] T086 [P] [US8] History drawer in `resources/views/marks/sheet.blade.php` (visible only with `marks.audit_view`).
-- [ ] T087 [US8] Audit review: confirm every write path in `app/Services/Marks/*` uses `MarksAuditor` inside the business transaction (checklist in PR; T082 enforces).
+- [x] T085 [US8] `app/Http/Controllers/Api/Marks/MarksAuditController.php` + route `GET /audit` (reads 001 audit store through a read-only query class `app/Services/Marks/MarkHistoryQuery.php`).
+- [x] T086 [P] [US8] History drawer in `resources/views/marks/sheet.blade.php` (visible only with `marks.audit_view`).
+- [x] T087 [US8] Audit review: confirm every write path in `app/Services/Marks/*` uses `MarksAuditor` inside the business transaction (checklist in PR; T082 enforces).
 
 ---
 
