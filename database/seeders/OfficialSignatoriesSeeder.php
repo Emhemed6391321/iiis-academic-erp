@@ -55,6 +55,9 @@ class OfficialSignatoriesSeeder extends Seeder
             ['doc' => 'data_quality', 'slot' => 'prepared_by', 'label' => 'مسؤول فحص الجودة والإدخال', 'pos' => null, 'override' => 'مسؤول فحص الجودة والإدخال'],
             ['doc' => 'data_quality', 'slot' => 'verified_by', 'label' => 'رئيس قسم الشؤون التعليمية بالفرع', 'pos' => null, 'override' => 'رئيس قسم الشؤون التعليمية بالفرع'],
             ['doc' => 'data_quality', 'slot' => 'approved_by', 'label' => 'مدير فرع المعهد', 'pos' => 'DIR_BRANCH', 'override' => 'مدير فرع المعهد التخصصي'],
+
+            ['doc' => 'administrative_decision', 'slot' => 'issued_by', 'label' => 'مدير مكتب الدراسة والامتحانات (الجهة المصدرة)', 'pos' => 'HEAD_EXAMS', 'override' => 'مدير مكتب الدراسة والامتحانات'],
+            ['doc' => 'administrative_decision', 'slot' => 'approved_by', 'label' => 'يعتمد / المدير العام', 'pos' => 'DIR_GEN', 'override' => 'المدير العام للمعهد'],
         ];
 
         $created = 0;

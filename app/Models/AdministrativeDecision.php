@@ -54,6 +54,11 @@ class AdministrativeDecision extends Model
         return $this->belongsTo(User::class, 'issued_by');
     }
 
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     public function supersedes(): BelongsTo
     {
         return $this->belongsTo(self::class, 'supersedes_decision_id');

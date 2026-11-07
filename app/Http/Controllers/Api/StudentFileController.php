@@ -499,18 +499,30 @@ class StudentFileController extends Controller
         }
 
         try {
-            $student = $stateMachine->transition(
-                student: $student,
-                targetStatus: $request->new_status,
-                reason: $request->reason,
-                documentPath: $docPath,
-                user: $user
-            );
+            $oldStatus = $student->academic_status;
+            // US4.2 decision-only hook: the transition and its numbered decision commit or roll back together.
+            [$student, $decision] = DB::transaction(function () use ($stateMachine, $student, $request, $docPath, $user, $oldStatus) {
+                $updated = $stateMachine->transition(
+                    student: $student,
+                    targetStatus: $request->new_status,
+                    reason: $request->reason,
+                    documentPath: $docPath,
+                    user: $user
+                );
+                $issued = app(\App\Services\AdminRequests\DecisionIssuer::class)->issueDirect('ENROLLMENT_STATUS_CHANGE', [
+                    'student' => $updated,
+                    'justification' => (string) $request->reason,
+                    'payload' => ['old' => $oldStatus, 'new' => $request->new_status],
+                ], 'APPROVED', $user, (string) $request->reason);
+
+                return [$updated, $issued];
+            });
 
             return response()->json([
                 'success' => true,
                 'message' => 'تم تغيير حالة الطالب بنجاح وتوثيقه في السجل.',
                 'student' => $student->only(['id', 'academic_status', 'status_label']),
+                'decision' => $this->decisionSummary($decision),
             ]);
         } catch (\DomainException $e) {
             return response()->json([
@@ -538,17 +550,25 @@ class StudentFileController extends Controller
 
         $oldType = $student->study_type;
 
-        DB::transaction(function () use ($student, $request, $oldType) {
+        $decision = null;
+        DB::transaction(function () use ($student, $request, $oldType, &$decision) {
             $student->update(['study_type' => $request->new_type]);
             $this->logEvent($student, 'SYSTEM_CHANGE', $oldType, $request->new_type, $request->reason, null, [
                 'ref_number' => $request->ref_number,
             ]);
+            // US4.2 decision-only hook: the direct change is numbered in the same transaction; its effect is unchanged.
+            $decision = app(\App\Services\AdminRequests\DecisionIssuer::class)->issueDirect('ENROLLMENT_TYPE_CHANGE', [
+                'student' => $student,
+                'justification' => (string) $request->reason,
+                'payload' => ['old' => $oldType, 'new' => $request->new_type, 'ref_number' => $request->ref_number],
+            ], 'APPROVED', Auth::user(), (string) $request->reason);
         });
 
         return response()->json([
             'success' => true,
             'message' => 'تم تغيير صفة القيد بنجاح.',
             'student' => $student->fresh()->only(['id', 'study_type', 'study_type_label']),
+            'decision' => $this->decisionSummary($decision),
         ]);
     }
 
@@ -702,6 +722,24 @@ class StudentFileController extends Controller
     // TRANSFER — نقل الطالب
     // ===================================================================
 
+    /**
+     * The numbered decision as the direct-change responses return it (additive field; the screens ignore unknown keys).
+     */
+    private function decisionSummary($decision): ?array
+    {
+        if (! $decision) {
+            return null;
+        }
+
+        return [
+            'id' => $decision->id,
+            'decision_number' => $decision->decision_number,
+            'decision_type' => $decision->decision_type,
+            'outcome' => $decision->outcome,
+            'issued_at' => $decision->issued_at?->toIso8601String(),
+        ];
+    }
+
     public function transferStudent(Request $request, Student $student): JsonResponse
     {
         $request->validate([
@@ -742,9 +780,10 @@ class StudentFileController extends Controller
             $docPath = $stored['path'];
         }
 
-        DB::transaction(function () use ($student, $request, $oldBranch, $docPath) {
+        $decision = null;
+        DB::transaction(function () use ($student, $request, $oldBranch, $docPath, &$decision) {
             // تسجيل سجل النقل
-            \App\Models\StudentTransfer::create([
+            $transfer = \App\Models\StudentTransfer::create([
                 'student_id'    => $student->id,
                 'from_branch_id'=> $oldBranch,
                 'to_branch_id'  => $request->to_branch_id,
@@ -763,12 +802,21 @@ class StudentFileController extends Controller
                 'from_branch_id' => $oldBranch,
                 'to_branch_id'   => $request->to_branch_id,
             ]);
+            // US4.1 decision-only hook: the direct transfer carries its numbered TRANSFER decision in the same transaction.
+            $decision = app(\App\Services\AdminRequests\DecisionIssuer::class)->issue('TRANSFER', [
+                'type' => 'student_transfers',
+                'id' => (int) $transfer->id,
+                'student' => $student,
+                'branch_id' => $oldBranch,
+                'summary' => "نقل الطالب من الفرع #{$oldBranch} إلى الفرع #{$request->to_branch_id}: {$request->reason}",
+            ], 'APPROVED', Auth::user(), (string) $request->reason);
         });
 
         return response()->json([
             'success' => true,
             'message' => 'تم نقل الطالب بنجاح وتوثيق العملية في السجل.',
             'student' => $student->fresh(['branch'])->only(['id', 'branch_id', 'branch']),
+            'decision' => $this->decisionSummary($decision),
         ]);
     }
 

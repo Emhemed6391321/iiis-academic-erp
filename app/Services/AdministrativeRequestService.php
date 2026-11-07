@@ -49,24 +49,43 @@ class AdministrativeRequestService
             return false;
         }
 
-        $registry = app(RequestTypeRegistry::class);
-
         foreach ($request->reasonTypes() as $type) {
-            $permission = $registry->decidePermission($type);
-
-            // Unknown / legacy type: the pre-002 rule (any global-scope user) applies.
-            $held = $permission === null ? true : $user->hasPermission($permission);
-
-            if (! $held && $type === AdministrativeRequest::TYPE_AGE_EXCEPTION) {
-                $held = $user->currentPlacement?->jobPosition?->code === self::DIRECTOR_POSITION_CODE;
-            }
-
-            if (! $held) {
+            if (! self::canDecideType($type, $user)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /** The decide right for ONE type (FR-036: read from the permission matrix, D6). */
+    public static function canDecideType(string $type, User $user): bool
+    {
+        $permission = app(RequestTypeRegistry::class)->decidePermission($type);
+
+        // Unknown / legacy type: the pre-002 rule (any global-scope user) applies.
+        $held = $permission === null ? true : $user->hasPermission($permission);
+
+        if (! $held && $type === AdministrativeRequest::TYPE_AGE_EXCEPTION) {
+            $held = $user->currentPlacement?->jobPosition?->code === self::DIRECTOR_POSITION_CODE;
+        }
+
+        return $held;
+    }
+
+    /** The permissions a refusal names (DECIDE_NOT_ALLOWED), one per reason of the request. */
+    public static function requiredDecidePermissions(AdministrativeRequest $request): array
+    {
+        $registry = app(RequestTypeRegistry::class);
+        $codes = [];
+        foreach ($request->reasonTypes() as $type) {
+            $permission = $registry->decidePermission($type);
+            if ($permission !== null) {
+                $codes[] = $permission;
+            }
+        }
+
+        return array_values(array_unique($codes));
     }
 
     /**
@@ -89,14 +108,28 @@ class AdministrativeRequestService
     {
         $identity = self::normalizeIdentity($data);
 
+        // A request about a student carries the student's identity, so the duplicate guard can see it (no empty match).
+        if (empty(array_filter($identity)) && ! empty($data['student_id'])) {
+            $student = Student::withoutGlobalScopes()->find($data['student_id']);
+            $identity = self::normalizeIdentity([
+                'national_id' => $student?->national_id,
+                'passport_number' => $student?->passport_number,
+                'administrative_number' => $student?->administrative_number,
+            ]);
+        }
+
         if (empty(array_filter($identity)) && empty($data['student_id'])) {
             throw ValidationException::withMessages([
                 'identity' => 'يجب تحديد هوية الطالب (الرقم الوطني أو الرقم الإداري أو رقم الجواز).',
             ]);
         }
 
-        if (! $this->registry->has((string) $data['request_type'])) {
+        $type = $this->registry->get((string) $data['request_type']);
+        if ($type === null) {
             throw ValidationException::withMessages(['request_type' => 'نوع الطلب غير معرّف.']);
+        }
+        if (empty($type['enabled_in_ui']) || ! empty($type['workflow_managed'])) {
+            throw ValidationException::withMessages(['request_type' => 'هذا النوع لا يُقدَّم من هذه الشاشة.']);
         }
 
         return DB::transaction(function () use ($data, $branchId, $requester, $identity) {

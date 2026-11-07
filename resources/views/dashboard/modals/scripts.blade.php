@@ -103,6 +103,7 @@
         function academicApp() {
             return {
                 ...window.registrationWizardMixin(), // 002: sequential registration wizard (public/js/registration-wizard.js)
+                ...window.centralRequestsMixin(), // 002 US6: central approval queue (public/js/central-requests.js)
                 // =========================================================================
                 // THEMES, FONTS & VISUAL IDENTITY STATE
                 // =========================================================================

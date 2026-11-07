@@ -326,10 +326,16 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     });
 
     // Official approval path: branches submit, HQ decides (the controller also enforces HQ-only decisions).
+    Route::get('/admin-requests/types', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'types'])->middleware('permission:students.view');
+    Route::get('/admin-requests/central', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'central'])->middleware('permission:admin_requests.view_central');
     Route::get('/admin-requests', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'index'])->middleware('permission:students.view');
     Route::get('/admin-requests/{id}', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'show'])->whereNumber('id')->middleware('permission:students.view');
     Route::post('/admin-requests', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'store'])->middleware('permission:students.create');
-    Route::post('/admin-requests/{id}/decide', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'decide'])->middleware('permission:students.approve_hq');
+    Route::post('/admin-requests/{id}/decide', [\App\Http\Controllers\Api\AdministrativeRequestController::class, 'decide'])->whereNumber('id')->middleware('permission:students.approve_hq|admin_requests.view_central');
+
+    // Numbered decisions (US4.9/4.10): read-only. There is deliberately no PUT/PATCH/DELETE (FR-026).
+    Route::get('/admin-decisions', [\App\Http\Controllers\Api\AdministrativeDecisionController::class, 'index'])->middleware('permission:students.view');
+    Route::get('/admin-decisions/{number}', [\App\Http\Controllers\Api\AdministrativeDecisionController::class, 'show'])->where('number', 'AD-[0-9]{4}-[0-9]{6}')->middleware('permission:students.view');
 
     // =========================================================================
     // 17. Academic Structure, Stages, Departments & Classes (الهيكل الأكاديمي والمراحل والشعب)

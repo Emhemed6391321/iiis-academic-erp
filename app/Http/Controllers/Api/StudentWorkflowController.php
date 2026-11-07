@@ -437,6 +437,10 @@ class StudentWorkflowController extends Controller
                 ]);
             }
 
+            if (in_array($action, ['APPROVE', 'REJECT'], true) && $user) {
+                $this->issueFinalDecision('ENROLLMENT_STATUS_CHANGE', 'enrollment_status_requests', $req, $action === 'APPROVE' ? 'APPROVED' : 'REJECTED', $user, $action === 'APPROVE' ? $notes : $req->rejection_notes);
+            }
+
             SystemAuditTrail::log(
                 eventType: 'STUDENT_ENROLLMENT_STATUS_DECIDED',
                 modelType: EnrollmentStatusRequest::class,
@@ -517,6 +521,10 @@ class StudentWorkflowController extends Controller
                 ]);
             }
 
+            if (in_array($action, ['APPROVE', 'REJECT'], true) && $user) {
+                $this->issueFinalDecision('ENROLLMENT_TYPE_CHANGE', 'study_type_change_requests', $req, $action === 'APPROVE' ? 'APPROVED' : 'REJECTED', $user, $notes);
+            }
+
             SystemAuditTrail::log(
                 eventType: 'STUDY_TYPE_CHANGE_DECIDED',
                 modelType: StudyTypeChangeRequest::class,
@@ -533,6 +541,24 @@ class StudentWorkflowController extends Controller
             'status' => 'success',
             'message' => 'تم اعتماد قرار تغيير صفة القيد وتحديث ملف وسجل الطالب تلقائياً.',
         ]);
+    }
+
+    /**
+     * US4.2: the numbered decision of a final outcome of an existing request workflow (enrollment status or study type).
+     * Written in the same transaction as the outcome. The workflow keeps its own stages and its own screen.
+     */
+    private function issueFinalDecision(string $type, string $sourceType, $req, string $outcome, \App\Models\User $user, $notes): void
+    {
+        $student = Student::withoutGlobalScopes()->find($req->student_id);
+        $notes = is_string($notes) && trim($notes) !== '' ? trim($notes) : null;
+
+        app(\App\Services\AdminRequests\DecisionIssuer::class)->issue($type, [
+            'type' => $sourceType,
+            'id' => (int) $req->id,
+            'student' => $student,
+            'branch_id' => $student?->branch_id,
+            'summary' => "طلب رقم {$req->id} للطالب #{$req->student_id}: " . (string) ($req->reason ?? ''),
+        ], $outcome, $user, $notes);
     }
 
     /**

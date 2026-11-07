@@ -13,6 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class StudentTransferWorkflow
 {
+    public function __construct(private readonly \App\Services\AdminRequests\DecisionIssuer $issuer)
+    {
+    }
+
     // The 4 Official Handshake Stages
     public const STAGE_ORIGIN_REQUESTED       = 'ORIGIN_BRANCH_REQUESTED';
     public const STAGE_ACADEMIC_REVIEWED      = 'ACADEMIC_AFFAIRS_REVIEWED';
@@ -120,6 +124,7 @@ class StudentTransferWorkflow
                     'status'                      => 'REJECTED',
                     'transfer_stage'              => self::STAGE_REJECTED,
                 ]);
+                $this->issueTransferDecision($transfer, 'REJECTED', $reviewer, $statement);
             }
 
             SystemAuditTrail::log(
@@ -173,6 +178,7 @@ class StudentTransferWorkflow
                     'status'                          => 'REJECTED',
                     'transfer_stage'                  => self::STAGE_REJECTED,
                 ]);
+                $this->issueTransferDecision($transfer, 'REJECTED', $destinationManager, $decisionNotes);
             }
 
             SystemAuditTrail::log(
@@ -239,6 +245,8 @@ class StudentTransferWorkflow
                 ]);
             }
 
+            $this->issueTransferDecision($transfer, 'APPROVED', $hqAdmin, $hqNotes);
+
             SystemAuditTrail::log(
                 eventType: 'STUDENT_TRANSFER_HQ_FINAL_APPROVED',
                 description: "الاعتماد النهائي وتنفيذ نقل الطالب رقم #{$transfer->student_id} إلى الفرع الجديد.",
@@ -253,6 +261,21 @@ class StudentTransferWorkflow
 
             return $transfer;
         });
+    }
+
+    /**
+     * US4.1: the numbered TRANSFER decision of a final outcome (approval or any rejection). It is written in the caller's
+     * transaction, so the outcome and its number are either both stored or both rolled back. Sent from the origin branch.
+     */
+    private function issueTransferDecision(StudentTransfer $transfer, string $outcome, User $actor, ?string $notes): void
+    {
+        $this->issuer->issue('TRANSFER', [
+            'type' => 'student_transfers',
+            'id' => (int) $transfer->id,
+            'student' => Student::withoutGlobalScopes()->find($transfer->student_id),
+            'branch_id' => $transfer->from_branch_id,
+            'summary' => "نقل الطالب من الفرع #{$transfer->from_branch_id} إلى الفرع #{$transfer->to_branch_id}: {$transfer->reason}",
+        ], $outcome, $actor, $notes !== null && $notes !== '' ? $notes : null);
     }
 
     /**

@@ -106,6 +106,19 @@
         window.registrationRequirementsEditor = window.registrationRequirementsEditor || function () { return { ed: { loaded: false, req: null, errors: [], message: 'تعذر تحميل المحرر، حدّث الصفحة.', core: [], coreCatalog: [] } }; };
     </script>
 
+    <!-- 002 US6 central approval queue (T069), mixed into the dashboard by scripts.blade.php. Fail-closed stub if the file is missing. -->
+    <script src="{{ asset('js/central-requests.js') }}?v={{ @filemtime(public_path('js/central-requests.js')) ?: '1' }}"></script>
+    <script>
+        window.centralRequestsMixin = window.centralRequestsMixin || function () {
+            return {
+                centralQ: { loading: false, message: 'تعذر تحميل قائمة الاعتماد المركزي، حدّث الصفحة.', rows: [], count: 0, types: [], filters: { type: '', status: '', branch_id: '', from: '', to: '', q: '' }, detail: null, notes: '', deciding: false },
+                centralQuery: function () { return ''; }, centralLoadTypes: function () {}, centralLoad: function () {}, centralReset: function () {},
+                centralOpen: function () {}, centralClose: function () {}, centralDecide: function () {}, centralPrint: function () {},
+                centralPrintHtml: function () { return ''; }, centralTypeLabel: function (code) { return code; }
+            };
+        };
+    </script>
+
     <!-- Alpine.js Plugins & Core (Local + CDN Fallback) -->
     <script defer src="{{ asset('js/alpine-collapse.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.14.1/dist/cdn.min.js'"></script>
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>

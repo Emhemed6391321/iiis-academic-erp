@@ -1,7 +1,9 @@
 <?php
 
+use App\Services\AdminRequests\Handlers\DecisionCorrectionHandler;
 use App\Services\AdminRequests\Handlers\DecisionOnlyHandler;
 use App\Services\AdminRequests\Handlers\ExceptionalRegistrationHandler;
+use App\Services\AdminRequests\Handlers\ExceptionalYearHandler;
 use App\Services\AdminRequests\Handlers\NullHandler;
 
 /*
@@ -14,9 +16,9 @@ use App\Services\AdminRequests\Handlers\NullHandler;
  |  workflow_managed  : true = rows are inserted already decided by DecisionIssuer (no /decide endpoint).
  |  enabled_in_ui     : false = placeholder owned by a later feature.
  |
- | NOTE (batch 1 of 002): handlers of the registration types are DecisionOnlyHandler for now, which is exactly what
- | the pre-002 flow did (record the decision, no side effect). User stories 3 and 7 swap in
- | ExceptionalRegistrationHandler / CoreDataChangeHandler without touching callers.
+ | Registration types use ExceptionalRegistrationHandler (US3). EXCEPTIONAL_YEAR and DECISION_CORRECTION have their own
+ | handlers (US4, T065): the first is decision-only (005 consumes the effect), the second refuses a correction whose
+ | target decision does not exist.
  */
 return [
     'types' => [
@@ -104,7 +106,7 @@ return [
         'EXCEPTIONAL_YEAR' => [
             'label' => 'سنة استثنائية',
             'decide_permission' => 'admin_requests.decide.exceptional_year',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => ExceptionalYearHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
@@ -113,7 +115,7 @@ return [
         'DECISION_CORRECTION' => [
             'label' => 'تصحيح قرار سابق',
             'decide_permission' => 'admin_requests.decide.core_data_change',
-            'handler' => DecisionOnlyHandler::class,
+            'handler' => DecisionCorrectionHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => true,

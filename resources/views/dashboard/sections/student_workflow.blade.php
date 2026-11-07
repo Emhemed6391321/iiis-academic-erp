@@ -717,7 +717,122 @@
         </div>
     </div>
 
+    <!-- ================= 002 US6: قائمة الاعتماد المركزي (الإدارة العامة) ================= -->
+    <div x-show="hasPermission('admin_requests.view_central')"
+         x-init="if (hasPermission('admin_requests.view_central')) { centralLoadTypes(); centralLoad(); }"
+         class="p-6 rounded-2xl border space-y-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <h3 class="font-black text-sm text-slate-900 dark:text-white">قائمة الاعتماد المركزي</h3>
+            <span class="text-[11px] font-bold text-slate-400" x-show="centralQ.loading">جارٍ التحميل…</span>
+        </div>
+
+        <form @submit.prevent="centralLoad()" class="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+            <select x-model="centralQ.filters.type" class="p-2 rounded-lg border font-bold bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                <option value="">كل الأنواع</option>
+                <template x-for="t in centralQ.types" :key="t.type">
+                    <option :value="t.type" x-text="t.label"></option>
+                </template>
+            </select>
+            <select x-model="centralQ.filters.status" class="p-2 rounded-lg border font-bold bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                <option value="">كل الحالات</option>
+                <option value="PENDING_HQ">بانتظار الإدارة العامة</option>
+                <option value="APPROVED">معتمد</option>
+                <option value="REJECTED">مرفوض</option>
+            </select>
+            <input type="number" min="1" placeholder="رقم الفرع" x-model="centralQ.filters.branch_id" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+            <input type="date" x-model="centralQ.filters.from" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+            <input type="date" x-model="centralQ.filters.to" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+            <input type="text" maxlength="100" placeholder="رقم الطلب أو الاسم أو الهوية أو رقم القرار" x-model="centralQ.filters.q" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+            <div class="md:col-span-6 flex gap-2">
+                <button type="submit" class="px-4 py-2 rounded-lg text-[11px] font-black bg-indigo-600 text-white">تطبيق التصفية</button>
+                <button type="button" @click="centralReset()" class="px-4 py-2 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-700">إعادة الضبط</button>
+            </div>
+        </form>
+
+        <p x-show="centralQ.message" class="text-xs font-bold text-rose-600" x-text="centralQ.message"></p>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs min-w-[720px]">
+                <thead>
+                    <tr class="text-right text-slate-400 font-bold">
+                        <th class="p-2">رقم الطلب</th>
+                        <th class="p-2">النوع</th>
+                        <th class="p-2">الاسم</th>
+                        <th class="p-2">الفرع</th>
+                        <th class="p-2">الحالة</th>
+                        <th class="p-2">رقم القرار</th>
+                        <th class="p-2">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="row in centralQ.rows" :key="row.id">
+                        <tr class="border-t border-slate-100 dark:border-slate-800 align-top">
+                            <td class="p-2 font-mono font-bold" x-text="row.request_no || ('#' + row.id)"></td>
+                            <td class="p-2" x-text="centralTypeLabel(row.request_type)"></td>
+                            <td class="p-2 font-bold" x-text="row.subject_name"></td>
+                            <td class="p-2" x-text="row.branch ? row.branch.name : ''"></td>
+                            <td class="p-2" x-text="officialRequestStatusLabel(row.status)"></td>
+                            <td class="p-2 font-mono" x-text="row.decision ? row.decision.decision_number : '—'"></td>
+                            <td class="p-2"><button type="button" @click="centralOpen(row.id)" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-slate-800 text-white">فتح</button></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+
+        <!-- تفاصيل الطلب: القيم القديمة والجديدة (FR-040) والمرفقات والبت بالسبب -->
+        <div x-show="centralQ.detail" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+            <template x-if="centralQ.detail && centralQ.detail.request">
+                <div class="space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                        <div class="font-black text-sm" x-text="'طلب ' + (centralQ.detail.request.request_no || ('#' + centralQ.detail.request.id)) + ' — ' + centralTypeLabel(centralQ.detail.request.request_type)"></div>
+                        <button type="button" @click="centralClose()" class="px-3 py-1 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-700">إغلاق</button>
+                    </div>
+                    <p class="font-bold text-slate-600 dark:text-slate-300" x-text="centralQ.detail.request.subject_name"></p>
+                    <p class="text-slate-500 dark:text-slate-400" x-text="centralQ.detail.request.justification"></p>
+
+                    <table x-show="(centralQ.detail.diff || []).length > 0" class="w-full text-xs">
+                        <thead>
+                            <tr class="text-right text-slate-400 font-bold">
+                                <th class="p-2">الحقل</th>
+                                <th class="p-2">القيمة القديمة</th>
+                                <th class="p-2">القيمة الجديدة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="d in centralQ.detail.diff" :key="d.field">
+                                <tr class="border-t border-slate-100 dark:border-slate-800">
+                                    <td class="p-2 font-mono" x-text="d.field"></td>
+                                    <td class="p-2" x-text="d.old === null || d.old === '' ? '—' : d.old"></td>
+                                    <td class="p-2 font-bold" x-text="d.new === null || d.new === '' ? '—' : d.new"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+
+                    <p x-show="centralQ.detail.decision" class="font-bold text-emerald-700">
+                        القرار: <span class="font-mono" x-text="centralQ.detail.decision ? centralQ.detail.decision.decision_number : ''"></span>
+                    </p>
+
+                    <div x-show="centralQ.detail.can_decide" class="space-y-2">
+                        <textarea rows="2" maxlength="2000" placeholder="ملاحظات القرار (إلزامية عند الرفض)" x-model="centralQ.notes"
+                                  class="w-full p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"></textarea>
+                        <div class="flex gap-2">
+                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('APPROVED')" class="px-4 py-2 rounded-lg text-[11px] font-black bg-emerald-600 text-white">اعتماد</button>
+                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('REJECTED')" class="px-4 py-2 rounded-lg text-[11px] font-black bg-rose-600 text-white">رفض</button>
+                        </div>
+                    </div>
+
+                    <button type="button" x-show="centralQ.detail.decision" @click="centralPrint(centralQ.detail.decision.decision_number)"
+                            class="px-4 py-2 rounded-lg text-[11px] font-black bg-slate-800 text-white">طباعة القرار</button>
+                </div>
+            </template>
+        </div>
+    </div>
+
     <!-- ================= MODALS ================= -->
+
+
+
 
     <!-- 1. Decision Modal (Status & System requests) -->
     <div x-show="studentWorkflow.decisionModal.open"

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdministrativeRequest;
+use App\Models\Student;
 use App\Models\SystemAuditTrail;
+use App\Services\AdminRequests\RequestTypeRegistry;
 use App\Services\AdministrativeRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,8 +14,30 @@ use Illuminate\Support\Facades\Auth;
 
 class AdministrativeRequestController extends Controller
 {
-    public function __construct(private readonly AdministrativeRequestService $requests)
+    public function __construct(
+        private readonly AdministrativeRequestService $requests,
+        private readonly RequestTypeRegistry $registry,
+    ) {
+    }
+
+    /**
+     * أنواع الطلبات من السجل (FR-037): المفتوحة للإنشاء، والمؤجلة لمراحل لاحقة، ومن يحق له البت في كل نوع.
+     */
+    public function types(): JsonResponse
     {
+        $user = Auth::user();
+
+        $types = collect($this->registry->all())->map(fn (array $type, string $code) => [
+            'type' => $code,
+            'label' => $type['label'] ?? $code,
+            'enabled_in_ui' => (bool) ($type['enabled_in_ui'] ?? false),
+            'workflow_managed' => (bool) ($type['workflow_managed'] ?? false),
+            'requires_student' => (bool) ($type['requires_student'] ?? false),
+            'decide_permission' => $type['decide_permission'] ?? null,
+            'can_decide' => $user->hasGlobalAccessScope() && AdministrativeRequestService::canDecideType($code, $user),
+        ])->values();
+
+        return response()->json(['success' => true, 'types' => $types]);
     }
 
     /**
@@ -21,21 +45,69 @@ class AdministrativeRequestController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        return $this->listing($request, false);
+    }
+
+    /**
+     * قائمة الاعتماد المركزي (FR-035): كل الفروع، وتُصفّى بالنوع والفرع والحالة والتاريخ ونص البحث.
+     */
+    public function central(Request $request): JsonResponse
+    {
+        if (! Auth::user()->hasGlobalAccessScope()) {
+            return response()->json(['success' => false, 'message' => 'قائمة الاعتماد المركزي للإدارة العامة فقط.'], 403);
+        }
+
+        return $this->listing($request, true);
+    }
+
+    private function listing(Request $request, bool $central): JsonResponse
+    {
         $user = Auth::user();
+
+        $filters = $request->validate([
+            'status' => 'nullable|string|max:20',
+            'type' => 'nullable|string|max:40',
+            'request_type' => 'nullable|string|max:40',
+            'branch_id' => 'nullable|integer|min:1',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+            'q' => 'nullable|string|max:100',
+        ]);
 
         $query = AdministrativeRequest::query()
             ->with(['branch:id,name', 'requester:id,name', 'decider:id,name', 'decision:id,request_id,decision_number,outcome,issued_at'])
             ->latest('id');
 
-        if (!$user->hasGlobalAccessScope()) {
+        if (! $user->hasGlobalAccessScope()) {
+            // A branch sees its own requests only; a branch filter cannot widen this.
             $query->where('branch_id', $user->branch_id);
+        } elseif (! empty($filters['branch_id'])) {
+            $query->where('branch_id', (int) $filters['branch_id']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+        $type = $filters['type'] ?? $filters['request_type'] ?? null;
+        if ($type) {
+            $query->where('request_type', $type);
         }
-        if ($request->filled('request_type')) {
-            $query->where('request_type', $request->string('request_type'));
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+        if (! empty($filters['from'])) {
+            $query->whereDate('created_at', '>=', $filters['from']);
+        }
+        if (! empty($filters['to'])) {
+            $query->whereDate('created_at', '<=', $filters['to']);
+        }
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            $query->where(function ($w) use ($q) {
+                $w->where('request_no', 'like', "%{$q}%")
+                    ->orWhere('subject_name', 'like', "%{$q}%")
+                    ->orWhere('national_id', $q)
+                    ->orWhere('passport_number', $q)
+                    ->orWhere('administrative_number', $q)
+                    ->orWhereHas('decision', fn ($d) => $d->where('decision_number', $q));
+            });
         }
 
         // can_decide tells the screen which decision buttons to show; the decide endpoint enforces it again.
@@ -51,11 +123,12 @@ class AdministrativeRequestController extends Controller
         return response()->json([
             'success' => true,
             'requests' => $requests,
+            'meta' => ['count' => $requests->count(), 'central' => $central],
         ]);
     }
 
     /**
-     * تفاصيل طلب واحد (الفرع يرى طلبه فقط) مع الطالب والملفات والقرار. الملفات روابط موقّعة من الخزنة المشفرة.
+     * تفاصيل طلب واحد (الفرع يرى طلبه فقط) مع الطالب والملفات والقرار، والفروق القديمة/الجديدة للتعديل (FR-040).
      */
     public function show(int $id): JsonResponse
     {
@@ -65,31 +138,52 @@ class AdministrativeRequestController extends Controller
         return response()->json([
             'success' => true,
             'request' => $target,
-            'student' => $target->student_id ? \App\Models\Student::find($target->student_id, ['id', 'full_name', 'academic_status', 'academic_number', 'nationality_category', 'branch_id']) : null,
+            'student' => $target->student_id ? Student::find($target->student_id, ['id', 'full_name', 'academic_status', 'academic_number', 'nationality_category', 'branch_id']) : null,
             'payload' => $target->payload,
+            'diff' => $this->diffOf($target),
             'files' => $target->files->map(fn ($f) => ['id' => $f->id, 'slot' => $f->slot, 'label' => $f->label, 'original_name' => $f->original_name, 'url' => $vault->urlFor($f->vault_path)])->values(),
             'decision' => $target->decision,
             'can_decide' => $target->status === AdministrativeRequest::STATUS_PENDING && AdministrativeRequestService::canDecide($target, Auth::user()),
         ]);
     }
 
+    /** CORE_DATA_CHANGE old/new values side by side; other types carry no diff. */
+    private function diffOf(AdministrativeRequest $request): array
+    {
+        return collect($request->payload['changes'] ?? [])
+            ->map(fn ($change, $field) => ['field' => (string) $field, 'old' => $change['old'] ?? null, 'new' => $change['new'] ?? null])
+            ->values()
+            ->all();
+    }
+
     /**
-     * يقدّم الفرع طلب استثناء أو تسجيل. لا يُنشأ أي قيد عن الطلب قبل اعتماده.
+     * يقدّم الفرع طلباً من الأنواع المفتوحة للإنشاء فقط. لا يُنشأ أي قيد عن الطلب قبل اعتماده.
      */
     public function store(Request $request): JsonResponse
     {
         $user = Auth::user();
 
         $validated = $request->validate([
-            'request_type' => 'required|in:' . implode(',', [AdministrativeRequest::TYPE_AGE_EXCEPTION, AdministrativeRequest::TYPE_GRADE_LEVEL]),
-            'subject_name' => 'required|string|max:150',
+            'request_type' => 'required|string|max:40',
+            'subject_name' => 'required_without:student_id|nullable|string|max:150',
+            'student_id' => 'nullable|integer',
             'national_id' => 'nullable|string|max:20',
             'passport_number' => 'nullable|string|max:50',
             'administrative_number' => 'nullable|string|max:50',
             'study_year_id' => 'required_if:request_type,' . AdministrativeRequest::TYPE_GRADE_LEVEL . '|nullable|exists:study_years,id',
             'branch_id' => 'nullable|exists:branches,id',
             'justification' => 'required|string|min:10|max:2000',
+            'payload' => 'nullable|array',
         ]);
+
+        $type = $this->registry->get($validated['request_type']);
+        if ($type === null || empty($type['enabled_in_ui']) || ! empty($type['workflow_managed'])) {
+            return response()->json([
+                'success' => false,
+                'code' => 'TYPE_NOT_AVAILABLE',
+                'message' => 'هذا النوع من الطلبات لا يُقدَّم من هذه الشاشة.',
+            ], 422);
+        }
 
         $branchId = $user->hasGlobalAccessScope() && !empty($validated['branch_id'])
             ? (int) $validated['branch_id']
@@ -97,6 +191,15 @@ class AdministrativeRequestController extends Controller
 
         if (!$branchId) {
             return response()->json(['success' => false, 'message' => 'تعذّر تحديد الفرع الذي يُقدَّم عنه الطلب.'], 422);
+        }
+
+        if (! empty($validated['student_id'])) {
+            // The student must belong to the caller's branch (central users: any branch). A foreign id is 404.
+            $student = Student::withoutGlobalScopes()->find($validated['student_id']);
+            if (! $student || (! $user->hasGlobalAccessScope() && (int) $student->branch_id !== (int) $user->branch_id)) {
+                return response()->json(['success' => false, 'message' => 'الطالب غير موجود ضمن فرعك.'], 404);
+            }
+            $validated['subject_name'] = $validated['subject_name'] ?? (string) $student->full_name;
         }
 
         $created = $this->requests->submit($validated, $branchId, $user);
@@ -111,7 +214,7 @@ class AdministrativeRequestController extends Controller
     }
 
     /**
-     * قرار الإدارة العامة: اعتماد أو رفض. الفرع لا يعتمد طلباته بنفسه.
+     * قرار الإدارة العامة: اعتماد أو رفض. الفرع لا يعتمد طلباته بنفسه، والقرار الصادر من مسار آخر لا يُبَتّ هنا.
      */
     public function decide(Request $request, int $id): JsonResponse
     {
@@ -124,6 +227,14 @@ class AdministrativeRequestController extends Controller
             return response()->json(['success' => false, 'message' => 'قرار الاعتماد من صلاحيات الإدارة العامة فقط.'], 403);
         }
 
+        if ($target->workflow_managed) {
+            return response()->json([
+                'success' => false,
+                'code' => 'WORKFLOW_MANAGED',
+                'message' => 'هذا القرار صدر من مسار الطلب نفسه (النقل أو تغيير القيد)، ولا يُبَتّ فيه من هذه الشاشة.',
+            ], 422);
+        }
+
         $validated = $request->validate([
             'outcome' => 'required|in:' . AdministrativeRequestService::OUTCOME_APPROVED . ',' . AdministrativeRequestService::OUTCOME_REJECTED,
             'notes' => 'nullable|string|max:2000',
@@ -134,9 +245,13 @@ class AdministrativeRequestController extends Controller
         }
 
         if (!AdministrativeRequestService::canDecide($target, $user)) {
+            $required = AdministrativeRequestService::requiredDecidePermissions($target);
+
             return response()->json([
                 'success' => false,
-                'message' => 'استثناء شرط العمر لا يتجاوزه إلا مدير المعهد، ولا يكفي اعتماد الإدارة العامة.',
+                'code' => 'DECIDE_NOT_ALLOWED',
+                'required' => $required,
+                'message' => 'لا تملك صلاحية البت في هذا النوع من الطلبات. الصلاحيات المطلوبة: ' . implode('، ', $required) . '.',
             ], 403);
         }
 
