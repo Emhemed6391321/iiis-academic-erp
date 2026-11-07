@@ -79,8 +79,14 @@ class RuleSetController extends Controller
         foreach ($content['levels'] as $level) {
             $levels[$level] = [];
         }
+        // id + row_version come from the rows, not from the snapshot content (they must never reach the content hash)
+        $meta = [];
+        foreach (DB::table('subject_rules as r')->join('study_years as y', 'y.id', '=', 'r.study_year_id')
+            ->where('r.rule_set_version_id', $version->id)->get(['r.id', 'r.row_version', 'r.subject_id', 'r.enrollment_type', 'y.level_order']) as $row) {
+            $meta[$row->level_order . '.' . $row->subject_id . '.' . $row->enrollment_type] = ['id' => (int) $row->id, 'row_version' => (int) $row->row_version];
+        }
         foreach ($content['rules'] as $rule) {
-            $levels[$rule['level']][] = $rule;
+            $levels[$rule['level']][] = $rule + ($meta[$rule['level'] . '.' . $rule['subject_id'] . '.' . $rule['enrollment_type']] ?? []);
         }
 
         return $this->ok('', $this->summary($version) + [

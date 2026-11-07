@@ -155,5 +155,44 @@ const respond = (status, body) => ({ ok: status >= 200 && status < 300, status, 
     assert.strictEqual(app.acRowDirty(dirtyRow), true, 'a refused batch leaves the row unsaved');
     assert.match(app.ac.err.editor, /صحّح الخلايا/);
 
+    // 10. Simulator: pasted marks are parsed with Arabic errors; a bare number means total_only; a fixture's "subjects" key is accepted.
+    const sim = make();
+    assert.match(sim.acParseMarks('').error, /الصق درجات/);
+    assert.match(sim.acParseMarks('{bad').error, /صيغة الدرجات غير مقروءة/);
+    assert.match(sim.acParseMarks('{"abc": {}}').error, /مفتاح المقرر/);
+    assert.match(sim.acParseMarks('[1]').error, /كائناً/);
+    const parsed = sim.acParseMarks('{"level":3,"round":"SECOND","subjects":{"3101":48,"3102":{"total_only":50}}}');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(parsed.marks)), { 3101: { total_only: 48 }, 3102: { total_only: 50 } });
+    assert.strictEqual(parsed.meta.level, 3);
+
+    // 11. Impact preview: 501 is an Arabic "available after grades are connected" message, not an error toast.
+    sim.ac.sim.versionId = 9; sim.ac.sim.impact.against = 8;
+    nextResponse = respond(501, { status: 'error', code: 'NOT_AVAILABLE_YET', message: 'not yet' });
+    await sim.acImpactPreview();
+    assert.match(sim.ac.sim.impact.message, /بعد ربط الدرجات/);
+    assert.strictEqual(sim.toasts.length, 0);
+
+    // 12. The golden case is never deleted by the client and never even requested.
+    const before = calls.length;
+    await sim.acDeleteCase({ id: 1, is_golden: true });
+    assert.strictEqual(calls.length, before, 'no request for a golden case');
+    assert.match(sim.ac.err.simcases, /لا تُحذف/);
+
+    // 13. Simulation request carries compare_with and the Arabic server error is shown.
+    sim.ac.sim.level = '3'; sim.ac.sim.marksText = '{"3101": 48}'; sim.ac.sim.compareId = 4; sim.ac.sim.versionId = 9;
+    nextResponse = respond(422, { status: 'error', message: 'لا توجد قواعد للمستوى 3 وصفة القيد REGULAR في هذا الإصدار.' });
+    await sim.acSimulate();
+    assert.ok(calls[calls.length - 1].url.endsWith('/rule-versions/9/simulate?compare_with=4'));
+    assert.match(sim.ac.err.simulator, /لا توجد قواعد/);
+
+    // 14. Rule rows keep the server id and row_version; a stale delete reloads with the stale message.
+    const withId = app.acRowFromRule(1, { id: 41, row_version: 3, subject_id: 3102, name: 'ن', enrollment_type: 'REGULAR', terms: [] });
+    assert.strictEqual(withId.id, 41);
+    assert.strictEqual(app.acRowSerialize(withId).row_version, 3, 'per-rule row_version is sent on save');
+    app.ac.ed.versionId = 7;
+    nextResponse = respond(409, { status: 'error', code: 'STALE_ROW_VERSION', message: 'stale' });
+    await app.acDeleteRule(withId);
+    assert.match(app.ac.err.editor, /مستخدم آخر/);
+
     console.log('academic-structure core: OK');
 })().catch((e) => { console.error(e); process.exit(1); });

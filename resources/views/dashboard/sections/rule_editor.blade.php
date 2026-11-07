@@ -110,6 +110,13 @@
                                     </td>
                                     <td class="px-2 py-2">
                                         <button type="button" x-show="acRowDirty(row)" @click="acRevertRow(row)" class="px-2 py-1 rounded border text-[11px] font-bold" x-text="row.isNew ? 'إزالة' : 'تراجع'"></button>
+                                        @if($canEditRules)
+                                        <button type="button" data-ac-write="rule-delete" x-show="acEditable() && !row.isNew && row.id && ac.ed.confirmDelete !== row.key" @click="acAskDeleteRule(row)" class="px-2 py-1 rounded border border-rose-300 text-rose-700 text-[11px] font-bold">حذف القاعدة</button>
+                                        <span x-show="acEditable() && ac.ed.confirmDelete === row.key" x-cloak class="flex gap-1" data-ac-confirm="rule-delete">
+                                            <button type="button" @click="acDeleteRule(row)" :disabled="ac.busy.editor" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px] font-bold disabled:opacity-50">تأكيد حذف القاعدة</button>
+                                            <button type="button" @click="acCancelDeleteRule()" class="px-2 py-1 rounded border text-[11px] font-bold">تراجع</button>
+                                        </span>
+                                        @endif
                                     </td>
                                 </tr>
                             </template>

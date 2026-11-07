@@ -371,6 +371,12 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/review-items/{id}/resolve', [$catalog, 'resolveReviewItem'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
         Route::post('/courses/{id}/link-subject', [$catalog, 'linkCourse'])->middleware('permission:catalog.manage');
 
+        // Light lookups for the academic screens (no dependence on curriculum.view / branches.view).
+        $lookups = \App\Http\Controllers\Api\Academic\AcademicLookupController::class;
+        Route::get('/study-levels', [$lookups, 'studyLevels'])->middleware('permission:catalog.manage|rules.view');
+        Route::get('/branches-lookup', [$lookups, 'branches'])->middleware('permission:periods.manage|windows.grant_exception');
+        Route::get('/courses-lookup', [$lookups, 'courses'])->middleware('permission:catalog.manage');
+
         // Branch exam center codes 201..320 (US9). Reads: branches.view|branch_exam_codes.manage.
         $examCodes = \App\Http\Controllers\Api\Academic\BranchExamCodeController::class;
         Route::get('/branch-exam-codes', [$examCodes, 'index'])->middleware('permission:branches.view|branch_exam_codes.manage');

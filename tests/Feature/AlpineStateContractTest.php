@@ -55,7 +55,7 @@ class AlpineStateContractTest extends TestCase
         $defined = array_flip($defined[1]);
 
         $used = [];
-        foreach (['academic_years', 'subject_catalog', 'assessment_periods', 'rule_sets', 'rule_compare', 'rule_editor'] as $section) {
+        foreach (['academic_years', 'subject_catalog', 'assessment_periods', 'rule_sets', 'rule_compare', 'rule_editor', 'rule_simulator', 'enrollments_ledger'] as $section) {
             $src = (string) file_get_contents(resource_path("views/dashboard/sections/{$section}.blade.php"));
             preg_match_all('/\b(ac[A-Z]\w*)\(/', $src, $m);
             foreach ($m[1] as $name) {

@@ -92,4 +92,31 @@ class ApiRoutesSmokeTest extends TestCase
 
         $this->assertSame([], $failures, implode("\n", $failures));
     }
+
+    /** 003 UI batch 2: the simulator / ledger / lookup read routes are in the smoke surface and answer by permission. */
+    public function test_academic_lookup_simulator_and_ledger_routes_answer_by_permission(): void
+    {
+        $uris = $this->parameterlessGetRoutes();
+        foreach (['/api/v1/academic/study-levels', '/api/v1/academic/branches-lookup', '/api/v1/academic/courses-lookup', '/api/v1/academic/simulation-cases', '/api/v1/academic/enrollments', '/api/v1/academic/enrollments/review'] as $uri) {
+            $this->assertContains($uri, $uris, "{$uri} must be in the smoke surface");
+        }
+
+        $failures = [];
+        $admin = User::where('email', 'admin@iiis.sch.ly')->firstOrFail();
+        foreach (['/api/v1/academic/study-levels', '/api/v1/academic/branches-lookup', '/api/v1/academic/courses-lookup', '/api/v1/academic/simulation-cases', '/api/v1/academic/enrollments'] as $uri) {
+            $status = $this->actingAs($admin)->getJson($uri)->getStatusCode();
+            if ($status !== 200) {
+                $failures[] = "admin {$uri} => {$status}";
+            }
+        }
+        $manager = User::where('email', 'manager.tip@iiis.sch.ly')->firstOrFail();
+        foreach (['/api/v1/academic/study-levels' => 200, '/api/v1/academic/simulation-cases' => 200, '/api/v1/academic/enrollments' => 200, '/api/v1/academic/courses-lookup' => 403] as $uri => $expected) {
+            $got = $this->actingAs($manager)->getJson($uri)->getStatusCode();
+            if ($got !== $expected) {
+                $failures[] = "manager.tip {$uri} => {$got}, expected {$expected}";
+            }
+        }
+
+        $this->assertSame([], $failures, implode(PHP_EOL, $failures));
+    }
 }

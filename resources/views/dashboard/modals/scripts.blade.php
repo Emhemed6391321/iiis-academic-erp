@@ -271,6 +271,8 @@
                         'ac_subjects': 'catalog.manage|rules.view',
                         'ac_rulesets': 'rules.view',
                         'ac_editor': 'rules.view',
+                        'ac_simulator': 'rules.view',
+                        'ac_enrollments': 'enrollments.view',
                         'data_quality': 'students.view',
                         'student_workflow': 'students.view',
                         'study_and_exams': 'grades.view',

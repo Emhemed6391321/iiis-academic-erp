@@ -128,7 +128,8 @@
                 ac: { err: { years: 'تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.' }, busy: {}, notice: {}, years: [], periods: [], subjects: [], sections: [], reviewItems: [], branches: [], ruleSets: [], studyYears: [],
                       newYear: {}, relabel: {}, closing: {}, activating: {}, deleting: { blockers: [] }, newSubject: {}, subjectEdit: {}, yearName: {}, newSection: {}, resolve: {}, subjectFilter: {},
                       periodDraft: {}, extForm: {}, revokeForm: {}, copyForm: {}, availability: {}, newVersion: {}, withdrawForm: {}, publishing: {}, validation: { errors: [], warnings: [] }, compare: {},
-                      ed: { validation: { errors: [], warnings: [] }, rows: [], levels: {}, cellErrors: {}, generalErrors: [], policyErrors: [], subjectsForLevel: {} } },
+                      ed: { validation: { errors: [], warnings: [] }, rows: [], levels: {}, cellErrors: {}, generalErrors: [], policyErrors: [], subjectsForLevel: {}, confirmDelete: null },
+                      sim: { impact: {}, cases: [], differences: [], result: null, compareResult: null }, ledger: { rows: [], years: [], branches: [], filters: {}, meta: { current_page: 1, last_page: 1, total: 0 }, studentRows: null, review: null }, courseLink: { courses: [] } },
                 acOpen: function () { this.showToast('تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.'); },
                 acEditable: no, acVersions: function () { return []; }, acLevelKeys: function () { return []; }, acRowsView: function () { return []; },
                 acBands: function () { return []; }, acPolicySections: function () { return []; }, acRuleColumns: function () { return []; }, acTermFields: function () { return []; },
@@ -138,6 +139,9 @@
                 acP: function () { return ''; }, acExpectedTotal: function () { return ''; }, acCentralHas: no, acAvailableSubjects: function () { return []; },
                 acPeriodLabel: function (k) { return k; }, acScopeLabel: function (k) { return k; }, acLifecycleLabel: function (k) { return k; }, acStatusLabel: function (k) { return k; },
                 acTypeLabel: function (k) { return k; }, acPathLabel: function (k) { return k; }, acShowValue: function (v) { return v; }, acChangeLabel: function (k) { return k; },
+                acRounds: function () { return []; }, acRoundLabel: function (k) { return k; }, acEnrollStatuses: function () { return []; }, acEnrollStatusLabel: function (k) { return k; },
+                acEnrollSourceLabel: function (k) { return k; }, acOutcomeLabel: function (k) { return k; }, acSimSubjects: function () { return []; }, acSimChanged: no, acSimDiffLabel: function (k) { return k; },
+                acLedgerStudent: function () { return ''; }, acCourseSubject: function () { return ''; },
                 acPrintUrl: function () { return '#'; }, acYearName: function () { return ''; }, acBranchName: function () { return ''; }, acBp: function () { return ''; }
             };
         };

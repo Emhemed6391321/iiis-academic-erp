@@ -14,7 +14,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
 {
     private const GROUP = 'data-ac-sidebar-group="academic-structure-rules"';
 
-    private const ALL_NAV = ['ac_years', 'ac_periods', 'ac_subjects', 'ac_rulesets', 'ac_editor'];
+    private const ALL_NAV = ['ac_years', 'ac_periods', 'ac_subjects', 'ac_rulesets', 'ac_editor', 'ac_simulator', 'ac_enrollments'];
 
     private const ALL_WRITES = [
         'year-create', 'year-relabel', 'year-activate', 'year-close', 'year-delete',
@@ -22,6 +22,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
         'period-save', 'periods-copy', 'extension-create', 'extension-revoke',
         'version-create', 'version-publish', 'version-withdraw',
         'rules-save', 'rule-add', 'policy-save',
+        'rule-delete', 'case-save', 'case-delete', 'course-link',
     ];
 
     private function html(string $role, bool $branch = false): string
@@ -68,7 +69,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
         $html = $this->html('hq_exams_director');
 
         $this->assertStringContainsString(self::GROUP, $html);
-        $this->assertWrites($html, ['version-create', 'rules-save', 'rule-add', 'policy-save']);
+        $this->assertWrites($html, ['version-create', 'rules-save', 'rule-add', 'policy-save', 'rule-delete', 'case-save', 'case-delete']);
         $this->assertStringNotContainsString('data-ac-write="version-publish"', $html);
         $this->assertStringNotContainsString('data-ac-write="version-withdraw"', $html);
         foreach (['ac_rulesets', 'ac_editor', 'ac_subjects'] as $nav) {
@@ -103,14 +104,43 @@ class AcademicPermissionsUiTest extends AcademicTestCase
         $this->assertWrites($html, [], self::ALL_WRITES);
     }
 
-    public function test_documents_head_and_student_affairs_have_no_rules_group(): void
+    public function test_documents_head_and_student_affairs_see_only_the_enrollments_item(): void
     {
         foreach (['hq_documents_unit_head', 'hq_student_affairs'] as $role) {
             $html = $this->html($role);
 
-            $this->assertStringNotContainsString(self::GROUP, $html, $role);
-            $this->assertStringNotContainsString('data-ac-screen=', $html, $role);
+            $this->assertStringContainsString(self::GROUP, $html, $role);
+            $this->assertStringContainsString('data-ac-nav="ac_enrollments"', $html, $role);
+            foreach (array_diff(self::ALL_NAV, ['ac_enrollments']) as $nav) {
+                $this->assertStringNotContainsString('data-ac-nav="' . $nav . '"', $html, "{$role} {$nav}");
+            }
+            $this->assertStringContainsString('data-ac-screen="enrollments"', $html, $role);
+            foreach (['years', 'subjects', 'periods', 'rulesets', 'editor', 'simulator'] as $screen) {
+                $this->assertStringNotContainsString('data-ac-screen="' . $screen . '"', $html, "{$role} {$screen}");
+            }
+            $this->assertWrites($html, [], self::ALL_WRITES);
         }
+    }
+
+    public function test_simulator_and_ledger_by_role(): void
+    {
+        $gm = $this->html('super_admin');
+        $this->assertStringContainsString('data-ac-screen="simulator"', $gm);
+        $this->assertStringContainsString('data-ac-impact', $gm, 'the GM holds rules.impact_preview');
+        $this->assertStringContainsString('data-ac-screen="enrollments"', $gm);
+
+        // branch roles simulate and read cases (rules.view) and see the ledger, but cannot save, delete or preview the impact
+        foreach (['branch_manager', 'branch_exams_officer'] as $role) {
+            $html = $this->html($role, true);
+            $this->assertStringContainsString('data-ac-screen="simulator"', $html, $role);
+            $this->assertStringContainsString('data-ac-nav="ac_enrollments"', $html, $role);
+            $this->assertStringNotContainsString('data-ac-write="case-save"', $html, $role);
+            $this->assertStringNotContainsString('data-ac-write="case-delete"', $html, $role);
+            $this->assertStringNotContainsString('data-ac-impact', $html, $role);
+        }
+        // the ledger is read-only: its markup carries no write control at all
+        $ledger = File::get(resource_path('views/dashboard/sections/enrollments_ledger.blade.php'));
+        $this->assertStringNotContainsString('data-ac-write', $ledger);
     }
 
     public function test_group_is_not_placed_under_the_locked_study_and_exams_block(): void

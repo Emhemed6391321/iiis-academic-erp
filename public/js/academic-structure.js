@@ -29,6 +29,10 @@
     var LIFECYCLE = { DRAFT: 'مسودة', ACTIVE: 'نشط', CLOSED: 'مغلق' };
     var VERSION_STATUS = { DRAFT: 'مسودة', PUBLISHED: 'منشور', FROZEN: 'مجمّد' };
     var TYPE_LABELS = { REGULAR: 'نظامي', INTISAB: 'انتساب' };
+    var ROUND_LABELS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'ملحق' };
+    var ENROLL_STATUS = { ENROLLED: 'مقيّد', PROVISIONAL: 'قيد مؤقت', SUSPENDED: 'موقوف القيد', DISCONTINUED: 'منقطع', TRANSFERRED: 'منقول', PROMOTED: 'منقول للمستوى التالي', HELD_BACK: 'معيد', FAILED: 'راسب', GRADUATED: 'متخرج' };
+    var ENROLL_SOURCE = { BACKFILL: 'تعبئة تاريخية', PROMOTION: 'ترقية', MANUAL: 'يدوي', REGISTRATION: 'تسجيل', IMPORT: 'استيراد' };
+    var OUTCOME_LABELS = { PASS: 'ناجح', FAIL: 'راسب', SECOND_ROUND: 'دور ثانٍ', REPEAT: 'إعادة', SUPPLEMENTARY: 'ملحق', PASSED: 'ناجح', FAILED: 'راسب' };
 
     // The editable columns of the rule grid (subject x field). "type" drives the editor, nothing else.
     var RULE_COLUMNS = [
@@ -138,11 +142,26 @@
                 publishing: { id: null },
                 validation: { versionId: null, errors: [], warnings: [] },
                 compare: { a: '', b: '', result: null },
+                // simulator (T100)
+                sim: {
+                    versionId: '', compareId: '', level: '', type: 'REGULAR', round: 'FIRST', medical: false, marksText: '',
+                    result: null, compareResult: null, differences: [], resultVersion: null, compareVersion: null,
+                    cases: [], casesLoaded: false, caseName: '', saveExpected: true, caseRun: null, deletingCase: null,
+                    impact: { against: '', result: null, message: '' }
+                },
+                // enrollments ledger (T114, read-only)
+                ledger: {
+                    rows: [], meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 }, loaded: false,
+                    filters: { year_id: '', branch_id: '', level: '', status: '', include_voided: false },
+                    years: [], branches: [], studentId: '', studentRows: null, review: null, reviewForbidden: false
+                },
+                // link a legacy course to a catalogue subject (D)
+                courseLink: { yearId: '', courses: [], loaded: false, courseId: '', subjectId: '', reason: '' },
                 // editor
                 ed: {
                     versionId: null, summary: null, policy: null, policyOrig: '', policyReason: '', levels: {}, validation: { errors: [], warnings: [] },
                     level: 1, type: 'REGULAR', rows: [], cellErrors: {}, generalErrors: [], expanded: null, newSubjectId: '', policyErrors: [],
-                    tab: 'rules', subjectsForLevel: {}
+                    tab: 'rules', subjectsForLevel: {}, confirmDelete: null
                 }
             },
 
@@ -154,6 +173,12 @@
             acLifecycleLabel: function (key) { return LIFECYCLE[key] || key || '—'; },
             acStatusLabel: function (key) { return VERSION_STATUS[key] || key || '—'; },
             acTypeLabel: function (key) { return TYPE_LABELS[key] || key; },
+            acRoundLabel: function (key) { return ROUND_LABELS[key] || key || '—'; },
+            acRounds: function () { return Object.keys(ROUND_LABELS).map(function (k) { return { value: k, label: ROUND_LABELS[k] }; }); },
+            acEnrollStatusLabel: function (key) { return ENROLL_STATUS[key] || key || '—'; },
+            acEnrollStatuses: function () { return Object.keys(ENROLL_STATUS).map(function (k) { return { value: k, label: ENROLL_STATUS[k] }; }); },
+            acEnrollSourceLabel: function (key) { return ENROLL_SOURCE[key] || key || '—'; },
+            acOutcomeLabel: function (key) { return OUTCOME_LABELS[key] || key || '—'; },
             acRuleColumns: function () { return RULE_COLUMNS; },
             acTermFields: function () { return TERM_FIELDS; },
             acPolicySections: function () { return POLICY_SECTIONS; },
@@ -196,13 +221,15 @@
             acDone: function (screen, res, fallback) { var m = (res.data && res.data.message) || fallback || 'تم الحفظ.'; this.ac.notice[screen] = m; this.showToast(m); },
 
             acOpen: function (screen) {
-                var map = { years: 'ac_years', subjects: 'ac_subjects', periods: 'ac_periods', rulesets: 'ac_rulesets', editor: 'ac_editor' };
+                var map = { years: 'ac_years', subjects: 'ac_subjects', periods: 'ac_periods', rulesets: 'ac_rulesets', editor: 'ac_editor', simulator: 'ac_simulator', enrollments: 'ac_enrollments' };
                 this.currentSection = map[screen];
                 if (screen === 'years') return this.acLoadYears();
                 if (screen === 'subjects') return this.acLoadCatalog();
                 if (screen === 'periods') return this.acLoadPeriodsScreen();
                 if (screen === 'rulesets') return this.acLoadRuleSetsScreen();
                 if (screen === 'editor') return this.acLoadEditorScreen();
+                if (screen === 'simulator') return this.acLoadSimulatorScreen();
+                if (screen === 'enrollments') return this.acLoadLedgerScreen();
             },
 
             // ---------- years (T045) ----------
@@ -312,13 +339,9 @@
             },
             acLoadStudyYears: async function () {
                 if (this.ac.studyYears.length) return true;
-                var response;
-                try { response = await fetch('/api/v1/academic-structure/overview', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }); }
-                catch (e) { this.ac.err.subjects = 'تعذر الاتصال بالخادم لتحميل المستويات.'; return false; }
-                var data = {};
-                try { data = await response.json(); } catch (e) { data = {}; }
-                if (!response.ok) { this.ac.err.subjects = 'تحميل قائمة المستويات يتطلب صلاحية عرض المناهج؛ لا يمكن إضافة مقرر بدونها.'; return false; }
-                this.ac.studyYears = ((data.data || {}).study_years) || [];
+                var res = await this.acReq('GET', '/study-levels');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر تحميل قائمة المستويات؛ لا يمكن إضافة مقرر بدونها.'); return false; }
+                this.ac.studyYears = res.data.data || [];
                 return this.ac.studyYears.length > 0;
             },
             acOpenNewSubject: async function () {
@@ -430,13 +453,10 @@
             },
             acLoadBranches: async function () {
                 if (this.ac.branches.length) return;
-                var response;
-                try { response = await fetch('/api/v1/branches/directory', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }); }
-                catch (e) { return; }
-                if (!response.ok) return; // no branches.view: the extension form then asks for nothing it cannot offer
-                var data = {};
-                try { data = await response.json(); } catch (e) { data = {}; }
-                this.ac.branches = (data.data || []).map(function (b) { return { id: b.id, name: b.name }; });
+                var res = await this.acReq('GET', '/branches-lookup');
+                if (res.status === 403) return; // read-only viewers of the periods have no extension form, so no branch list is needed
+                if (!res.ok) { this.acFail('periods', res, 'تعذر تحميل قائمة الفروع.'); return; }
+                this.ac.branches = (res.data.data || []).map(function (b) { return { id: b.id, name: b.name }; });
             },
             acToLocalInput: function (iso) { return iso ? String(iso).slice(0, 16) : ''; },
             acLoadPeriods: async function () {
@@ -669,7 +689,7 @@
                 var row = {
                     key: level + '.' + rule.subject_id + '.' + rule.enrollment_type,
                     level: level, subject_id: rule.subject_id, name: rule.name, official_code: rule.official_code,
-                    enrollment_type: rule.enrollment_type, values: values, id: null, row_version: null, isNew: false
+                    enrollment_type: rule.enrollment_type, values: values, id: rule.id || null, row_version: rule.row_version || null, isNew: false
                 };
                 row.orig = JSON.stringify(values);
                 return row;
@@ -827,6 +847,288 @@
                 ed.validation = res.data.data || { errors: [], warnings: [] };
                 this.ac.notice.editor = (ed.validation.errors || []).length ? 'يوجد ' + ed.validation.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر.';
             },
+
+            // ---------- delete a draft rule (contract gap a) ----------
+            acAskDeleteRule: function (row) { this.ac.ed.confirmDelete = row.key; },
+            acCancelDeleteRule: function () { this.ac.ed.confirmDelete = null; },
+            acDeleteRule: async function (row) {
+                var ed = this.ac.ed;
+                if (!row.id) { this.acDeleteNewRow(row); ed.confirmDelete = null; return; }
+                this.acBegin('editor');
+                var res = await this.acReq('DELETE', '/rule-versions/' + ed.versionId + '/rules/' + row.id);
+                this.acEnd('editor');
+                ed.confirmDelete = null;
+                if (!res.ok) {
+                    this.acFail('editor', res, 'تعذر حذف القاعدة.');
+                    if (res.status === 404 || res.status === 409) await this.acLoadEditor(ed.versionId);
+                    return;
+                }
+                this.acDone('editor', res, 'تم حذف القاعدة من المسودة.');
+                await this.acLoadEditor(ed.versionId);
+            },
+
+            // ---------- link a legacy course to a catalogue subject (contract gap d) ----------
+            acLoadCourseLink: async function () {
+                var f = this.ac.courseLink;
+                this.acBegin('courselink');
+                var res = await this.acReq('GET', '/courses-lookup' + (f.yearId ? '?year_id=' + encodeURIComponent(f.yearId) : ''));
+                this.acEnd('courselink');
+                if (!res.ok) { this.acFail('courselink', res, 'تعذر تحميل المقررات القديمة.'); return; }
+                f.courses = res.data.data || [];
+                f.loaded = true;
+                f.courseId = '';
+            },
+            acCourseSubject: function (course) {
+                var s = (this.ac.subjects || []).filter(function (x) { return x.id === course.subject_id; })[0];
+                return s ? s.name : '';
+            },
+            acLinkCourse: async function () {
+                var f = this.ac.courseLink;
+                if (!f.courseId || !f.subjectId) { this.ac.err.courselink = 'اختر المقرر القديم والمقرر المراد الربط به.'; return; }
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.courselink = 'اكتب سبب الربط اليدوي (5 أحرف على الأقل) لتوثيقه.'; return; }
+                this.acBegin('courselink');
+                var res = await this.acReq('POST', '/courses/' + f.courseId + '/link-subject', { subject_id: Number(f.subjectId), reason: f.reason });
+                this.acEnd('courselink');
+                if (!res.ok) { this.acFail('courselink', res, 'تعذر ربط المقرر.'); return; }
+                this.acDone('courselink', res, 'تم ربط المقرر القديم بالكتالوج.');
+                f.reason = ''; f.subjectId = '';
+                await this.acLoadCourseLink();
+            },
+
+            // ---------- simulator (T100) ----------
+            acLoadSimulatorScreen: async function () {
+                await this.acEnsureYears();
+                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.ac.yearId;
+                await this.acLoadRuleSets();
+                var versions = this.acVersions();
+                if (!this.ac.sim.versionId && versions.length) this.ac.sim.versionId = versions[0].id;
+                var levels = await this.acReq('GET', '/study-levels');
+                if (levels.ok) this.ac.studyYears = levels.data.data || [];
+                await this.acLoadCases();
+            },
+            // Turns the pasted text into the marks map. Accepts {"3101": {...}}, a fixture with a "subjects" key, and a bare number per subject (total only).
+            acParseMarks: function (text) {
+                var raw = (text === undefined ? this.ac.sim.marksText : text) || '';
+                if (!raw.trim()) return { error: 'الصق درجات الطالب بصيغة JSON: رمز المقرر ثم درجاته.' };
+                var obj;
+                try { obj = JSON.parse(raw); } catch (e) { return { error: 'صيغة الدرجات غير مقروءة: تأكد أنها JSON سليم (أقواس وفواصل وعلامات تنصيص مزدوجة).' }; }
+                if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: 'الدرجات يجب أن تكون كائناً مفاتيحه رموز المقررات.' };
+                var meta = {};
+                if (obj.subjects && typeof obj.subjects === 'object' && !Array.isArray(obj.subjects)) {
+                    ['level', 'enrollment_type', 'round'].forEach(function (k) { if (obj[k] !== undefined) meta[k] = obj[k]; });
+                    obj = obj.subjects;
+                }
+                var marks = {};
+                var keys = Object.keys(obj);
+                if (!keys.length) return { error: 'لا توجد مقررات في الدرجات الملصوقة.' };
+                for (var i = 0; i < keys.length; i++) {
+                    var k = keys[i];
+                    if (!/^\d+$/.test(k)) return { error: 'مفتاح المقرر «' + k + '» يجب أن يكون الرمز الرسمي أو رقم المقرر (أرقام فقط).' };
+                    var v = obj[k];
+                    if (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)))) v = { total_only: Number(v) };
+                    if (!v || typeof v !== 'object' || Array.isArray(v)) return { error: 'درجات المقرر ' + k + ' يجب أن تكون كائناً أو رقماً.' };
+                    marks[k] = v;
+                }
+                return { marks: marks, meta: meta };
+            },
+            acApplyMarksMeta: function () {
+                var parsed = this.acParseMarks();
+                if (parsed.error) { this.ac.err.simulator = parsed.error; return; }
+                var s = this.ac.sim, m = parsed.meta;
+                if (m.level !== undefined) s.level = String(m.level);
+                if (m.enrollment_type) s.type = m.enrollment_type;
+                if (m.round) s.round = m.round;
+                this.ac.err.simulator = '';
+                this.ac.notice.simulator = Object.keys(m).length ? 'قُرئ المستوى وصفة القيد والدور من النص الملصوق.' : 'الدرجات سليمة الصيغة (' + Object.keys(parsed.marks).length + ' مقرر).';
+            },
+            acSimInput: function () {
+                var s = this.ac.sim;
+                var parsed = this.acParseMarks();
+                if (parsed.error) { this.ac.err.simulator = parsed.error; return null; }
+                if (!s.level) { this.ac.err.simulator = 'اختر المستوى.'; return null; }
+                return { level: Number(s.level), enrollment_type: s.type, round: s.round, marks: parsed.marks, flags: { medical_report: !!s.medical } };
+            },
+            acSimStore: function (data) {
+                var s = this.ac.sim;
+                s.result = data.result || null;
+                s.resultVersion = data.version || null;
+                s.compareResult = data.compare_with ? data.compare_with.result : null;
+                s.compareVersion = data.compare_with ? data.compare_with.version : null;
+                s.differences = data.differences || [];
+            },
+            acSimulate: async function () {
+                var s = this.ac.sim;
+                if (!s.versionId) { this.ac.err.simulator = 'اختر الإصدار المراد المحاكاة عليه.'; return; }
+                if (s.compareId && String(s.compareId) === String(s.versionId)) { this.ac.err.simulator = 'اختر إصدارين مختلفين للمقارنة.'; return; }
+                var body = this.acSimInput();
+                if (!body) return;
+                var vid = s.versionId, cmp = s.compareId;
+                this.acBegin('simulator');
+                var res = await this.acReq('POST', '/rule-versions/' + vid + '/simulate' + (cmp ? '?compare_with=' + cmp : ''), body);
+                this.acEnd('simulator');
+                if (!res.ok) { s.result = null; s.compareResult = null; this.acFail('simulator', res, 'تعذر تشغيل المحاكاة.'); return; }
+                this.acSimStore(res.data.data || {});
+                s.caseRun = null;
+                this.ac.notice.simulator = 'تمت المحاكاة دون حفظ أي شيء.';
+            },
+            acSimSubjects: function () {
+                var s = this.ac.sim;
+                var a = (s.result && s.result.subjects) || [];
+                var b = (s.compareResult && s.compareResult.subjects) || [];
+                var byKey = {};
+                a.forEach(function (x) { byKey[x.subject_key] = { key: x.subject_key, code: x.official_code, name: x.name, a: x, b: null }; });
+                b.forEach(function (x) { byKey[x.subject_key] = byKey[x.subject_key] || { key: x.subject_key, code: x.official_code, name: x.name, a: null, b: null }; byKey[x.subject_key].b = x; });
+                return Object.keys(byKey).map(function (k) { return byKey[k]; });
+            },
+            acSimChanged: function (row, field) { return !!(row.a && row.b) && JSON.stringify(row.a[field]) !== JSON.stringify(row.b[field]); },
+            acSimDiffLabel: function (field) {
+                return { total_mark: 'المجموع', total_max: 'النهاية الكبرى', percent_bp: 'النسبة', percent_display: 'النسبة المعروضة', outcome: 'النتيجة', passed_all_subjects: 'النجاح في كل المقررات', grade_band: 'التقدير',
+                    second_round_eligible: 'أهلية الدور الثاني', absence_limit: 'حد الغياب', absence_blocks_second_round: 'الغياب يمنع الدور الثاني', status: 'حالة المقرر', mark: 'الدرجة',
+                    max: 'الكبرى', min: 'الصغرى', raised: 'الرفع', reason_codes: 'أسباب الحالة' }[field] || field;
+            },
+            acLoadCases: async function () {
+                this.acBegin('simcases');
+                var res = await this.acReq('GET', '/simulation-cases');
+                this.acEnd('simcases');
+                if (!res.ok) { this.acFail('simcases', res, 'تعذر تحميل الحالات المحفوظة.'); return; }
+                this.ac.sim.cases = res.data.data || [];
+                this.ac.sim.casesLoaded = true;
+            },
+            acExpectedFrom: function (result) {
+                return {
+                    total_mark: result.total_mark, total_max: result.total_max, percent_bp: result.percent_bp, percent_display: result.percent_display,
+                    grade_band: result.grade_band ? result.grade_band.key : null, outcome: result.outcome
+                };
+            },
+            acSaveCase: async function () {
+                var s = this.ac.sim;
+                if (!s.caseName || !s.caseName.trim()) { this.ac.err.simcases = 'اكتب اسماً للحالة.'; return; }
+                var body = this.acSimInput();
+                if (!body) { this.ac.err.simcases = this.ac.err.simulator; return; }
+                if (s.saveExpected && !s.result) { this.ac.err.simcases = 'شغّل المحاكاة أولاً ليُحفظ ناتجها كنتيجة متوقعة، أو ألغِ حفظ النتيجة المتوقعة.'; return; }
+                body.name = s.caseName.trim();
+                if (s.saveExpected) body.expected = this.acExpectedFrom(s.result);
+                this.acBegin('simcases');
+                var res = await this.acReq('POST', '/simulation-cases', body);
+                this.acEnd('simcases');
+                if (!res.ok) { this.acFail('simcases', res, 'تعذر حفظ الحالة.'); return; }
+                this.acDone('simcases', res, 'تم حفظ الحالة.');
+                s.caseName = '';
+                await this.acLoadCases();
+            },
+            acLoadCaseIntoForm: function (c) {
+                var s = this.ac.sim;
+                s.level = String(c.level); s.type = c.enrollment_type; s.round = c.round;
+                s.medical = !!(c.flags && c.flags.medical_report);
+                s.marksText = JSON.stringify(c.marks || {}, null, 2);
+                s.result = null; s.compareResult = null; s.caseRun = null;
+                this.ac.err.simulator = '';
+                this.ac.notice.simulator = 'حُمّلت الحالة «' + c.name + '» في النموذج.';
+            },
+            acRunCase: async function (c) {
+                var s = this.ac.sim;
+                if (!s.versionId) { this.ac.err.simcases = 'اختر الإصدار المراد تشغيل الحالة عليه (من نموذج المحاكاة).'; return; }
+                var cid = c.id, cmp = s.compareId;
+                this.acBegin('simcases');
+                var res = await this.acReq('POST', '/simulation-cases/' + cid + '/run' + (cmp ? '?compare_with=' + cmp : ''), { version_id: Number(s.versionId) });
+                this.acEnd('simcases');
+                if (!res.ok) { this.acFail('simcases', res, 'تعذر تشغيل الحالة.'); return; }
+                var d = res.data.data || {};
+                this.acSimStore(d);
+                s.caseRun = { id: c.id, name: c.name, matches: !!d.matches_expected, mismatches: d.mismatches || [], hasExpected: !!c.expected };
+                this.ac.notice.simcases = d.matches_expected ? 'نتيجة الحالة تطابق المتوقع.' : 'نتيجة الحالة تخالف المتوقع في: ' + (d.mismatches || []).map(this.acSimDiffLabel).join('، ') + '.';
+            },
+            acAskDeleteCase: function (c) { if (c.is_golden) { this.ac.err.simcases = 'حالة الاختبار المرجعية لا تُحذف.'; return; } this.ac.sim.deletingCase = c.id; },
+            acDeleteCase: async function (c) {
+                if (c.is_golden) { this.ac.err.simcases = 'حالة الاختبار المرجعية لا تُحذف.'; return; }
+                this.acBegin('simcases');
+                var res = await this.acReq('DELETE', '/simulation-cases/' + c.id);
+                this.acEnd('simcases');
+                this.ac.sim.deletingCase = null;
+                if (!res.ok) { this.acFail('simcases', res, 'تعذر حذف الحالة.'); if (res.status === 404) await this.acLoadCases(); return; }
+                this.acDone('simcases', res, 'تم حذف الحالة.');
+                await this.acLoadCases();
+            },
+            acImpactPreview: async function () {
+                var s = this.ac.sim;
+                var imp = s.impact;
+                imp.result = null; imp.message = '';
+                if (!s.versionId || !imp.against) { this.ac.err.simulator = 'اختر الإصدار المقترح (أعلاه) والإصدار المرجعي لمعاينة الأثر.'; return; }
+                var vid = s.versionId;
+                var payload = { against_version_id: Number(imp.against) };
+                if (s.level) payload.level = Number(s.level);
+                this.acBegin('simulator');
+                var res = await this.acReq('POST', '/rule-versions/' + vid + '/impact-preview', payload);
+                this.acEnd('simulator');
+                if (res.status === 501) { imp.message = 'معاينة الأثر على النتائج المخزنة متاحة بعد ربط الدرجات.'; return; }
+                if (!res.ok) { this.acFail('simulator', res, 'تعذر تشغيل معاينة الأثر.'); return; }
+                imp.result = res.data.data || null;
+            },
+
+            // ---------- enrollments ledger (T114, read-only) ----------
+            // Filters are loaded quietly: a user holding only enrollments.view cannot read years or branches and simply gets no such filter.
+            acLoadLedgerScreen: async function () {
+                var f = this.ac.ledger;
+                if (!f.years.length) {
+                    var y = await this.acReq('GET', '/years?include_historical=1');
+                    if (y.ok) f.years = y.data.data || [];
+                }
+                if (!f.branches.length) {
+                    var b = await this.acReq('GET', '/branches-lookup');
+                    if (b.ok) f.branches = b.data.data || [];
+                }
+                if (!this.ac.studyYears.length) {
+                    var l = await this.acReq('GET', '/study-levels');
+                    if (l.ok) this.ac.studyYears = l.data.data || [];
+                }
+                await this.acLoadLedger(1);
+            },
+            acLedgerQuery: function (page) {
+                var f = this.ac.ledger.filters;
+                var q = ['page=' + page, 'per_page=' + this.ac.ledger.meta.per_page];
+                ['year_id', 'branch_id', 'level', 'status'].forEach(function (k) { if (f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
+                if (f.include_voided) q.push('include_voided=1');
+                return q.join('&');
+            },
+            acLoadLedger: async function (page) {
+                var f = this.ac.ledger;
+                var p = page || 1;
+                f.studentRows = null;
+                this.acBegin('ledger');
+                var res = await this.acReq('GET', '/enrollments?' + this.acLedgerQuery(p));
+                this.acEnd('ledger');
+                if (!res.ok) { this.acFail('ledger', res, 'تعذر تحميل سجل القيد.'); return; }
+                f.rows = res.data.data || [];
+                f.meta = res.data.meta || f.meta;
+                f.loaded = true;
+            },
+            acLedgerPage: function (delta) {
+                var m = this.ac.ledger.meta;
+                var next = m.current_page + delta;
+                if (next < 1 || next > m.last_page) return;
+                return this.acLoadLedger(next);
+            },
+            acLoadStudentLedger: async function () {
+                var f = this.ac.ledger;
+                var id = parseInt(f.studentId, 10);
+                if (!id) { this.ac.err.ledger = 'اكتب رقم الطالب الداخلي (المعرّف) لعرض قيوده.'; return; }
+                this.acBegin('ledger');
+                var res = await this.acReq('GET', '/students/' + id + '/enrollments');
+                this.acEnd('ledger');
+                if (!res.ok) { f.studentRows = null; this.acFail('ledger', res, 'تعذر تحميل قيود الطالب.'); return; }
+                f.studentRows = res.data.data || [];
+                if (!f.studentRows.length) this.ac.notice.ledger = 'لا توجد قيود لهذا الطالب.';
+            },
+            acLoadLedgerReview: async function () {
+                var f = this.ac.ledger;
+                this.acBegin('ledger');
+                var res = await this.acReq('GET', '/enrollments/review');
+                this.acEnd('ledger');
+                if (res.status === 403) { f.reviewForbidden = true; f.review = null; this.acFail('ledger', res, 'قائمة استثناءات التعبئة متاحة للإدارة المركزية فقط.'); return; }
+                if (!res.ok) { this.acFail('ledger', res, 'تعذر تحميل استثناءات التعبئة.'); return; }
+                f.review = res.data.data || [];
+            },
+            acLedgerStudent: function (row) { return row.student_name || ('طالب رقم ' + row.student_id); },
 
             // policy form
             acP: function (path) {
