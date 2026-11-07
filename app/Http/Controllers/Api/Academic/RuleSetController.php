@@ -16,6 +16,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -88,6 +89,61 @@ class RuleSetController extends Controller
             'levels' => $levels,
             'validation' => $this->validation($version),
         ]);
+    }
+
+    /** PUT rule-versions/{id}/policy: replaces the policy of a DRAFT (row_version guards a concurrent save). */
+    public function updatePolicy(Request $request, int $id): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'policy' => 'required|array',
+            'row_version' => 'required|integer|min:1',
+            'reason' => 'nullable|string|max:500',
+        ], ['policy.required' => 'سياسة العام مطلوبة.', 'policy.array' => 'سياسة العام يجب أن تكون كائناً.', 'row_version.required' => 'رقم الإصدار (row_version) مطلوب.']);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+
+        return $this->guarded(function () use ($request, $version): JsonResponse {
+            $updated = $this->versions->updatePolicy($version, (array) $request->input('policy'), (int) $request->input('row_version'), $request->input('reason'));
+
+            return $this->ok('تم حفظ سياسة العام.', $this->summary($updated) + ['validation' => $this->validation($updated)]);
+        });
+    }
+
+    /** PUT rule-versions/{id}/rules: batch of at most 100 rules, all or nothing. */
+    public function saveRules(Request $request, int $id): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+        if (! is_array($request->input('rules'))) {
+            return $this->fail('أرسل مصفوفة rules تحتوي قاعدة واحدة على الأقل.', 422, 'BATCH_EMPTY');
+        }
+
+        return $this->guarded(function () use ($request, $version): JsonResponse {
+            $saved = $this->versions->saveRules($version, $request->input('rules'));
+            $levels = DB::table('study_years')->pluck('level_order', 'id');
+
+            return $this->ok('تم حفظ القواعد.', [
+                'saved' => count($saved),
+                'rules' => array_map(fn ($rule) => [
+                    'id' => $rule->id, 'level' => (int) $levels[$rule->study_year_id], 'subject_id' => (int) $rule->subject_id,
+                    'enrollment_type' => $rule->enrollment_type, 'row_version' => $rule->row_version,
+                ], $saved),
+                'validation' => $this->validation($version),
+            ]);
+        });
+    }
+
+    /** DELETE rule-versions/{id}/rules/{ruleId}: a DRAFT only. */
+    public function deleteRule(int $id, int $ruleId): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+
+        return $this->guarded(function () use ($version, $ruleId): JsonResponse {
+            $this->versions->deleteRule($version, $ruleId);
+
+            return $this->ok('تم حذف القاعدة من المسودة.');
+        });
     }
 
     public function validateVersion(int $id): JsonResponse

@@ -386,6 +386,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/rule-sets/{yearId}/versions', [$ruleSets, 'store'])->whereNumber('yearId')->middleware('permission:rules.edit');
         Route::get('/rule-versions/compare', [$ruleSets, 'compare'])->middleware('permission:rules.view');
         Route::get('/rule-versions/{id}', [$ruleSets, 'show'])->whereNumber('id')->middleware('permission:rules.view');
+        Route::put('/rule-versions/{id}/policy', [$ruleSets, 'updatePolicy'])->whereNumber('id')->middleware('permission:rules.edit');
+        Route::put('/rule-versions/{id}/rules', [$ruleSets, 'saveRules'])->whereNumber('id')->middleware('permission:rules.edit');
+        Route::delete('/rule-versions/{id}/rules/{ruleId}', [$ruleSets, 'deleteRule'])->whereNumber('id')->whereNumber('ruleId')->middleware('permission:rules.edit');
         Route::post('/rule-versions/{id}/validate', [$ruleSets, 'validateVersion'])->whereNumber('id')->middleware('permission:rules.view');
         Route::post('/rule-versions/{id}/publish', [$ruleSets, 'publish'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::post('/rule-versions/{id}/withdraw', [$ruleSets, 'withdraw'])->whereNumber('id')->middleware('permission:rules.publish');

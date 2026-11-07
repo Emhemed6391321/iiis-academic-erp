@@ -112,7 +112,75 @@ final class PolicyShapeValidator
             }
         }
 
-        return [...$out, ...$this->values2($p)];
+        return [...$out, ...$this->sections($p), ...$this->values2($p)];
+    }
+
+    /**
+     * Types and ranges of the remaining policy sections (T092): counts are non-negative integers (null = no limit where the
+     * schema allows it), switches are booleans, enumerations are closed.
+     *
+     * @param  array<string, mixed>  $p
+     * @return Violation[]
+     */
+    private function sections(array $p): array
+    {
+        $out = [];
+        $second = (array) ($p['second_round'] ?? []);
+        $repeat = (array) ($p['repeat'] ?? []);
+        $exceptional = (array) ($repeat['exceptional_year'] ?? []);
+
+        $counts = [
+            ['second_round.max_failed_subjects', $second['max_failed_subjects'] ?? null, 0],
+            ['repeat.exceptional_year.count', $exceptional['count'] ?? null, 0],
+            ['supplementary.max_subjects', $p['supplementary']['max_subjects'] ?? null, 0],
+            ['registration_age.intisab_min_age', $p['registration_age']['intisab_min_age'] ?? null, 1],
+            ['enrollment_changes.suspension_window_days', $p['enrollment_changes']['suspension_window_days'] ?? null, 0],
+            ['reports.top_students_count', $p['reports']['top_students_count'] ?? null, 1],
+        ];
+        foreach ((array) ($repeat['max_consecutive_by_type'] ?? []) as $type => $limit) {
+            if (! in_array($type, self::LEVEL_TYPES, true)) {
+                $out[] = self::unknown("repeat.max_consecutive_by_type.{$type}", (string) $type);
+
+                continue;
+            }
+            $counts[] = ["repeat.max_consecutive_by_type.{$type}", $limit, 0];
+        }
+        foreach ($counts as [$path, $value, $min]) {
+            if ($value !== null && (! is_int($value) || $value < $min)) {
+                $out[] = new Violation(Violation::ERROR, $path, 'POLICY_VALUE_INVALID', $min > 0 ? 'القيمة يجب أن تكون عدداً صحيحاً موجباً.' : 'القيمة يجب أن تكون عدداً صحيحاً غير سالب.');
+            }
+        }
+
+        $switches = [
+            'second_round.enabled' => $second['enabled'] ?? null,
+            'repeat.exceptional_year.enabled' => $exceptional['enabled'] ?? null,
+            'appeals.failed_only' => $p['appeals']['failed_only'] ?? null,
+            'supplementary.enabled' => $p['supplementary']['enabled'] ?? null,
+            'exemption.require_medical_report' => $p['exemption']['require_medical_report'] ?? null,
+        ];
+        foreach ($switches as $path => $value) {
+            if ($value !== null && ! is_bool($value)) {
+                $out[] = new Violation(Violation::ERROR, $path, 'POLICY_VALUE_INVALID', 'القيمة يجب أن تكون نعم أو لا.');
+            }
+        }
+
+        $then = $exceptional['then'] ?? null;
+        if ($then !== null && ! in_array($then, ['CONVERT_TO_INTISAB', 'NONE'], true)) {
+            $out[] = new Violation(Violation::ERROR, 'repeat.exceptional_year.then', 'POLICY_VALUE_INVALID', 'نتيجة السنة الاستثنائية غير معروفة.');
+        }
+        $target = $p['overall_raise']['target'] ?? null;
+        if ($target !== null && ! in_array($target, ['NONE', 'PASS_BAND_THRESHOLD'], true)) {
+            $out[] = new Violation(Violation::ERROR, 'overall_raise.target', 'POLICY_VALUE_INVALID', 'هدف الرفع الإجمالي غير معروف.');
+        }
+        $points = $p['overall_raise']['points'] ?? null;
+        if ($points !== null && (! is_numeric($points) || $points < 0)) {
+            $out[] = new Violation(Violation::ERROR, 'overall_raise.points', 'POLICY_VALUE_INVALID', 'نقاط الرفع يجب أن تكون عدداً غير سالب.');
+        }
+        if (($p['overall_pass'] ?? 'ALL_SUBJECTS') !== 'ALL_SUBJECTS') {
+            $out[] = new Violation(Violation::ERROR, 'overall_pass', 'POLICY_VALUE_INVALID', 'شرط النجاح العام غير معروف.');
+        }
+
+        return $out;
     }
 
     /**
