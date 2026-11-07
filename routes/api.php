@@ -497,6 +497,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     //     Routes are added by the story phases; every one carries `permission:<marks.*>` (contracts/marks-api.md).
     // =========================================================================
     Route::prefix('marks')->middleware('module.closed:marks_entry')->group(function () {
+        // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
+        Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
+        Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');
     });
 });
 
