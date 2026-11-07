@@ -410,3 +410,14 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | R-6 | Branch edit mixing core and non-core fields after approval: save the non-core fields directly and send the core fields as a «طلب تعديل بيانات» request (one action, clear message). |
 | R-7 | Document replacement deletes the replaced document — keep current behaviour. |
 | R-8 | Decide rights for grade-2/3 requests: per permissions granted later in the matrix — keep current. |
+
+## 13. Client resolutions — rule packs (003, 2026-11-07) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| P-1 | INTISAB seeded rules (coursework max 0, exam max = subject max) are confirmed as the starting pack. Still editable per year/subject. |
+| P-2 | Computer / English minimum (32 vs 40): no global value; the head of studies & exams sets it per year (and per subject) in the rule editor. The seeded 32 stays a draft value with its review item. |
+| P-3 | Appeals day counting (C-3): decided later by the user in the year policy. Seeded ANNOUNCEMENT_IS_DAY_1 remains an editable draft; no default enforced in code. |
+| P-4 | Raise scope (exam-minimum condition, second round): set later by the user per year in the rule editor; nothing hard-coded. Seeded value stays a draft with its review item. |
+| P-5 | Intisab minimum age (22 / 19 from 2026-2027): set later by the user per year in the year policy; seeded values stay drafts with review items. |
+| P-6 | Open: actual subject lists of the 2015 and 2017 packs and the 5 legacy subjects (level/years); Hijri label rule (start−578 vs minutes table); placement wording/level scopes of the ten periods; legacy window key mapping. |
