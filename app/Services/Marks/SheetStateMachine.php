@@ -37,6 +37,7 @@ class SheetStateMachine
     public function __construct(
         private readonly MarksAuditor $auditor,
         private readonly MarksPeriodGate $gate,
+        private readonly UnlockService $unlocks,
     ) {}
 
     /**
@@ -78,14 +79,17 @@ class SheetStateMachine
     /**
      * Re-lock after an unlock cycle: only legal while some cell still carries an approved unlock request.
      * The sheet falls back to branch_approved with reapproval = true, so a sheet that requires central approval
-     * re-enters the central queue.
+     * re-enters the central queue. Every open cell must have been saved since it was opened or be listed in
+     * $confirmedMarkIds (US5.4). An imported (history) sheet keeps its final status: only its cells are locked again.
+     *
+     * @param  int[]  $confirmedMarkIds  open cells the branch confirms are correct as they stand
      */
-    public function reapprove(MarkSheet $sheet, User $actor, int $expectedVersion, ?string $note = null): MarkSheet
+    public function reapprove(MarkSheet $sheet, User $actor, int $expectedVersion, ?string $note = null, array $confirmedMarkIds = []): MarkSheet
     {
         return $this->move($sheet, $actor, $expectedVersion, 'REAPPROVE', [MarkSheet::STATUS_BRANCH_APPROVED, MarkSheet::STATUS_CENTRAL_APPROVED],
             MarkSheet::STATUS_BRANCH_APPROVED, 'SHEET_REAPPROVED', $note,
             ['branch_approved_by' => $actor->id, 'branch_approved_at' => now(), 'central_approved_by' => null, 'central_approved_at' => null, 'reapproval' => true],
-            SheetBranchApproved::class, gated: true, requireUnlocked: true);
+            SheetBranchApproved::class, gated: true, requireUnlocked: true, confirmedMarks: $confirmedMarkIds);
     }
 
     /**
@@ -96,20 +100,27 @@ class SheetStateMachine
     private function move(
         MarkSheet $sheet, User $actor, int $expectedVersion, string $action, array $from, string $to, string $auditEvent, ?string $note,
         array $columns, string $eventClass, bool $gated = false, bool $requireComplete = false, bool $requireUnlocked = false, bool $needsCentral = false,
+        array $confirmedMarks = [],
     ): MarkSheet {
         $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
         $override = false;
-        if ($gated && ! $this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
+        $imported = $sheet->source !== MarkSheet::SOURCE_ENTRY;
+        if ($gated && ! $imported && ! $this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
             if (! $actor->isSuperAdmin()) {
                 $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $note); // throws
             }
             $override = true; // audited inside the transaction
         }
 
-        $fresh = BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $expectedVersion, $action, $from, $to, $auditEvent, $note, $columns, $override, $levelOrder, $requireComplete, $requireUnlocked, $needsCentral): MarkSheet {
+        $fresh = BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $expectedVersion, $action, $from, $to, $auditEvent, $note, $columns, $override, $levelOrder, $requireComplete, $requireUnlocked, $needsCentral, $confirmedMarks): MarkSheet {
             $current = MarkSheet::withoutGlobalScopes()->findOrFail($sheet->id);
-            if ($current->source !== MarkSheet::SOURCE_ENTRY) {
+            // imported history is read-only; the one exception is re-locking a cell that an approved unlock request opened
+            if ($current->source !== MarkSheet::SOURCE_ENTRY && $action !== 'REAPPROVE') {
                 throw new IllegalSheetTransition('الكشوف المستوردة من الأعوام السابقة للقراءة فقط.');
+            }
+            if ($current->source !== MarkSheet::SOURCE_ENTRY) {
+                $to = $current->status; // stays final, never re-queued
+                $columns = [];
             }
             if ((int) $current->version !== $expectedVersion) {
                 throw new VersionConflictException([$this->staleSheet($current)], 'تغيّرت حالة الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.');
@@ -119,6 +130,9 @@ class SheetStateMachine
             }
             if ($requireUnlocked && ! Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id')->exists()) {
                 throw new IllegalSheetTransition('لا توجد خانة مفتوحة بطلب فك اعتماد في هذا الكشف.');
+            }
+            if ($requireUnlocked) {
+                $this->unlocks->assertReadyToRelock($current, $confirmedMarks);
             }
             if ($requireComplete) {
                 $missing = $this->missing($current);
@@ -136,11 +150,9 @@ class SheetStateMachine
                 throw new VersionConflictException([$this->staleSheet(MarkSheet::withoutGlobalScopes()->findOrFail($current->id))], 'تغيّرت حالة الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.');
             }
 
-            if ($action === 'REAPPROVE') {
-                $locked = Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id');
-                $unlockIds = (clone $locked)->pluck('unlock_request_id')->unique()->all();
-                $locked->update(['unlock_request_id' => null, 'updated_at' => now()]);
-                DB::table('unlock_requests')->whereIn('id', $unlockIds)->update(['status' => 'CONSUMED', 'open_key' => null, 'consumed_at' => now(), 'updated_at' => now()]);
+            if ($action === 'REAPPROVE' || $action === 'BRANCH_APPROVE') {
+                // US5: cells still opened by an unlock are locked again (a branch approval after a central return covers them too)
+                $this->unlocks->relock($current, $actor);
             }
 
             MarkApprovalEvent::create([
@@ -161,9 +173,11 @@ class SheetStateMachine
             return MarkSheet::withoutGlobalScopes()->findOrFail($current->id);
         }));
 
-        DB::afterCommit(fn () => event(new $eventClass(
-            $fresh->id, $fresh->branch_id, $fresh->academic_year_id, $fresh->study_level_id, $fresh->subject_id, $fresh->period_key, $fresh->round,
-        )));
+        if ($fresh->source === MarkSheet::SOURCE_ENTRY) { // imported history never enters the approval flow events
+            DB::afterCommit(fn () => event(new $eventClass(
+                $fresh->id, $fresh->branch_id, $fresh->academic_year_id, $fresh->study_level_id, $fresh->subject_id, $fresh->period_key, $fresh->round,
+            )));
+        }
 
         return $fresh;
     }

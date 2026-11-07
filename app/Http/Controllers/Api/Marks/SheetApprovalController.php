@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Marks;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Marks\ApproveSheetRequest;
+use App\Http\Requests\Marks\ReapproveSheetRequest;
 use App\Models\Marks\MarkSheet;
 use App\Services\Marks\SheetReviewPrintBuilder;
 use App\Services\Marks\SheetStateMachine;
@@ -33,6 +34,25 @@ class SheetApprovalController extends Controller
         return response()->json([
             'success' => true, 'status' => 'success', 'message' => 'تم اعتماد الكشف من الفرع وقُفلت درجاته.',
             'data' => SheetViewBuilder::sheetSummary($approved),
+        ]);
+    }
+
+    /** US5: re-lock after an unlock cycle (marks.approve_branch). The sheet may re-enter the central queue. */
+    public function reapprove(ReapproveSheetRequest $request, int $id): JsonResponse
+    {
+        $sheet = $this->visibleSheet($request, $id);
+
+        $locked = $this->machine->reapprove(
+            $sheet, $request->user(), (int) $request->input('version'), $request->input('note'),
+            array_map('intval', (array) $request->input('confirm_unchanged_marks', [])),
+        );
+
+        return response()->json([
+            'success' => true, 'status' => 'success',
+            'message' => $locked->requires_central && $locked->source === MarkSheet::SOURCE_ENTRY
+                ? 'أُعيد قفل الخانة وعاد الكشف إلى قائمة الاعتماد المركزي.'
+                : 'أُعيد قفل الخانة المفتوحة.',
+            'data' => SheetViewBuilder::sheetSummary($locked),
         ]);
     }
 

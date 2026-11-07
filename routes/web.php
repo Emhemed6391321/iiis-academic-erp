@@ -40,6 +40,9 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ->whereNumber('enrollment')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.by-student');
     Route::get('/marks/central', [\App\Http\Controllers\Marks\CentralQueuePageController::class, 'show'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.approve_central'])->name('marks.central');
+    // US5: unlock-request inbox (branch: own requests; studies-and-exams director: all, with the decision buttons)
+    Route::get('/marks/unlock-requests', [\App\Http\Controllers\Marks\UnlockInboxPageController::class, 'show'])
+        ->middleware(['module.closed:marks_entry', 'permission:marks.unlock_request|marks.unlock_decide'])->name('marks.unlock-requests');
     Route::get('/marks/sheets/{id}/review-print', [\App\Http\Controllers\Marks\ReviewPrintPageController::class, 'show'])
         ->whereNumber('id')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.review-print');
 

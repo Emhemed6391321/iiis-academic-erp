@@ -115,6 +115,10 @@
             <div>
                 <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener">طباعة كشف المراجعة</a>
                 <button type="button" class="btn approve" x-show="sheet.can_approve" @click="askApprove()" :disabled="saving || approving">اعتماد نهائي</button>
+                {{-- US5 BEGIN --}}
+                <a class="btn" href="/marks/unlock-requests" target="_blank" rel="noopener">طلبات فك الاعتماد</a>
+                <button type="button" class="btn approve" x-show="canReapprove" @click="askReapprove()" :disabled="saving || approving">إعادة الاعتماد</button>
+                {{-- US5 END --}}
             </div>
         </div>
     </div>
@@ -143,6 +147,9 @@
                         <th>الحد الأعلى</th>
                         <th>المجموع المحسوب</th>
                         <th>النتيجة</th>
+                        {{-- US5 BEGIN --}}
+                        <th>فك الاعتماد</th>
+                        {{-- US5 END --}}
                     </tr>
                 </thead>
                 <tbody>
@@ -175,6 +182,13 @@
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
                             <td class="num" x-text="derivedTotal(cell)"></td>
                             <td class="num" x-text="derivedResult(cell)"></td>
+                            {{-- US5 BEGIN: single-cell unlock request action and state --}}
+                            <td class="num">
+                                <button type="button" class="btn sec" x-show="cell.can_request_unlock" @click="askUnlock(cell)">طلب فك اعتماد</button>
+                                <span class="badge warn" x-show="cell.unlock && cell.unlock.status === 'PENDING'" x-text="'طلب قيد الانتظار ' + (cell.unlock ? cell.unlock.number : '')"></span>
+                                <span class="badge ok" x-show="cell.unlock && cell.unlock.status === 'APPROVED'" x-text="cell.unlock && cell.unlock.changed ? 'عُدِّلت' : 'بانتظار التعديل'"></span>
+                            </td>
+                            {{-- US5 END --}}
                         </tr>
                     </template>
                 </tbody>
@@ -212,6 +226,54 @@
             </div>
         </div>
     </div>
+
+    {{-- US5 BEGIN: single-cell unlock request dialog and the re-approval dialog --}}
+    <div class="overlay" id="unlock-dialog" x-cloak x-show="dialog === 'unlock'">
+        <div class="dialog">
+            <h2>طلب فك اعتماد درجة</h2>
+            <p>الطالب: <b x-text="unlockCell.student_name"></b> — الدرجة الحالية: <b x-text="unlockCurrent()"></b>. يفتح قبول الطلب هذه الخانة وحدها، ولا يوافق عليه إلا مدير مكتب الدراسة والامتحانات.</p>
+            <label class="small" for="unlock-kind">الدرجة المطلوبة</label>
+            <select id="unlock-kind" x-model="unlockForm.status">
+                <option value="VALUE">درجة</option>
+                <option value="ABSENT_EXCUSED">غائب بعذر</option>
+                <option value="ABSENT_UNEXCUSED">غائب بدون عذر</option>
+                <option value="CHEATING">غش</option>
+            </select>
+            <input class="val" type="text" inputmode="decimal" autocomplete="off" x-model="unlockForm.value" x-show="unlockForm.status === 'VALUE'" placeholder="الدرجة">
+            <div style="margin-top:8px">
+                <label class="small" for="unlock-reason">سبب طلب فك الاعتماد</label>
+                <textarea id="unlock-reason" x-model="unlockForm.reason" maxlength="1000" style="width:100%;min-height:80px" placeholder="مثال: خطأ في نقل الدرجة من ورقة الإجابة"></textarea>
+            </div>
+            <div class="msg err" x-show="unlockError" x-text="unlockError"></div>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="closeDialog()" :disabled="unlockBusy">إلغاء</button>
+                <button type="button" class="btn" @click="sendUnlock()" :disabled="unlockBusy || unlockForm.reason.trim().length < 5" x-text="unlockBusy ? 'جارٍ الإرسال...' : 'إرسال الطلب'"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="reapprove-dialog" x-cloak x-show="dialog === 'reapprove'">
+        <div class="dialog">
+            <h2>إعادة الاعتماد</h2>
+            <p>ستُقفل الخانات المفتوحة التالية من جديد<span x-show="sheet.requires_central"> ويعود الكشف إلى قائمة الاعتماد المركزي</span>. الخانة التي لم تُعدَّل يلزم تأكيد أن درجتها صحيحة كما هي.</p>
+            <ol>
+                <template x-for="c in openCells()" :key="c.mark_id">
+                    <li>
+                        <span x-text="c.student_name"></span>
+                        <span class="small" x-text="'(' + (c.unlock ? c.unlock.number : '') + ')'"></span>
+                        <button type="button" class="btn sec" x-show="!(c.unlock && c.unlock.changed)" @click="toggleConfirm(c.mark_id)" x-text="isConfirmed(c.mark_id) ? 'تم التأكيد: الدرجة صحيحة كما هي' : 'أؤكد أن الدرجة صحيحة كما هي'"></button>
+                        <span class="badge ok" x-show="c.unlock && c.unlock.changed">عُدِّلت</span>
+                    </li>
+                </template>
+            </ol>
+            <div class="msg err" x-show="reapproveError" x-text="reapproveError"></div>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="closeDialog()" :disabled="approving">إلغاء</button>
+                <button type="button" class="btn approve" @click="reapprove()" :disabled="approving" x-text="approving ? 'جارٍ إعادة الاعتماد...' : 'تأكيد إعادة الاعتماد'"></button>
+            </div>
+        </div>
+    </div>
+    {{-- US5 END --}}
 </div>
 
 <script>
@@ -250,6 +312,15 @@ function marksSheetPage(sheetId) {
         approving: false,
         approveError: '',
         missing: [],
+        // US5 BEGIN
+        canReapprove: false,
+        unlockCell: {},
+        unlockForm: { status: 'VALUE', value: '', reason: '' },
+        unlockError: '',
+        unlockBusy: false,
+        confirmedMarks: [],
+        reapproveError: '',
+        // US5 END
 
         periodLabel() { return PERIODS[this.sheet.period_key] || '...'; },
         componentLabel() { return COMPONENTS[this.sheet.component] || '...'; },
@@ -282,6 +353,7 @@ function marksSheetPage(sheetId) {
                 this.period = body.data.period;
                 this.progress = body.data.progress;
                 this.canEnter = !!body.data.can_enter;
+                this.canReapprove = !!body.data.can_reapprove; // US5
                 this.cells = body.data.cells.map(c => this.decorate(c));
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
@@ -482,6 +554,84 @@ function marksSheetPage(sheetId) {
                 this.approving = false;
             }
         },
+
+        // US5 BEGIN: single-cell unlock request and re-approval
+        unlockCurrent() {
+            const c = this.unlockCell;
+            if (c.status && c.status !== 'VALUE') { return ({ EMPTY: 'فارغة', ABSENT_EXCUSED: 'غائب بعذر', ABSENT_UNEXCUSED: 'غائب بدون عذر', CHEATING: 'غش' })[c.status] || '-'; }
+            return c.value === null || c.value === undefined ? '-' : c.value;
+        },
+        askUnlock(cell) {
+            this.notice = '';
+            this.errorMessage = '';
+            this.unlockCell = cell;
+            this.unlockForm = { status: 'VALUE', value: '', reason: '' };
+            this.unlockError = '';
+            this.dialog = 'unlock';
+        },
+        async sendUnlock() {
+            this.unlockBusy = true;
+            this.unlockError = '';
+            const payload = { mark_id: this.unlockCell.mark_id, reason: this.unlockForm.reason.trim() };
+            if (this.unlockForm.status === 'VALUE') {
+                payload.requested_value = String(this.unlockForm.value).trim().replace(',', '.');
+            } else {
+                payload.requested_status = this.unlockForm.status;
+            }
+            try {
+                const res = await fetch('/api/v1/marks/unlock-requests', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify(payload) });
+                const body = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    this.dialog = '';
+                    this.notice = body.message || 'أُرسل طلب فك الاعتماد.';
+                    await this.load();
+                } else {
+                    this.unlockError = this.explain(res.status, body);
+                }
+            } catch (e) {
+                this.unlockError = 'تعذّر الاتصال بالخادم. لم يُرسل الطلب، أعد المحاولة.';
+            } finally {
+                this.unlockBusy = false;
+            }
+        },
+        isConfirmed(id) { return this.confirmedMarks.includes(id); },
+        toggleConfirm(id) {
+            this.confirmedMarks = this.isConfirmed(id) ? this.confirmedMarks.filter(x => x !== id) : this.confirmedMarks.concat([id]);
+        },
+        openCells() { return this.cells.filter(c => c.editable && c.unlock && c.unlock.status === 'APPROVED'); },
+        askReapprove() {
+            this.notice = '';
+            this.errorMessage = '';
+            this.confirmedMarks = [];
+            this.reapproveError = '';
+            this.dialog = 'reapprove';
+        },
+        async reapprove() {
+            this.approving = true;
+            this.reapproveError = '';
+            try {
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}/reapprove`, {
+                    method: 'POST', headers: HEADERS, credentials: 'same-origin',
+                    body: JSON.stringify({ version: this.sheet.version, confirm_unchanged_marks: this.confirmedMarks.map(Number) })
+                });
+                const body = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    this.dialog = '';
+                    this.notice = body.message || 'أُعيد قفل الخانة.';
+                    await this.load();
+                } else if (res.status === 409) {
+                    this.reapproveError = body.message || 'تغيّر الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.';
+                    await this.load();
+                } else {
+                    this.reapproveError = this.explain(res.status, body);
+                }
+            } catch (e) {
+                this.reapproveError = 'تعذّر الاتصال بالخادم. لم تُنفَّذ إعادة الاعتماد، أعد المحاولة.';
+            } finally {
+                this.approving = false;
+            }
+        },
+        // US5 END
 
         uuid() {
             if (window.crypto && crypto.randomUUID) { return crypto.randomUUID(); }
