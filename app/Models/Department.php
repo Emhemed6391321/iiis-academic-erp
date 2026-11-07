@@ -15,6 +15,7 @@ class Department extends Model
         'name',
         'description',
         'is_active',
+        'section_code',
     ];
 
     protected $casts = [

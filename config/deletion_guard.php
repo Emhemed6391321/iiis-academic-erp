@@ -118,5 +118,16 @@ return [
             ],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل الفصل'],
         ],
+        'subjects' => [
+            'label' => 'المقرر',
+            'table' => 'subjects',
+            'blockers' => [
+                ['table' => 'courses', 'fk' => 'subject_id', 'label' => 'مقررات مرتبطة بالكتالوج'],
+                ['table' => 'subject_year_names', 'fk' => 'subject_id', 'label' => 'أسماء المقرر في الأعوام'],
+                ['table' => 'subjects', 'fk' => 'equivalent_subject_id', 'label' => 'مقررات مكافئة له'],
+            ],
+            'blocker_columns' => [],
+            'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل المقرر بدل حذفه'],
+        ],
     ],
 ];

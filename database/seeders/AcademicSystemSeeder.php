@@ -234,6 +234,12 @@ class AcademicSystemSeeder extends Seeder
                 'end_date' => '2027-06-30',
                 'is_current' => true,
                 'is_locked' => false,
+                'status' => 'ACTIVE',
+                'lifecycle' => 'ACTIVE',
+                'label_gregorian' => '2026-2027',
+                'label_hijri' => '1448-1449',
+                'label_hijri_is_proposed' => true,
+                'is_historical' => false,
             ]
         );
 
@@ -243,6 +249,9 @@ class AcademicSystemSeeder extends Seeder
             3 => StudyYear::firstOrCreate(['level_order' => 3], ['name' => 'السنة الثالثة (شهادة إتمام المرحلة)', 'description' => 'مرحلة التخرج والشهادة التخصصية - نظام فترتين وامتحان نهائي']),
         ];
 
+        // feature 003 (after the study levels exist): the official subject catalogue (36 subjects, legacy subjects, names per year)
+        app(\App\Services\Academic\SubjectCatalogSeeder::class)->run();
+
         // Official Department (شعبة الدعوة وأصول الدين)
         $deptDawah = Department::firstOrCreate(
             ['code' => 'DAWAH_USUL_ALDIN'],
@@ -250,6 +259,7 @@ class AcademicSystemSeeder extends Seeder
                 'name' => 'شعبة الدعوة وأصول الدين',
                 'description' => 'الخطة والمقررات المعتمدة من وزارة الأوقاف والشؤون الإسلامية - الحكومة الليبية',
                 'is_active' => true,
+                'section_code' => 1,
             ]
         );
 

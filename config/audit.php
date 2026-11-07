@@ -99,5 +99,9 @@ return [
         'ENROLLMENT_VOIDED',
         'ENROLLMENT_BACKFILL_RUN',
         'ACADEMIC_SEED_APPLIED',
+        // feature 003 US1/US3 additions
+        'ACADEMIC_YEAR_UPDATED',
+        'SECTION_CREATED',
+        'SECTION_UPDATED',
     ],
 ];

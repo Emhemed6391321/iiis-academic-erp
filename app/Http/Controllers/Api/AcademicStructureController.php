@@ -36,14 +36,14 @@ class AcademicStructureController extends Controller
         }
         if (!$academicYear) {
             $academicYear = AcademicYear::where('is_current', true)->first()
-                ?: AcademicYear::orderBy('id', 'desc')->first();
+                ?: AcademicYear::selectable()->orderBy('id', 'desc')->first();
         }
 
         $user = $request->user() ?: Auth::user();
         $isGlobal = $user ? $user->hasGlobalAccessScope() : true;
         $userBranchId = $user?->branch_id;
 
-        $allAcademicYears = AcademicYear::orderBy('id', 'desc')->get();
+        $allAcademicYears = AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $branchesQuery = Branch::orderBy('name', 'asc');
         if (!$isGlobal && $userBranchId) {
             $branchesQuery->where('id', $userBranchId);

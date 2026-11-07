@@ -30,6 +30,7 @@ class Course extends Model
         'second_round_max',
         'min_final_exam_score',
         'is_active',
+        'subject_id',
     ];
 
     protected $casts = [

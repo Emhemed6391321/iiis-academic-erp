@@ -33,7 +33,8 @@ class AcademicReviewItemTest extends AcademicTestCase
         foreach (self::KINDS as $i => $kind) {
             $recorder->record($kind, 'test', $i + 1, []);
         }
-        $this->assertSame(count(self::KINDS), AcademicReviewItem::count());
+        // count only this test's rows: migrations seed review items of their own (feature 003 batch 2)
+        $this->assertSame(count(self::KINDS), AcademicReviewItem::where('entity_type', 'test')->count());
 
         $this->expectException(InvalidArgumentException::class);
         $recorder->record('SOMETHING_ELSE', 'test', 1, []);

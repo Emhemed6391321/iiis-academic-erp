@@ -345,6 +345,33 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/admin-decisions/{number}', [\App\Http\Controllers\Api\AdministrativeDecisionController::class, 'show'])->where('number', 'AD-[0-9]{4}-[0-9]{6}')->middleware('permission:students.view');
 
     // =========================================================================
+    // =========================================================================
+    // Feature 003 (academic structure): years, subject catalogue, sections, review items. Not behind a module
+    // switch (FR-074): no module.closed and no ShieldedFeatureMiddleware. Every route names its permission.
+    // =========================================================================
+    Route::prefix('academic')->group(function () {
+        $years = \App\Http\Controllers\Api\Academic\AcademicYearController::class;
+        $catalog = \App\Http\Controllers\Api\Academic\SubjectCatalogController::class;
+        Route::get('/years', [$years, 'index'])->middleware('permission:windows.view|academic_years.manage');
+        Route::post('/years', [$years, 'store'])->middleware('permission:academic_years.manage');
+        Route::patch('/years/{id}/labels', [$years, 'labels'])->middleware('permission:academic_years.manage');
+        Route::post('/years/{id}/activate', [$years, 'activate'])->middleware('permission:academic_years.manage');
+        Route::post('/years/{id}/close', [$years, 'close'])->middleware('permission:academic_years.manage');
+        Route::delete('/years/{id}', [$years, 'destroy'])->middleware('permission:academic_years.manage');
+
+        Route::get('/subjects', [$catalog, 'index'])->middleware('permission:rules.view|catalog.manage');
+        Route::post('/subjects', [$catalog, 'store'])->middleware('permission:catalog.manage');
+        Route::patch('/subjects/{id}', [$catalog, 'update'])->middleware('permission:catalog.manage');
+        Route::put('/subjects/{id}/names/{yearId}', [$catalog, 'setName'])->middleware('permission:catalog.manage');
+        Route::put('/subjects/{id}/equivalent', [$catalog, 'equivalent'])->middleware('permission:catalog.manage');
+        Route::get('/sections', [$catalog, 'sections'])->middleware('permission:rules.view|catalog.manage');
+        Route::post('/sections', [$catalog, 'storeSection'])->middleware('permission:catalog.manage');
+        Route::patch('/sections/{id}', [$catalog, 'updateSection'])->middleware('permission:catalog.manage');
+        Route::get('/review-items', [$catalog, 'reviewItems'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
+        Route::post('/review-items/{id}/resolve', [$catalog, 'resolveReviewItem'])->middleware('permission:catalog.manage|academic_years.manage|branch_exam_codes.manage');
+        Route::post('/courses/{id}/link-subject', [$catalog, 'linkCourse'])->middleware('permission:catalog.manage');
+    });
+
     // 17. Academic Structure, Stages, Departments & Classes (الهيكل الأكاديمي والمراحل والشعب)
     // =========================================================================
     Route::prefix('academic-structure')->group(function () {

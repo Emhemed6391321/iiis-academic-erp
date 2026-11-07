@@ -48,7 +48,7 @@ class CourseController extends Controller
 
         $departments = Department::select('id', 'name', 'code')->get();
         $studyYears = StudyYear::select('id', 'name', 'level_order')->orderBy('level_order')->get();
-        $academicYears = AcademicYear::select('id', 'name', 'code', 'is_current')->orderBy('id', 'desc')->get();
+        $academicYears = AcademicYear::selectable()->select('id', 'name', 'code', 'is_current')->orderBy('id', 'desc')->get();
 
         // Calculate statistics based on official grading rules
         $totalCourses = $courses->count();
@@ -84,7 +84,7 @@ class CourseController extends Controller
 
         $departments = Department::select('id', 'name', 'code')->get();
         $studyYears = StudyYear::select('id', 'name', 'level_order')->orderBy('level_order')->get();
-        $academicYears = AcademicYear::select('id', 'name', 'code', 'is_current')->orderBy('id', 'desc')->get();
+        $academicYears = AcademicYear::selectable()->select('id', 'name', 'code', 'is_current')->orderBy('id', 'desc')->get();
 
         return response()->json([
             'status' => 'success',
@@ -189,6 +189,8 @@ class CourseController extends Controller
         $course->difficulty_level = (int) ($request->difficulty_level ?? 5);
         $course->is_active = $request->boolean('is_active', true);
         $course->save();
+        // Feature 003: auto-link the course to the stable catalogue (never guesses; unmatched -> review item).
+        app(\App\Services\Academic\CourseSubjectLinker::class)->linkCourse($course);
 
         // Handle initial book attachment if provided
         if ($request->hasFile('book_pdf') || $request->filled('book_title')) {

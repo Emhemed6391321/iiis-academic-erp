@@ -33,7 +33,7 @@ class StudyAndExamsController extends Controller
         // Active Academic Year
         $activeYear = $academicYearId 
             ? AcademicYear::find($academicYearId) 
-            : (AcademicYear::where('is_active', true)->first() ?? AcademicYear::first());
+            : (AcademicYear::where('is_active', true)->first() ?? AcademicYear::selectable()->first());
 
         $academicYearId = $activeYear ? $activeYear->id : 1;
 
@@ -315,7 +315,7 @@ class StudyAndExamsController extends Controller
             });
 
         // 8. Filters metadata
-        $academicYearsList = AcademicYear::orderBy('id', 'desc')->get(['id', 'code', 'name', 'is_active']);
+        $academicYearsList = AcademicYear::selectable()->orderBy('id', 'desc')->get(['id', 'code', 'name', 'is_active']);
         $departmentsList = Department::orderBy('id')->get(['id', 'name', 'code']);
 
         return response()->json([

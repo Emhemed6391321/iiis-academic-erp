@@ -33,7 +33,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'force.password_change'])->group(function () {
 
     Route::get('/', function (Request $request) {
-        $allAcademicYears = \App\Models\AcademicYear::orderBy('id', 'desc')->get();
+        $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();
 
         return view('dashboard.index', [

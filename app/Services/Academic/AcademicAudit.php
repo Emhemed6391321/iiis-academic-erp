@@ -9,7 +9,7 @@ use App\Services\Audit\AuditLedger;
  * It owns no writer: every entry goes through AuditLedger, which throws when the entry cannot be stored,
  * so the surrounding business transaction is rolled back (Constitution IV).
  */
-final class AcademicAudit
+class AcademicAudit
 {
     public function __construct(private readonly AuditLedger $ledger) {}
 

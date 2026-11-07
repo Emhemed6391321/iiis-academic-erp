@@ -11,6 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Feature 003: no year-close veto until a later feature binds its own guard (INTEGRATION 2).
+        $this->app->bind(\App\Contracts\Academic\YearCloseGuard::class, \App\Contracts\Academic\NullYearCloseGuard::class);
         // Feature 002: numbered administrative decisions are append-only (corrections are later decisions).
         \App\Services\Safety\AppendOnlyGuard::register('administrative_decisions', 'trg_decision', null, 'DECISION_APPEND_ONLY');
 
@@ -56,8 +58,8 @@ class AppServiceProvider extends ServiceProvider
 
         try {
             $activeYear = \App\Models\AcademicYear::where('is_current', true)->first()
-                ?: \App\Models\AcademicYear::orderByDesc('id')->first();
-            $allAcademicYears = \App\Models\AcademicYear::orderByDesc('is_current')->orderByDesc('id')->get();
+                ?: \App\Models\AcademicYear::selectable()->orderByDesc('id')->first();
+            $allAcademicYears = \App\Models\AcademicYear::selectable()->orderByDesc('is_current')->orderByDesc('id')->get();
             \Illuminate\Support\Facades\View::share('currentAcademicYear', $activeYear);
             \Illuminate\Support\Facades\View::share('allAcademicYears', $allAcademicYears);
             \Illuminate\Support\Facades\View::share('instituteProfile', \App\Services\AdminSettingsService::getInstituteProfile());

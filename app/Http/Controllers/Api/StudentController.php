@@ -65,7 +65,7 @@ class StudentController extends Controller
             'branches' => $branches->get(['id', 'name', 'code', 'gender_type']),
             'departments' => Department::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
             'study_years' => StudyYear::orderBy('level_order')->get(['id', 'name', 'level_order']),
-            'academic_years' => AcademicYear::orderBy('id', 'desc')->get(['id', 'name', 'code', 'is_current']),
+            'academic_years' => AcademicYear::selectable()->orderBy('id', 'desc')->get(['id', 'name', 'code', 'is_current']),
             'current_academic_year_id' => AcademicYear::where('is_current', true)->value('id'),
         ]);
     }
@@ -359,7 +359,7 @@ class StudentController extends Controller
             );
         }
 
-        $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::latest('id')->first();
+        $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::selectable()->latest('id')->first();
         $validated['enrolled_academic_year_id'] = $currentYear ? $currentYear->id : 1;
 
         // An exceptional file waits for HQ without a number; an ordinary one is enrolled by the creating user.
@@ -801,7 +801,7 @@ class StudentController extends Controller
             $request->validate(['file' => 'nullable|file|mimes:xlsx,xls,csv,txt|max:5120']);
 
             $user = Auth::user();
-            $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::latest('id')->first();
+            $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::selectable()->latest('id')->first();
             $yearId = $currentYear ? $currentYear->id : 1;
 
             $rows = [];

@@ -40,7 +40,8 @@ class BusinessLogicPhaseTwoTest extends TestCase
         $this->seed(); // roles need their seeded permissions
         // Keep roles/permissions only; this suite builds its own fixtures.
         \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-        foreach (['student_grades', 'grade_batches', 'student_attendance', 'student_status_history', 'student_transfers', 'students', 'users', 'courses', 'operational_windows', 'academic_years', 'study_years', 'departments', 'branches'] as $table) {
+        // feature 003 catalogue rows reference academic years and study years (restrict): clear them first
+        foreach (['subject_year_names', 'subjects', 'student_grades', 'grade_batches', 'student_attendance', 'student_status_history', 'student_transfers', 'students', 'users', 'courses', 'operational_windows', 'academic_years', 'study_years', 'departments', 'branches'] as $table) {
             if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
                 \Illuminate\Support\Facades\DB::table($table)->delete();
             }

@@ -250,7 +250,7 @@ class StudentRegistryReportController extends Controller
                 })(),
                 'study_years'    => StudyYear::orderBy('level_order')->get(['id', 'name', 'level_order']),
                 'departments'    => Department::where('is_active', true)->get(['id', 'name', 'code']),
-                'academic_years' => AcademicYear::orderBy('id', 'desc')->get(['id', 'name', 'code', 'is_current']),
+                'academic_years' => AcademicYear::selectable()->orderBy('id', 'desc')->get(['id', 'name', 'code', 'is_current']),
             ];
         });
 

@@ -90,7 +90,7 @@ class StudentFileController extends Controller
             'documents_by_type' => $documentsByType,
             // بيانات مساعدة للـ dropdowns
             'meta' => [
-                'academic_years' => AcademicYear::orderBy('id', 'desc')->get(['id', 'name']),
+                'academic_years' => AcademicYear::selectable()->orderBy('id', 'desc')->get(['id', 'name']),
                 'branches'       => Branch::where('is_active', true)->get(['id', 'name', 'gender_type as gender']),
                 'departments'    => Department::where('is_active', true)->orderBy('name')->get(['id', 'name']),
                 'study_years'    => StudyYear::orderBy('level_order')->get(['id', 'name', 'level_order']),

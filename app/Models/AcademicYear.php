@@ -25,7 +25,17 @@ class AcademicYear extends Model
         'locked_by',
         'locked_at',
         'notes',
+        'lifecycle',
+        'label_gregorian',
+        'label_hijri',
+        'label_hijri_is_proposed',
+        'is_historical',
     ];
+
+    /** feature 003: lifecycle is the source of truth; is_current/is_locked/status are its mirror (written by AcademicYearLifecycleService only). */
+    public const LIFECYCLE_DRAFT = 'DRAFT';
+    public const LIFECYCLE_ACTIVE = 'ACTIVE';
+    public const LIFECYCLE_CLOSED = 'CLOSED';
 
     protected $casts = [
         'start_date'   => 'date',
@@ -34,6 +44,8 @@ class AcademicYear extends Model
         'is_locked'    => 'boolean',
         'activated_at' => 'datetime',
         'locked_at'    => 'datetime',
+        'label_hijri_is_proposed' => 'boolean',
+        'is_historical' => 'boolean',
     ];
 
     // ===================================================================
@@ -79,6 +91,12 @@ class AcademicYear extends Model
     public function scopeCurrent(Builder $query): Builder
     {
         return $query->where('is_current', true)->where('is_locked', false);
+    }
+
+    /** Years offered in pickers: historical seeded years are excluded (feature 003, R-7). */
+    public function scopeSelectable(Builder $query): Builder
+    {
+        return $query->where('is_historical', false);
     }
 
     /** الأعوام المفتوحة للتعديل */

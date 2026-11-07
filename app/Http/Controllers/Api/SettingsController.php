@@ -33,7 +33,7 @@ class SettingsController extends Controller
     {
         $yearId = $request->query('year_id');
 
-        $academicYears = AcademicYear::orderBy('id', 'desc')->get()->map(function ($y) {
+        $academicYears = AcademicYear::selectable()->orderBy('id', 'desc')->get()->map(function ($y) {
             $y->status_label = $y->status_label;
             return $y;
         });
@@ -202,17 +202,27 @@ class SettingsController extends Controller
         }
 
         return DB::transaction(function () use ($request): JsonResponse {
-            // إنشاء العام الجديد كمسودة
-            $newYear = AcademicYear::create([
+            // Feature 003: the year is created by the lifecycle service (single writer, labelled, audited).
+            $lifecycle = app(\App\Services\Academic\AcademicYearLifecycleService::class);
+            $yearAttributes = [
                 'code'       => $request->code,
                 'name'       => $request->name,
                 'start_date' => $request->start_date,
                 'end_date'   => $request->end_date,
-                'is_current' => false,
-                'is_locked'  => false,
-                'status'     => 'DRAFT',
                 'notes'      => $request->notes,
-            ]);
+            ];
+            try {
+                $newYear = $lifecycle->create($yearAttributes);
+            } catch (\App\Exceptions\Academic\AcademicYearException $e) {
+                // A label already used by another year must not block this existing button: create without a label, flag it.
+                if ($e->codeName !== 'LABEL_DUPLICATE') {
+                    throw $e;
+                }
+                $newYear = $lifecycle->create($yearAttributes + ['label_gregorian' => null, 'label_hijri' => null]);
+                app(\App\Services\Academic\ReviewItemRecorder::class)->record('YEAR_LABEL_INVALID', 'academic_year', $newYear->id, [
+                    'code' => $request->code, 'reason' => 'gregorian label already used by another year',
+                ]);
+            }
 
             $copiedCount = 0;
 
@@ -223,7 +233,7 @@ class SettingsController extends Controller
                 // إذا لم يُحدد مصدر، نأخذ العام النشط أو الأحدث
                 if (!$sourceYearId) {
                     $sourceYear = AcademicYear::where('is_current', true)->first()
-                                ?? AcademicYear::where('id', '!=', $newYear->id)->orderBy('id', 'desc')->first();
+                                ?? AcademicYear::selectable()->where('id', '!=', $newYear->id)->orderBy('id', 'desc')->first();
                     $sourceYearId = $sourceYear?->id;
                 }
 
@@ -248,6 +258,7 @@ class SettingsController extends Controller
                             'max_score'            => $course->max_score,
                             'pass_min_score'       => $course->pass_min_score,
                             'second_round_max'     => $course->second_round_max,
+                            'subject_id'            => $course->subject_id,
                             'is_active'            => true,
                         ]);
                         $copiedCount++;
@@ -293,54 +304,22 @@ class SettingsController extends Controller
             ]);
         }
 
-        return DB::transaction(function () use ($newYear, $request): JsonResponse {
-            $userId = Auth::id();
+        // Feature 003: one writer for the lifecycle; the previous active year is closed in the same transaction.
+        try {
+            $result = app(\App\Services\Academic\AcademicYearLifecycleService::class)->activate($newYear);
+        } catch (\App\Exceptions\Academic\AcademicYearException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+        $previousYear = $result['closed'];
+        $newYear = $result['active'];
 
-            // قفل وإيقاف العام الدراسي السابق النشط
-            $previousYear = AcademicYear::where('is_current', true)->first();
-            if ($previousYear) {
-                $previousYear->update([
-                    'is_current' => false,
-                    'is_locked'  => true,
-                    'status'     => 'LOCKED',
-                    'locked_by'  => $userId,
-                    'locked_at'  => now(),
-                ]);
-            }
-
-            // تفعيل العام الجديد
-            $newYear->update([
-                'is_current'   => true,
-                'is_locked'    => false,
-                'status'       => 'ACTIVE',
-                'activated_by' => $userId,
-                'activated_at' => now(),
-            ]);
-
-            // تسجيل في سجل التدقيق
-            try {
-                DB::table('system_audit_trails')->insert([
-                    'user_id'     => $userId,
-                    'event_type'  => 'ACADEMIC_YEAR_ACTIVATED',
-                    'description' => "تفعيل العام الدراسي: {$newYear->name} (ID: {$newYear->id})" .
-                                     ($previousYear ? " | قفل العام السابق: {$previousYear->name}" : ''),
-                    'ip_address'  => $request->ip(),
-                    'payload'     => json_encode([
-                        'new_year_id'      => $newYear->id,
-                        'previous_year_id' => $previousYear?->id,
-                    ]),
-                    'created_at' => now(),
-                ]);
-            } catch (\Exception $e) {}
-
-            return response()->json([
-                'status'  => 'success',
-                'message' => "✅ تم اعتماد وتفعيل العام الدراسي «{$newYear->name}» بنجاح على كامل المنظومة." .
-                             ($previousYear ? " تم قفل العام السابق «{$previousYear->name}» نهائياً." : ''),
-                'active_year'    => $newYear->fresh(),
-                'locked_year'    => $previousYear,
-            ]);
-        });
+        return response()->json([
+            'status'  => 'success',
+            'message' => "✅ تم اعتماد وتفعيل العام الدراسي «{$newYear->name}» بنجاح على كامل المنظومة." .
+                         ($previousYear ? " تم قفل العام السابق «{$previousYear->name}» نهائياً." : ''),
+            'active_year'    => $newYear,
+            'locked_year'    => $previousYear,
+        ]);
     }
 
     /**
@@ -370,25 +349,12 @@ class SettingsController extends Controller
             ]);
         }
 
-        $year->update([
-            'is_locked'  => true,
-            'is_current' => false,
-            'status'     => 'LOCKED',
-            'locked_by'  => $userId,
-            'locked_at'  => now(),
-            'notes'      => ($year->notes ? $year->notes . "\n" : '') . "سبب القفل: " . $request->lock_reason,
-        ]);
-
         try {
-            DB::table('system_audit_trails')->insert([
-                'user_id'     => $userId,
-                'event_type'  => 'ACADEMIC_YEAR_LOCKED',
-                'description' => "قفل العام الدراسي: {$year->name} | السبب: {$request->lock_reason}",
-                'ip_address'  => $request->ip(),
-                'payload'     => json_encode(['year_id' => $year->id, 'reason' => $request->lock_reason]),
-                'created_at'  => now(),
-            ]);
-        } catch (\Exception $e) {}
+            $year = app(\App\Services\Academic\AcademicYearLifecycleService::class)->close($year, (string) $request->lock_reason);
+        } catch (\App\Exceptions\Academic\AcademicYearException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+        $year->forceFill(['notes' => ($year->notes ? $year->notes . "\n" : '') . 'سبب القفل: ' . $request->lock_reason])->save();
 
         return response()->json([
             'status'  => 'success',
@@ -468,6 +434,7 @@ class SettingsController extends Controller
                     'max_score'            => $course->max_score,
                     'pass_min_score'       => $course->pass_min_score,
                     'second_round_max'     => $course->second_round_max,
+                    'subject_id'            => $course->subject_id,
                     'is_active'            => true,
                 ]);
                 $copied++;
@@ -549,32 +516,13 @@ class SettingsController extends Controller
             ], 422);
         }
 
-        $userId = Auth::id();
-        $oldData = $year->only(['code', 'name', 'start_date', 'end_date', 'notes']);
-
-        $year->update([
-            'code'       => $request->code,
-            'name'       => $request->name,
+        $year = app(\App\Services\Academic\AcademicYearLifecycleService::class)->updateDetails($year, [
+            'code' => $request->code,
+            'name' => $request->name,
             'start_date' => $request->start_date,
-            'end_date'   => $request->end_date,
-            'notes'      => $request->notes,
+            'end_date' => $request->end_date,
+            'notes' => $request->notes,
         ]);
-
-        // توثيق في سجل التدقيق
-        try {
-            DB::table('system_audit_trails')->insert([
-                'user_id'     => $userId,
-                'event_type'  => 'ACADEMIC_YEAR_UPDATED',
-                'description' => "تعديل بيانات العام الدراسي: {$year->name} (كود: {$year->code})",
-                'ip_address'  => $request->ip(),
-                'payload'     => json_encode([
-                    'year_id'  => $year->id,
-                    'old_data' => $oldData,
-                    'new_data' => $year->only(['code', 'name', 'start_date', 'end_date', 'notes']),
-                ]),
-                'created_at'  => now(),
-            ]);
-        } catch (\Exception $e) {}
 
         return response()->json([
             'status'  => 'success',
@@ -1357,6 +1305,7 @@ class SettingsController extends Controller
                             'max_score'            => $course->max_score,
                             'pass_min_score'       => $course->pass_min_score,
                             'second_round_max'     => $course->second_round_max,
+                            'subject_id'            => $course->subject_id,
                             'is_active'            => true,
                         ]);
                         $copiedCourses++;
