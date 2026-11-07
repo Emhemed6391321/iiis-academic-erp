@@ -6,7 +6,9 @@ use App\Domain\Rules\Engine\RuleEngine;
 use App\Domain\Rules\Input\EvaluationContext;
 use App\Domain\Rules\Input\SubjectMarks;
 use App\Models\Marks\Mark;
+use App\Models\Marks\MarkApprovalEvent;
 use App\Models\Marks\MarkSheet;
+use App\Models\Marks\UnlockRequest;
 use App\Models\RuleSetVersion;
 use App\Models\Student;
 use App\Models\StudyYear;
@@ -60,7 +62,9 @@ class SheetViewBuilder
         $canEnter = $this->canEnter($actor, $sheet);
         $open = in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY;
 
-        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open): array {
+        $unlocks = $this->openUnlocks($marks);
+        $canRequestUnlock = $actor->hasPermission('marks.unlock_request') && ! $open;
+        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open, $unlocks, $canRequestUnlock): array {
             $enrollment = $enrollments[$m->enrollment_id] ?? null;
             $student = $enrollment ? ($students[$enrollment->student_id] ?? null) : null;
 
@@ -80,6 +84,10 @@ class SheetViewBuilder
                 'roster_state' => $m->roster_state,
                 'editable' => $canEnter && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
                 'derived' => $preview[$m->enrollment_id] ?? null,
+                // US5 BEGIN: the single-cell unlock state of this cell
+                'unlock' => $unlocks[$m->id] ?? null,
+                'can_request_unlock' => $canRequestUnlock && $m->roster_state === Mark::ROSTER_ACTIVE && ! isset($unlocks[$m->id]),
+                // US5 END
             ];
         })->values();
         // US2 group mode: the roster slice of one section/department; progress and totals still describe the whole sheet
@@ -102,10 +110,42 @@ class SheetViewBuilder
                 'filled_required' => $required->where('entry_status', '!=', Mark::EMPTY)->count(),
             ],
             'can_enter' => $canEnter,
+            'can_reapprove' => $actor->hasPermission('marks.approve_branch') && $marks->whereNotNull('unlock_request_id')->isNotEmpty(), // US5
             'groups' => $groups,
             'can_approve' => $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,
             'cells' => $cells,
         ];
+    }
+
+    /**
+     * US5: open (PENDING or APPROVED) unlock requests of the sheet's cells, keyed by mark id. `changed` tells whether an
+     * approved cell was saved since it was opened (the re-approval asks the branch to confirm the unchanged ones).
+     *
+     * @param  Collection<int, Mark>  $marks
+     * @return array<int, array{id: int, number: string, status: string, changed: bool}>
+     */
+    private function openUnlocks(Collection $marks): array
+    {
+        $rows = UnlockRequest::withoutGlobalScopes()->whereIn('mark_id', $marks->pluck('id'))
+            ->whereIn('status', [UnlockRequest::PENDING, UnlockRequest::APPROVED])->get();
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $baseline = [];
+        foreach (MarkApprovalEvent::where('action', 'UNLOCK_OPEN')->whereIn('unlock_request_id', $rows->pluck('id'))->get() as $event) {
+            $baseline[$event->unlock_request_id] = json_decode((string) $event->note, true)['version'] ?? null;
+        }
+        $byId = $marks->keyBy('id');
+        $out = [];
+        foreach ($rows as $r) {
+            $opened = $baseline[$r->id] ?? null;
+            $out[$r->mark_id] = [
+                'id' => $r->id, 'number' => $r->request_number, 'status' => $r->status,
+                'changed' => $opened !== null && (int) ($byId[$r->mark_id]->version ?? 0) > (int) $opened,
+            ];
+        }
+
+        return $out;
     }
 
     /**

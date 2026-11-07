@@ -523,6 +523,12 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/seats/summary', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'summary'])->middleware('permission:marks.seats_branch|marks.seats_central');
         Route::get('/confidential', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'index'])->middleware('permission:marks.confidential_manage');
         Route::put('/confidential/{enrollment}', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'set'])->whereNumber('enrollment')->middleware('permission:marks.confidential_manage');
+        // US5: single-cell unlock requests (branch asks, the studies-and-exams director decides) and the re-lock after the edit
+        Route::get('/unlock-requests', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'index'])->middleware('permission:marks.unlock_request|marks.unlock_decide');
+        Route::post('/unlock-requests', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'store'])->middleware('permission:marks.unlock_request');
+        Route::post('/unlock-requests/{id}/decide', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'decide'])->whereNumber('id')->middleware('permission:marks.unlock_decide');
+        Route::post('/unlock-requests/{id}/cancel', [\App\Http\Controllers\Api\Marks\UnlockRequestController::class, 'cancel'])->whereNumber('id')->middleware('permission:marks.unlock_request');
+        Route::post('/sheets/{id}/reapprove', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'reapprove'])->whereNumber('id')->middleware('permission:marks.approve_branch');
         // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');

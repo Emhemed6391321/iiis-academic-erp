@@ -5,6 +5,7 @@ use App\Services\AdminRequests\Handlers\DecisionCorrectionHandler;
 use App\Services\AdminRequests\Handlers\DecisionOnlyHandler;
 use App\Services\AdminRequests\Handlers\ExceptionalRegistrationHandler;
 use App\Services\AdminRequests\Handlers\ExceptionalYearHandler;
+use App\Services\AdminRequests\Handlers\GradeUnlockHandler;
 use App\Services\AdminRequests\Handlers\NullHandler;
 
 /*
@@ -123,15 +124,15 @@ return [
             'notice' => ['approved' => 'تصحيح قرار سابق|صدر القرار {decision_no} بتصحيح قرار سابق.', 'rejected' => 'رفض تصحيح قرار|لم يُعتمد طلب التصحيح ({request_no}): {notes}'],
         ],
 
-        // Placeholders owned by later features; they decide with THEIR permission (not created here).
+        // Types owned by later features; they decide with THEIR permission. GRADE_UNLOCK (004 US5) has its handler; RESULTS_APPROVAL (005) is still a placeholder.
         'GRADE_UNLOCK' => [
             'label' => 'فك اعتماد درجات',
             'decide_permission' => 'marks.unlock_decide',
-            'handler' => NullHandler::class,
+            'handler' => GradeUnlockHandler::class,
             'requires_student' => false,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => '', 'rejected' => ''],
+            'notice' => ['approved' => 'فك اعتماد درجة|تمت الموافقة على طلب فك الاعتماد ({request_no}) بالقرار {decision_no}. يمكنكم تعديل الدرجة ثم إعادة الاعتماد.', 'rejected' => 'رفض فك اعتماد درجة|لم تتم الموافقة على طلب فك الاعتماد ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'RESULTS_APPROVAL' => [
             'label' => 'اعتماد النتائج',
