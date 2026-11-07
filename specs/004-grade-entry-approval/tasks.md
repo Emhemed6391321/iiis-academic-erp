@@ -96,19 +96,19 @@ description: "Task list for 004-grade-entry-approval (raw-mark entry, staged app
 
 ### Tests first
 
-- [ ] T037 [P] [US2] `tests/Feature/Marks/AbsenceAndCheatingTest.php`: `ABSENT_UNEXCUSED` keeps `raw_value` NULL and counts toward the student's absence counter; `ABSENT_EXCUSED` flagged and excluded from the blocking counter (treatment is 005's); `CHEATING` stores NULL and the engine treats it as 0 while the marker stays visible in sheet and audit; explicit `0` accepted; EMPTY blocks approval later; invalid status string rejected.
-- [ ] T038 [P] [US2] `tests/Feature/Marks/EntryModesTest.php`: by-subject (`POST /sheets/{id}/marks`), by-student (`POST /marks/by-student`, several sheets, one transaction), by-group (`GET /sheets/{id}?group=` section/department filter then save) produce identical stored rows, versions, and audit entries (US2.4).
-- [ ] T039 [P] [US2] `tests/Feature/Marks/BatchAtomicityTest.php`: one invalid cell => nothing saved; simulated connection loss/replay with same `batch_uuid` => applied once, one audit set; busy exhaustion => 503 `retry_later`, nothing half-written; period closing mid-save => rejected, other sheets unaffected (edge cases).
-- [ ] T040 [P] [US2] `tests/Feature/Marks/RosterSyncTest.php`: `POST /sheets/{id}/sync-roster` adds late enrollments, transferred/suspended become `EXCLUDED` keeping value and row, idempotent, EXCLUDED rows never block approval.
-- [ ] T041 [P] [US2] `tests/Feature/Marks/MarksBranchIsolation_ModesTest.php` for `POST /marks/by-student`, `POST /sheets/{id}/sync-roster`.
+- [x] T037 [P] [US2] `tests/Feature/Marks/AbsenceAndCheatingTest.php`: `ABSENT_UNEXCUSED` keeps `raw_value` NULL and counts toward the student's absence counter; `ABSENT_EXCUSED` flagged and excluded from the blocking counter (treatment is 005's); `CHEATING` stores NULL and the engine treats it as 0 while the marker stays visible in sheet and audit; explicit `0` accepted; EMPTY blocks approval later; invalid status string rejected.
+- [x] T038 [P] [US2] `tests/Feature/Marks/EntryModesTest.php`: by-subject (`POST /sheets/{id}/marks`), by-student (`POST /marks/by-student`, several sheets, one transaction), by-group (`GET /sheets/{id}?group=` section/department filter then save) produce identical stored rows, versions, and audit entries (US2.4).
+- [x] T039 [P] [US2] `tests/Feature/Marks/BatchAtomicityTest.php`: one invalid cell => nothing saved; simulated connection loss/replay with same `batch_uuid` => applied once, one audit set; busy exhaustion => 503 `retry_later`, nothing half-written; period closing mid-save => rejected, other sheets unaffected (edge cases).
+- [x] T040 [P] [US2] `tests/Feature/Marks/RosterSyncTest.php`: `POST /sheets/{id}/sync-roster` adds late enrollments, transferred/suspended become `EXCLUDED` keeping value and row, idempotent, EXCLUDED rows never block approval.
+- [x] T041 [P] [US2] `tests/Feature/Marks/MarksBranchIsolation_ModesTest.php` for `POST /marks/by-student`, `POST /sheets/{id}/sync-roster`.
 
 ### Implementation
 
-- [ ] T042 [US2] Extend `MarkWriter` with entry-status handling (VALUE/ABSENT_*/CHEATING/EMPTY transitions, value nulling rules) in `app/Services/Marks/MarkWriter.php`.
-- [ ] T043 [US2] `MarkEntryController::saveByStudent` + route `POST /marks/by-student` (enrollments across sheets, all-or-nothing, same writer) in `app/Http/Controllers/Api/Marks/MarkEntryController.php`.
-- [ ] T044 [P] [US2] Group filter on `show` (section/department/cohort param) in `MarkSheetController` and Alpine mode switcher in `resources/views/marks/sheet.blade.php`.
-- [ ] T045 [US2] `SheetFactory::syncRoster` + `POST /sheets/{id}/sync-roster` (permission `marks.enter`).
-- [ ] T046 [P] [US2] Student-mode Blade `resources/views/marks/by-student.blade.php`.
+- [x] T042 [US2] Extend `MarkWriter` with entry-status handling (VALUE/ABSENT_*/CHEATING/EMPTY transitions, value nulling rules) in `app/Services/Marks/MarkWriter.php`.
+- [x] T043 [US2] `MarkEntryController::saveByStudent` + route `POST /marks/by-student` (enrollments across sheets, all-or-nothing, same writer) in `app/Http/Controllers/Api/Marks/MarkEntryController.php`.
+- [x] T044 [P] [US2] Group filter on `show` (section/department/cohort param) in `MarkSheetController` and Alpine mode switcher in `resources/views/marks/sheet.blade.php`.
+- [x] T045 [US2] `SheetFactory::syncRoster` + `POST /sheets/{id}/sync-roster` (permission `marks.enter`).
+- [x] T046 [P] [US2] Student-mode Blade `resources/views/marks/by-student.blade.php`.
 
 ---
 

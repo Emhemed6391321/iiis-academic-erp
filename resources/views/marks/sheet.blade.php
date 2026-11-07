@@ -70,6 +70,36 @@
         <div class="msg warn" style="margin-top:8px" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
     </div>
 
+    {{-- US2 BEGIN: entry-mode switcher (by subject = this page, by student, by group) and roster sync --}}
+    <div class="card" id="mode-switcher">
+        <div class="bar" style="margin-bottom:0">
+            <div class="small">
+                <b>نمط الرصد:</b>
+                <span class="badge ok">بالمقرر (هذا الكشف)</span>
+                <label>بالمجموعة:
+                    <select id="group-select" x-model="group" @change="load()">
+                        <option value="">كل الطلبة</option>
+                        <template x-for="g in groups" :key="g.id">
+                            <option :value="g.id" x-text="g.name"></option>
+                        </template>
+                    </select>
+                </label>
+                <label>بالطالب:
+                    <select x-model="studentJump" @change="openStudent()">
+                        <option value="">اختر طالباً للرصد بكل مقرراته</option>
+                        <template x-for="c in cells" :key="c.mark_id">
+                            <option :value="c.enrollment_id" x-text="c.student_name"></option>
+                        </template>
+                    </select>
+                </label>
+            </div>
+            <div>
+                <button type="button" class="btn sec" @click="syncRoster()" :disabled="saving || syncing || sheet.locked">مزامنة قائمة الطلبة</button>
+            </div>
+        </div>
+    </div>
+    {{-- US2 END --}}
+
     <div class="card">
         <div class="bar">
             <div class="small">
@@ -157,6 +187,10 @@ function marksSheetPage(sheetId) {
         sheet: {},
         period: { open: true },
         progress: { required: 0, filled_required: 0 },
+        group: '',          // US2: department filter (group mode)
+        groups: [],         // US2
+        studentJump: '',    // US2: by-student mode
+        syncing: false,     // US2
         cells: [],
         timer: null,
 
@@ -182,9 +216,11 @@ function marksSheetPage(sheetId) {
             this.loading = true;
             this.errorMessage = '';
             try {
-                const res = await fetch(`/api/v1/marks/sheets/${this.id}`, { headers: HEADERS, credentials: 'same-origin' });
+                const q = this.group ? '?group=' + encodeURIComponent(this.group) : ''; // US2
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}${q}`, { headers: HEADERS, credentials: 'same-origin' });
                 const body = await res.json().catch(() => ({}));
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                this.groups = body.data.groups || []; // US2
                 this.sheet = body.data.sheet;
                 this.period = body.data.period;
                 this.progress = body.data.progress;
@@ -195,6 +231,30 @@ function marksSheetPage(sheetId) {
                 this.loading = false;
             }
         },
+
+        // US2 BEGIN
+        openStudent() {
+            if (this.studentJump) { window.location.href = '/marks/by-student/' + encodeURIComponent(this.studentJump); }
+        },
+        async syncRoster() {
+            if (this.syncing || this.saving) { return; }
+            this.syncing = true;
+            this.errorMessage = '';
+            this.notice = '';
+            try {
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}/sync-roster`, { method: 'POST', headers: HEADERS, credentials: 'same-origin' });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                const d = body.data || {};
+                this.notice = 'المزامنة: أُضيف ' + (d.added || 0) + '، واستُبعد ' + (d.excluded || 0) + '، وأُعيد ' + (d.reactivated || 0) + '.';
+                await this.load();
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
+            } finally {
+                this.syncing = false;
+            }
+        },
+        // US2 END
 
         onInput(cell) {
             cell.dirty = true; cell.conflict = false; cell.message = '';

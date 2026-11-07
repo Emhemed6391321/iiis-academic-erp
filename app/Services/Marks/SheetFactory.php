@@ -2,20 +2,26 @@
 
 namespace App\Services\Marks;
 
+use App\Contracts\Marks\MarksAuditor;
 use App\Contracts\Marks\SheetRosterResolver;
 use App\Exceptions\Marks\InvalidMarkInput;
+use App\Exceptions\Marks\SheetLockedException;
 use App\Models\Marks\Mark;
 use App\Models\Marks\MarkSheet;
 use App\Models\OperationalWindow;
+use App\Models\RuleSetVersion;
+use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Academic\MarkLimits;
 use App\Services\Academic\RuleSetResolver;
 use App\Services\Academic\RuleSetVersionService;
+use App\Services\Audit\AuditRecord;
 use App\Support\Database\BusyRetry;
 use App\Support\Marks\MarkSheetKey;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -47,6 +53,7 @@ class SheetFactory
         private readonly RuleSetVersionService $versions,
         private readonly SheetRosterResolver $roster,
         private readonly MarksPeriodGate $gate,
+        private readonly MarksAuditor $auditor,
     ) {}
 
     public static function componentFor(string $periodKey): ?string
@@ -121,6 +128,77 @@ class SheetFactory
         }
     }
 
+    /**
+     * US2 (T045): brings an open sheet in line with the current roster. Late enrollments get an EMPTY row (limits frozen from
+     * the sheet's own rule-set version); students who left the ENROLLED roster (transferred, suspended, voided) become EXCLUDED and
+     * keep their row and value; students who came back are ACTIVE again. Idempotent: a second run changes and audits nothing.
+     * Exits are never deleted. Changed rows get a new version so a concurrent editor sees a conflict.
+     *
+     * @return array{added: int, excluded: int, reactivated: int}
+     *
+     * @throws SheetLockedException
+     * @throws PeriodClosedException
+     */
+    public function syncRoster(MarkSheet $sheet, User $actor): array
+    {
+        $open = in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY;
+        if (! $open) {
+            throw new SheetLockedException('الكشف معتمد ومقفل؛ لا تُعدَّل قائمة طلبته.');
+        }
+        $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
+        if (! $actor->isSuperAdmin()) {
+            $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor); // throws when closed
+        }
+
+        $snapshot = $this->rules->snapshotOf(RuleSetVersion::findOrFail($sheet->rule_set_version_id));
+        $key = new MarkSheetKey($sheet->branch_id, $sheet->academic_year_id, $sheet->study_level_id, $sheet->subject_id, $sheet->period_key, $sheet->round);
+
+        return BusyRetry::run(fn () => DB::transaction(function () use ($sheet, $actor, $key, $snapshot, $levelOrder): array {
+            $fresh = MarkSheet::withoutGlobalScopes()->findOrFail($sheet->id);
+            if (! in_array($fresh->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true)) {
+                throw new SheetLockedException('الكشف اعتُمد قبل اكتمال المزامنة.');
+            }
+            $roster = $this->roster->enrollmentsFor($key)->keyBy('id');
+            $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->get()->keyBy('enrollment_id');
+
+            $toAdd = $roster->diffKeys($marks);
+            $toExclude = $marks->filter(fn (Mark $m) => $m->roster_state === Mark::ROSTER_ACTIVE && ! $roster->has($m->enrollment_id));
+            $toReactivate = $marks->filter(fn (Mark $m) => $m->roster_state === Mark::ROSTER_EXCLUDED && $roster->has($m->enrollment_id));
+            $counts = ['added' => $toAdd->count(), 'excluded' => $toExclude->count(), 'reactivated' => $toReactivate->count()];
+            if (array_sum($counts) === 0) {
+                return $counts;
+            }
+
+            $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor); // audits a super_admin override
+            if ($toAdd->isNotEmpty()) {
+                $this->seedMarks($fresh, $key, $snapshot, $levelOrder, $toAdd->values());
+            }
+            foreach ([Mark::ROSTER_EXCLUDED => $toExclude, Mark::ROSTER_ACTIVE => $toReactivate] as $state => $group) {
+                if ($group->isNotEmpty()) {
+                    Mark::withoutGlobalScopes()->whereIn('id', $group->pluck('id')->all())->update([
+                        'roster_state' => $state, 'version' => DB::raw('version + 1'), 'updated_by' => $actor->id, 'updated_at' => now(),
+                    ]);
+                }
+            }
+            MarkSheet::withoutGlobalScopes()->whereKey($sheet->id)->update(['updated_at' => now()]);
+
+            $this->auditor->record(new AuditRecord(
+                eventType: 'SHEET_ROSTER_SYNCED',
+                entityType: 'mark_sheet',
+                entityId: "sheet:{$sheet->id}",
+                new: $counts + [
+                    'added_enrollments' => $toAdd->keys()->values()->all(),
+                    'excluded_enrollments' => $toExclude->keys()->values()->all(),
+                    'reactivated_enrollments' => $toReactivate->keys()->values()->all(),
+                ],
+                actorId: $actor->id,
+                branchId: $sheet->branch_id,
+            ));
+
+            return $counts;
+        }));
+    }
+
     private function find(MarkSheetKey $key): ?MarkSheet
     {
         return MarkSheet::withoutGlobalScopes()
@@ -130,11 +208,12 @@ class SheetFactory
             ->first();
     }
 
-    private function seedMarks(MarkSheet $sheet, MarkSheetKey $key, $snapshot, int $levelOrder): void
+    /** @param  Collection<int, StudentEnrollment>|null  $only  seed just these enrollments (roster sync); null = the whole roster */
+    private function seedMarks(MarkSheet $sheet, MarkSheetKey $key, $snapshot, int $levelOrder, ?Collection $only = null): void
     {
         $now = now();
         $rows = [];
-        foreach ($this->roster->enrollmentsFor($key) as $enrollment) {
+        foreach ($only ?? $this->roster->enrollmentsFor($key) as $enrollment) {
             $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component));
             $rule = $snapshot->rule($levelOrder, $key->subjectId, $enrollment->enrollment_type);
             $exempt = $rule !== null && $rule->isExemptible && (bool) ($enrollment->student?->computer_exempt);

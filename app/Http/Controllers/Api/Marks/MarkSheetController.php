@@ -67,7 +67,16 @@ class MarkSheetController extends Controller
             abort(404);
         }
 
-        return $this->ok('', $this->views->build($sheet, $request->user()));
+        // US2 group mode: ?group=<department id> returns only that section's slice of the roster
+        $group = null;
+        if ($request->filled('group')) {
+            if (! ctype_digit((string) $request->input('group'))) {
+                throw ValidationException::withMessages(['group' => 'المجموعة غير صالحة.']);
+            }
+            $group = (int) $request->input('group');
+        }
+
+        return $this->ok('', $this->views->build($sheet, $request->user(), $group));
     }
 
     /** A branch user always works in their own branch (naming another one is a 404); HQ must name the branch. */

@@ -502,6 +502,10 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/sheets', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'store'])->middleware('permission:marks.enter|marks.enter_diploma');
         Route::get('/sheets/{id}', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'show'])->whereNumber('id')->middleware('permission:marks.view');
         Route::post('/sheets/{id}/marks', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'save'])->whereNumber('id')->middleware('permission:marks.enter|marks.enter_diploma');
+        // US2 entry modes: by-student (several sheets, one transaction) and roster sync
+        Route::get('/by-student/{enrollment}', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'showByStudent'])->whereNumber('enrollment')->middleware('permission:marks.view');
+        Route::post('/by-student', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'saveByStudent'])->middleware('permission:marks.enter|marks.enter_diploma');
+        Route::post('/sheets/{id}/sync-roster', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'syncRoster'])->whereNumber('id')->middleware('permission:marks.enter|marks.enter_diploma');
         // US9 legacy coexistence (read-only; SELECTs only through LegacyGradeReader)
         Route::get('/legacy/years', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'years'])->middleware('permission:marks.view');
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');

@@ -132,5 +132,7 @@ return [
         'SEAT_ISSUED',
         'CONFIDENTIAL_SET',
         'PERIOD_OVERRIDE_USED',
+        // feature 004 US2: roster sync of an open sheet (late enrollments, exits)
+        'SHEET_ROSTER_SYNCED',
     ],
 ];

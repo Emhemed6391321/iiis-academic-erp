@@ -61,6 +61,72 @@ class MarkWriter
 
     }
 
+    // ---- US2 (T042/T043): several sheets in ONE transaction, same validation and same apply() as save() -----------------
+
+    /**
+     * By-student entry: the cells of one student spread over several sheets, saved all-or-nothing.
+     * Every sheet is gated and validated first (the first problem aborts before any write); then all of them are applied
+     * in one short transaction, so a conflict, an audit failure or a busy database leaves every sheet untouched.
+     *
+     * @param  array<int, array{sheet: MarkSheet, cells: array<int, array<string, mixed>>}>  $groups
+     * @return array{saved: int, cells: array<int, array{mark_id: int, version: int}>}
+     *
+     * @throws InvalidMarkInput
+     * @throws SheetLockedException
+     * @throws VersionConflictException
+     */
+    public function saveAcrossSheets(array $groups, User $actor, ?string $batchUuid = null, ?string $reason = null): array
+    {
+        $total = array_sum(array_map(fn ($g) => count($g['cells']), $groups));
+        if ($total === 0 || $total > MarkInputValidator::MAX_CELLS) {
+            throw new InvalidMarkInput('عدد الخانات في الطلب الواحد يجب أن يكون بين 1 و ' . MarkInputValidator::MAX_CELLS . '.');
+        }
+
+        $prepared = [];
+        foreach ($groups as $group) {
+            [$levelOrder, $override] = $this->periodState($group['sheet'], $actor, $reason);
+            $prepared[] = ['sheet' => $group['sheet'], 'levelOrder' => $levelOrder, 'override' => $override, 'cells' => $this->validate($group['sheet'], $group['cells'])];
+        }
+
+        return BusyRetry::run(fn () => DB::transaction(function () use ($prepared, $actor, $batchUuid, $reason): array {
+            $saved = 0;
+            $cells = [];
+            $conflicts = [];
+            foreach ($prepared as $p) {
+                try {
+                    $one = $this->apply($p['sheet'], $actor, $p['cells'], $batchUuid, $reason, $p['override'], $p['levelOrder']);
+                    $saved += $one['saved'];
+                    array_push($cells, ...$one['cells']);
+                } catch (VersionConflictException $e) {
+                    array_push($conflicts, ...$e->errors['conflicts']);
+                }
+            }
+            if ($conflicts !== []) {
+                throw new VersionConflictException($conflicts); // rolls back every sheet
+            }
+
+            return ['saved' => $saved, 'cells' => $cells];
+        }));
+    }
+
+    /**
+     * Period gate shared with save(): a closed period stops everybody except a super_admin (audited override inside the transaction).
+     *
+     * @return array{0: int, 1: bool} level order, whether the override is used
+     */
+    private function periodState(MarkSheet $sheet, User $actor, ?string $reason): array
+    {
+        $levelOrder = (int) StudyYear::whereKey($sheet->study_level_id)->value('level_order');
+        if ($this->gate->isOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder)) {
+            return [$levelOrder, false];
+        }
+        if (! $actor->isSuperAdmin()) {
+            $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $reason); // throws
+        }
+
+        return [$levelOrder, true];
+    }
+
     /**
      * @param  array<int, array<string, mixed>>  $cells
      * @return array<int, array{mark: Mark, status: string, value: ?string, expected: int}>
@@ -111,6 +177,10 @@ class MarkWriter
             }
             if (! $open && $cell['mark']->unlock_request_id === null) {
                 throw new SheetLockedException;
+            }
+            // US2: a cell opened by an unlock request may change value or status, never go back to EMPTY (that would reopen an approved sheet)
+            if (! $open && $cell['status'] === Mark::EMPTY) {
+                throw new InvalidMarkInput('لا تُفرَّغ الدرجة في كشف معتمد؛ أدخل الدرجة الصحيحة أو حالة غياب أو غش.', InvalidMarkInput::VALIDATION, ['cells' => [['mark_id' => $cell['mark']->id, 'code' => 'validation', 'message' => 'لا تُفرَّغ الدرجة في كشف معتمد.']]]);
             }
         }
 

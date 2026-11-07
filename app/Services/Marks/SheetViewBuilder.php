@@ -48,7 +48,7 @@ class SheetViewBuilder
     }
 
     /** @return array<string, mixed> */
-    public function build(MarkSheet $sheet, User $actor): array
+    public function build(MarkSheet $sheet, User $actor, ?int $group = null): array
     {
         $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->orderBy('id')->get();
         $enrollments = \App\Models\StudentEnrollment::withoutGlobalScopes()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
@@ -70,6 +70,7 @@ class SheetViewBuilder
                 'student_name' => $student?->full_name,
                 'academic_number' => $student?->academic_number,
                 'enrollment_type' => $enrollment?->enrollment_type,
+                'department_id' => $enrollment?->department_id,
                 'value' => $m->raw_value !== null ? (float) $m->raw_value : null,
                 'status' => $m->entry_status,
                 'version' => (int) $m->version,
@@ -80,7 +81,10 @@ class SheetViewBuilder
                 'editable' => $canEnter && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
                 'derived' => $preview[$m->enrollment_id] ?? null,
             ];
-        })->values()->all();
+        })->values();
+        // US2 group mode: the roster slice of one section/department; progress and totals still describe the whole sheet
+        $groups = $this->groups($cells);
+        $cells = ($group === null ? $cells : $cells->where('department_id', $group))->values()->all();
 
         $required = $marks->where('is_required', true)->where('roster_state', Mark::ROSTER_ACTIVE);
 
@@ -98,8 +102,24 @@ class SheetViewBuilder
                 'filled_required' => $required->where('entry_status', '!=', Mark::EMPTY)->count(),
             ],
             'can_enter' => $canEnter,
+            'groups' => $groups,
             'cells' => $cells,
         ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $cells
+     * @return array<int, array{id: int, name: string}>  the sections present on the sheet, for the group selector
+     */
+    private function groups(Collection $cells): array
+    {
+        $ids = $cells->pluck('department_id')->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return \App\Models\Department::whereIn('id', $ids->all())->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($d) => ['id' => (int) $d->id, 'name' => (string) $d->name])->values()->all();
     }
 
     /** Component-specific entry permission: diploma sheets need marks.enter_diploma, the others marks.enter. */
