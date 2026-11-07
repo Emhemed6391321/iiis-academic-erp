@@ -431,3 +431,11 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | M-2 | The blocking absence counter counts DAYS of unexcused absence (attendance days), not absent subject cells. |
 | M-3 | Roster sync runs AUTOMATICALLY when an editable sheet is opened (the manual button may stay); a no-change sync writes nothing and audits nothing. |
 | M-4 | Review-print signatories: department head + branch director — confirmed. |
+| M-5 | First year on the new marks system (D-1): **2026-2027 (current year)**. It is switched to MARKS before `marks_entry` is opened, through the audited switch, only if it has no draft/submitted/rejected legacy batch. Earlier years stay LEGACY read-only (D-3: imported later by 007). Switch rules of legacy-ownership-plan.md (D-2) apply as written. |
+| M-6 | Grade-3 per-period caps (C-8): set by the head of studies & exams per year and per subject in the rule editor (a rule field); nothing hard-coded. Until set, cells fall back to the coursework maximum and the validator warns. |
+| M-7 | An APPROVED single-cell unlock lets the branch edit that one cell even after the period has closed (audited); other cells stay gated. |
+| M-8 | A subject that belongs to one section (subjects.department_id set) has a roster of that section's students only; subjects without a section keep the whole level. |
+| M-9 | Central diploma seat numbers: level 3; `{year}` = 2 digits — confirms current implementation. |
+| M-10 | Branch managers get `marks.audit_view` for their own branch (isolation already enforced). |
+| M-11 | Branch exam codes are entered manually from the branches screen (no fuzzy auto-matching). |
+| M-12 | `academic.enrollment_ledger_on_promotion` is ON by default (supersedes the OFF seed). |
