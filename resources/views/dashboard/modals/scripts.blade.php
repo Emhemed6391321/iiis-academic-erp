@@ -104,6 +104,7 @@
             return {
                 ...window.registrationWizardMixin(), // 002: sequential registration wizard (public/js/registration-wizard.js)
                 ...window.centralRequestsMixin(), // 002 US6: central approval queue (public/js/central-requests.js)
+                ...window.academicStructureMixin(), // 003: years, catalogue, periods, rule sets, rule editor (public/js/academic-structure.js)
                 // =========================================================================
                 // THEMES, FONTS & VISUAL IDENTITY STATE
                 // =========================================================================
@@ -265,6 +266,11 @@
                         'attendance': 'attendance.view',
                         'curriculum': 'curriculum.view',
                         'academic_structure': 'curriculum.view',
+                        'ac_years': 'academic_years.manage|windows.view',
+                        'ac_periods': 'periods.manage|windows.view',
+                        'ac_subjects': 'catalog.manage|rules.view',
+                        'ac_rulesets': 'rules.view',
+                        'ac_editor': 'rules.view',
                         'data_quality': 'students.view',
                         'student_workflow': 'students.view',
                         'study_and_exams': 'grades.view',

@@ -42,4 +42,45 @@ class AlpineStateContractTest extends TestCase
 
         $this->assertSame([], $missing, 'Alpine identifiers used but never defined: ' . json_encode($missing, JSON_UNESCAPED_UNICODE));
     }
+
+    /**
+     * 003 T117: the academic screens call methods of public/js/academic-structure.js (acXxx()). A call to a method the mixin does
+     * not define throws at render time in the browser, so every acXxx( used in the views must exist in the module.
+     */
+    public function test_academic_screens_only_call_methods_the_module_defines(): void
+    {
+        $js = (string) file_get_contents(public_path('js/academic-structure.js'));
+        preg_match_all('/^\s+(?:(?:async\s+)?function\s+)?(ac[A-Z]\w*)\s*:/m', $js, $defined);
+        $this->assertGreaterThan(80, count($defined[1]), 'the module defines its methods as object members');
+        $defined = array_flip($defined[1]);
+
+        $used = [];
+        foreach (['academic_years', 'subject_catalog', 'assessment_periods', 'rule_sets', 'rule_compare', 'rule_editor'] as $section) {
+            $src = (string) file_get_contents(resource_path("views/dashboard/sections/{$section}.blade.php"));
+            preg_match_all('/\b(ac[A-Z]\w*)\(/', $src, $m);
+            foreach ($m[1] as $name) {
+                $used[$name][] = $section;
+            }
+        }
+        $src = (string) file_get_contents(resource_path('views/dashboard/partials/sidebar.blade.php'));
+        preg_match_all('/\b(ac[A-Z]\w*)\(/', $src, $m);
+        foreach ($m[1] as $name) {
+            $used[$name][] = 'sidebar';
+        }
+
+        $missing = array_diff_key($used, $defined);
+        $this->assertSame([], $missing, 'Methods used by the academic screens but not defined: ' . json_encode($missing, JSON_UNESCAPED_UNICODE));
+        $this->assertNotEmpty($used);
+    }
+
+    /** The shared state of the screens is the single `ac` object the module defines, mixed into academicApp() with a fail-closed stub. */
+    public function test_academic_state_root_is_declared_by_the_module(): void
+    {
+        $js = (string) file_get_contents(public_path('js/academic-structure.js'));
+        $this->assertMatchesRegularExpression('/^\s+ac:\s*\{/m', $js);
+        $head = (string) file_get_contents(resource_path('views/dashboard/partials/head.blade.php'));
+        $this->assertStringContainsString('window.academicStructureMixin = window.academicStructureMixin ||', $head, 'fail-closed stub when the file is missing');
+        $scripts = (string) file_get_contents(resource_path('views/dashboard/modals/scripts.blade.php'));
+        $this->assertStringContainsString('...window.academicStructureMixin()', $scripts);
+    }
 }

@@ -62,4 +62,34 @@ class ApiRoutesSmokeTest extends TestCase
             $this->assertContains($status, [200, 302], $user->email . ' answered ' . $status);
         }
     }
+
+    /**
+     * 003 T117: the /api/v1/academic/* routes are part of the smoke surface (parameterless GETs are walked above for four accounts)
+     * and the screens' own read endpoints answer by permission: the GM reads everything, a branch manager reads rules only.
+     */
+    public function test_academic_read_routes_are_covered_and_answer_by_permission(): void
+    {
+        $uris = $this->parameterlessGetRoutes();
+        foreach (['/api/v1/academic/years', '/api/v1/academic/subjects', '/api/v1/academic/sections', '/api/v1/academic/rule-sets', '/api/v1/academic/review-items', '/api/v1/academic/periods/availability', '/api/v1/academic/rule-versions/compare'] as $uri) {
+            $this->assertContains($uri, $uris, "{$uri} must be in the smoke surface");
+        }
+
+        $failures = [];
+        $admin = User::where('email', 'admin@iiis.sch.ly')->firstOrFail();
+        foreach (['/api/v1/academic/years', '/api/v1/academic/subjects', '/api/v1/academic/rule-sets', '/api/v1/academic/sections', '/api/v1/academic/review-items'] as $uri) {
+            $status = $this->actingAs($admin)->getJson($uri)->getStatusCode();
+            if ($status !== 200) {
+                $failures[] = "admin {$uri} => {$status}";
+            }
+        }
+        $manager = User::where('email', 'manager.tip@iiis.sch.ly')->firstOrFail();
+        foreach (['/api/v1/academic/rule-sets' => 200, '/api/v1/academic/subjects' => 200, '/api/v1/academic/review-items' => 403] as $uri => $expected) {
+            $got = $this->actingAs($manager)->getJson($uri)->getStatusCode();
+            if ($got !== $expected) {
+                $failures[] = "manager.tip {$uri} => {$got}, expected {$expected}";
+            }
+        }
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
 }

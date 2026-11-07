@@ -119,6 +119,30 @@
         };
     </script>
 
+    <!-- 003 academic structure & rules screens (years, catalogue, periods, rule sets, rule editor), mixed into the dashboard by scripts.blade.php. Fail-closed stub if the file is missing. -->
+    <script src="{{ asset('js/academic-structure.js') }}?v={{ @filemtime(public_path('js/academic-structure.js')) ?: '1' }}"></script>
+    <script>
+        window.academicStructureMixin = window.academicStructureMixin || function () {
+            var no = function () { return false; };
+            return {
+                ac: { err: { years: 'تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.' }, busy: {}, notice: {}, years: [], periods: [], subjects: [], sections: [], reviewItems: [], branches: [], ruleSets: [], studyYears: [],
+                      newYear: {}, relabel: {}, closing: {}, activating: {}, deleting: { blockers: [] }, newSubject: {}, subjectEdit: {}, yearName: {}, newSection: {}, resolve: {}, subjectFilter: {},
+                      periodDraft: {}, extForm: {}, revokeForm: {}, copyForm: {}, availability: {}, newVersion: {}, withdrawForm: {}, publishing: {}, validation: { errors: [], warnings: [] }, compare: {},
+                      ed: { validation: { errors: [], warnings: [] }, rows: [], levels: {}, cellErrors: {}, generalErrors: [], policyErrors: [], subjectsForLevel: {} } },
+                acOpen: function () { this.showToast('تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.'); },
+                acEditable: no, acVersions: function () { return []; }, acLevelKeys: function () { return []; }, acRowsView: function () { return []; },
+                acBands: function () { return []; }, acPolicySections: function () { return []; }, acRuleColumns: function () { return []; }, acTermFields: function () { return []; },
+                acFilteredSubjects: function () { return []; }, acPeriodKeys: function () { return []; }, acLevelScopes: function () { return []; },
+                acPolicyTabErrors: function () { return []; }, acTermsError: function () { return []; }, acLiveErrorsFor: function () { return []; },
+                acCellError: function () { return ''; }, acRowHasErrors: no, acRowDirty: no, acDirtyCount: function () { return 0; }, acPolicyDirty: no,
+                acP: function () { return ''; }, acExpectedTotal: function () { return ''; }, acCentralHas: no, acAvailableSubjects: function () { return []; },
+                acPeriodLabel: function (k) { return k; }, acScopeLabel: function (k) { return k; }, acLifecycleLabel: function (k) { return k; }, acStatusLabel: function (k) { return k; },
+                acTypeLabel: function (k) { return k; }, acPathLabel: function (k) { return k; }, acShowValue: function (v) { return v; }, acChangeLabel: function (k) { return k; },
+                acPrintUrl: function () { return '#'; }, acYearName: function () { return ''; }, acBranchName: function () { return ''; }, acBp: function () { return ''; }
+            };
+        };
+    </script>
+
     <!-- Alpine.js Plugins & Core (Local + CDN Fallback) -->
     <script defer src="{{ asset('js/alpine-collapse.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.14.1/dist/cdn.min.js'"></script>
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>

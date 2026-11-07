@@ -1,0 +1,925 @@
+/*
+ * Feature 003 UI: academic years, subject catalogue, the ten assessment periods, rule sets, the rule editor grid and
+ * the year policy form. Mixed into the dashboard by scripts.blade.php (window.academicStructureMixin()).
+ *
+ * Rules of this file:
+ *  - Every call goes through acReq(); every failure becomes a clear Arabic message (never a raw error, never silent).
+ *  - Nothing here decides a rule. Values come from, and are validated by, /api/v1/academic/*; the server is the authority.
+ *  - The permission checks below only hide controls (hasPermission); the endpoints enforce the same permissions.
+ *  - No academic value has a default written in this file: every number/option is per-year data edited by the office.
+ */
+(function () {
+    'use strict';
+
+    var BASE = '/api/v1/academic';
+
+    var PERIOD_LABELS = {
+        REGISTRATION: 'التسجيل',
+        S1_COURSEWORK: 'أعمال الفصل الأول',
+        P1_COURSEWORK: 'أعمال الفترة الأولى',
+        P2_COURSEWORK: 'أعمال الفترة الثانية',
+        S1_EXAM: 'امتحان الفصل الأول',
+        S2_COURSEWORK: 'أعمال الفصل الثاني',
+        S2_EXAM: 'امتحان الفصل الثاني',
+        DIPLOMA_FINAL: 'امتحان الدبلوم النهائي',
+        SECOND_ROUND: 'الدور الثاني',
+        SECOND_ROUND_DIPLOMA: 'الدور الثاني للدبلوم'
+    };
+    var LEVEL_SCOPES = { ALL: 'كل المستويات', L12: 'المستويان 1 و2', L3: 'المستوى 3' };
+    var LIFECYCLE = { DRAFT: 'مسودة', ACTIVE: 'نشط', CLOSED: 'مغلق' };
+    var VERSION_STATUS = { DRAFT: 'مسودة', PUBLISHED: 'منشور', FROZEN: 'مجمّد' };
+    var TYPE_LABELS = { REGULAR: 'نظامي', INTISAB: 'انتساب' };
+
+    // The editable columns of the rule grid (subject x field). "type" drives the editor, nothing else.
+    var RULE_COLUMNS = [
+        { key: 'max_mark', label: 'الدرجة الكبرى', type: 'num' },
+        { key: 'min_mark', label: 'الدرجة الصغرى', type: 'num' },
+        { key: 'max_coursework', label: 'كبرى أعمال السنة', type: 'num' },
+        { key: 'max_exam', label: 'كبرى الامتحان', type: 'num' },
+        { key: 'exam_min_mode', label: 'نمط حد الامتحان', type: 'enum', options: [['NONE', 'بلا حد'], ['PERCENT', 'نسبة'], ['ABSOLUTE', 'قيمة مطلقة']] },
+        { key: 'exam_min_percent_bp', label: 'نسبة الحد (نقاط أساس)', type: 'int' },
+        { key: 'exam_min_rounding', label: 'تقريب الحد', type: 'enum', nullable: true, options: [['NEAREST', 'الأقرب'], ['UP', 'للأعلى'], ['DOWN', 'للأدنى'], ['NONE', 'بلا تقريب']] },
+        { key: 'exam_min_value', label: 'قيمة الحد', type: 'num' },
+        { key: 'require_total_min', label: 'اشتراط الصغرى', type: 'bool' },
+        { key: 'require_exam_min', label: 'اشتراط حد الامتحان', type: 'bool' },
+        { key: 'raise_points', label: 'نقاط الرفع', type: 'num' },
+        { key: 'raise_scope', label: 'نطاق الرفع', type: 'enum', options: [['NONE', 'بلا رفع'], ['SUBJECT_TOTAL', 'مجموع المقرر'], ['EXAM_MIN', 'حد الامتحان'], ['SUBJECT_TOTAL_AND_EXAM_MIN', 'المجموع وحد الامتحان']] },
+        { key: 'raise_in_second_round', label: 'الرفع في الدور الثاني', type: 'bool' },
+        { key: 'second_round_max_exam', label: 'سقف امتحان الدور الثاني', type: 'num' },
+        { key: 'is_exemptible', label: 'قابل للإعفاء', type: 'bool' },
+        { key: 'term_scheme', label: 'نظام الفترات', type: 'enum', options: [['SINGLE', 'فترة واحدة'], ['SEMESTRAL', 'فصلي'], ['PERIODS', 'فترات']] }
+    ];
+    var NUMERIC_NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam'];
+    var TERM_FIELDS = [
+        { key: 'key', label: 'المفتاح', type: 'text' },
+        { key: 'kind', label: 'النوع', type: 'enum', options: [['YEAR', 'سنة'], ['SEMESTER', 'فصل'], ['PERIOD', 'فترة'], ['EXAM', 'امتحان']] },
+        { key: 'label', label: 'العنوان', type: 'text' },
+        { key: 'max_coursework', label: 'كبرى الأعمال', type: 'num' },
+        { key: 'max_exam', label: 'كبرى الامتحان', type: 'num' },
+        { key: 'min_total', label: 'صغرى المجموع', type: 'num' },
+        { key: 'min_exam', label: 'صغرى الامتحان', type: 'num' }
+    ];
+
+    // Policy fields rendered generically; grade bands, expected totals, central approval and appeals.day_counting have their own markup.
+    var POLICY_SECTIONS = [
+        { title: 'التقريب', fields: [
+            { path: 'total_rounding.mode', label: 'تقريب المجموع', type: 'enum', options: [['HALF_UP', 'تقريب للأعلى عند النصف'], ['NONE', 'بلا تقريب']] }
+        ] },
+        { title: 'الدور الثاني', fields: [
+            { path: 'second_round.enabled', label: 'الدور الثاني مفعّل', type: 'bool' },
+            { path: 'second_round.max_failed_subjects', label: 'أقصى عدد مقررات الرسوب', type: 'int' },
+            { path: 'second_round.absence_limit_by_type.REGULAR', label: 'حد الغياب (نظامي)', type: 'intnull' },
+            { path: 'second_round.absence_limit_by_type.INTISAB', label: 'حد الغياب (انتساب)', type: 'intnull' },
+            { path: 'second_round.excused_absence_treatment', label: 'معالجة الغياب بعذر', type: 'enum', options: [['SECOND_ROUND', 'دور ثانٍ'], ['SPECIAL_EXAM', 'امتحان خاص']] },
+            { path: 'second_round.fail_outcome', label: 'نتيجة الرسوب', type: 'enum', options: [['REPEAT_YEAR_ANY_FAIL', 'إعادة السنة عند أي رسوب'], ['REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL', 'إعادة السنة عند الغياب بلا عذر مع الرسوب']] }
+        ] },
+        { title: 'الإعادة', fields: [
+            { path: 'repeat.max_consecutive_by_type.REGULAR', label: 'أقصى إعادة متتالية (نظامي)', type: 'intnull' },
+            { path: 'repeat.max_consecutive_by_type.INTISAB', label: 'أقصى إعادة متتالية (انتساب)', type: 'intnull' },
+            { path: 'repeat.exceptional_year.enabled', label: 'العام الاستثنائي مفعّل', type: 'bool' },
+            { path: 'repeat.exceptional_year.count', label: 'عدد الأعوام الاستثنائية', type: 'int' },
+            { path: 'repeat.exceptional_year.then', label: 'بعد العام الاستثنائي', type: 'enum', options: [['CONVERT_TO_INTISAB', 'التحويل إلى انتساب'], ['NONE', 'لا شيء']] }
+        ] },
+        { title: 'الملاحق والإعفاء', fields: [
+            { path: 'supplementary.enabled', label: 'الملحق مفعّل', type: 'bool' },
+            { path: 'supplementary.max_subjects', label: 'أقصى عدد مقررات الملحق', type: 'int' },
+            { path: 'exemption.require_medical_report', label: 'يشترط تقريراً طبياً للإعفاء', type: 'bool' }
+        ] },
+        { title: 'القيد والسن', fields: [
+            { path: 'registration_age.intisab_min_age', label: 'أدنى سن للانتساب', type: 'intnull' },
+            { path: 'enrollment_changes.suspension_window_days', label: 'مهلة إيقاف القيد (أيام)', type: 'intnull' }
+        ] },
+        { title: 'التقارير والرفع العام', fields: [
+            { path: 'reports.top_students_count', label: 'عدد الأوائل', type: 'int' },
+            { path: 'reports.tie_mode', label: 'طريقة التعادل', type: 'enum', options: [['DENSE', 'متصل (1، 2، 2، 3)'], ['COMPETITION', 'تنافسي (1، 2، 2، 4)'], ['EXACT_N', 'العدد المحدد بالضبط']] },
+            { path: 'overall_raise.points', label: 'نقاط الرفع العام', type: 'num' },
+            { path: 'overall_raise.target', label: 'هدف الرفع العام', type: 'enum', options: [['NONE', 'بلا رفع'], ['PASS_BAND_THRESHOLD', 'حد فئة النجاح']] }
+        ] }
+    ];
+
+    function csrfToken() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+    function hasArabic(text) { return typeof text === 'string' && /[؀-ۿ]/.test(text); }
+    function clone(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
+    function isEmpty(value) { return value === '' || value === null || value === undefined; }
+    function toNumber(value) { if (isEmpty(value)) return null; var n = Number(value); return isNaN(n) ? value : n; }
+
+    function academicStructureMixin() {
+        return {
+            ac: {
+                err: {}, busy: {}, notice: {},
+                // years
+                years: [], includeHistorical: false, yearId: null, yearsLoaded: false,
+                newYear: { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' },
+                relabel: { id: null, label_gregorian: '', label_hijri: '', label_hijri_is_proposed: false, reason: '' },
+                closing: { id: null, reason: '' },
+                activating: { id: null },
+                deleting: { id: null, blockers: [] },
+                // catalogue
+                subjects: [], subjectFilter: { level: '', kind: '', q: '' }, subjectsLoaded: false, studyYears: [],
+                newSubject: { open: false, name: '', study_year_id: '', kind: 'CURRENT', official_code: '' },
+                subjectEdit: { id: null, name: '', is_active: true, reason: '' },
+                yearName: { id: null, name: '' },
+                sections: [], newSection: { open: false, name: '', section_code: '' },
+                reviewItems: [], reviewResolved: '0', resolve: { id: null, note: '' },
+                catalogTab: 'subjects',
+                // periods
+                periods: [], branches: [], periodsYearId: null,
+                periodDraft: {}, extForm: { windowId: null, branch_id: '', extended_until: '', reason: '' },
+                revokeForm: { id: null, reason: '' },
+                copyForm: { source_year_id: '', shift_years: '' },
+                availability: { period_key: '', branch_id: '', level: '', at: '', result: null },
+                // rule sets
+                ruleSets: [], ruleSetYearId: null, ruleSetsLoaded: false,
+                newVersion: { open: false, mode: 'blank', source_version_id: '', reason: '' },
+                withdrawForm: { id: null, reason: '' },
+                publishing: { id: null },
+                validation: { versionId: null, errors: [], warnings: [] },
+                compare: { a: '', b: '', result: null },
+                // editor
+                ed: {
+                    versionId: null, summary: null, policy: null, policyOrig: '', policyReason: '', levels: {}, validation: { errors: [], warnings: [] },
+                    level: 1, type: 'REGULAR', rows: [], cellErrors: {}, generalErrors: [], expanded: null, newSubjectId: '', policyErrors: [],
+                    tab: 'rules', subjectsForLevel: {}
+                }
+            },
+
+            // ---------- generic helpers ----------
+            acPeriodLabel: function (key) { return PERIOD_LABELS[key] || key; },
+            acPeriodKeys: function () { return Object.keys(PERIOD_LABELS); },
+            acLevelScopes: function () { return Object.keys(LEVEL_SCOPES).map(function (k) { return { value: k, label: LEVEL_SCOPES[k] }; }); },
+            acScopeLabel: function (key) { return LEVEL_SCOPES[key] || key || '—'; },
+            acLifecycleLabel: function (key) { return LIFECYCLE[key] || key || '—'; },
+            acStatusLabel: function (key) { return VERSION_STATUS[key] || key || '—'; },
+            acTypeLabel: function (key) { return TYPE_LABELS[key] || key; },
+            acRuleColumns: function () { return RULE_COLUMNS; },
+            acTermFields: function () { return TERM_FIELDS; },
+            acPolicySections: function () { return POLICY_SECTIONS; },
+            acPrintUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/print'; },
+            acCan: function (code) { return this.hasPermission(code); },
+
+            acMsg: function (res, fallback) {
+                var d = (res && res.data) || {};
+                if (res && res.status === 0) return 'تعذر الاتصال بالخادم؛ تحقق من الشبكة ثم أعد المحاولة.';
+                if (res && (res.status === 401 || res.status === 419)) return 'انتهت الجلسة؛ حدّث الصفحة وسجّل الدخول من جديد.';
+                if (res && res.status === 403) return 'ليس لديك صلاحية تنفيذ هذا الإجراء.';
+                if (res && res.status === 409 && d.code === 'STALE_ROW_VERSION') return d.message && hasArabic(d.message) ? d.message : 'عُدِّلت هذه البيانات من مستخدم آخر؛ أُعيد تحميلها، راجعها ثم أعد المحاولة.';
+                if (d.message && hasArabic(d.message)) return d.message;
+                if (res && res.status === 404) return 'العنصر المطلوب غير موجود.';
+                if (res && res.status === 423) return 'هذه الوحدة مقفلة حالياً.';
+                if (res && res.status >= 500) return 'تعذر إتمام العملية بسبب خطأ في الخادم؛ لم يُحفظ شيء. أعد المحاولة أو راسل الدعم.';
+                return fallback || 'تعذر إتمام العملية.';
+            },
+
+            acReq: async function (method, path, body) {
+                var opts = { method: method, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
+                if (body !== undefined && method !== 'GET') {
+                    opts.headers['Content-Type'] = 'application/json';
+                    opts.body = JSON.stringify(body);
+                }
+                var response;
+                try {
+                    response = await fetch(BASE + path, opts);
+                } catch (e) {
+                    return { ok: false, status: 0, data: {} };
+                }
+                var data = {};
+                try { data = await response.json(); } catch (e) { data = {}; }
+                return { ok: response.ok && data.status !== 'error', status: response.status, data: data };
+            },
+
+            acBegin: function (screen) { this.ac.err[screen] = ''; this.ac.notice[screen] = ''; this.ac.busy[screen] = true; },
+            acEnd: function (screen) { this.ac.busy[screen] = false; },
+            acFail: function (screen, res, fallback) { var m = this.acMsg(res, fallback); this.ac.err[screen] = m; this.showToast(m); return m; },
+            acDone: function (screen, res, fallback) { var m = (res.data && res.data.message) || fallback || 'تم الحفظ.'; this.ac.notice[screen] = m; this.showToast(m); },
+
+            acOpen: function (screen) {
+                var map = { years: 'ac_years', subjects: 'ac_subjects', periods: 'ac_periods', rulesets: 'ac_rulesets', editor: 'ac_editor' };
+                this.currentSection = map[screen];
+                if (screen === 'years') return this.acLoadYears();
+                if (screen === 'subjects') return this.acLoadCatalog();
+                if (screen === 'periods') return this.acLoadPeriodsScreen();
+                if (screen === 'rulesets') return this.acLoadRuleSetsScreen();
+                if (screen === 'editor') return this.acLoadEditorScreen();
+            },
+
+            // ---------- years (T045) ----------
+            acLoadYears: async function () {
+                this.acBegin('years');
+                var res = await this.acReq('GET', '/years' + (this.ac.includeHistorical ? '?include_historical=1' : ''));
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر تحميل الأعوام الدراسية.'); return; }
+                this.ac.years = res.data.data || [];
+                this.ac.yearsLoaded = true;
+                if (!this.ac.yearId || !this.ac.years.some(function (y) { return y.id === this.ac.yearId; }.bind(this))) {
+                    var current = this.ac.years.filter(function (y) { return y.is_current; })[0] || this.ac.years[0];
+                    this.ac.yearId = current ? current.id : null;
+                }
+            },
+            acYearName: function (id) {
+                var y = (this.ac.years || []).filter(function (x) { return String(x.id) === String(id); })[0];
+                return y ? y.name : '';
+            },
+            acEnsureYears: async function () { if (!this.ac.yearsLoaded) await this.acLoadYears(); },
+            acCreateYear: async function () {
+                var f = this.ac.newYear;
+                if (!f.code || !f.name || !f.start_date || !f.end_date) { this.ac.err.years = 'أكمل الرمز والاسم وتاريخي البداية والنهاية.'; return; }
+                this.acBegin('years');
+                var payload = { code: f.code, name: f.name, start_date: f.start_date, end_date: f.end_date, notes: f.notes || null };
+                payload.label_gregorian = f.label_gregorian || null;
+                payload.label_hijri = f.label_hijri || null;
+                var res = await this.acReq('POST', '/years', payload);
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر إنشاء العام.'); return; }
+                this.acDone('years', res, 'تم إنشاء العام كمسودة.');
+                this.ac.newYear = { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' };
+                await this.acLoadYears();
+            },
+            acStartRelabel: function (y) {
+                this.ac.relabel = { id: y.id, label_gregorian: y.label_gregorian || '', label_hijri: y.label_hijri || '', label_hijri_is_proposed: !!y.label_hijri_is_proposed, reason: '' };
+            },
+            acSaveRelabel: async function () {
+                var f = this.ac.relabel;
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.years = 'اكتب سبب تعديل التسمية (5 أحرف على الأقل) لتوثيقه.'; return; }
+                this.acBegin('years');
+                var res = await this.acReq('PATCH', '/years/' + f.id + '/labels', {
+                    label_gregorian: f.label_gregorian || null, label_hijri: f.label_hijri || null,
+                    label_hijri_is_proposed: !!f.label_hijri_is_proposed, reason: f.reason
+                });
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر تعديل التسميات.'); return; }
+                this.acDone('years', res, 'تم تحديث تسميات العام.');
+                this.ac.relabel.id = null;
+                await this.acLoadYears();
+            },
+            acConfirmActivate: async function () {
+                var id = this.ac.activating.id;
+                this.acBegin('years');
+                var res = await this.acReq('POST', '/years/' + id + '/activate', { confirm: true });
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر تفعيل العام.'); return; }
+                this.acDone('years', res, 'تم تفعيل العام.');
+                this.ac.activating.id = null;
+                await this.acLoadYears();
+            },
+            acConfirmClose: async function () {
+                var f = this.ac.closing;
+                if (!f.reason || f.reason.trim().length < 10) { this.ac.err.years = 'اكتب سبب الإغلاق (10 أحرف على الأقل) لتوثيقه.'; return; }
+                this.acBegin('years');
+                var res = await this.acReq('POST', '/years/' + f.id + '/close', { reason: f.reason });
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر إغلاق العام.'); return; }
+                this.acDone('years', res, 'تم إغلاق العام.');
+                this.ac.closing = { id: null, reason: '' };
+                await this.acLoadYears();
+            },
+            acConfirmDeleteYear: async function () {
+                var id = this.ac.deleting.id;
+                this.acBegin('years');
+                var res = await this.acReq('DELETE', '/years/' + id);
+                this.acEnd('years');
+                if (!res.ok) {
+                    this.ac.deleting.blockers = (res.data && res.data.blockers) || [];
+                    this.acFail('years', res, 'تعذر حذف العام.');
+                    return;
+                }
+                this.acDone('years', res, 'تم حذف العام.');
+                this.ac.deleting = { id: null, blockers: [] };
+                await this.acLoadYears();
+            },
+
+            // ---------- subject catalogue (T055) ----------
+            acLoadCatalog: async function () {
+                await this.acEnsureYears();
+                this.acBegin('subjects');
+                var q = [];
+                if (this.ac.subjectFilter.level) q.push('level=' + encodeURIComponent(this.ac.subjectFilter.level));
+                if (this.ac.subjectFilter.kind) q.push('kind=' + encodeURIComponent(this.ac.subjectFilter.kind));
+                if (this.ac.yearId) q.push('year_id=' + encodeURIComponent(this.ac.yearId));
+                var res = await this.acReq('GET', '/subjects' + (q.length ? '?' + q.join('&') : ''));
+                this.acEnd('subjects');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر تحميل كتالوج المقررات.'); return; }
+                this.ac.subjects = res.data.data || [];
+                this.ac.subjectsLoaded = true;
+            },
+            acFilteredSubjects: function () {
+                var text = (this.ac.subjectFilter.q || '').trim();
+                return (this.ac.subjects || []).filter(function (s) {
+                    return !text || (s.name || '').indexOf(text) !== -1 || String(s.official_code || '').indexOf(text) !== -1;
+                });
+            },
+            acLoadStudyYears: async function () {
+                if (this.ac.studyYears.length) return true;
+                var response;
+                try { response = await fetch('/api/v1/academic-structure/overview', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }); }
+                catch (e) { this.ac.err.subjects = 'تعذر الاتصال بالخادم لتحميل المستويات.'; return false; }
+                var data = {};
+                try { data = await response.json(); } catch (e) { data = {}; }
+                if (!response.ok) { this.ac.err.subjects = 'تحميل قائمة المستويات يتطلب صلاحية عرض المناهج؛ لا يمكن إضافة مقرر بدونها.'; return false; }
+                this.ac.studyYears = ((data.data || {}).study_years) || [];
+                return this.ac.studyYears.length > 0;
+            },
+            acOpenNewSubject: async function () {
+                this.ac.err.subjects = '';
+                if (await this.acLoadStudyYears()) this.ac.newSubject.open = true;
+            },
+            acCreateSubject: async function () {
+                var f = this.ac.newSubject;
+                if (!f.name || !f.study_year_id) { this.ac.err.subjects = 'اكتب اسم المقرر واختر المستوى.'; return; }
+                this.acBegin('subjects');
+                var payload = { name: f.name, study_year_id: Number(f.study_year_id), kind: f.kind };
+                if (!isEmpty(f.official_code)) payload.official_code = Number(f.official_code);
+                var res = await this.acReq('POST', '/subjects', payload);
+                this.acEnd('subjects');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر إضافة المقرر.'); return; }
+                this.acDone('subjects', res, 'تمت إضافة المقرر.');
+                this.ac.newSubject = { open: false, name: '', study_year_id: '', kind: 'CURRENT', official_code: '' };
+                await this.acLoadCatalog();
+            },
+            acStartSubjectEdit: function (s) { this.ac.subjectEdit = { id: s.id, name: s.default_name || s.name, is_active: !!s.is_active, reason: '' }; },
+            acSaveSubject: async function () {
+                var f = this.ac.subjectEdit;
+                if (!f.name) { this.ac.err.subjects = 'اسم المقرر مطلوب.'; return; }
+                this.acBegin('subjects');
+                var res = await this.acReq('PATCH', '/subjects/' + f.id, { name: f.name, is_active: !!f.is_active, reason: f.reason || null });
+                this.acEnd('subjects');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر تحديث المقرر.'); return; }
+                this.acDone('subjects', res, 'تم تحديث المقرر.');
+                this.ac.subjectEdit.id = null;
+                await this.acLoadCatalog();
+            },
+            acStartYearName: function (s) { this.ac.yearName = { id: s.id, name: s.name || '' }; },
+            acSaveYearName: async function () {
+                var f = this.ac.yearName;
+                if (!this.ac.yearId) { this.ac.err.subjects = 'اختر العام أولاً.'; return; }
+                if (!f.name) { this.ac.err.subjects = 'اكتب اسم المقرر في هذا العام.'; return; }
+                this.acBegin('subjects');
+                var res = await this.acReq('PUT', '/subjects/' + f.id + '/names/' + this.ac.yearId, { name: f.name });
+                this.acEnd('subjects');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر حفظ اسم المقرر في هذا العام.'); return; }
+                this.acDone('subjects', res, 'تم حفظ اسم المقرر لهذا العام.');
+                this.ac.yearName.id = null;
+                await this.acLoadCatalog();
+            },
+            acSetEquivalent: async function (s, targetId) {
+                this.acBegin('subjects');
+                var res = await this.acReq('PUT', '/subjects/' + s.id + '/equivalent', { equivalent_subject_id: isEmpty(targetId) ? null : Number(targetId) });
+                this.acEnd('subjects');
+                if (!res.ok) { this.acFail('subjects', res, 'تعذر حفظ ربط التكافؤ.'); return; }
+                this.acDone('subjects', res, 'تم حفظ ربط التكافؤ.');
+                await this.acLoadCatalog();
+            },
+            acLoadSections: async function () {
+                this.acBegin('sections');
+                var res = await this.acReq('GET', '/sections');
+                this.acEnd('sections');
+                if (!res.ok) { this.acFail('sections', res, 'تعذر تحميل الشعب.'); return; }
+                this.ac.sections = res.data.data || [];
+            },
+            acCreateSection: async function () {
+                var f = this.ac.newSection;
+                if (!f.name || !f.section_code) { this.ac.err.sections = 'اكتب اسم الشعبة ورمزها.'; return; }
+                this.acBegin('sections');
+                var res = await this.acReq('POST', '/sections', { name: f.name, section_code: Number(f.section_code) });
+                this.acEnd('sections');
+                if (!res.ok) { this.acFail('sections', res, 'تعذر إضافة الشعبة.'); return; }
+                this.acDone('sections', res, 'تمت إضافة الشعبة.');
+                this.ac.newSection = { open: false, name: '', section_code: '' };
+                await this.acLoadSections();
+            },
+            acToggleSection: async function (sec) {
+                this.acBegin('sections');
+                var res = await this.acReq('PATCH', '/sections/' + sec.id, { is_active: !sec.is_active });
+                this.acEnd('sections');
+                if (!res.ok) { this.acFail('sections', res, 'تعذر تحديث الشعبة.'); return; }
+                this.acDone('sections', res, 'تم تحديث الشعبة.');
+                await this.acLoadSections();
+            },
+            acLoadReview: async function () {
+                this.acBegin('review');
+                var res = await this.acReq('GET', '/review-items?resolved=' + encodeURIComponent(this.ac.reviewResolved));
+                this.acEnd('review');
+                if (!res.ok) { this.acFail('review', res, 'تعذر تحميل عناصر المراجعة.'); return; }
+                this.ac.reviewItems = res.data.data || [];
+            },
+            acResolveItem: async function () {
+                var f = this.ac.resolve;
+                if (!f.note || f.note.trim().length < 3) { this.ac.err.review = 'اكتب ملاحظة الإغلاق (3 أحرف على الأقل).'; return; }
+                this.acBegin('review');
+                var res = await this.acReq('POST', '/review-items/' + f.id + '/resolve', { note: f.note });
+                this.acEnd('review');
+                if (!res.ok) { this.acFail('review', res, 'تعذر إغلاق العنصر.'); return; }
+                this.acDone('review', res, 'أُغلق عنصر المراجعة.');
+                this.ac.resolve = { id: null, note: '' };
+                await this.acLoadReview();
+            },
+            acCatalogTab: function (tab) {
+                this.ac.catalogTab = tab;
+                if (tab === 'sections') return this.acLoadSections();
+                if (tab === 'review') return this.acLoadReview();
+                return this.acLoadCatalog();
+            },
+
+            // ---------- assessment periods (T064) ----------
+            acLoadPeriodsScreen: async function () {
+                await this.acEnsureYears();
+                this.ac.periodsYearId = this.ac.yearId;
+                await Promise.all([this.acLoadPeriods(), this.acLoadBranches()]);
+            },
+            acLoadBranches: async function () {
+                if (this.ac.branches.length) return;
+                var response;
+                try { response = await fetch('/api/v1/branches/directory', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }); }
+                catch (e) { return; }
+                if (!response.ok) return; // no branches.view: the extension form then asks for nothing it cannot offer
+                var data = {};
+                try { data = await response.json(); } catch (e) { data = {}; }
+                this.ac.branches = (data.data || []).map(function (b) { return { id: b.id, name: b.name }; });
+            },
+            acToLocalInput: function (iso) { return iso ? String(iso).slice(0, 16) : ''; },
+            acLoadPeriods: async function () {
+                if (!this.ac.periodsYearId) { this.ac.periods = []; return; }
+                this.acBegin('periods');
+                var res = await this.acReq('GET', '/years/' + this.ac.periodsYearId + '/periods');
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر تحميل الفترات.'); return; }
+                this.ac.periods = res.data.data || [];
+                var draft = {};
+                var self = this;
+                this.ac.periods.forEach(function (p) {
+                    draft[p.period_key] = { start_at: self.acToLocalInput(p.start_at), end_at: self.acToLocalInput(p.end_at), is_active: !!p.is_active, level_scope: p.level_scope, title: p.title || '' };
+                });
+                this.ac.periodDraft = draft;
+            },
+            acSavePeriod: async function (p) {
+                var d = this.ac.periodDraft[p.period_key];
+                if (d.start_at && d.end_at && d.end_at < d.start_at) { this.ac.err.periods = 'تاريخ إغلاق الفترة «' + this.acPeriodLabel(p.period_key) + '» يسبق تاريخ فتحها.'; return; }
+                this.acBegin('periods');
+                var payload = { is_active: !!d.is_active, level_scope: d.level_scope };
+                if (d.start_at) payload.start_at = d.start_at;
+                if (d.end_at) payload.end_at = d.end_at;
+                if (d.title) payload.title = d.title;
+                var res = await this.acReq('PUT', '/years/' + this.ac.periodsYearId + '/periods/' + p.period_key, payload);
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر حفظ الفترة.'); return; }
+                this.acDone('periods', res, 'تم حفظ الفترة.');
+                await this.acLoadPeriods();
+            },
+            acCopyPeriods: async function () {
+                var f = this.ac.copyForm;
+                if (!f.source_year_id || isEmpty(f.shift_years)) { this.ac.err.periods = 'اختر عام المصدر وعدد سنوات الإزاحة.'; return; }
+                this.acBegin('periods');
+                var res = await this.acReq('POST', '/years/' + this.ac.periodsYearId + '/periods/copy', { source_year_id: Number(f.source_year_id), shift_years: Number(f.shift_years) });
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر نسخ التواريخ.'); return; }
+                this.acDone('periods', res, 'تم نسخ التواريخ.');
+                await this.acLoadPeriods();
+            },
+            acStartExtension: function (p) { this.ac.extForm = { windowId: p.id, branch_id: '', extended_until: '', reason: '' }; },
+            acSaveExtension: async function () {
+                var f = this.ac.extForm;
+                if (!f.branch_id || !f.extended_until || !f.reason || f.reason.trim().length < 5) { this.ac.err.periods = 'اختر الفرع وتاريخ التمديد واكتب السبب (5 أحرف على الأقل).'; return; }
+                this.acBegin('periods');
+                var res = await this.acReq('POST', '/periods/' + f.windowId + '/extensions', { branch_id: Number(f.branch_id), extended_until: f.extended_until, reason: f.reason });
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر تمديد الفترة للفرع.'); return; }
+                this.acDone('periods', res, 'تم تمديد الفترة للفرع.');
+                this.ac.extForm = { windowId: null, branch_id: '', extended_until: '', reason: '' };
+                await this.acLoadPeriods();
+            },
+            acConfirmRevoke: async function () {
+                var f = this.ac.revokeForm;
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.periods = 'اكتب سبب سحب التمديد (5 أحرف على الأقل).'; return; }
+                this.acBegin('periods');
+                var res = await this.acReq('DELETE', '/periods/extensions/' + f.id, { reason: f.reason });
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر سحب التمديد.'); return; }
+                this.acDone('periods', res, 'تم سحب التمديد.');
+                this.ac.revokeForm = { id: null, reason: '' };
+                await this.acLoadPeriods();
+            },
+            acBranchName: function (id) {
+                var b = (this.ac.branches || []).filter(function (x) { return String(x.id) === String(id); })[0];
+                return b ? b.name : ('فرع رقم ' + id);
+            },
+            acCheckAvailability: async function () {
+                var f = this.ac.availability;
+                if (!f.period_key) { this.ac.err.periods = 'اختر الفترة المراد فحصها.'; return; }
+                var q = ['period_key=' + encodeURIComponent(f.period_key), 'academic_year_id=' + encodeURIComponent(this.ac.periodsYearId)];
+                if (f.branch_id) q.push('branch_id=' + encodeURIComponent(f.branch_id));
+                if (f.level) q.push('level=' + encodeURIComponent(f.level));
+                if (f.at) q.push('at=' + encodeURIComponent(f.at));
+                this.acBegin('periods');
+                var res = await this.acReq('GET', '/periods/availability?' + q.join('&'));
+                this.acEnd('periods');
+                if (!res.ok) { this.acFail('periods', res, 'تعذر فحص الإتاحة.'); return; }
+                this.ac.availability.result = res.data.data || null;
+            },
+
+            // ---------- rule sets (T081) ----------
+            acLoadRuleSetsScreen: async function () {
+                await this.acEnsureYears();
+                this.ac.ruleSetYearId = this.ac.yearId;
+                await this.acLoadRuleSets();
+            },
+            acLoadRuleSets: async function () {
+                this.acBegin('rulesets');
+                var res = await this.acReq('GET', '/rule-sets' + (this.ac.ruleSetYearId ? '?year_id=' + this.ac.ruleSetYearId : ''));
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر تحميل حزم القواعد.'); return; }
+                this.ac.ruleSets = res.data.data || [];
+                this.ac.ruleSetsLoaded = true;
+            },
+            acVersions: function () {
+                var out = [];
+                (this.ac.ruleSets || []).forEach(function (set) { (set.versions || []).forEach(function (v) { out.push(v); }); });
+                return out.sort(function (a, b) { return b.version_no - a.version_no; });
+            },
+            acCreateVersion: async function () {
+                var f = this.ac.newVersion;
+                if (f.mode === 'copy' && !f.source_version_id) { this.ac.err.rulesets = 'اختر الإصدار المراد النسخ منه.'; return; }
+                var hasVersions = this.acVersions().length > 0;
+                if (hasVersions && (!f.reason || f.reason.trim().length < 5)) { this.ac.err.rulesets = 'اكتب سبب الإصدار الجديد (5 أحرف على الأقل) لتوثيقه.'; return; }
+                this.acBegin('rulesets');
+                var payload = { mode: f.mode, reason: f.reason || null };
+                if (f.mode === 'copy') payload.source_version_id = Number(f.source_version_id);
+                var res = await this.acReq('POST', '/rule-sets/' + this.ac.ruleSetYearId + '/versions', payload);
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر إنشاء الإصدار.'); return; }
+                this.acDone('rulesets', res, 'تم إنشاء إصدار جديد كمسودة.');
+                this.ac.newVersion = { open: false, mode: 'blank', source_version_id: '', reason: '' };
+                await this.acLoadRuleSets();
+            },
+            acValidateVersion: async function (id) {
+                this.acBegin('rulesets');
+                var res = await this.acReq('POST', '/rule-versions/' + id + '/validate');
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر تشغيل التحقق.'); return; }
+                var d = res.data.data || {};
+                this.ac.validation = { versionId: id, errors: d.errors || [], warnings: d.warnings || [] };
+                this.ac.notice.rulesets = (d.errors || []).length ? 'يوجد ' + d.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر' + ((d.warnings || []).length ? ' (مع ' + d.warnings.length + ' تنبيه).' : '.');
+            },
+            acConfirmPublish: async function () {
+                var id = this.ac.publishing.id;
+                this.acBegin('rulesets');
+                var res = await this.acReq('POST', '/rule-versions/' + id + '/publish');
+                this.acEnd('rulesets');
+                if (!res.ok) {
+                    this.acFail('rulesets', res, 'تعذر نشر الإصدار.');
+                    var errs = (res.data && res.data.errors) || [];
+                    this.ac.validation = { versionId: id, errors: errs, warnings: [] };
+                    return;
+                }
+                this.acDone('rulesets', res, 'تم نشر الإصدار.');
+                this.ac.publishing.id = null;
+                await this.acLoadRuleSets();
+            },
+            acConfirmWithdraw: async function () {
+                var f = this.ac.withdrawForm;
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.rulesets = 'اكتب سبب السحب (5 أحرف على الأقل) لتوثيقه.'; return; }
+                this.acBegin('rulesets');
+                var res = await this.acReq('POST', '/rule-versions/' + f.id + '/withdraw', { reason: f.reason });
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر سحب الإصدار.'); return; }
+                this.acDone('rulesets', res, 'تم سحب الإصدار إلى مسودة.');
+                this.ac.withdrawForm = { id: null, reason: '' };
+                await this.acLoadRuleSets();
+            },
+            acRunCompare: async function () {
+                var f = this.ac.compare;
+                if (!f.a || !f.b || f.a === f.b) { this.ac.err.rulesets = 'اختر إصدارين مختلفين للمقارنة.'; return; }
+                this.acBegin('rulesets');
+                var res = await this.acReq('GET', '/rule-versions/compare?a=' + encodeURIComponent(f.a) + '&b=' + encodeURIComponent(f.b));
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر إجراء المقارنة.'); return; }
+                this.ac.compare.result = res.data.data || null;
+            },
+            acChangeLabel: function (change) { return { changed: 'تغيّر', added: 'مضاف', removed: 'محذوف' }[change] || change; },
+            acPathLabel: function (path) {
+                if (!path) return '';
+                var parts = String(path).split('.');
+                if (parts[0] === 'policy') return 'سياسة العام: ' + parts.slice(1).join(' › ');
+                if (parts[0] === 'rules') return 'مستوى ' + parts[1] + ' › مقرر ' + parts[2] + ' › ' + this.acTypeLabel(parts[3]) + ' › ' + parts.slice(4).join(' › ');
+                if (parts[0] === 'levels') return 'المستويات' + (parts[1] ? ' ' + parts[1] : '');
+                return path;
+            },
+            acShowValue: function (v) {
+                if (v === null || v === undefined) return '—';
+                if (v === true) return 'نعم';
+                if (v === false) return 'لا';
+                return typeof v === 'object' ? JSON.stringify(v) : String(v);
+            },
+            acOpenInEditor: async function (versionId) {
+                this.currentSection = 'ac_editor';
+                await this.acLoadEditor(versionId);
+            },
+
+            // ---------- rule editor grid (T089) + policy form (T093/T093a) ----------
+            acLoadEditorScreen: async function () {
+                await this.acEnsureYears();
+                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.ac.yearId;
+                await this.acLoadRuleSets();
+                var versions = this.acVersions();
+                if (!this.ac.ed.versionId && versions.length) {
+                    var draft = versions.filter(function (v) { return v.status === 'DRAFT'; })[0] || versions[0];
+                    await this.acLoadEditor(draft.id);
+                }
+            },
+            acEditable: function () {
+                return this.ac.ed.summary && this.ac.ed.summary.status === 'DRAFT' && this.hasPermission('rules.edit');
+            },
+            acLoadEditor: async function (versionId) {
+                if (!versionId) return;
+                this.acBegin('editor');
+                var res = await this.acReq('GET', '/rule-versions/' + versionId);
+                this.acEnd('editor');
+                if (!res.ok) { this.acFail('editor', res, 'تعذر تحميل الإصدار.'); return; }
+                var d = res.data.data;
+                var ed = this.ac.ed;
+                ed.versionId = d.id;
+                ed.summary = d;
+                ed.policy = clone(d.policy) || {};
+                ed.policyOrig = JSON.stringify(ed.policy);
+                ed.levels = d.levels || {};
+                ed.validation = d.validation || { errors: [], warnings: [] };
+                ed.cellErrors = {};
+                ed.generalErrors = [];
+                ed.policyErrors = [];
+                ed.expanded = null;
+                var levelKeys = Object.keys(ed.levels).map(Number).sort();
+                if (levelKeys.length && levelKeys.indexOf(Number(ed.level)) === -1) ed.level = levelKeys[0];
+                ed.rows = this.acBuildRows(ed.levels);
+                await this.acLoadSubjectsForGrid();
+            },
+            acBuildRows: function (levels) {
+                var rows = [];
+                var self = this;
+                Object.keys(levels).forEach(function (level) {
+                    (levels[level] || []).forEach(function (rule) { rows.push(self.acRowFromRule(Number(level), rule)); });
+                });
+                return rows;
+            },
+            acRowFromRule: function (level, rule) {
+                var values = {};
+                RULE_COLUMNS.forEach(function (c) { values[c.key] = rule[c.key] === undefined ? null : rule[c.key]; });
+                values.terms = clone(rule.terms || []);
+                values.combine_method = rule.combine_method || 'SUM_TERMS';
+                var row = {
+                    key: level + '.' + rule.subject_id + '.' + rule.enrollment_type,
+                    level: level, subject_id: rule.subject_id, name: rule.name, official_code: rule.official_code,
+                    enrollment_type: rule.enrollment_type, values: values, id: null, row_version: null, isNew: false
+                };
+                row.orig = JSON.stringify(values);
+                return row;
+            },
+            acLoadSubjectsForGrid: async function () {
+                var res = await this.acReq('GET', '/subjects' + (this.ac.ed.summary ? '?year_id=' + this.ac.ed.summary.academic_year_id : ''));
+                if (!res.ok) { this.acFail('editor', res, 'تعذر تحميل المقررات.'); return; }
+                var byLevel = {};
+                (res.data.data || []).forEach(function (s) { (byLevel[s.level] = byLevel[s.level] || []).push(s); });
+                this.ac.ed.subjectsForLevel = byLevel;
+            },
+            acRowsView: function () {
+                var ed = this.ac.ed;
+                return (ed.rows || []).filter(function (r) { return Number(r.level) === Number(ed.level) && r.enrollment_type === ed.type; });
+            },
+            acLevelKeys: function () { return Object.keys(this.ac.ed.levels || {}).map(Number).sort(); },
+            acRowDirty: function (row) { return row.isNew || JSON.stringify(row.values) !== row.orig; },
+            acDirtyCount: function () { var self = this; return (this.ac.ed.rows || []).filter(function (r) { return self.acRowDirty(r); }).length; },
+            acAvailableSubjects: function () {
+                var ed = this.ac.ed;
+                var taken = {};
+                (ed.rows || []).forEach(function (r) { if (Number(r.level) === Number(ed.level) && r.enrollment_type === ed.type) taken[r.subject_id] = true; });
+                return ((ed.subjectsForLevel || {})[ed.level] || []).filter(function (s) { return s.is_active && !taken[s.id]; });
+            },
+            acAddRow: function () {
+                var ed = this.ac.ed;
+                var id = Number(ed.newSubjectId);
+                if (!id) { this.ac.err.editor = 'اختر المقرر المراد إضافة قاعدة له.'; return; }
+                var subject = ((ed.subjectsForLevel || {})[ed.level] || []).filter(function (s) { return s.id === id; })[0];
+                if (!subject) return;
+                var values = {};
+                RULE_COLUMNS.forEach(function (c) {
+                    values[c.key] = c.type === 'bool' ? false : (c.type === 'enum' && !c.nullable ? c.options[0][0] : null);
+                });
+                values.combine_method = 'SUM_TERMS';
+                values.terms = [{ key: 'Y', kind: 'YEAR', label: '', max_coursework: null, max_exam: null, min_total: null, min_exam: null }];
+                var row = {
+                    key: ed.level + '.' + id + '.' + ed.type, level: Number(ed.level), subject_id: id, name: subject.name, official_code: subject.official_code,
+                    enrollment_type: ed.type, values: values, id: null, row_version: null, isNew: true, orig: ''
+                };
+                ed.rows.push(row);
+                ed.newSubjectId = '';
+            },
+            acCellError: function (row, field) { return this.ac.ed.cellErrors[row.key + '|' + field] || ''; },
+            acRowHasErrors: function (row) {
+                var prefix = row.key + '|';
+                return Object.keys(this.ac.ed.cellErrors).some(function (k) { return k.indexOf(prefix) === 0; });
+            },
+            acTermsError: function (row) {
+                var prefix = row.key + '|terms';
+                var errs = this.ac.ed.cellErrors;
+                return Object.keys(errs).filter(function (k) { return k.indexOf(prefix) === 0; }).map(function (k) { return errs[k]; });
+            },
+            acLiveErrorsFor: function (row) {
+                var prefix = 'rules.' + row.key + '.';
+                return ((this.ac.ed.validation || {}).errors || []).filter(function (e) { return e.path.indexOf(prefix) === 0 || e.path === 'rules.' + row.key; });
+            },
+            acRowSerialize: function (row) {
+                var v = row.values;
+                var out = { level: Number(row.level), subject_id: Number(row.subject_id), enrollment_type: row.enrollment_type };
+                RULE_COLUMNS.forEach(function (c) {
+                    var value = v[c.key];
+                    if (c.type === 'num' || c.type === 'int') {
+                        out[c.key] = isEmpty(value) ? null : toNumber(value);
+                    } else if (c.type === 'bool') {
+                        out[c.key] = !!value;
+                    } else {
+                        out[c.key] = isEmpty(value) ? null : value;
+                    }
+                });
+                // These four are required by the table on a new rule; the batch validator reports them per cell when empty.
+                out.combine_method = v.combine_method || 'SUM_TERMS';
+                out.terms = (v.terms || []).map(function (t) {
+                    var term = { key: t.key, kind: t.kind };
+                    if (!isEmpty(t.label)) term.label = t.label;
+                    ['max_coursework', 'max_exam', 'min_total', 'min_exam'].forEach(function (f) { term[f] = isEmpty(t[f]) ? null : toNumber(t[f]); });
+                    return term;
+                });
+                if (row.id && row.row_version) out.row_version = row.row_version;
+                return out;
+            },
+            acSaveRules: async function () {
+                var ed = this.ac.ed;
+                var rows = (ed.rows || []).filter(this.acRowDirty.bind(this));
+                if (!rows.length) { this.ac.notice.editor = 'لا توجد تغييرات للحفظ.'; return; }
+                if (rows.length > 100) { this.ac.err.editor = 'عدد القواعد المعدلة يتجاوز 100؛ احفظ على دفعات (بدّل المستوى أو صفة القيد ثم احفظ).'; return; }
+                var batch = rows.map(this.acRowSerialize.bind(this));
+                this.acBegin('editor');
+                ed.cellErrors = {};
+                ed.generalErrors = [];
+                var res = await this.acReq('PUT', '/rule-versions/' + ed.versionId + '/rules', { rules: batch });
+                this.acEnd('editor');
+                if (!res.ok) {
+                    if (res.status === 409) {
+                        this.acFail('editor', res, 'عُدِّلت القواعد من مستخدم آخر.');
+                        await this.acLoadEditor(ed.versionId);
+                        return;
+                    }
+                    this.acMapErrors(rows, (res.data && res.data.errors) || []);
+                    this.acFail('editor', res, 'تعذر حفظ القواعد.');
+                    return;
+                }
+                var saved = (res.data.data && res.data.data.rules) || [];
+                var self = this;
+                rows.forEach(function (row) {
+                    var hit = saved.filter(function (s) { return s.level === Number(row.level) && s.subject_id === Number(row.subject_id) && s.enrollment_type === row.enrollment_type; })[0];
+                    if (hit) { row.id = hit.id; row.row_version = hit.row_version; }
+                    row.isNew = false;
+                    row.orig = JSON.stringify(row.values);
+                });
+                if (res.data.data && res.data.data.validation) ed.validation = res.data.data.validation;
+                this.acDone('editor', res, 'تم حفظ ' + rows.length + ' قاعدة.');
+                void self;
+            },
+            // batch error path rules.{index}.{field}[.terms...] -> cell key of the row at that index
+            acMapErrors: function (rows, errors) {
+                var ed = this.ac.ed;
+                var cells = {};
+                var general = [];
+                errors.forEach(function (e) {
+                    var m = /^rules\.(\d+)\.(.+)$/.exec(e.path || '');
+                    var row = m ? rows[Number(m[1])] : null;
+                    if (!row) { general.push(e.message || 'خطأ غير محدد.'); return; }
+                    var field = m[2];
+                    var key = row.key + '|' + field;
+                    cells[key] = cells[key] ? cells[key] + ' / ' + e.message : e.message;
+                });
+                ed.cellErrors = cells;
+                ed.generalErrors = general;
+                // open the first row that has an error so the user lands on it
+                var firstKey = Object.keys(cells)[0];
+                if (firstKey) {
+                    var rowKey = firstKey.split('|')[0];
+                    var parts = rowKey.split('.');
+                    ed.level = Number(parts[0]);
+                    ed.type = parts[2];
+                    if (firstKey.indexOf('|terms') !== -1) ed.expanded = rowKey;
+                }
+            },
+            acToggleTerms: function (row) { this.ac.ed.expanded = this.ac.ed.expanded === row.key ? null : row.key; },
+            acAddTerm: function (row) { row.values.terms.push({ key: '', kind: 'PERIOD', label: '', max_coursework: null, max_exam: null, min_total: null, min_exam: null }); },
+            acRemoveTerm: function (row, index) { row.values.terms.splice(index, 1); },
+            acDeleteNewRow: function (row) { this.ac.ed.rows = this.ac.ed.rows.filter(function (r) { return r !== row; }); },
+            acRevertRow: function (row) {
+                if (row.isNew) return this.acDeleteNewRow(row);
+                row.values = JSON.parse(row.orig);
+            },
+            acRefreshValidation: async function () {
+                var ed = this.ac.ed;
+                if (!ed.versionId) return;
+                this.acBegin('editor');
+                var res = await this.acReq('POST', '/rule-versions/' + ed.versionId + '/validate');
+                this.acEnd('editor');
+                if (!res.ok) { this.acFail('editor', res, 'تعذر تشغيل التحقق.'); return; }
+                ed.validation = res.data.data || { errors: [], warnings: [] };
+                this.ac.notice.editor = (ed.validation.errors || []).length ? 'يوجد ' + ed.validation.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر.';
+            },
+
+            // policy form
+            acP: function (path) {
+                var node = this.ac.ed.policy;
+                var parts = path.split('.');
+                for (var i = 0; i < parts.length; i++) {
+                    if (node === null || node === undefined || typeof node !== 'object') return '';
+                    node = node[parts[i]];
+                }
+                return node === null || node === undefined ? '' : node;
+            },
+            acSetP: function (path, raw, type) {
+                var root = this.ac.ed.policy;
+                var parts = path.split('.');
+                var value;
+                if (type === 'bool') value = !!raw;
+                else if (type === 'int' || type === 'intnull' || type === 'num') value = isEmpty(raw) ? null : toNumber(raw);
+                else value = isEmpty(raw) ? null : raw;
+                var node = root;
+                for (var i = 0; i < parts.length - 1; i++) {
+                    if (node[parts[i]] === null || typeof node[parts[i]] !== 'object') node[parts[i]] = {};
+                    node = node[parts[i]];
+                }
+                var last = parts[parts.length - 1];
+                // empty optional value: remove the key (unknown/null keys are rejected for some fields); intnull keeps null ("no limit")
+                if (value === null && type !== 'intnull') delete node[last];
+                else node[last] = value;
+            },
+            acPolicyDirty: function () { return this.ac.ed.policy !== null && JSON.stringify(this.ac.ed.policy) !== this.ac.ed.policyOrig; },
+            acPolicyError: function (prefix) {
+                return ((this.ac.ed.validation || {}).errors || []).filter(function (e) { return (e.path || '').indexOf('policy.' + prefix) === 0; }).map(function (e) { return e.message; });
+            },
+            acPolicyTabErrors: function () {
+                return ((this.ac.ed.validation || {}).errors || []).filter(function (e) { return (e.path || '').indexOf('policy') === 0; });
+            },
+            acBands: function () {
+                var bands = (this.ac.ed.policy && this.ac.ed.policy.grade_bands) || [];
+                return bands.map(function (b, i) {
+                    var next = bands[i + 1];
+                    var toBp = next && !isEmpty(next.from_bp) ? Number(next.from_bp) - 1 : (i === bands.length - 1 ? 10000 : null);
+                    return { band: b, index: i, to_bp: toBp };
+                });
+            },
+            acBp: function (bp) { return isEmpty(bp) || isNaN(Number(bp)) ? '—' : (Number(bp) / 100).toFixed(2).replace(/\.00$/, '') + '%'; },
+            acAddBand: function () {
+                var policy = this.ac.ed.policy;
+                policy.grade_bands = policy.grade_bands || [];
+                policy.grade_bands.push({ key: '', label: '', from_bp: policy.grade_bands.length ? null : 0 });
+            },
+            acRemoveBand: function (index) { this.ac.ed.policy.grade_bands.splice(index, 1); },
+            acExpectedTotal: function (level) { var t = this.ac.ed.policy && this.ac.ed.policy.expected_totals; return t && !isEmpty(t[level]) ? t[level] : ''; },
+            acSetExpectedTotal: function (level, raw) {
+                var policy = this.ac.ed.policy;
+                policy.expected_totals = policy.expected_totals || {};
+                if (isEmpty(raw)) delete policy.expected_totals[level];
+                else policy.expected_totals[level] = toNumber(raw);
+                if (!Object.keys(policy.expected_totals).length) delete policy.expected_totals;
+            },
+            acCentralHas: function (key) { var c = this.ac.ed.policy && this.ac.ed.policy.central_approval; return !!(c && (c.required_period_keys || []).indexOf(key) !== -1); },
+            acCentralToggle: function (key, on) {
+                var policy = this.ac.ed.policy;
+                policy.central_approval = policy.central_approval || { required_period_keys: [] };
+                var list = policy.central_approval.required_period_keys || [];
+                list = list.filter(function (k) { return k !== key; });
+                if (on) list.push(key);
+                policy.central_approval.required_period_keys = list;
+            },
+            acSavePolicy: async function () {
+                var ed = this.ac.ed;
+                if (!ed.summary) return;
+                this.acBegin('policy');
+                var res = await this.acReq('PUT', '/rule-versions/' + ed.versionId + '/policy', { policy: ed.policy, row_version: ed.summary.row_version, reason: ed.policyReason || null });
+                this.acEnd('policy');
+                if (!res.ok) {
+                    if (res.status === 409) {
+                        this.acFail('policy', res, 'عُدِّلت سياسة العام من مستخدم آخر؛ أُعيد التحميل.');
+                        await this.acLoadEditor(ed.versionId);
+                        return;
+                    }
+                    ed.policyErrors = ((res.data && res.data.errors) || []).map(function (e) { return e.message; });
+                    this.acFail('policy', res, 'تعذر حفظ السياسة.');
+                    return;
+                }
+                var d = res.data.data || {};
+                ed.summary.row_version = d.row_version || ed.summary.row_version;
+                ed.policyOrig = JSON.stringify(ed.policy);
+                ed.policyErrors = [];
+                if (d.validation) ed.validation = d.validation;
+                ed.policyReason = '';
+                this.acDone('policy', res, 'تم حفظ سياسة العام.');
+            }
+        };
+    }
+
+    window.academicStructureMixin = academicStructureMixin;
+})();

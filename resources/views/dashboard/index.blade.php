@@ -45,6 +45,23 @@
             @include('dashboard.sections.academic_structure')
             @include('dashboard.sections.curriculum')
 
+            {{-- 003: الهيكل الأكاديمي والقواعد (not rendered at all for users without an academic permission; never under study_and_exams) --}}
+            @if(auth()->user() && auth()->user()->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish'))
+                @if(auth()->user()->hasPermission('academic_years.manage|windows.view'))
+                    @include('dashboard.sections.academic_years')
+                @endif
+                @if(auth()->user()->hasPermission('periods.manage|windows.view'))
+                    @include('dashboard.sections.assessment_periods')
+                @endif
+                @if(auth()->user()->hasPermission('catalog.manage|rules.view'))
+                    @include('dashboard.sections.subject_catalog')
+                @endif
+                @if(auth()->user()->hasPermission('rules.view'))
+                    @include('dashboard.sections.rule_sets')
+                    @include('dashboard.sections.rule_editor')
+                @endif
+            @endif
+
             {{-- 4. إدارة الفروع والوكالات --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')
