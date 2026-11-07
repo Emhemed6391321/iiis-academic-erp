@@ -16,10 +16,11 @@ final class RuleSetValidator
     {
         $out = [...(new PolicyShapeValidator())->validate($snapshot->policyRaw)];
 
+        $topLevel = $snapshot->levels === [] ? -1 : max($snapshot->levels); // the diploma level carries the periodic assessments
         foreach ($snapshot->rules as $level => $bySubject) {
             foreach ($bySubject as $subjectId => $byType) {
                 foreach ($byType as $type => $rule) {
-                    $out = [...$out, ...$this->ruleFindings($rule, "rules.{$level}.{$subjectId}.{$type}")];
+                    $out = [...$out, ...$this->ruleFindings($rule, "rules.{$level}.{$subjectId}.{$type}", $topLevel)];
                 }
                 $out = [...$out, ...$this->pairing($level, $subjectId, $byType)];
             }
@@ -37,7 +38,7 @@ final class RuleSetValidator
     }
 
     /** @return Violation[] */
-    private function ruleFindings(SubjectRuleSnapshot $r, string $path): array
+    private function ruleFindings(SubjectRuleSnapshot $r, string $path, int $topLevel): array
     {
         $out = [];
         $numbers = ['max_mark' => $r->maxMark, 'min_mark' => $r->minMark, 'max_coursework' => $r->maxCoursework, 'max_exam' => $r->maxExam];
@@ -63,6 +64,15 @@ final class RuleSetValidator
         }
 
         $out = [...$out, ...$this->termFindings($r, $path)];
+
+        if ($r->maxPeriod !== null && ($r->maxPeriod < 0 || $r->maxPeriod > $r->maxCoursework)) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.max_period", $r->maxPeriod < 0 ? 'NEGATIVE_VALUE' : 'PERIOD_CAP_EXCEEDS_COURSEWORK', $r->maxPeriod < 0
+                ? 'القيمة لا يجوز أن تكون سالبة.' : 'حد الفترة الدورية يتجاوز كبرى أعمال السنة.');
+        }
+        // M-6: grade-3 subjects that carry coursework need a period cap; until it is set cells fall back to the coursework maximum
+        if ($r->level === $topLevel && $r->maxPeriod === null && $r->maxCoursework > 0) {
+            $out[] = new Violation(Violation::WARNING, "{$path}.max_period", 'PERIOD_CAP_MISSING', 'لم يُحدَّد حد الفترة الدورية؛ يُستعمل مؤقتاً الحد الأقصى لأعمال السنة.');
+        }
 
         if ($r->name === '') {
             $out[] = new Violation(Violation::ERROR, "{$path}.name", 'SUBJECT_MISSING', 'المقرر بلا اسم في الكتالوج.');

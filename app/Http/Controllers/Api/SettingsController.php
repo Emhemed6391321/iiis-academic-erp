@@ -1200,7 +1200,7 @@ class SettingsController extends Controller
             $secondRound = 0;
             $heldBack = 0;
 
-            // 003 US8: yearly enrollment ledger, behind the flag academic.enrollment_ledger_on_promotion (off = legacy untouched).
+            // 003 US8: yearly enrollment ledger, behind the flag academic.enrollment_ledger_on_promotion (ON by default, decision M-12; an explicit '0' leaves the legacy untouched).
             $enrollmentLedger = app(\App\Services\Academic\EnrollmentLedger::class);
             $ledgerOn = $enrollmentLedger->promotionHookEnabled();
 

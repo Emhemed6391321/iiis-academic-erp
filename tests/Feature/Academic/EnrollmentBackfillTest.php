@@ -199,7 +199,7 @@ class EnrollmentBackfillTest extends AcademicTestCase
         $this->assertTrue($events->contains(fn ($c) => str_contains((string) $c, 'enrollments:backfill') && str_contains((string) $c, '--since')));
     }
 
-    public function test_migration_11_backfills_and_seeds_the_flag_off_and_is_repeat_safe(): void
+    public function test_migration_11_backfills_and_seeds_the_flag_on_and_is_repeat_safe(): void
     {
         $this->enrollStudent($this->branchA);
         $migration = require database_path('migrations/2026_11_20_000011_backfill_student_enrollments.php');
@@ -208,11 +208,11 @@ class EnrollmentBackfillTest extends AcademicTestCase
         $migration->up();
 
         $this->assertSame(1, StudentEnrollment::withoutGlobalScopes()->count());
-        $this->assertSame('0', DB::table('system_central_settings')->where('setting_key', 'academic.enrollment_ledger_on_promotion')->value('setting_value'));
-        $this->assertSame(Student::withoutGlobalScopes()->count(), Student::withoutGlobalScopes()->count());
+        $flag = fn () => DB::table('system_central_settings')->where('setting_key', 'academic.enrollment_ledger_on_promotion')->value('setting_value');
+        $this->assertSame('1', $flag(), 'decision M-12: seeded ON');
 
-        $this->setCentralSetting('academic.enrollment_ledger_on_promotion', '1');
+        $this->setCentralSetting('academic.enrollment_ledger_on_promotion', '0');
         $migration->up();
-        $this->assertSame('1', DB::table('system_central_settings')->where('setting_key', 'academic.enrollment_ledger_on_promotion')->value('setting_value'), 'a chosen value is never overwritten');
+        $this->assertSame('0', $flag(), 'a chosen value is never overwritten');
     }
 }

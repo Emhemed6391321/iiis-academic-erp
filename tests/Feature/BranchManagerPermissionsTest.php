@@ -45,6 +45,7 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.approve_branch',
         'marks.unlock_request',
         'marks.seats_branch',
+        'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */
@@ -65,7 +66,6 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.enter_diploma',
         'marks.seats_central',
         'marks.confidential_manage',
-        'marks.audit_view',
     ];
 
     private User $manager;

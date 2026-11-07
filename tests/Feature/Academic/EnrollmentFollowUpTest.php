@@ -122,14 +122,16 @@ class EnrollmentFollowUpTest extends AcademicTestCase
         $this->assertSame($this->otherYear()->id, (int) $fresh->enrolled_academic_year_id);
     }
 
-    public function test_a_missing_flag_row_counts_as_off(): void
+    public function test_a_missing_flag_row_counts_as_on(): void
     {
+        // decision M-12: the ledger hook is ON by default, so a missing row writes the ledger
         DB::table('system_central_settings')->where('setting_key', self::FLAG)->delete();
-        $this->enrollStudent($this->branchA);
+        $s = $this->enrollStudent($this->branchA);
 
         $this->progress()->assertOk();
 
-        $this->assertSame(0, StudentEnrollment::withoutGlobalScopes()->count());
+        $this->assertSame(2, StudentEnrollment::withoutGlobalScopes()->where('student_id', $s->id)->count(), 'source row + follow-up row');
+        $this->assertTrue(app(\App\Services\Academic\EnrollmentLedger::class)->promotionHookEnabled());
     }
 
     public function test_create_follow_up_syncs_legacy_columns_only_behind_the_flag(): void

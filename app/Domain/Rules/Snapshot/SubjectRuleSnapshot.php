@@ -36,6 +36,7 @@ final readonly class SubjectRuleSnapshot
         public string $termScheme,
         public string $combineMethod,
         public array $terms,
+        public ?int $maxPeriod = null,
     ) {}
 
     /** @param array<string, mixed> $raw */
@@ -68,6 +69,7 @@ final readonly class SubjectRuleSnapshot
             termScheme: (string) ($raw['term_scheme'] ?? 'SINGLE'),
             combineMethod: (string) ($raw['combine_method'] ?? 'SUM_TERMS'),
             terms: $terms,
+            maxPeriod: Decimal::fromNullable($raw['max_period'] ?? null),
         );
     }
 }

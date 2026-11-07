@@ -143,7 +143,7 @@ class SeatNumberGenerator
         $pattern = $this->ensurePattern($actor, $yearId, SeatNumber::SCOPE_BRANCH);
 
         if (str_contains($pattern->pattern, '{branch_code}') && $branch->exam_center_code === null) {
-            throw ValidationException::withMessages(['branch' => "لا يوجد رمز مركز امتحان للفرع «{$branch->name}». أدخل الرمز في بيانات الفرع ثم أعد توليد أرقام الجلوس."]);
+            throw ValidationException::withMessages(['branch' => "لا يوجد رمز مركز امتحان للفرع «{$branch->name}». أدخل الرمز يدوياً من شاشة «دليل الفروع» (تعديل بيانات الفرع › رمز مركز الامتحان) ثم أعد توليد أرقام الجلوس."]);
         }
 
         return $this->issueBatch($actor, $year, $pattern, SeatNumber::SCOPE_BRANCH, $branch, $level);

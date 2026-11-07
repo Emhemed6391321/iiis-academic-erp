@@ -21,9 +21,9 @@ final class RuleBatchValidator
         'term_scheme' => ['SINGLE', 'SEMESTRAL', 'PERIODS'],
         'combine_method' => ['SUM_TERMS'],
     ];
-    private const DECIMALS = ['max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_value', 'raise_points', 'second_round_max_exam'];
+    private const DECIMALS = ['max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'max_period'];
     private const BOOLEANS = ['require_total_min', 'require_exam_min', 'raise_in_second_round', 'is_exemptible'];
-    private const NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam'];
+    private const NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'max_period'];
     private const KEY_FIELDS = ['level', 'study_year_id', 'subject_id', 'enrollment_type', 'row_version'];
     private const TERM_KINDS = ['YEAR', 'SEMESTER', 'PERIOD', 'EXAM'];
     private const TERM_NUMBERS = ['max_coursework', 'max_exam', 'min_total', 'min_exam'];
@@ -33,7 +33,7 @@ final class RuleBatchValidator
 
     private const FIELD_LABELS = [
         'level' => 'المستوى', 'study_year_id' => 'المستوى', 'subject_id' => 'المقرر', 'enrollment_type' => 'صفة القيد',
-        'max_mark' => 'الدرجة الكبرى', 'min_mark' => 'الدرجة الصغرى', 'max_coursework' => 'كبرى أعمال السنة', 'max_exam' => 'كبرى الامتحان',
+        'max_mark' => 'الدرجة الكبرى', 'min_mark' => 'الدرجة الصغرى', 'max_coursework' => 'كبرى أعمال السنة', 'max_exam' => 'كبرى الامتحان', 'max_period' => 'حد الفترة الدورية',
         'exam_min_mode' => 'نمط حد الامتحان', 'exam_min_percent_bp' => 'نسبة حد الامتحان', 'exam_min_rounding' => 'تقريب حد الامتحان',
         'exam_min_value' => 'قيمة حد الامتحان', 'require_total_min' => 'اشتراط الصغرى', 'require_exam_min' => 'اشتراط حد الامتحان',
         'raise_points' => 'نقاط الرفع', 'raise_scope' => 'نطاق الرفع', 'raise_in_second_round' => 'الرفع في الدور الثاني',
