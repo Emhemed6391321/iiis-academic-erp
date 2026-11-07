@@ -46,6 +46,12 @@ Schedule::command('windows:send-deadline-alerts')
     ->withoutOverlapping()
     ->runInBackground();
 
+// 7. 003 (US8): شبكة أمان ليلية لسجل القيد السنوي - تلتقط الطلاب الذين أُنشئوا أثناء إيقاف ربط التسجيل (K-9). آمنة التكرار.
+Schedule::command('enrollments:backfill', ['--since' => '3 days ago'])
+    ->dailyAt('01:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

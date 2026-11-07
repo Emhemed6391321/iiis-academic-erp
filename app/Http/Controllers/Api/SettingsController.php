@@ -1200,9 +1200,26 @@ class SettingsController extends Controller
             $secondRound = 0;
             $heldBack = 0;
 
+            // 003 US8: yearly enrollment ledger, behind the flag academic.enrollment_ledger_on_promotion (off = legacy untouched).
+            $enrollmentLedger = app(\App\Services\Academic\EnrollmentLedger::class);
+            $ledgerOn = $enrollmentLedger->promotionHookEnabled();
+
             foreach ($students as $student) {
                 $evaluated++;
                 $currentLevel = $student->currentStudyYear?->level_order ?: 1;
+                // The ledger source is taken BEFORE the student is changed; a failure here rolls the whole run back.
+                $ledgerSource = $ledgerOn ? $enrollmentLedger->sourceForProgression($student, $fromYear->id) : null;
+                $ledgerFollowUp = function () use ($ledgerSource, $enrollmentLedger, $student, $toYear, $userId): void {
+                    if ($ledgerSource !== null && $student->current_study_year_id) {
+                        $enrollmentLedger->createFollowUp(
+                            $ledgerSource,
+                            (int) $student->current_study_year_id,
+                            (string) ($student->study_type ?: $ledgerSource->enrollment_type),
+                            (int) $toYear->id,
+                            ['actor_id' => $userId]
+                        );
+                    }
+                };
 
                 $grades = StudentGrade::where('student_id', $student->id)->get();
                 $failedCourses = 0;
@@ -1234,6 +1251,7 @@ class SettingsController extends Controller
                                 'enrolled_academic_year_id' => $toYear->id,
                                 'academic_status'           => 'ENROLLED_ACTIVE',
                             ]);
+                            $ledgerFollowUp();
                             $promoted++;
                             $rolloverAction = 'PROMOTED';
                         }
@@ -1244,6 +1262,7 @@ class SettingsController extends Controller
                         'enrolled_academic_year_id' => $toYear->id,
                         'academic_status'           => 'ENROLLED_ACTIVE',
                     ]);
+                    $ledgerFollowUp();
                     $secondRound++;
                     $rolloverAction = 'SECOND_ROUND';
                 } else {
@@ -1252,6 +1271,7 @@ class SettingsController extends Controller
                         'enrolled_academic_year_id' => $toYear->id,
                         'academic_status'           => 'ENROLLED_ACTIVE',
                     ]);
+                    $ledgerFollowUp();
                     $heldBack++;
                     $rolloverAction = 'HELD_BACK';
                 }
