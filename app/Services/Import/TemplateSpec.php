@@ -40,7 +40,7 @@ final class TemplateSpec
                 'family_name' => $c('اللقب', true),
                 'mother_name' => $c('اسم الأم'),
                 'gender_code' => $c('رمز الجنس (من ورقة الرموز)', true),
-                'birth_date' => $c('تاريخ الميلاد (سنة-شهر-يوم)', true),
+                'birth_date' => $c('تاريخ الميلاد (سنة-شهر-يوم) - إلزامي', true),
                 'birth_place' => $c('مكان الميلاد'),
                 'nationality' => $c('الجنسية'),
                 'phone' => $c('الهاتف', false, true),
@@ -71,7 +71,7 @@ final class TemplateSpec
                 'round' => $c('الدور: 1 أول، 2 ثانٍ', true),
                 'coursework_mark' => $c('درجة أعمال السنة', true),
                 'exam_mark' => $c('درجة الامتحان', true),
-                'absence_flag' => $c('الغياب: 0 لا غياب، A بعذر، B بلا عذر، C غش', true),
+                'absence_flag' => $c('رمز الغياب كما ورد في الملف القديم (يُحفظ للمرجعية فقط ولا يؤثر في أي حساب أو حالة)', true),
             ],
             default => throw new \InvalidArgumentException("نوع قالب غير معروف: {$type}"),
         };

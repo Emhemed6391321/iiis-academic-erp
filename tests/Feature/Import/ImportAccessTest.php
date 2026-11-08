@@ -16,6 +16,17 @@ use Tests\Support\AcademicTestCase;
  */
 class ImportAccessTest extends AcademicTestCase
 {
+    /** The legacy-number search is the single route outside the central-only group: it follows students.view and BranchScope instead. */
+    private const LEGACY_SEARCH = 'api/v1/import/students/search';
+
+    public function test_the_legacy_search_route_is_read_only_and_guarded_by_students_view(): void
+    {
+        $route = collect(Route::getRoutes())->first(fn ($r) => $r->uri() === self::LEGACY_SEARCH);
+        $this->assertNotNull($route);
+        $this->assertSame(['GET', 'HEAD'], $route->methods());
+        $this->assertContains('permission:students.view', $route->gatherMiddleware());
+    }
+
     /** @return array<int, array{method: string, uri: string, permission: string}> */
     private function importRoutes(): array
     {
@@ -23,6 +34,9 @@ class ImportAccessTest extends AcademicTestCase
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/v1/import')) {
                 continue;
+            }
+            if ($route->uri() === self::LEGACY_SEARCH) {
+                continue; // the one read-only route meant for branch users too (US8); covered by LegacyNumberSearchTest
             }
             $permission = collect($route->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'permission:'));
             $this->assertNotNull($permission, $route->uri() . ' must name its permission');

@@ -35,6 +35,13 @@
             rowFilter: { status: '', severity: '' },
             uploadForm: { template_type: 'students', inbox_file: '' },
             runningSlices: false,
+            matches: [],
+            matchTotal: 0,
+            matchChoice: {},
+            summary: null,
+            approveForm: { note: '', ack: false },
+            rejectReason: '',
+            executing: false,
 
             codeType: 'branch',
             codeItems: [],
@@ -124,6 +131,65 @@
                 this.batchDetail = res.data.data;
                 this.tab = 'batches';
                 await this.loadRows();
+                await this.loadReview();
+            },
+            // ---- review: matches, summary, approval, execution ---------------------------------------------
+            async loadReview() {
+                this.matches = []; this.summary = null;
+                if (!this.batchDetail || !this.hasPermission('import.view')) { return; }
+                var st = this.batchDetail.status;
+                if (['validated', 'needs_review', 'approved', 'executing', 'executed', 'failed'].indexOf(st) === -1) { return; }
+                var sum = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/summary');
+                if (sum.ok) { this.summary = sum.data.data; }
+                if (this.hasPermission('import.matches.resolve') && ['validated', 'needs_review'].indexOf(st) !== -1) {
+                    var m = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/matches');
+                    if (m.ok) {
+                        this.matches = m.data.data.items; this.matchTotal = m.data.data.total;
+                        var self = this;
+                        this.matches.forEach(function (it) { if (!self.matchChoice[it.row_id]) { self.matchChoice[it.row_id] = { decision: '', student_id: it.candidates.length ? it.candidates[0].student_id : '', fields: {} }; } });
+                    }
+                }
+            },
+            async resolveMatch(item) {
+                var c = this.matchChoice[item.row_id];
+                if (!c || !c.decision) { this.importError = 'اختر قراراً للصف: ربط أو إنشاء جديد أو تجاوز.'; return; }
+                var body = { decision: c.decision, fields: c.fields };
+                if (c.decision === 'link') { body.student_id = Number(c.student_id); }
+                var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/matches/' + item.row_id + '/resolve', body);
+                if (!res.ok) { this.importFail(res, 'تعذّر حفظ القرار.'); return; }
+                this.importOk(res.data.message);
+                await this.openBatch(this.batchDetail.id);
+            },
+            async approveBatch() {
+                if (!this.approveForm.note || this.approveForm.note.trim().length < 5) { this.importError = 'اكتب ملاحظة الاعتماد (5 أحرف على الأقل).'; return; }
+                var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/approve', { note: this.approveForm.note, ack_warnings: this.approveForm.ack });
+                if (!res.ok) { this.importFail(res, 'تعذّر اعتماد الدفعة.'); return; }
+                this.importOk(res.data.message);
+                this.approveForm = { note: '', ack: false };
+                await this.openBatch(this.batchDetail.id); await this.loadBatches();
+            },
+            async rejectBatch() {
+                if (!this.rejectReason || this.rejectReason.trim().length < 5) { this.importError = 'اكتب سبب الرفض (5 أحرف على الأقل).'; return; }
+                var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/reject', { reason: this.rejectReason });
+                if (!res.ok) { this.importFail(res, 'تعذّر رفض الدفعة.'); return; }
+                this.importOk(res.data.message); this.rejectReason = '';
+                await this.openBatch(this.batchDetail.id); await this.loadBatches();
+            },
+            async executeBatch() {
+                if (this.executing) { return; }
+                this.executing = true; this.importError = '';
+                var path = this.batchDetail.status === 'approved' ? '/execute' : '/run-slice';
+                var guard = 0;
+                while (guard < 600) {
+                    guard++;
+                    var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + path);
+                    if (!res.ok) { this.importFail(res, 'توقف التنفيذ.'); break; }
+                    this.batchDetail = Object.assign({}, this.batchDetail, res.data.data);
+                    path = '/run-slice';
+                    if (res.data.data.slice_done) { this.importOk(res.data.message); break; }
+                }
+                this.executing = false;
+                await this.openBatch(this.batchDetail.id); await this.loadBatches();
             },
             async loadRows() {
                 if (!this.batchDetail) { return; }

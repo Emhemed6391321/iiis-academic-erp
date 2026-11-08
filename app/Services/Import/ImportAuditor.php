@@ -19,12 +19,13 @@ class ImportAuditor
     public function __construct(private readonly AuditLedger $ledger) {}
 
     /** @param  array<string, mixed>  $payload */
-    public function batchEvent(string $event, ImportBatch $batch, array $payload = [], ?string $reason = null, ?int $approverId = null): int
+    public function batchEvent(string $event, ImportBatch $batch, array $payload = [], ?string $reason = null, ?int $approverId = null, ?string $oldStatus = null): int
     {
         return $this->ledger->record(new AuditRecord(
             eventType: $event,
             entityType: 'import_batch',
             entityId: $batch->id,
+            old: $oldStatus === null ? null : ['status' => $oldStatus],
             new: ['status' => $batch->status, 'phase' => $batch->phase],
             reason: $reason,
             approverId: $approverId,

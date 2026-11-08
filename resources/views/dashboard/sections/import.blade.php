@@ -126,6 +126,72 @@
                             </div>
                         </div>
 
+                        <div x-show="summary" x-cloak data-import-summary class="p-4 rounded-xl border space-y-2 text-xs">
+                            <h5 class="font-black">ملخص المراجعة الفنية</h5>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                                <div class="p-2 rounded-lg border">طلبة جدد: <b x-text="summary && summary.new_students"></b></div>
+                                <div class="p-2 rounded-lg border">مطابقون لطلبة موجودين: <b x-text="summary && summary.matched_students"></b></div>
+                                <div class="p-2 rounded-lg border">قيود: <b x-text="summary && summary.enrollments"></b></div>
+                                <div class="p-2 rounded-lg border">درجات: <b x-text="summary && summary.marks"></b></div>
+                                <div class="p-2 rounded-lg border">أخطاء حاجبة: <b class="text-rose-700" x-text="summary && summary.errors"></b></div>
+                                <div class="p-2 rounded-lg border">تحذيرات: <b class="text-amber-700" x-text="summary && summary.warnings"></b></div>
+                                <div class="p-2 rounded-lg border">مطابقات معلّقة: <b x-text="summary && summary.pending_matches"></b></div>
+                                <div class="p-2 rounded-lg border">فروق النتائج: <b x-text="summary && summary.discrepancies"></b></div>
+                            </div>
+                        </div>
+
+                        <div x-show="matches.length" x-cloak data-import-matches class="p-4 rounded-xl border space-y-3 text-xs">
+                            <h5 class="font-black">مطابقات تحتاج قراراً (<span x-text="matchTotal"></span>)</h5>
+                            <p class="text-slate-500 font-bold">لا يُدمج أي طالب آلياً. اختر لكل صف: ربطه بطالب موجود، أو إنشاؤه جديداً، أو تجاوزه. لا يُعدَّل أي حقل في ملف الطالب الحي إلا إذا اخترت «استبدال» له صراحةً.</p>
+                            <template x-for="it in matches" :key="it.row_id">
+                                <div class="p-3 rounded-xl border space-y-2" x-show="matchChoice[it.row_id]">
+                                    <div class="font-black">الصف <span x-text="it.file_row_no"></span> — <span x-text="it.name"></span> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px]" x-text="it.match_label"></span></div>
+                                    <template x-for="c in it.candidates" :key="c.student_id">
+                                        <div class="p-2 rounded-lg border space-y-1">
+                                            <label class="flex items-center gap-2 font-bold"><input type="radio" :name="'cand' + it.row_id" :value="c.student_id" x-model="matchChoice[it.row_id].student_id"> <span x-text="c.name"></span> — <span x-text="c.birth_date"></span> <span x-show="c.national_id" x-text="'(' + c.national_id + ')'"></span></label>
+                                            <template x-for="d in c.differences" :key="d.field">
+                                                <div class="flex flex-wrap items-center gap-2 pr-6">
+                                                    <span class="font-bold" x-text="d.label"></span>: الحالي «<span x-text="d.live || '—'"></span>» / في الملف «<span x-text="d.imported"></span>»
+                                                    <select x-show="d.overwritable && matchChoice[it.row_id].decision === 'link' && String(matchChoice[it.row_id].student_id) === String(c.student_id)" x-model="matchChoice[it.row_id].fields[d.field]" class="px-2 py-1 rounded-lg border text-[11px]">
+                                                        <option value="keep">إبقاء الحالي</option><option value="overwrite">استبدال بقيمة الملف</option>
+                                                    </select>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <select x-model="matchChoice[it.row_id].decision" class="px-2 py-1 rounded-lg border text-[11px]"><option value="">— القرار —</option><option value="link">ربط بالطالب المحدد</option><option value="create">إنشاء طالب جديد</option><option value="skip">تجاوز الصف</option></select>
+                                        <button type="button" @click="resolveMatch(it)" data-import-resolve class="px-3 py-1.5 rounded-lg bg-[#14268d] text-white text-[11px] font-bold">حفظ القرار</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div x-show="hasPermission('import.approve') && summary && ['validated','needs_review'].indexOf(batchDetail.status) !== -1" x-cloak data-import-approval class="p-4 rounded-xl border space-y-2 text-xs">
+                            <h5 class="font-black">الاعتماد أو الرفض</h5>
+                            <p class="text-slate-500 font-bold">الاعتماد لا يكتب أي بيانات حية؛ يلزم معتمِد غير من رفع الملف، ونسخة احتياطية موثّقة عمرها أقل من ساعة، ثم إجراء تنفيذ صريح منفصل.</p>
+                            <textarea x-model="approveForm.note" rows="2" placeholder="ملاحظة الاعتماد: ما الذي راجعته؟" class="w-full px-3 py-2 rounded-lg border text-xs"></textarea>
+                            <label x-show="summary && summary.requires_ack_warnings" class="flex items-center gap-2 font-bold"><input type="checkbox" x-model="approveForm.ack"> راجعت التحذيرات وأقرّ بها</label>
+                            <div class="flex flex-wrap gap-2 items-center">
+                                <button type="button" @click="approveBatch()" :disabled="!summary || !summary.can_approve" data-import-approve class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">اعتماد الدفعة</button>
+                                <input type="text" x-model="rejectReason" placeholder="سبب الرفض" class="px-3 py-2 rounded-lg border text-xs">
+                                <button type="button" @click="rejectBatch()" data-import-reject class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold">رفض الدفعة</button>
+                            </div>
+                        </div>
+
+                        <div x-show="hasPermission('import.execute') && ['approved','executing','failed'].indexOf(batchDetail.status) !== -1" x-cloak data-import-execute class="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 space-y-2 text-xs">
+                            <h5 class="font-black">تنفيذ الدفعة (كتابة حية)</h5>
+                            <p class="font-bold" x-show="batchDetail.status === 'approved'">هذا الإجراء يكتب بيانات تاريخية في سجلات النظام الحية على أجزاء قصيرة. لا يُغيّر ما هو موجود، ويمكن إيقافه واستئنافه. الدفعات الكبيرة تُنفَّذ ليلاً من الخادم.</p>
+                            <p class="font-bold text-rose-700" x-show="batchDetail.status === 'failed'" x-text="batchDetail.last_error"></p>
+                            <div class="h-2 rounded-full bg-white border overflow-hidden"><div class="h-2 bg-emerald-600" :style="'width:' + (batchDetail.progress_percent || 0) + '%'"></div></div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" x-show="!batchDetail.too_large_for_http" @click="executeBatch()" :disabled="executing" data-import-execute-btn class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold disabled:opacity-50" x-text="batchDetail.status === 'approved' ? 'تنفيذ الدفعة الآن' : 'استئناف التنفيذ'"></button>
+                                <span x-show="batchDetail.too_large_for_http" class="font-bold">الدفعة كبيرة: نفّذها على الخادم ليلاً بالأمر أدناه مع <code dir="ltr">--execute</code>.</span>
+                                <code x-show="batchDetail.too_large_for_http" class="block p-2 rounded-lg bg-white text-[11px] break-all" dir="ltr" x-text="batchDetail.artisan_command + ' --execute'"></code>
+                                <span x-show="executing" class="font-bold">جارٍ التنفيذ، لا تغلق الصفحة...</span>
+                            </div>
+                        </div>
+
                         <div class="space-y-2">
                             <div class="flex flex-wrap gap-2 items-end">
                                 <h5 class="font-black text-xs ml-auto">صفوف الملف (<span x-text="batchRowsTotal"></span>)</h5>

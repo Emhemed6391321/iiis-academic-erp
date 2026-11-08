@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Models\Import\ImportBatch;
+use App\Support\Database\WalCheckpoint;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -119,8 +120,8 @@ class ImportRunner
     private function checkpointWal(int $chunks): void
     {
         $every = (int) config('import.wal_checkpoint_every_chunks', 50);
-        if ($every > 0 && $chunks % $every === 0 && DB::getDriverName() === 'sqlite' && ! DB::transactionLevel()) {
-            DB::statement('PRAGMA wal_checkpoint(PASSIVE)');
+        if ($every > 0 && $chunks % $every === 0) {
+            WalCheckpoint::passive();
         }
     }
 }

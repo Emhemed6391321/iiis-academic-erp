@@ -84,8 +84,16 @@ class StudentController extends Controller
                   ->orWhere('family_name', 'like', "%{$s}%")
                   ->orWhere('national_id', 'like', "%{$s}%")
                   ->orWhere('academic_number', 'like', "%{$s}%")
-                  ->orWhere('ministry_student_id', 'like', "%{$s}%");
+                  ->orWhere('ministry_student_id', 'like', "%{$s}%")
+                  // the permanent legacy study number (feature 007): prefix match, so the main search box finds it
+                  ->orWhereIn('id', DB::table('legacy_study_numbers')->whereNull('import_voided_at')->where('number', 'like', str_replace(['%', '_'], ['', ''], $s) . '%')->select('student_id'));
             });
+        }
+
+        if ($request->filled('legacy_number')) {
+            // prefix match on the permanent legacy study number (feature 007); BranchScope still applies to the students
+            $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->legacy_number)) . '%';
+            $query->whereIn('id', DB::table('legacy_study_numbers')->whereNull('import_voided_at')->whereRaw("number like ? escape '\\'", [$like])->select('student_id'));
         }
 
         if ($request->filled('academic_status')) {
@@ -136,6 +144,7 @@ class StudentController extends Controller
                 'enrolledAcademicYear',
                 'approver',
                 'documents',
+                'legacyNumbers',
             ]),
         ]);
     }

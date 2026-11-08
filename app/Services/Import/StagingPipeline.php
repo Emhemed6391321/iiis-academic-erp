@@ -92,8 +92,8 @@ class StagingPipeline
         foreach (array_chunk($r['keys'], 300) as $part) {
             DB::table('import_row_keys')->insert($part);
         }
-        foreach ($r['matches'] as $rowId => [$status, $studentId]) {
-            DB::table('import_rows')->where('id', $rowId)->update(['match_status' => $status, 'matched_student_id' => $studentId]);
+        foreach ($r['matches'] as $rowId => [$status, $studentId, $planned]) {
+            DB::table('import_rows')->where('id', $rowId)->update(['match_status' => $status, 'matched_student_id' => $studentId, 'planned_action' => $planned]);
         }
         $batch->error_count = (int) $batch->error_count + $r['blockers'];
         $batch->warning_count = (int) $batch->warning_count + $r['warnings'];

@@ -192,6 +192,7 @@ return [
         'IMPORT_REJECTED',
         'IMPORT_STARTED',
         'IMPORT_CHUNK_COMMITTED',
+        'IMPORT_MATCH_RESOLVED',
         'IMPORT_CHUNK_FAILED',
         'IMPORT_COMPLETED',
         'IMPORT_ROLLED_BACK',

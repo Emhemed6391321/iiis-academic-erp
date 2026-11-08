@@ -32,6 +32,13 @@ class LegacyStudyNumber extends Model
                 throw new InvalidArgumentException('رقم القيد القديم يُخزَّن نصاً غير فارغ.');
             }
         });
+        static::updating(function (self $n): void {
+            foreach (['number', 'student_id', 'format', 'source'] as $locked) {
+                if ($n->isDirty($locked)) {
+                    throw new LogicException('رقم القيد القديم دائم ولا يُعدَّل؛ يُضاف رقم آخر عند الحاجة.');
+                }
+            }
+        });
         static::deleting(function (): void {
             throw new LogicException('رقم القيد القديم لا يُحذف.');
         });

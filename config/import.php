@@ -61,6 +61,19 @@ return [
     // Findings up to this many go into an xlsx report; more are streamed as CSV.
     'report_xlsx_max' => 50000,
 
+    // Approval and execution safety (FR-016, R7): a verified backup no older than this, free disk >= factor x database size, and the
+    // approver must not be the person who uploaded the file (four-eyes). The *_override values exist for tests only.
+    'backup_max_age_minutes' => 60,
+    'min_free_disk_factor' => 3,
+    'require_separate_approver' => true,
+    'db_size_override_bytes' => null,
+    'free_disk_override_bytes' => null,
+
+    // Status a student created by an import starts with (the real status follows from the imported enrollments; open client question).
+    'new_student_status' => 'GRADUATED',
+    // SQL variables allowed in one bulk insert (SQLite >= 3.32 allows 32766).
+    'max_sql_variables' => 30000,
+
     // Rows validated per transaction and the size of every live lookup (whereIn) batch.
     'parse_chunk' => 1000,
     'validate_chunk' => 500,

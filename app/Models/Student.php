@@ -267,6 +267,12 @@ class Student extends Model
     // Relations — Documents & Lifecycle
     // ===================================================================
 
+    /** Permanent old study numbers (feature 007): text, several per student, never edited or deleted. */
+    public function legacyNumbers(): HasMany
+    {
+        return $this->hasMany(\App\Models\Import\LegacyStudyNumber::class)->whereNull('import_voided_at')->orderBy('id');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(StudentDocument::class);

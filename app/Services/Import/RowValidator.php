@@ -114,7 +114,7 @@ class RowValidator
 
     /**
      * @param  array<int, object>  $rows  import_rows lines (id, file_row_no, raw_json, identity_key)
-     * @return array{issues: array<int, array<string, mixed>>, valid: int[], invalid: int[], matches: array<int, array{0: string, 1: ?int}>, keys: array<int, array<string, mixed>>, years: string[], blockers: int, warnings: int}
+     * @return array{issues: array<int, array<string, mixed>>, valid: int[], invalid: int[], matches: array<int, array{0: string, 1: ?int, 2: string}>, keys: array<int, array<string, mixed>>, years: string[], blockers: int, warnings: int}
      */
     public function validateChunk(ImportBatch $batch, array $rows): array
     {
@@ -336,7 +336,7 @@ class RowValidator
         return $bad;
     }
 
-    private function parseDate(string $value): ?string
+    public static function parseDate(string $value): ?string
     {
         $value = trim($value);
         if ($value === '') {
@@ -355,7 +355,7 @@ class RowValidator
     }
 
     /** "2018-2019" => 2018, null when the shape is wrong or the years are not consecutive. */
-    private function parseYear(string $value): ?int
+    public static function parseYear(string $value): ?int
     {
         if (preg_match('#^(\d{4})\s*[-/\x{2013}]\s*(\d{4})$#u', trim($value), $m) !== 1 || (int) $m[2] !== (int) $m[1] + 1) {
             return null;
@@ -365,7 +365,7 @@ class RowValidator
     }
 
     /** "85" / "85.5" / "85,25" => hundredths; null when not a plain non-negative number with at most 2 decimals. */
-    private function hundredths(string $value): ?int
+    public static function hundredths(string $value): ?int
     {
         $value = str_replace(',', '.', trim($value));
         if (preg_match('/^(\d{1,4})(?:\.(\d{1,2}))?$/', $value, $m) !== 1) {
@@ -476,6 +476,8 @@ class RowValidator
                 $this->add($item, 'E_TYPE', 'birth_date', (string) $v['birth_date'], 'تاريخ ميلاد غير صالح أو في المستقبل (الصيغة سنة-شهر-يوم).');
                 $birth = null;
             }
+        } else {
+            $this->add($item, 'E_TYPE', 'birth_date', null, 'تاريخ الميلاد مطلوب (إلزامي في ملف الطلبة).');
         }
 
         $primary = $item['row']->identity_key;
@@ -483,7 +485,7 @@ class RowValidator
             $item['nk'] = 'S|' . $primary;
         }
 
-        // matching against the live students
+        // matching against the live students (StudentMatcher: national id -> passport/admin -> legacy number, then name + birth date)
         $ids = [];
         foreach ([$national, $passport, $admin, $legacy] as $value) {
             if ($value !== '') {
@@ -492,60 +494,13 @@ class RowValidator
                 }
             }
         }
-        $ids = array_keys($ids);
-        if (count($ids) > 1) {
+        $decision = StudentMatcher::decide(array_keys($ids), $v, $birth !== null ? ($this->byBirth[$birth] ?? []) : []);
+        $item['match'] = [$decision['status'], $decision['student_id'], $decision['planned']];
+        if ($decision['status'] === 'conflict') {
             $this->add($item, 'E_IDENTITY_CONFLICT', 'identity_national_id', $national !== '' ? $national : $legacy, 'معرّفات هذا الصف (وطني/جواز/إداري/قديم) تشير إلى أكثر من طالب في النظام؛ يلزم حسمه يدوياً قبل الاعتماد.');
-            $item['match'] = ['conflict', null];
-        } elseif (count($ids) === 1) {
-            $item['match'] = ['exact', $ids[0]];
-        } elseif ($birth !== null && isset($this->byBirth[$birth])) {
-            $candidate = $this->lookAlike($v, $this->byBirth[$birth]);
-            if ($candidate !== null) {
-                $this->add($item, 'W_NAME_DATE_MATCH', 'full_name_ar', $this->fullName($v), 'تطابق مقارب بالاسم وتاريخ الميلاد مع طالب موجود؛ تلزم مراجعة يدوية قبل التنفيذ ولا يُدمج آلياً.');
-                $item['match'] = ['needs_review', (int) $candidate->id];
-            }
+        } elseif ($decision['status'] === 'needs_review') {
+            $this->add($item, 'W_NAME_DATE_MATCH', 'full_name_ar', StudentMatcher::fullName($v), 'تطابق مقارب بالاسم وتاريخ الميلاد مع طالب موجود؛ تلزم مراجعة يدوية قبل التنفيذ ولا يُدمج آلياً.');
         }
-    }
-
-    private function fullName(array $v): string
-    {
-        if (($v['full_name_ar'] ?? '') !== '') {
-            return (string) $v['full_name_ar'];
-        }
-
-        return trim(implode(' ', array_filter([$v['first_name'] ?? '', $v['father_name'] ?? '', $v['grandfather_name'] ?? '', $v['family_name'] ?? ''])));
-    }
-
-    /** @return string[] up to four normalised name parts */
-    private function nameParts(string $name): array
-    {
-        $parts = preg_split('/\s+/u', SubjectNameNormalizer::normalize($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        return array_slice($parts, 0, 4);
-    }
-
-    /** @param  array<int, object>  $candidates */
-    private function lookAlike(array $v, array $candidates): ?object
-    {
-        $mine = $this->nameParts(($v['first_name'] ?? '') !== '' ? $this->fullName($v) : (string) ($v['full_name_ar'] ?? ''));
-        if (count($mine) < (int) config('import.name_parts_min', 3)) {
-            return null;
-        }
-        foreach ($candidates as $c) {
-            $theirs = $this->nameParts(implode(' ', [$c->first_name, $c->father_name, $c->grandfather_name, $c->family_name]));
-            $same = 0;
-            foreach ($mine as $i => $part) {
-                if (($theirs[$i] ?? null) === $part) {
-                    $same++;
-                }
-            }
-            similar_text(implode(' ', $mine), implode(' ', $theirs), $pct);
-            if ($same >= (int) config('import.name_parts_min', 3) && $pct / 100 >= (float) config('import.name_similarity_min', 0.90)) {
-                return $c;
-            }
-        }
-
-        return null;
     }
 
     // ---- enrollments -----------------------------------------------------------------------------------------
@@ -694,6 +649,8 @@ class RowValidator
         $flag = strtoupper((string) ($v['absence_flag'] ?? ''));
         if ($flag !== '' && ! in_array($flag, (array) config('import.absence_flags'), true)) {
             $this->add($item, 'E_TYPE', 'absence_flag', $flag, 'رمز الغياب غير صالح؛ القيم: ' . implode('، ', (array) config('import.absence_flags')) . '.');
+        } elseif ($flag !== '' && $flag !== '0') {
+            $this->add($item, 'W_ABSENCE_FLAG', 'absence_flag', $flag, 'رمز غياب لم يُحدَّد معناه بعد؛ يُحفظ الرمز كما ورد للمرجعية فقط ولا يؤثر في أي درجة أو حالة، وتلزم مراجعة الصف.');
         }
 
         // the enrollment the mark belongs to

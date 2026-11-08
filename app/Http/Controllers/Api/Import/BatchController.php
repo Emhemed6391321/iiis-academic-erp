@@ -7,6 +7,7 @@ use App\Models\Import\ImportBatch;
 use App\Services\Import\BatchPresenter;
 use App\Services\Import\ErrorReportBuilder;
 use App\Services\Import\ImportException;
+use App\Services\Import\ImportExecutor;
 use App\Services\Import\ImportLockTakenException;
 use App\Services\Import\ImportUploadService;
 use App\Services\Import\StagingPipeline;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class BatchController extends Controller
 {
-    public function __construct(private readonly ImportUploadService $uploads, private readonly StagingPipeline $pipeline) {}
+    public function __construct(private readonly ImportUploadService $uploads, private readonly StagingPipeline $pipeline, private readonly ImportExecutor $executor) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -114,6 +115,9 @@ class BatchController extends Controller
         if ((int) $batch->rows_total > (int) config('import.http_max_rows', 5000)) {
             throw new ImportException('TOO_LARGE_FOR_HTTP', 'الدفعة أكبر من أن تُشغَّل من المتصفح (' . $batch->rows_total . ' صف، الحد ' . config('import.http_max_rows') . '). شغّلها على الخادم بالأمر: ' . BatchPresenter::command($batch), 409, [], ['artisan_command' => BatchPresenter::command($batch)]);
         }
+        if (in_array($batch->status, ['executing', 'approved', 'failed'], true) && $batch->approved_by !== null) {
+            return $this->executionSlice($batch);
+        }
         if (! in_array($batch->status, StagingPipeline::ACTIVE, true)) {
             return $this->ok('لا عمل متبقٍ لهذه الدفعة في مرحلة التحقق.', BatchPresenter::describe($batch) + ['slice_done' => true]);
         }
@@ -124,6 +128,41 @@ class BatchController extends Controller
         }
 
         return $this->ok('تم تنفيذ شريحة من التحقق.', BatchPresenter::describe($batch) + ['slice_done' => ! in_array($batch->status, StagingPipeline::ACTIVE, true)]);
+    }
+
+    /**
+     * The explicit execute action for a SMALL approved batch from the browser: checks the preconditions, moves it to executing and
+     * runs the first slice. Bigger batches are refused with the server command (night window, `import:run --execute`).
+     */
+    public function execute(int $id): JsonResponse
+    {
+        $batch = $this->find($id);
+        if ($batch->status === 'executed') {
+            return $this->ok('نُفّذت هذه الدفعة سابقاً؛ لا شيء يُعاد.', BatchPresenter::describe($batch) + ['slice_done' => true]);
+        }
+        if ((int) $batch->rows_total > (int) config('import.http_max_rows', 5000)) {
+            $command = BatchPresenter::command($batch) . ' --execute';
+            throw new ImportException('TOO_LARGE_FOR_HTTP', 'الدفعة أكبر من أن تُنفَّذ من المتصفح (' . $batch->rows_total . ' صف، الحد ' . config('import.http_max_rows') . '). نفّذها على الخادم ليلاً بالأمر: ' . $command, 409, [], ['artisan_command' => $command]);
+        }
+        $this->executor->start($batch);
+
+        return $this->executionSlice($batch->refresh());
+    }
+
+    private function executionSlice(ImportBatch $batch): JsonResponse
+    {
+        if ($batch->status !== 'executing') {
+            $this->executor->start($batch);
+        }
+        try {
+            $batch = $this->executor->advance($batch->refresh(), 15);
+        } catch (ImportLockTakenException) {
+            throw new ImportException('LOCK_TAKEN', 'دفعة أخرى أو تشغيل آخر يعمل الآن؛ انتظر انتهاءه ثم أعد المحاولة.', 409);
+        } catch (\Throwable $e) {
+            throw new ImportException('EXECUTION_FAILED', 'توقف التنفيذ عند جزء: ' . $e->getMessage() . ' — ما سبقه سليم ويمكن الاستئناف.', 500, [], BatchPresenter::describe($batch->refresh()));
+        }
+
+        return $this->ok($batch->status === 'executed' ? 'اكتمل التنفيذ.' : 'تم تنفيذ شريحة.', BatchPresenter::describe($batch) + ['slice_done' => $batch->status !== 'executing']);
     }
 
     public function issuesReport(ErrorReportBuilder $report, int $id): Response

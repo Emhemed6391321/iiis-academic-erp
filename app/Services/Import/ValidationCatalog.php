@@ -29,11 +29,14 @@ final class ValidationCatalog
         'E_ENROLLMENT_MISSING' => ['blocker', 'قيد أو طالب غير موجود'],
         'E_FUTURE_YEAR' => ['blocker', 'عام خارج النطاق'],
         'E_YEAR_ORDER' => ['blocker', 'مستوى لا يتسق'],
+        'E_EXEC_CONFLICT' => ['blocker', 'تعذّر التنفيذ بسبب تعارض'],
+        'W_RESULT_UNMAPPED' => ['warning', 'نتيجة رسمية غير مصنّفة'],
         'W_LEGACY_FORMAT' => ['warning', 'صيغة الرقم القديم'],
         'W_NO_RULESET' => ['warning', 'لا قواعد منشورة للعام'],
         'W_MISSING_SUBJECTS' => ['warning', 'مقررات ناقصة'],
         'W_NAME_DATE_MATCH' => ['warning', 'تطابق مقارب بالاسم والميلاد'],
         'W_DUP_FILE' => ['warning', 'ملف مكرر'],
+        'W_ABSENCE_FLAG' => ['warning', 'رمز غياب للمراجعة'],
         'W_NO_ACADEMIC_NUMBER' => ['warning', 'بلا رقم أكاديمي جديد'],
     ];
 

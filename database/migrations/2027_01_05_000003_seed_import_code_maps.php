@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  *   branch          201..320  matched by branches.exam_center_code (003); a code with no branch is kept INACTIVE with a note (C-16)
  *   subject         official_code of every catalogued subject (003), including LEGACY ones
  *   enrollment_type 1 REGULAR, 2 INTISAB
- *   gender          1 MALE, 2 FEMALE   (the order is a proposal to confirm with the client)
+ *   gender          1 MALE, 2 FEMALE   (confirmed by the client, H-1)
  *   section         1 -> the department whose section_code is 1, inactive when none
  *   year            one row per academic year; hijri / gregorian labels are PROPOSALS flagged for correction
  *                   (the 2018-2019 gap and the 1438-1440 shift of the minutes)
@@ -51,7 +51,7 @@ return new class extends Migration
             $this->put('enrollment_type', $external, null, ['target_type' => 'enrollment_type', 'internal_code' => $internal, 'is_active' => true, 'note' => 'seed: صفة القيد'], $now);
         }
         foreach ([['1', 'MALE'], ['2', 'FEMALE']] as [$external, $internal]) {
-            $this->put('gender', $external, null, ['target_type' => 'gender', 'internal_code' => $internal, 'is_active' => true, 'note' => 'seed: ترتيب مقترح يلزم تأكيده مع العميل'], $now);
+            $this->put('gender', $external, null, ['target_type' => 'gender', 'internal_code' => $internal, 'is_active' => true, 'note' => 'seed: ترميز الجنس في الملفات القديمة (1 ذكر، 2 أنثى) - مؤكد من العميل'], $now);
         }
 
         $department = Schema::hasTable('departments') && Schema::hasColumn('departments', 'section_code')

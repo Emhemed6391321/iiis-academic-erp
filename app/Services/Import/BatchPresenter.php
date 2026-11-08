@@ -37,6 +37,9 @@ class BatchPresenter
         [$progress, $eta] = self::progress($batch);
         $data['progress_percent'] = $progress;
         $data['eta_seconds'] = $eta;
+        $end = $batch->finished_at ?? now();
+        $data['rows_per_second'] = ($batch->started_at && (int) $batch->committed_count > 0 && in_array($batch->status, ['executing', 'executed', 'failed'], true))
+            ? round((int) $batch->committed_count / max(1, $batch->started_at->diffInSeconds($end, true)), 1) : null;
 
         return $data;
     }
@@ -51,6 +54,18 @@ class BatchPresenter
     {
         if (in_array($batch->status, ['validated', 'needs_review', 'approved', 'executed', 'rejected', 'rolled_back'], true)) {
             return [100, 0];
+        }
+        if (in_array($batch->status, ['approved', 'executing', 'failed'], true) && $batch->approved_by !== null) {
+            $main = DB::table('import_rows')->where('import_batch_id', $batch->id)->whereIn('status', ['valid', 'failed', 'committed']);
+            $total = (clone $main)->count();
+            $done = (clone $main)->where('status', 'committed')->count();
+            $fraction = $total > 0 ? $done / $total : 0.0;
+            $eta = null;
+            if ($batch->started_at && $fraction > 0.02) {
+                $eta = (int) round(max(1, now()->diffInSeconds($batch->started_at, true)) * (1 - $fraction) / $fraction);
+            }
+
+            return [(int) floor($fraction * 100), $eta];
         }
         $fraction = match ($batch->phase) {
             'convert' => 0.0,
