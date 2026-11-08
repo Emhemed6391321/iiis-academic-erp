@@ -60,6 +60,26 @@ class MinimumAdmissionAgeTest extends TestCase
         $this->assertSame(0, \App\Models\Student::where('national_id', '120120000099')->count());
     }
 
+    /** ERR-20261103-3209D: an empty/partial body must yield a 422, never a TypeError (500). */
+    public function test_missing_study_type_returns_validation_error_not_500()
+    {
+        $admin = User::first();
+
+        $response = $this->actingAs($admin)->postJson('/api/v1/students', []);
+        $response->assertStatus(422)->assertJsonValidationErrors(['study_type']);
+
+        $response = $this->actingAs($admin)->postJson('/api/v1/students', ['birth_date' => '2000-01-01', 'gender' => 'MALE']);
+        $response->assertStatus(422)->assertJsonValidationErrors(['study_type']);
+    }
+
+    public function test_rule_constructor_accepts_null_inputs()
+    {
+        $rule = new \App\Rules\AdmissionAgeRule(null, null, null);
+        $failed = false;
+        $rule->validate('birth_date', '2000-01-01', function () use (&$failed) { $failed = true; });
+        $this->assertTrue($failed, 'A missing study type has no admission rule, so the rule must fail cleanly.');
+    }
+
     public function test_student_aged_15_or_older_is_accepted()
     {
         $branch = Branch::first();
