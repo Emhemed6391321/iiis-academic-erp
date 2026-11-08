@@ -88,6 +88,11 @@ class SheetFactory
             return [$existing, false];
         }
 
+        // feature 005 US7 (T094): a CLOSED year opens no new sheet; its existing sheets are only edited through an unlock
+        if (\App\Models\AcademicYear::withoutGlobalScopes()->whereKey($key->academicYearId)->value('lifecycle') === \App\Models\AcademicYear::LIFECYCLE_CLOSED) {
+            throw new InvalidMarkInput('العام الدراسي مغلق؛ لا تُفتح كشوف درجات جديدة له.');
+        }
+
         $version = $this->rules->effectiveVersion($key->academicYearId)
             ?? throw new InvalidMarkInput('لا توجد حزمة قواعد منشورة لهذا العام الدراسي، فلا يمكن فتح كشف.', InvalidMarkInput::VALIDATION, ['rule_set' => 'missing']);
         $snapshot = $this->rules->snapshotOf($version);

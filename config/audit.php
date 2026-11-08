@@ -33,6 +33,14 @@ return [
         'UNLOCK_REJECTED',
         'PERIOD_OVERRIDE_USED',
         'ACADEMIC_YEAR_GRADE_SYSTEM_SET', // decision M-5: the audited switch of a year's grade system
+        // feature 005 US7: undoing, closing, reopening and exceptional decisions never go without a written reason
+        'ROLLOVER_REVERTED',
+        'ROLLOVER_CANCELLED',
+        'ROLLOVER_EXCEPTIONAL_DECIDED',
+        'ROLLOVER_MOVEMENT_OVERRIDE',
+        'YEAR_CLOSED',
+        'YEAR_REOPENED',
+        'ACADEMIC_YEAR_REOPENED',
     ],
 
     // Events that must name the approving user.
@@ -162,6 +170,13 @@ return [
         'ROLLOVER_REVERTED',
         'YEAR_CLOSED',
         'YEAR_REOPENED',
+        // feature 005 US7 additions
+        'ROLLOVER_PAUSED',
+        'ROLLOVER_CANCELLED',
+        'ROLLOVER_EXCEPTIONAL_DECIDED',
+        'ROLLOVER_MOVEMENT_OVERRIDE',
+        'ROLLOVER_OVERDUE_WARNED',
+        'ACADEMIC_YEAR_REOPENED',
         // decision M-5: marks:set-grade-system (MARKS / LEGACY owner of an academic year)
         'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
     ],

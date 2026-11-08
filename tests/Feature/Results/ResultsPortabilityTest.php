@@ -40,7 +40,7 @@ class ResultsPortabilityTest extends TestCase
 
     public function test_the_scanned_directories_are_populated(): void
     {
-        $this->assertCount(7, glob(database_path('migrations/2026_12_10_*.php')), 'seven 005 migrations');
+        $this->assertCount(8, glob(database_path('migrations/2026_12_10_*.php')), 'eight 005 migrations (the eighth is the additive rollover_items.legacy_before column of US7)');
         $this->assertNotEmpty(glob(app_path('Models/Results/*.php')));
         $this->assertNotEmpty(glob(app_path('Services/Results/Dto/*.php')));
     }

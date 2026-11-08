@@ -19,6 +19,9 @@ class EnrollmentFollowUpTest extends AcademicTestCase
     {
         parent::setUp();
         $this->clearStudents();
+        // feature 005 US7: the migration seeds rollover_v2 ON (legacy answers 410). These tests exercise the legacy ledger hook itself,
+        // which stays reachable (documented as unsupported, K-10) once the setting is off.
+        $this->setCentralSetting('rollover_v2', '0');
     }
 
     private const FLAG = 'academic.enrollment_ledger_on_promotion';
