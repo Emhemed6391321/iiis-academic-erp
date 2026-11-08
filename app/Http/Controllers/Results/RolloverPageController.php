@@ -31,6 +31,7 @@ class RolloverPageController extends Controller
         private readonly RolloverExecutor $executor,
         private readonly RolloverRunService $runs,
         private readonly YearCloseService $years,
+        private readonly \App\Services\Rollover\IntisabRenewalService $renewals,
         private readonly \App\Http\Controllers\Api\Rollover\RolloverController $api,
     ) {}
 
@@ -85,6 +86,7 @@ class RolloverPageController extends Controller
             'run' => $run, 'plan' => $plan, 'rows' => $rows, 'progress' => $progress, 'report' => $report, 'blockedMessage' => $blockedMessage,
             'labels' => ReconciliationReporter::LABELS, 'outcomes' => RolloverLabels::outcomes(),
             'canRun' => $user->hasPermission('rollover.run'), 'canPlan' => $user->hasPermission('rollover.plan'),
+            'renewals' => $this->renewals->pending(), 'canConfirmRenewal' => $user->hasPermission('enrollment_changes.request'),
             'canRevert' => $user->hasPermission('rollover.override'), 'canClose' => $hq && $user->hasPermission('year.close'),
             'overdue' => $hq ? $this->runs->overdue()->map(fn (RolloverRun $r) => [
                 'branch' => Branch::withoutGlobalScopes()->whereKey($r->branch_id)->value('name'), 'status' => RolloverLabels::runStatus($r->status),

@@ -51,6 +51,12 @@ final readonly class YearPolicyReader
         ];
     }
 
+    /** enrollment_changes.intisab_renewal_days (M-20): days after the rollover in which the branch confirms a PROVISIONAL Intisab follow-up; null = not configured (nothing expires). */
+    public function intisabRenewalDays(): ?int
+    {
+        return $this->policy->intisabRenewalDays;
+    }
+
     /** enrollment_changes.suspension_window_days: days from the year start in which a suspension may be requested; null = not configured. */
     public function suspensionWindowDays(): ?int
     {

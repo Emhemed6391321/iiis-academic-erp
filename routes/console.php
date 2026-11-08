@@ -58,6 +58,12 @@ Schedule::command('rollover:warn-overdue')
     ->withoutOverlapping()
     ->runInBackground();
 
+// 9. 005 (M-20): تجديد قيد المنتسب - غير المؤكَّد بعد مهلة سياسة العام يصير منقطعاً عبر سجل القيد (مدقَّق، بلا حذف). آمن التكرار؛ يتجاهل أعواماً بلا مهلة مضبوطة.
+Schedule::command('results:close-intisab-renewals')
+    ->dailyAt('07:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

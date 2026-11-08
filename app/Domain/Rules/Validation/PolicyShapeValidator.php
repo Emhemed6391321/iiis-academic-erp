@@ -26,7 +26,7 @@ final class PolicyShapeValidator
         'exemption' => ['require_medical_report'],
         'registration_age' => ['intisab_min_age'],
         'central_approval' => ['required_period_keys'],
-        'enrollment_changes' => ['suspension_window_days'],
+        'enrollment_changes' => ['suspension_window_days', 'intisab_renewal_days'],
         'reports' => ['top_students_count', 'tie_mode'],
         'overall_raise' => ['points', 'target'],
     ];
@@ -135,6 +135,7 @@ final class PolicyShapeValidator
             ['supplementary.max_subjects', $p['supplementary']['max_subjects'] ?? null, 0],
             ['registration_age.intisab_min_age', $p['registration_age']['intisab_min_age'] ?? null, 1],
             ['enrollment_changes.suspension_window_days', $p['enrollment_changes']['suspension_window_days'] ?? null, 0],
+            ['enrollment_changes.intisab_renewal_days', $p['enrollment_changes']['intisab_renewal_days'] ?? null, 1],
             ['reports.top_students_count', $p['reports']['top_students_count'] ?? null, 1],
         ];
         foreach ((array) ($repeat['max_consecutive_by_type'] ?? []) as $type => $limit) {

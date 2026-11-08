@@ -180,7 +180,8 @@
         ] },
         { title: 'القيد والسن', fields: [
             { path: 'registration_age.intisab_min_age', label: 'أدنى سن للانتساب', type: 'intnull' },
-            { path: 'enrollment_changes.suspension_window_days', label: 'مهلة إيقاف القيد (أيام)', type: 'intnull' }
+            { path: 'enrollment_changes.suspension_window_days', label: 'مهلة إيقاف القيد (أيام)', type: 'intnull' },
+            { path: 'enrollment_changes.intisab_renewal_days', label: 'مهلة تأكيد تجديد قيد المنتسب بعد الترحيل (أيام)', type: 'intnull' }
         ] },
         { title: 'التقارير والرفع العام', fields: [
             { path: 'reports.top_students_count', label: 'عدد الأوائل', type: 'int' },

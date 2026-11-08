@@ -97,7 +97,7 @@
     },
     "enrollment_changes": {
       "type": "object", "additionalProperties": false,
-      "properties": { "suspension_window_days": { "type": ["integer", "null"], "minimum": 0 } }
+      "properties": { "suspension_window_days": { "type": ["integer", "null"], "minimum": 0 }, "intisab_renewal_days": { "type": ["integer", "null"], "minimum": 1, "description": "M-20: أيام تأكيد تجديد قيد المنتسب بعد الترحيل؛ null = لا انقضاء تلقائي." } }
     },
     "reports": {
       "type": "object", "additionalProperties": false,

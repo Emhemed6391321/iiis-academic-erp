@@ -174,6 +174,7 @@ final class AcademicLabels
             'القيد والسن' => [
                 ['أدنى سن للانتساب', self::limit($p['registration_age']['intisab_min_age'] ?? null)],
                 ['مهلة إيقاف القيد (أيام)', self::limit($p['enrollment_changes']['suspension_window_days'] ?? null)],
+                ['مهلة تأكيد تجديد قيد المنتسب بعد الترحيل (أيام)', self::limit($p['enrollment_changes']['intisab_renewal_days'] ?? null)],
             ],
             'الاعتماد المركزي' => [
                 ['الفترات التي تتطلب اعتماداً مركزياً', $central === [] ? 'لا شيء' : implode('، ', array_map(fn ($k) => self::period((string) $k), $central))],

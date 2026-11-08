@@ -43,7 +43,7 @@ class RolloverItem extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['processed_at' => 'datetime', 'legacy_before' => 'array'];
+    protected $casts = ['processed_at' => 'datetime', 'legacy_before' => 'array', 'target_created_by_run' => 'boolean'];
 
     protected static function booted(): void
     {

@@ -46,7 +46,7 @@ class RolloverIsolationTest extends RolloverTestCase
             $this->assertContains('module.closed:results_rollover', $middleware, $route->uri());
             $this->assertNotEmpty(array_filter($middleware, fn ($m) => is_string($m) && str_starts_with($m, 'permission:')), $route->uri() . ' needs a specific permission');
         }
-        $this->assertSame(17, $seen);
+        $this->assertSame(20, $seen);
     }
 
     public function test_own_branch_is_served(): void

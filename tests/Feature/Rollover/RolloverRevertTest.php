@@ -29,6 +29,10 @@ class RolloverRevertTest extends RolloverTestCase
 
     public function test_revert_restores_everything_without_deleting_a_row(): void
     {
+        // The clock is frozen BEFORE any row is written, so every timestamp (created_at/updated_at included) is one fixed instant:
+        // the whole-row comparison below stays strict (only the two status columns are excluded) and can no longer fail on a
+        // second boundary crossed between the fixture, the run and the revert.
+        $this->travelTo(now());
         $world = $this->cohortWorld();
         $beforeSources = $this->sources();
         $studentsBefore = DB::table('students')->orderBy('id')->get()->map(fn ($s) => (array) $s)->all();

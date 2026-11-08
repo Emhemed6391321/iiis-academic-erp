@@ -181,6 +181,33 @@
         </div>
     @endif
 
+    <div class="card wrap" id="intisab-renewals">
+        <h3>تجديد قيد المنتسبين المؤقت</h3>
+        @if(count($renewals['unconfigured_years']) > 0)
+            <p class="small"><span class="badge bad">تنبيه</span> لم تُضبط مهلة تأكيد التجديد في سياسة {{ implode('، ', $renewals['unconfigured_years']) }}؛ لن ينقطع أي قيد تلقائياً حتى يضبطها رئيس الدراسة والامتحانات.</p>
+        @endif
+        @if(count($renewals['rows']) === 0)
+            <p class="small">لا توجد قيود منتسبين بانتظار التأكيد.</p>
+        @else
+            <table>
+                <thead><tr>@if($canConfirmRenewal)<th></th>@endif<th>الطالب</th><th>الفرع</th><th>المستوى</th><th>العام</th><th>آخر موعد للتأكيد</th><th>المتبقي</th></tr></thead>
+                <tbody>
+                @foreach($renewals['rows'] as $r)
+                    <tr>
+                        @if($canConfirmRenewal)<td><input type="checkbox" class="renewal-pick" value="{{ $r['enrollment_id'] }}" aria-label="تحديد"@if($r['expired']) disabled @endif></td>@endif
+                        <td>{{ $r['student'] }}</td><td>{{ $r['branch'] }}</td><td>{{ $r['level'] }}</td><td>{{ $r['year'] }}</td>
+                        <td>{{ $r['deadline'] ?? 'غير محددة' }}</td>
+                        <td>@if($r['days_remaining'] === null)<span class="badge">بلا مهلة</span>@elseif($r['expired'])<span class="badge bad">انتهت المهلة</span>@else{{ $r['days_remaining'] }} يوماً@endif</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @if($canConfirmRenewal)
+                <div class="actions"><button class="btn" id="btn-confirm-renewals" type="button">تأكيد تجديد المحدَّدين</button></div>
+            @endif
+        @endif
+    </div>
+
     @if(count($overdue) > 0)
         <div class="card wrap" id="overdue-board">
             <h2>فروع متأخرة في الترحيل</h2>
@@ -247,6 +274,11 @@
     }
     function bind(id, handler) { const el = document.getElementById(id); if (el) el.addEventListener('click', function () { handler(el); }); }
 
+    bind('btn-confirm-renewals', function (b) {
+        const ids = Array.prototype.map.call(document.querySelectorAll('.renewal-pick:checked'), function (c) { return +c.value; });
+        if (ids.length === 0) { show(false, 'حدّد قيداً واحداً على الأقل.'); return; }
+        call('POST', '/api/v1/rollover/intisab/confirm', { ids: ids }, b);
+    });
     bind('btn-plan', function (b) {
         call('POST', '/api/v1/rollover/runs', { branch: +b.dataset.branch, from_year: +b.dataset.from, to_year: +b.dataset.to }, b);
     });

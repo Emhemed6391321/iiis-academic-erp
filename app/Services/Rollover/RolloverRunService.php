@@ -208,7 +208,8 @@ class RolloverRunService
                 $source = StudentEnrollment::withoutGlobalScopes()->find($item->source_enrollment_id);
                 $target = $item->target_enrollment_id ? StudentEnrollment::withoutGlobalScopes()->find($item->target_enrollment_id) : null;
 
-                if ($target !== null && ! $target->isVoided()) {
+                // only a follow-up the run itself created is voided; one it adopted (e.g. made by an applied type change) is not the run's to undo
+                if ($target !== null && ! $target->isVoided() && $item->target_created_by_run) {
                     $this->ledger->void($target, "تراجع عن الترحيل: {$reason}", $actorId);
                     $this->restoreLegacyMirror($item, $target, (int) $row->to_year_id);
                 }

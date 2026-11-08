@@ -608,6 +608,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/rollover/items/{id}/exceptional', [$rollover, 'exceptional'])->whereNumber('id')->middleware('permission:rollover.run');
         Route::post('/rollover/students/{id}/movement-exception', [$rollover, 'movementException'])->whereNumber('id')->middleware('permission:rollover.override');
         $yearClose = \App\Http\Controllers\Api\Rollover\YearCloseController::class;
+        // N-2 / M-20: Intisab renewal (pending list; confirm one / several). enrollment_changes.request is the branch registration-side permission (no new code).
+        $renewal = \App\Http\Controllers\Api\Rollover\IntisabRenewalController::class;
+        Route::get('/rollover/intisab/pending', [$renewal, 'pending'])->middleware('permission:enrollment_changes.request|rollover.plan');
+        Route::post('/rollover/intisab/confirm', [$renewal, 'confirmMany'])->middleware('permission:enrollment_changes.request');
+        Route::post('/rollover/intisab/{id}/confirm', [$renewal, 'confirm'])->whereNumber('id')->middleware('permission:enrollment_changes.request');
         Route::get('/rollover/years/{id}/status', [$yearClose, 'status'])->whereNumber('id')->middleware('permission:year.close');
         Route::post('/rollover/years/{id}/close', [$yearClose, 'close'])->whereNumber('id')->middleware('permission:year.close');
         Route::post('/rollover/years/{id}/reopen', [$yearClose, 'reopen'])->whereNumber('id')->middleware('permission:year.close');

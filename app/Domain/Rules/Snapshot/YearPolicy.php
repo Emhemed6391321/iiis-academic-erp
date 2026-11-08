@@ -37,6 +37,7 @@ final readonly class YearPolicy
         public ?int $suspensionWindowDays,
         public ?int $topStudentsCount,
         public string $tieMode,
+        public ?int $intisabRenewalDays = null,
     ) {}
 
     /** @param array<string, mixed> $p */
@@ -67,6 +68,7 @@ final readonly class YearPolicy
             suspensionWindowDays: isset($p['enrollment_changes']['suspension_window_days']) ? (int) $p['enrollment_changes']['suspension_window_days'] : null,
             topStudentsCount: isset($p['reports']['top_students_count']) ? (int) $p['reports']['top_students_count'] : null,
             tieMode: (string) ($p['reports']['tie_mode'] ?? 'DENSE'),
+            intisabRenewalDays: isset($p['enrollment_changes']['intisab_renewal_days']) ? (int) $p['enrollment_changes']['intisab_renewal_days'] : null,
         );
     }
 }

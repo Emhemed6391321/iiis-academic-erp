@@ -168,6 +168,7 @@ class RolloverExecutor
         }
 
         $target = null;
+        $createdByRun = false;
         $actor = $run->decided_by !== null ? (int) $run->decided_by : null;
         if (in_array($item->outcome, [RolloverItem::OUTCOME_PROMOTE, RolloverItem::OUTCOME_REPEAT, RolloverItem::OUTCOME_EXCEPTIONAL, RolloverItem::OUTCOME_RESUME], true)) {
             $levelId = $item->outcome === RolloverItem::OUTCOME_PROMOTE ? $this->nextLevel((int) $source->study_year_id) : (int) $source->study_year_id;
@@ -179,6 +180,8 @@ class RolloverExecutor
                 'created_by_decision_id' => $run->administrative_decision_id,
                 'actor_id' => $actor,
             ]);
+            // only a row that did not exist before this item ran belongs to the run (a revert voids those and nothing else)
+            $createdByRun = $existing === null || ((int) $item->target_enrollment_id === (int) $existing->id && (bool) $item->target_created_by_run);
             // a row created by an APPLIED type change (US6) legitimately has the new type, and the level its decision chose
             $byTypeChange = $existing !== null && (int) $existing->previous_enrollment_id === (int) $source->id
                 && EnrollmentChangeRequest::withoutGlobalScopes()->where('enrollment_id', $source->id)->where('type', EnrollmentChangeRequest::TYPE_TYPE_CHANGE)
@@ -198,7 +201,7 @@ class RolloverExecutor
 
         $mirrorMoved = $target !== null && isset($legacyBefore) && $legacyAfter !== null && $legacyBefore !== $legacyAfter;
         $item->forceFill([
-            'status' => RolloverItem::STATUS_DONE, 'target_enrollment_id' => $target?->id, 'error' => null, 'processed_at' => now(),
+            'status' => RolloverItem::STATUS_DONE, 'target_enrollment_id' => $target?->id, 'target_created_by_run' => $target !== null && $createdByRun, 'error' => null, 'processed_at' => now(),
             'legacy_before' => $mirrorMoved ? $legacyBefore : null,
         ])->save();
         $audits[] = new AuditRecord(
