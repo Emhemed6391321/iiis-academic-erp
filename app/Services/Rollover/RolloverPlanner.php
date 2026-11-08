@@ -14,6 +14,7 @@ use App\Models\StudyYear;
 use App\Services\Academic\RuleSetResolver;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
+use App\Services\Results\AppealService;
 use App\Services\Results\ReleaseScopeResolver;
 use App\Services\Results\ResultGate;
 use App\Services\Results\ResultHistoryReader;
@@ -222,14 +223,8 @@ class RolloverPlanner
         foreach ($query->get()->chunk(self::CHUNK) as $chunk) {
             $ids = $chunk->pluck('id')->all();
             $results = EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $ids)->get()->groupBy('enrollment_id');
-            // an appeal blocks while it is open, and also after a CORRECTION decision until its recompute finished (US4: correction_pending);
-            // the column belongs to the appeals branch, so its absence is tolerated
-            $pendingCorrection = Schema::hasColumn('appeals', 'correction_pending');
-            $appeals = Appeal::withoutGlobalScopes()->whereIn('enrollment_id', $ids)
-                ->where(fn ($q) => $pendingCorrection
-                    ? $q->where('status', '!=', Appeal::STATUS_DECIDED)->orWhere('correction_pending', true)
-                    : $q->where('status', '!=', Appeal::STATUS_DECIDED))
-                ->pluck('enrollment_id')->flip();
+            // an appeal blocks while it is open, and after a CORRECTION decision until its unlock cycle and recompute finished (US4)
+            $appeals = array_flip(AppealService::enrollmentIdsHeldByAppeals($ids));
             $requests = EnrollmentChangeRequest::withoutGlobalScopes()->whereIn('enrollment_id', $ids)
                 ->whereIn('status', [EnrollmentChangeRequest::STATUS_PENDING_HQ, EnrollmentChangeRequest::STATUS_APPROVED, EnrollmentChangeRequest::STATUS_APPLIED])
                 ->get()->groupBy('enrollment_id');

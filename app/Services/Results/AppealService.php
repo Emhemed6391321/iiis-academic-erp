@@ -426,9 +426,34 @@ class AppealService
     /** True while a correction decided on this appeal still waits for its unlock cycle to finish. */
     public static function correctionPending(Appeal $appeal): bool
     {
-        $ids = AppealSubject::where('appeal_id', $appeal->id)->whereNotNull('unlock_request_id')->pluck('unlock_request_id');
+        return Appeal::withoutGlobalScopes()->whereKey($appeal->id)->where(fn ($q) => self::wherePendingCorrection($q))->exists();
+    }
 
-        return $ids->isNotEmpty() && UnlockRequest::withoutGlobalScopes()->whereIn('id', $ids)->whereIn('status', [UnlockRequest::PENDING, UnlockRequest::APPROVED])->exists();
+    /**
+     * Constrains an appeals query to those whose CORRECTION unlock cycle has not finished (an appeal subject points at an unlock request
+     * that is still PENDING or APPROVED). The single definition used by correctionPending() and by the rollover planner.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Appeal>  $query
+     */
+    public static function wherePendingCorrection($query): void
+    {
+        $query->whereExists(fn ($sub) => $sub->selectRaw('1')->from('appeal_subjects')
+            ->join('unlock_requests', 'unlock_requests.id', '=', 'appeal_subjects.unlock_request_id')
+            ->whereColumn('appeal_subjects.appeal_id', 'appeals.id')
+            ->whereIn('unlock_requests.status', [UnlockRequest::PENDING, UnlockRequest::APPROVED]));
+    }
+
+    /**
+     * Enrollment ids (of the given ones) that an appeal holds: not yet decided, or decided with its correction still pending.
+     *
+     * @param  array<int, int>  $enrollmentIds
+     * @return array<int, int>
+     */
+    public static function enrollmentIdsHeldByAppeals(array $enrollmentIds): array
+    {
+        return Appeal::withoutGlobalScopes()->whereIn('enrollment_id', $enrollmentIds)
+            ->where(fn ($q) => $q->where('status', '!=', Appeal::STATUS_DECIDED)->orWhere(fn ($w) => self::wherePendingCorrection($w)))
+            ->pluck('enrollment_id')->map(fn ($i) => (int) $i)->unique()->values()->all();
     }
 
     /** failed_only of the policy the release was approved under (its frozen version); true when the policy says nothing. */

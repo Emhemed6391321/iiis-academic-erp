@@ -3,7 +3,11 @@
 namespace Tests\Feature\Rollover;
 
 use App\Exceptions\Results\ResultsException;
+use App\Models\Marks\Mark;
+use App\Models\Marks\MarkSheet;
+use App\Models\Marks\UnlockRequest;
 use App\Models\Results\Appeal;
+use App\Models\Results\AppealSubject;
 use App\Models\Results\EnrollmentChangeRequest;
 use App\Models\Results\ResultRelease;
 use App\Models\Results\RolloverItem;
@@ -11,6 +15,9 @@ use App\Models\Results\RolloverRun;
 use App\Models\StudentEnrollment;
 use App\Services\Rollover\RolloverPlanner;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Feature\Results\BuildsAppeals;
 use Tests\Support\CountsWrites;
 use Tests\Support\Fingerprint;
 
@@ -21,6 +28,7 @@ use Tests\Support\Fingerprint;
  */
 class RolloverPlannerTest extends RolloverTestCase
 {
+    use BuildsAppeals;
     use CountsWrites;
 
     private function planner(): RolloverPlanner
@@ -249,22 +257,37 @@ class RolloverPlannerTest extends RolloverTestCase
 
     public function test_a_decided_appeal_with_a_pending_correction_blocks_until_the_recompute(): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasColumn('appeals', 'correction_pending')) {
-            $this->markTestSkipped('appeals.correction_pending arrives with the US4 branch; this test runs once it is merged.');
-        }
-        $e = $this->enrolled('PROMOTED');
-        $this->release($this->branchA);
-        $rel = ResultRelease::withoutGlobalScopes()->first();
-        $id = Appeal::withoutGlobalScopes()->create([
-            'appeal_number' => 'AP-2031-000002', 'branch_id' => $this->branchA->id, 'enrollment_id' => $e->id, 'release_id' => $rel->id,
-            'round' => 'FIRST', 'filed_by' => $this->superAdmin()->id, 'filed_at' => now(), 'status' => 'DECIDED',
-        ])->id;
-        DB::table('appeals')->where('id', $id)->update(['correction_pending' => true]);
+        Storage::fake('local');
+        $student = $this->firstRound($this->branchA, ['fail1' => 'fail1', 'pass' => 'pass'])['fail1']; // rules are already published by the fixture
+        $this->announce($this->branchA, $this->yearId);
+        $this->openMarksModule();
+        $subjectId = $this->failedSubjects($student)[0];
+        $mark = Mark::withoutGlobalScopes()->where('enrollment_id', $student->id)
+            ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('subject_id', $subjectId)->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
+        [$appealId] = $this->escalatedAppeal($student, 'CORRECTION', $mark->id, (string) ((float) $mark->raw_value + 1));
+        $this->assertSame('OPEN_APPEAL', $this->decisions()[$student->id]['block_reason']);
 
-        $this->assertSame('OPEN_APPEAL', $this->decisions()[$e->id]['block_reason']);
+        // the CORRECTION decision opens a real unlock request: the appeal is DECIDED, yet the correction has not happened
+        $this->decide($appealId, 'CORRECTION')->assertOk();
+        $unlockId = (int) AppealSubject::where('appeal_id', $appealId)->value('unlock_request_id');
+        $this->assertSame('DECIDED', $this->appealRow($appealId)->status);
+        $this->assertSame('PENDING', UnlockRequest::withoutGlobalScopes()->find($unlockId)->status);
+        $this->assertSame('OPEN_APPEAL', $this->decisions()[$student->id]['block_reason'], 'a PENDING unlock keeps the enrollment blocked');
 
-        DB::table('appeals')->where('id', $id)->update(['correction_pending' => false]);
-        $this->assertSame('PROMOTE', $this->decisions()[$e->id]['outcome']);
+        $this->actingAs($this->director())->postJson("/api/v1/marks/unlock-requests/{$unlockId}/decide", ['outcome' => 'APPROVED'])->assertOk();
+        $this->assertSame('APPROVED', UnlockRequest::withoutGlobalScopes()->find($unlockId)->status);
+        $this->assertSame('OPEN_APPEAL', $this->decisions()[$student->id]['block_reason'], 'an APPROVED unlock keeps the enrollment blocked');
+
+        // the cycle completes: cell saved, sheet re-approved -> unlock CONSUMED, result recomputed
+        $manager = $this->filer();
+        $fresh = Mark::withoutGlobalScopes()->findOrFail($mark->id);
+        $this->actingAs($manager)->postJson("/api/v1/marks/sheets/{$mark->mark_sheet_id}/marks", [
+            'batch_uuid' => (string) Str::uuid(), 'cells' => [['mark_id' => $fresh->id, 'value' => (float) $mark->raw_value + 1, 'expected_version' => $fresh->version]],
+        ])->assertOk();
+        $this->actingAs($manager)->postJson("/api/v1/marks/sheets/{$mark->mark_sheet_id}/reapprove", ['version' => MarkSheet::withoutGlobalScopes()->find($mark->mark_sheet_id)->version])->assertOk();
+
+        $this->assertSame('CONSUMED', UnlockRequest::withoutGlobalScopes()->find($unlockId)->status);
+        $this->assertNotSame('OPEN_APPEAL', $this->decisions()[$student->id]['block_reason'] ?? null, 'once the recompute finished the appeal no longer blocks');
     }
 
     public function test_the_target_must_be_a_later_open_year(): void
