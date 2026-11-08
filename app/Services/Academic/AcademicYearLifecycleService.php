@@ -151,6 +151,35 @@ final class AcademicYearLifecycleService
     }
 
     /**
+     * CLOSED -> DRAFT (feature 005 US7; the caller records the numbered decision). The year is unlocked but NOT made the current
+     * year; activating it again stays the usual explicit step. Nothing is deleted or edited.
+     */
+    public function reopen(AcademicYear $year, string $reason): AcademicYear
+    {
+        $reason = $this->reason($reason);
+
+        return DB::transaction(function () use ($year, $reason): AcademicYear {
+            $target = $year->fresh();
+            if ($target->lifecycle !== YearLifecycleMapper::CLOSED) {
+                throw new AcademicYearException('YEAR_NOT_CLOSED', "العام «{$target->name}» غير مغلق.");
+            }
+
+            $old = $this->snapshot($target);
+            $this->writeLifecycle($target, YearLifecycleMapper::DRAFT, ['locked_by' => null, 'locked_at' => null]);
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'ACADEMIC_YEAR_REOPENED',
+                entityType: 'academic_year',
+                entityId: $target->id,
+                old: $old,
+                new: $this->snapshot($target->fresh()),
+                reason: $reason,
+            ));
+
+            return $target->fresh();
+        });
+    }
+
+    /**
      * Edits the Gregorian and/or Hijri label (C-15). Keys: label_gregorian, label_hijri, label_hijri_is_proposed.
      *
      * @param  array<string, mixed>  $labels

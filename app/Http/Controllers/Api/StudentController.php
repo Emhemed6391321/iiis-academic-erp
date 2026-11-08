@@ -508,6 +508,12 @@ class StudentController extends Controller
             ], 403);
         }
 
+        // feature 005 US7 (FR-036): changing the level or the enrollment type is a movement; refused until the previous year is rolled over
+        if (($request->filled('study_type') && $request->input('study_type') !== $student->study_type)
+            || ($request->filled('current_study_year_id') && (int) $request->input('current_study_year_id') !== (int) $student->current_study_year_id)) {
+            app(\App\Services\Rollover\RolloverGate::class)->assertStudentMovable($student, $user);
+        }
+
         // 2. Validation. The category falls back to the stored one, and the same Libyan rules as registration apply before the rules are built.
         if (!$request->filled('nationality_category')) {
             $request->merge(['nationality_category' => $student->nationality_category ?: 'LIBYAN']);

@@ -77,6 +77,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/appeals', [\App\Http\Controllers\Results\AppealsPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:appeals.file|appeals.review|appeals.decide'])->name('appeals.index');
 
+    // Feature 005 US7: the yearly rollover console (dry run, blocked list, progress, reconciliation, revert), the HQ overdue board and the year close box.
+    Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:rollover.plan'])->name('rollover.index');
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();

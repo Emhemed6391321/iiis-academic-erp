@@ -577,6 +577,27 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::put('/appeals/{id}/review', [$appeal, 'review'])->whereNumber('id')->middleware('permission:appeals.review');
         Route::post('/appeals/{id}/submit-report', [$appeal, 'submitReport'])->whereNumber('id')->middleware('permission:appeals.review');
         Route::post('/appeals/{id}/decide', [$appeal, 'decide'])->whereNumber('id')->middleware('permission:appeals.decide');
+
+        // US7: yearly rollover of one branch (dry run -> run -> reconciliation -> revert) and the year close / reopen.
+        $rollover = \App\Http\Controllers\Api\Rollover\RolloverController::class;
+        Route::get('/rollover/preview', [$rollover, 'preview'])->middleware('permission:rollover.plan');
+        Route::get('/rollover/overdue', [$rollover, 'overdue'])->middleware('permission:rollover.plan');
+        Route::post('/rollover/runs', [$rollover, 'store'])->middleware('permission:rollover.plan');
+        Route::get('/rollover/runs/{id}', [$rollover, 'show'])->whereNumber('id')->middleware('permission:rollover.plan');
+        Route::get('/rollover/runs/{id}/items', [$rollover, 'items'])->whereNumber('id')->middleware('permission:rollover.plan');
+        Route::get('/rollover/runs/{id}/reconciliation', [$rollover, 'reconciliation'])->whereNumber('id')->middleware('permission:rollover.plan');
+        Route::post('/rollover/runs/{id}/start', [$rollover, 'start'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/runs/{id}/advance', [$rollover, 'advance'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/runs/{id}/pause', [$rollover, 'pause'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/runs/{id}/cancel', [$rollover, 'cancel'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/runs/{id}/revert', [$rollover, 'revert'])->whereNumber('id')->middleware('permission:rollover.override');
+        Route::post('/rollover/items/{id}/retry', [$rollover, 'retry'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/items/{id}/exceptional', [$rollover, 'exceptional'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/students/{id}/movement-exception', [$rollover, 'movementException'])->whereNumber('id')->middleware('permission:rollover.override');
+        $yearClose = \App\Http\Controllers\Api\Rollover\YearCloseController::class;
+        Route::get('/rollover/years/{id}/status', [$yearClose, 'status'])->whereNumber('id')->middleware('permission:year.close');
+        Route::post('/rollover/years/{id}/close', [$yearClose, 'close'])->whereNumber('id')->middleware('permission:year.close');
+        Route::post('/rollover/years/{id}/reopen', [$yearClose, 'reopen'])->whereNumber('id')->middleware('permission:year.close');
     });
 });
 

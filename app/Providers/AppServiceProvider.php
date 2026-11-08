@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Feature 003: no year-close veto until a later feature binds its own guard (INTEGRATION 2).
-        $this->app->bind(\App\Contracts\Academic\YearCloseGuard::class, \App\Contracts\Academic\NullYearCloseGuard::class);
+        // Feature 005 US7 binds the real guard (inert while the results_rollover module is closed; NullYearCloseGuard stays as the documented fallback).
+        $this->app->bind(\App\Contracts\Academic\YearCloseGuard::class, \App\Services\Rollover\YearCloseGuardImpl::class);
         // Feature 002: numbered administrative decisions are append-only (corrections are later decisions).
         \App\Services\Safety\AppendOnlyGuard::register('administrative_decisions', 'trg_decision', null, 'DECISION_APPEND_ONLY');
         // Feature 003 US8: the enrollment status-change chain is append-only.

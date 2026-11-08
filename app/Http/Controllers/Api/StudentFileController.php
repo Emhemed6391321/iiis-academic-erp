@@ -624,6 +624,9 @@ class StudentFileController extends Controller
 
     public function submitStatusRequest(Request $request, Student $student, StudentStateMachineService $stateMachine): JsonResponse
     {
+        // feature 005 US7 (FR-036): no movement before the previous year's record is rolled over (inert while the module is closed)
+        app(\App\Services\Rollover\RolloverGate::class)->assertStudentMovable($student, Auth::user());
+
         $request->validate([
             'request_type'           => 'required|in:PAUSE,RENEWAL',
             'target_academic_year_id'=> 'nullable|exists:academic_years,id',
@@ -788,6 +791,9 @@ class StudentFileController extends Controller
 
     public function transferStudent(Request $request, Student $student): JsonResponse
     {
+        // feature 005 US7 (FR-036): no movement before the previous year's record is rolled over (inert while the module is closed)
+        app(\App\Services\Rollover\RolloverGate::class)->assertStudentMovable($student, Auth::user());
+
         $request->validate([
             'to_branch_id' => 'required|exists:branches,id|different:from_branch_id',
             'reason'       => 'required|string|min:5',

@@ -1018,6 +1018,11 @@ class SettingsController extends Controller
      */
     public function simulateStudentProgression(Request $request): JsonResponse
     {
+        // feature 005 US7 (FR-042): the legacy in-place progression is gone while the new rollover is on
+        if (\App\Services\Rollover\LegacyRolloverGuard::active()) {
+            return \App\Services\Rollover\LegacyRolloverGuard::response();
+        }
+
         $validator = Validator::make($request->all(), [
             'from_academic_year_id' => 'required|exists:academic_years,id',
             'to_academic_year_id'   => 'required|exists:academic_years,id|different:from_academic_year_id',
@@ -1156,6 +1161,11 @@ class SettingsController extends Controller
      */
     public function executeStudentProgression(Request $request): JsonResponse
     {
+        // feature 005 US7 (FR-042): the legacy in-place progression is gone while the new rollover is on
+        if (\App\Services\Rollover\LegacyRolloverGuard::active()) {
+            return \App\Services\Rollover\LegacyRolloverGuard::response();
+        }
+
         $validator = Validator::make($request->all(), [
             'from_academic_year_id' => 'required|exists:academic_years,id',
             'to_academic_year_id'   => 'required|exists:academic_years,id|different:from_academic_year_id',

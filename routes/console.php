@@ -52,6 +52,12 @@ Schedule::command('enrollments:backfill', ['--since' => '3 days ago'])
     ->withoutOverlapping()
     ->runInBackground();
 
+// 8. 005 (US7): إنذار الفروع المتأخرة في الترحيل السنوي - إنذار واحد لكل فرع في اليوم، لا يعتمد على عامل طوابير (O-1)
+Schedule::command('rollover:warn-overdue')
+    ->dailyAt('07:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')
