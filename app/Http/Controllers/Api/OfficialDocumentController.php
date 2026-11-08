@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DocumentType;
+use App\Models\IssuedDocument;
+use App\Services\Documents\Exceptions\DocumentActionRefused;
 use App\Services\Documents\DocumentIssuanceService;
 use App\Services\Documents\Exceptions\IssuanceBlocked;
 use App\Services\Documents\IssueRequest;
@@ -84,39 +86,157 @@ class OfficialDocumentController extends Controller
         return response()->json(['success' => true, 'data' => ['allowed' => true, 'reasons' => [], 'missing_signatories' => []]]);
     }
 
+    /** The columns an archive viewer sees: never the file path, the file hash or the HMAC. */
+    private function present(IssuedDocument $d, bool $withEvents = false): array
+    {
+        $row = [
+            'id' => $d->id, 'serial_label' => $d->serial_label, 'document_type' => $d->type?->code, 'document_type_name' => $d->type?->name_ar,
+            'status' => $d->status, 'branch_id' => $d->branch_id, 'student_id' => $d->student_id, 'student_name' => $d->student?->full_name,
+            'enrollment_id' => $d->enrollment_id, 'academic_year_id' => $d->academic_year_id, 'round' => $d->round, 'result_label' => $d->result_label,
+            'supersedes_id' => $d->supersedes_id, 'issued_by' => $d->issued_by, 'issued_at' => $d->issued_at?->format('Y-m-d H:i:s'),
+            'approved_central_at' => $d->approved_central_at?->format('Y-m-d H:i:s'), 'revoked_at' => $d->revoked_at?->format('Y-m-d H:i:s'),
+            'revoke_reason' => $d->revoke_reason, 'source_changed_at' => $d->source_changed_at?->format('Y-m-d H:i:s'), 'print_count' => $d->print_count,
+            'download_url' => url('/api/v1/documents/' . $d->id . '/file'),
+        ];
+        if ($withEvents) {
+            $row['reissued_as'] = IssuedDocument::withoutGlobalScopes()->where('supersedes_id', $d->id)->value('id');
+            $row['events'] = $d->events()->orderBy('id')->get(['event', 'actor_id', 'reason', 'meta', 'created_at'])->map(fn ($e) => [
+                'event' => $e->event, 'actor_id' => $e->actor_id, 'reason' => $e->reason, 'meta' => $e->meta, 'created_at' => $e->created_at?->format('Y-m-d H:i:s'),
+            ])->all();
+        }
+
+        return $row;
+    }
+
+    /** The branch scope turns a foreign branch's document into a plain 404. */
+    private function find(int $id): IssuedDocument
+    {
+        return IssuedDocument::query()->with(['type', 'student'])->findOrFail($id);
+    }
+
+    private function refused(DocumentActionRefused $e): JsonResponse
+    {
+        return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage()], $e->status);
+    }
+
     public function show(int $id): JsonResponse
     {
-        return $this->pending();
+        return response()->json(['success' => true, 'data' => $this->present($this->find($id), true)]);
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return $this->pending();
+        $query = IssuedDocument::query()->with(['type', 'student'])
+            ->whereNotIn('status', [IssuedDocument::STATUS_ISSUING])
+            ->when($request->filled('type'), fn ($q) => $q->whereIn('document_type_id', DocumentType::where('code', $request->input('type'))->select('id')))
+            ->when($request->filled('year'), fn ($q) => $q->where('academic_year_id', (int) $request->input('year')))
+            ->when($request->filled('branch_id'), fn ($q) => $q->where('branch_id', (int) $request->input('branch_id')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', (string) $request->input('status')))
+            ->when($request->filled('serial'), fn ($q) => $q->where('serial_label', 'like', '%' . addcslashes((string) $request->input('serial'), '%_\\') . '%'))
+            ->when($request->filled('student_id'), fn ($q) => $q->where('student_id', (int) $request->input('student_id')))
+            ->when($request->filled('student'), function ($q) use ($request) {
+                $term = '%' . addcslashes(trim((string) $request->input('student')), '%_\\') . '%';
+                $q->whereIn('student_id', \App\Models\Student::withoutGlobalScopes()->where(fn ($s) => $s->where('first_name', 'like', $term)->orWhere('family_name', 'like', $term))->select('id'));
+            })
+            ->orderByDesc('id');
+
+        $page = $query->paginate(min(100, max(1, (int) $request->input('per_page', 25))));
+
+        return response()->json([
+            'success' => true,
+            'data' => $page->getCollection()->map(fn (IssuedDocument $d) => $this->present($d))->values(),
+            'meta' => ['total' => $page->total(), 'per_page' => $page->perPage(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage()],
+        ]);
     }
 
-    public function file(int $id): JsonResponse
+    /** Reprint: streams the archived file itself (same bytes, same serial) after the integrity check; audited. */
+    public function file(Request $request, int $id)
     {
-        return $this->pending();
+        $document = $this->find($id);
+
+        try {
+            $stream = $this->issuance->reprint($document, $request->user(), $request->filled('reason') ? mb_substr((string) $request->input('reason'), 0, 255) : null);
+        } catch (DocumentActionRefused $e) {
+            return $this->refused($e);
+        }
+
+        $ext = pathinfo((string) $document->file_path, PATHINFO_EXTENSION);
+        $mime = $ext === 'pdf' ? 'application/pdf' : 'text/html; charset=UTF-8';
+
+        return response()->stream(function () use ($stream): void {
+            fpassthru($stream);
+            fclose($stream);
+        }, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . $document->serial_label . '.' . $ext . '"',
+            'Content-Length' => (string) $document->file_size,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
-    public function reissue(int $id): JsonResponse
+    public function reissue(Request $request, int $id): JsonResponse
     {
-        return $this->pending();
+        $data = $request->validate(['reason' => 'required|string|min:5|max:500']);
+        $document = $this->find($id);
+
+        try {
+            $new = $this->issuance->reissue($document, trim($data['reason']), $request->user());
+        } catch (DocumentActionRefused $e) {
+            return $this->refused($e);
+        } catch (IssuanceBlocked $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage(), 'gate' => $e->errorCode, 'code' => $e->errorCode], 422);
+        } catch (\RuntimeException $e) {
+            if (str_starts_with($e->getMessage(), 'تعذّر إصدار رقم تسلسلي')) {
+                return response()->json(['success' => false, 'code' => 'SERIAL_BUSY', 'message' => $e->getMessage()], 409);
+            }
+            throw $e;
+        }
+
+        return response()->json(['success' => true, 'message' => 'أُعيد إصدار الوثيقة برقم جديد.', 'data' => [
+            'id' => $new->id, 'serial_label' => $new->serial_label, 'status' => $new->status, 'supersedes_id' => $document->id,
+            'download_url' => url('/api/v1/documents/' . $new->id . '/file'),
+        ]], 201);
     }
 
-    public function revoke(int $id): JsonResponse
+    public function revoke(Request $request, int $id): JsonResponse
     {
-        return $this->pending();
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500', function ($attr, $value, $fail) {
+            if (mb_strlen(trim((string) $value)) < 10) {
+                $fail('سبب الإلغاء يجب ألا يقل عن 10 أحرف.');
+            }
+        }]]);
+        $document = $this->find($id);
+
+        try {
+            $d = $this->issuance->revoke($document, trim($data['reason']), $request->user());
+        } catch (DocumentActionRefused $e) {
+            return $this->refused($e);
+        }
+
+        return response()->json(['success' => true, 'message' => 'أُلغيت الوثيقة.', 'data' => ['id' => $d->id, 'status' => $d->status]]);
     }
 
-    public function approveCentral(int $id): JsonResponse
+    public function approveCentral(Request $request, int $id): JsonResponse
     {
-        return $this->pending();
+        $document = $this->find($id);
+
+        try {
+            $d = $this->issuance->approveCentral($document, $request->user());
+        } catch (DocumentActionRefused $e) {
+            return $this->refused($e);
+        }
+
+        return response()->json(['success' => true, 'message' => 'اعتُمدت الوثيقة مركزياً.', 'data' => ['id' => $d->id, 'status' => $d->status]]);
     }
 
+    /** VALID documents whose source results changed after issuing: candidates for reissue. */
     public function stale(): JsonResponse
     {
-        return $this->pending();
+        $rows = IssuedDocument::query()->with(['type', 'student'])->where('status', IssuedDocument::STATUS_VALID)
+            ->whereNotNull('source_changed_at')->orderByDesc('source_changed_at')->limit(500)->get();
+
+        return response()->json(['success' => true, 'data' => $rows->map(fn (IssuedDocument $d) => $this->present($d))->values()]);
     }
 
     public function batch(): JsonResponse

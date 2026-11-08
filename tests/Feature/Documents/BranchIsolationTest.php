@@ -38,4 +38,17 @@ class BranchIsolationTest extends PassFormTestCase
         $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/preflight', $this->body($e))
             ->assertOk()->assertJsonPath('data.allowed', false)->assertJsonPath('data.reasons.0.gate', 'WRONG_BRANCH');
     }
+
+    public function test_file_download_own_branch_other_branch_no_permission_and_closed(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment();
+        $id = $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(201)->json('data.id');
+
+        $this->actingAs($this->issuer())->get("/api/v1/documents/{$id}/file")->assertOk();
+        $this->actingAs($this->issuer($this->branchB))->get("/api/v1/documents/{$id}/file")->assertStatus(404);
+        $this->actingAs($this->userWithRole('hq_it_office'))->get("/api/v1/documents/{$id}/file")->assertStatus(403);
+        \App\Support\Modules\FeatureSwitch::set('official_documents', false);
+        $this->actingAs($this->issuer())->get("/api/v1/documents/{$id}/file")->assertStatus(423);
+    }
 }

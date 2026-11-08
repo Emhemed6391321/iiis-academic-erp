@@ -64,6 +64,12 @@ Schedule::command('results:close-intisab-renewals')
     ->withoutOverlapping()
     ->runInBackground();
 
+// 006 (T052): فحص أسبوعي لسلامة أرشيف الوثائق الرسمية (SHA-256 + HMAC) وإبطال الوثائق العالقة في الإصدار؛ للقراءة فقط للوثائق السليمة، ولا يحتاج worker.
+Schedule::command('documents:verify-archive')
+    ->weeklyOn(5, '04:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

@@ -236,7 +236,7 @@
         @endif
 
         {{-- 006: الوثائق الرسمية. Rendered only for an issuer while the module is open. --}}
-        @if(auth()->user() && auth()->user()->hasPermission('documents.issue_branch|documents.issue_central') && \App\Support\Modules\FeatureSwitch::isOpen('official_documents'))
+        @if(auth()->user() && auth()->user()->hasPermission('documents.issue_branch|documents.issue_central|documents.archive.view') && \App\Support\Modules\FeatureSwitch::isOpen('official_documents'))
         <div data-od-sidebar-group="official-documents">
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الوثائق الرسمية</span>
