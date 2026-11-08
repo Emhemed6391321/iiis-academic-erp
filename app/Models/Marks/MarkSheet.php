@@ -5,6 +5,7 @@ namespace App\Models\Marks;
 use App\Models\Traits\BelongsToBranch;
 use Database\Factories\Marks\MarkSheetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasImportProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,6 +35,7 @@ use LogicException;
 class MarkSheet extends Model
 {
     use BelongsToBranch;
+    use HasImportProvenance;
     use HasFactory;
 
     public const STATUS_DRAFT = 'draft';

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasImportProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,7 @@ use Carbon\Carbon;
 class Student extends Model
 {
     use HasFactory, BelongsToBranch;
+    use HasImportProvenance;
 
     /** Disability types that make the student blind (drives the `blind` requirement flag and, in US8, the computer exemption). */
     public const BLIND_DISABILITY_LABELS = ['بصرية / كف بصر', 'بصرية', 'العمى / كف البصر'];

@@ -6,6 +6,7 @@ use App\Models\StudentEnrollment;
 use App\Models\Traits\BelongsToBranch;
 use Database\Factories\Marks\MarkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasImportProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -28,6 +29,7 @@ use LogicException;
 class Mark extends Model
 {
     use BelongsToBranch;
+    use HasImportProvenance;
     use HasFactory;
 
     public const EMPTY = 'EMPTY';

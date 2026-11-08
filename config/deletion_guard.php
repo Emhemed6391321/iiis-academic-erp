@@ -30,6 +30,8 @@ return [
                 ['table' => 'document_verifications', 'fk' => 'student_id', 'label' => 'وثائق صادرة'],
                 ['table' => 'student_enrollments', 'fk' => 'student_id', 'label' => 'سجلات قيد سنوي'],
                 ['table' => 'marks', 'fk' => 'enrollment_id', 'via' => ['table' => 'student_enrollments', 'fk' => 'student_id'], 'label' => 'درجات مرصودة'],
+                // feature 007: old study numbers are kept forever (client decision)
+                ['table' => 'legacy_study_numbers', 'fk' => 'student_id', 'label' => 'أرقام قيد قديمة'],
             ],
             'blocker_columns' => [
                 ['column' => 'academic_number', 'label' => 'رقم قيد رسمي'],
@@ -154,9 +156,31 @@ return [
                 ['table' => 'subject_results', 'fk' => 'enrollment_id', 'label' => 'نتائج مقررات'],
                 ['table' => 'appeals', 'fk' => 'enrollment_id', 'label' => 'طعون'],
                 ['table' => 'rollover_items', 'fk' => 'source_enrollment_id', 'label' => 'بنود ترحيل سنوي'],
+                // feature 007: official-vs-computed discrepancies of an imported year
+                ['table' => 'import_discrepancies', 'fk' => 'student_enrollment_id', 'label' => 'فروق نتائج مستوردة'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'void', 'label' => 'إلغاء سجل القيد مع ذكر السبب بدل حذفه'],
+        ],
+        // feature 007: an import batch with any staged row, issue or live record is never deleted (roll it back instead)
+        'import_batches' => [
+            'label' => 'دفعة الاستيراد',
+            'table' => 'import_batches',
+            'blockers' => [
+                ['table' => 'import_rows', 'fk' => 'import_batch_id', 'label' => 'صفوف مرحّلة'],
+                ['table' => 'import_issues', 'fk' => 'import_batch_id', 'label' => 'ملاحظات تحقق'],
+                ['table' => 'import_discrepancies', 'fk' => 'import_batch_id', 'label' => 'فروق نتائج'],
+                ['table' => 'import_field_changes', 'fk' => 'import_batch_id', 'label' => 'تعديلات حقول'],
+                ['table' => 'legacy_study_numbers', 'fk' => 'import_batch_id', 'label' => 'أرقام قيد قديمة'],
+                ['table' => 'students', 'fk' => 'import_batch_id', 'label' => 'طلبة مستوردون'],
+                ['table' => 'student_enrollments', 'fk' => 'import_batch_id', 'label' => 'قيود مستوردة'],
+                ['table' => 'mark_sheets', 'fk' => 'import_batch_id', 'label' => 'كشوف درجات مستوردة'],
+                ['table' => 'marks', 'fk' => 'import_batch_id', 'label' => 'درجات مستوردة'],
+                ['table' => 'enrollment_results', 'fk' => 'import_batch_id', 'label' => 'نتائج مستوردة'],
+                ['table' => 'subject_results', 'fk' => 'import_batch_id', 'label' => 'نتائج مقررات مستوردة'],
+            ],
+            'blocker_columns' => [],
+            'alternative' => ['action' => 'rollback', 'label' => 'التراجع عن الدفعة بسبب مكتوب بدل حذفها'],
         ],
         'rule_sets' => [
             'label' => 'حزمة قواعد التقويم',

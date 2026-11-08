@@ -70,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
             return null;
         });
 
+        // Feature 007: historical import is central-only (the `can:import-central,...ImportBatch` route middleware).
+        \Illuminate\Support\Facades\Gate::policy(\App\Models\Import\ImportBatch::class, \App\Policies\ImportPolicy::class);
+
         try {
             $activeYear = \App\Models\AcademicYear::where('is_current', true)->first()
                 ?: \App\Models\AcademicYear::selectable()->orderByDesc('id')->first();

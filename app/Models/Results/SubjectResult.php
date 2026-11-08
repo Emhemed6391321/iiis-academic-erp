@@ -5,6 +5,7 @@ namespace App\Models\Results;
 use App\Models\Traits\BelongsToBranch;
 use Database\Factories\Results\SubjectResultFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasImportProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -15,6 +16,7 @@ use LogicException;
 class SubjectResult extends Model
 {
     use BelongsToBranch;
+    use HasImportProvenance;
     use HasFactory;
 
     public const STATE_COMPUTED = 'COMPUTED';

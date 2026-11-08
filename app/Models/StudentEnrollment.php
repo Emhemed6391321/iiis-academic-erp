@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Builders\StudentEnrollmentBuilder;
 use App\Models\Traits\BelongsToBranch;
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\HasImportProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,6 +34,7 @@ use LogicException;
 class StudentEnrollment extends Model
 {
     use BelongsToBranch;
+    use HasImportProvenance;
 
     public const STATUSES = ['ENROLLED', 'PROVISIONAL', 'SUSPENDED', 'DISCONTINUED', 'TRANSFERRED', 'PROMOTED', 'HELD_BACK', 'FAILED', 'GRADUATED'];
 

@@ -41,6 +41,10 @@ return [
         'YEAR_CLOSED',
         'YEAR_REOPENED',
         'ACADEMIC_YEAR_REOPENED',
+        // feature 007 (historical import): rejection, rollback and code-map changes always carry a reason
+        'IMPORT_REJECTED',
+        'IMPORT_ROLLED_BACK',
+        'IMPORT_CODE_CHANGED',
     ],
 
     // Events that must name the approving user.
@@ -50,6 +54,7 @@ return [
         'GRADE_UNLOCKED',
         'CORE_DATA_CHANGED',
         'ADMIN_DECISION_ISSUED',
+        'IMPORT_APPROVED',
     ],
 
     // Events that must reference an administrative / unlock request number.
@@ -179,5 +184,16 @@ return [
         'ACADEMIC_YEAR_REOPENED',
         // decision M-5: marks:set-grade-system (MARKS / LEGACY owner of an academic year)
         'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
+        // feature 007 (historical import), tasks T004. Granularity: one entry per import CHUNK (client decision C-1).
+        'IMPORT_UPLOADED',
+        'IMPORT_VALIDATED',
+        'IMPORT_CODE_CHANGED',
+        'IMPORT_APPROVED',
+        'IMPORT_REJECTED',
+        'IMPORT_STARTED',
+        'IMPORT_CHUNK_COMMITTED',
+        'IMPORT_CHUNK_FAILED',
+        'IMPORT_COMPLETED',
+        'IMPORT_ROLLED_BACK',
     ],
 ];

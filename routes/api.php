@@ -536,6 +536,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/legacy/grades', [\App\Http\Controllers\Api\Marks\LegacyGradesController::class, 'grades'])->middleware('permission:marks.view');
     });
 
+    // Historical import (feature 007, module historical_import; central roles only): /api/v1/import/* lives in routes/import.php.
+    require __DIR__ . '/import.php';
+
     // =========================================================================
     // 26. Results, rounds, appeals, enrollment changes and yearly rollover (feature 005, module results_rollover; closed
     //     until a super_admin opens it). The story phases add the routes inside these groups; every route carries

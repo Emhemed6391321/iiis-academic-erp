@@ -1,0 +1,41 @@
+<?php
+
+/*
+ | Historical import (feature 007). The module key `historical_import` is CLOSED until a super_admin opens it
+ | (config/feature_modules.php). Nothing here runs by itself: an import only executes after a central user approves it.
+ */
+return [
+    // Files up to this many rows may be parsed/validated/run inside one HTTP request slice; larger ones wait for `import:run`.
+    'http_max_rows' => 5000,
+    'direct_parse_rows' => 20000,
+    'max_file_rows' => 100000,
+    'max_file_mb' => 50,
+
+    // run-slice (HTTP) is allowed only inside this window, Libya time, unless forced; small batches are always allowed.
+    'allowed_hours' => ['from' => '20:00', 'to' => '06:00', 'timezone' => 'Africa/Tripoli'],
+
+    // Rows per transaction. The runner doubles the size when a chunk takes < 100 ms and halves it above 400 ms.
+    'chunk_default' => 500,
+    'chunk_marks' => 1000,
+    'chunk_min' => 100,
+    'chunk_max' => 2000,
+    'chunk_fast_ms' => 100,
+    'chunk_slow_ms' => 400,
+    'sleep_ms_between_chunks' => 50,
+
+    // A runner whose heartbeat is older than this is considered dead and its lock may be reclaimed.
+    'heartbeat_dead_seconds' => 120,
+
+    'wal_checkpoint_every_chunks' => 50,
+
+    // Drop-folder for files too big for the web upload limits (R3); files here are picked up by name.
+    'inbox_path' => storage_path('app/private/imports/inbox'),
+    // Normalised CSV spools (one per batch) live here; never inside public/.
+    'spool_dir' => storage_path('app/private/imports/spool'),
+
+    // The academic year whose numbering sequence new academic numbers continue from (Q-007b).
+    'numbering_year_label' => '2026-2027',
+
+    'template_types' => ['students', 'enrollments', 'marks'],
+    'template_version' => 1,
+];
