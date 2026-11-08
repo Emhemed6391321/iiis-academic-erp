@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Feature 006: the immutable archive of issued official documents. Private (never served by the web server) and inside
+        // storage/app/private, so the 001 backup of that folder already covers it.
+        'issued_documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/issued_documents'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

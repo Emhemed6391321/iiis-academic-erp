@@ -70,6 +70,11 @@
             @if(auth()->user() && auth()->user()->hasGlobalAccessScope() && auth()->user()->hasPermission('import.view') && \App\Support\Modules\FeatureSwitch::isOpen('historical_import'))
                 @include('dashboard.sections.import')
             @endif
+            {{-- 006: الوثائق الرسمية (hidden unless the user may issue and the module is open) --}}
+            @if(auth()->user() && auth()->user()->hasPermission('documents.issue_branch|documents.issue_central|documents.archive.view|documents.templates.manage') && \App\Support\Modules\FeatureSwitch::isOpen('official_documents'))
+                @include('dashboard.sections.official_documents')
+                @include('dashboard.sections.official_documents_script')
+            @endif
 
             {{-- 4. إدارة الفروع والوكالات --}}
             @include('dashboard.sections.branches_directory')

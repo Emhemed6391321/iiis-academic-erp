@@ -274,6 +274,7 @@
                         'ac_simulator': 'rules.view',
                         'ac_enrollments': 'enrollments.view',
                         'import_hub': 'import.view',
+                        'official_documents': 'documents.issue_branch|documents.issue_central|documents.archive.view|documents.templates.manage',
                         'data_quality': 'students.view',
                         'student_workflow': 'students.view',
                         'study_and_exams': 'grades.view',
@@ -2957,6 +2958,18 @@
                             headers: { 'Accept': 'application/json' }
                         });
                         const data = await res.json();
+                        if (data.new_issuance && data.data) {
+                            // documents.use_new_issuance: the certificate was issued and archived by the official-documents service
+                            this.enrollmentCertModal.open = false;
+                            window.open(data.data.download_url, '_blank');
+                            this.showToast('صدر التعريف برقم ' + data.data.serial_label);
+                            return;
+                        }
+                        if (!res.ok && data.gate) {
+                            this.enrollmentCertModal.open = false;
+                            this.showToast(data.message || 'تعذر إصدار التعريف');
+                            return;
+                        }
                         const cert = data.data || data.certificate;
                         if (res.ok && data.success && cert) {
                             this.enrollmentCertModal.cert = cert;
@@ -2994,6 +3007,12 @@
                             headers: { 'Accept': 'application/json' }
                         });
                         const data = await res.json();
+                        if (data.new_issuance && data.data) {
+                            this.goodConductCertModal.open = false;
+                            window.open(data.data.download_url, '_blank');
+                            this.showToast('صدرت الشهادة برقم ' + data.data.serial_label);
+                            return;
+                        }
                         const cert = data.data || data.certificate;
                         if (res.ok && data.success && cert) {
                             this.goodConductCertModal.cert = cert;

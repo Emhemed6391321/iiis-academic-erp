@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Services\Documents;
+
+use App\Contracts\Results\ResultsReadModel;
+use App\Exceptions\Results\GateDenied;
+use App\Models\AcademicYear;
+use App\Models\DocumentType;
+use App\Models\Student;
+use App\Models\StudentBehavior;
+use App\Models\StudentEnrollment;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\Documents\Exceptions\IssuanceBlocked;
+use App\Services\Results\ResultGate;
+
+/**
+ * Every precondition of issuing, checked BEFORE a serial number is consumed. Whether a result is approved is asked of the 005
+ * ResultGate / ResultsReadModel and never re-implemented here.
+ */
+class IssuanceGate
+{
+    /** Types that are lists of a whole class or branch rather than a document about one student's enrollment. */
+    private const LIST_TYPES = ['SEAT_NUMBERS_LIST', 'MARK_SHEET'];
+
+    private const ACTIVE_ENROLLMENT_TYPES = ['CONDUCT_CERTIFICATE', 'STUDENT_ID_LETTER'];
+
+    private const SEVERE_LEVELS = ['LEVEL_3', 'LEVEL_4', 'EXPULSION'];
+
+    public function __construct(private readonly ResultGate $resultGate, private readonly ResultsReadModel $results) {}
+
+    /**
+     * @throws IssuanceBlocked
+     */
+    public function check(DocumentType $type, Student $student, ?StudentEnrollment $enrollment, ?string $round, User $actor): GateResult
+    {
+        if (! $type->is_active) {
+            throw new IssuanceBlocked('NO_TEMPLATE', 'نوع الوثيقة غير مفعّل.');
+        }
+        // US7 (operational sheets) is not delivered yet: a list is not a document about one student and the registry anchors every
+        // document to a student. Blocked here rather than printing the generic stub.
+        if (in_array($type->code, self::LIST_TYPES, true)) {
+            throw new IssuanceBlocked('NO_TEMPLATE', 'قوائم أرقام الجلوس وكشوف الرصد غير متاحة للإصدار في هذا الإصدار.');
+        }
+        if (! $actor->hasPermission($type->issuePermission())) {
+            throw new IssuanceBlocked('SCOPE_FORBIDDEN', $type->scope === DocumentType::SCOPE_CENTRAL
+                ? 'الوثائق المركزية تقتصر على أصحاب الصلاحية المركزية.'
+                : 'لا تملك صلاحية إصدار هذا النوع من الوثائق.');
+        }
+        if (! $actor->hasGlobalAccessScope() && (int) $actor->branch_id !== (int) $student->branch_id) {
+            throw new IssuanceBlocked('WRONG_BRANCH', 'لا يمكنك إصدار وثيقة لطالب من فرع آخر.');
+        }
+
+        $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
+        $this->assertCleanConductRecord($type, $student);
+        $template = $type->publishedTemplate($enrollment?->academic_year_id ? (int) $enrollment->academic_year_id : null);
+        if ($template === null) {
+            throw new IssuanceBlocked('NO_TEMPLATE', 'لا يوجد قالب منشور لهذا النوع من الوثائق.');
+        }
+
+        $round = $type->requires_results_approval ? ($round ?: 'FIRST') : $round;
+        if ($type->requires_results_approval) {
+            $this->assertResultsApproved($enrollment, (string) $round);
+        }
+
+        $signatories = $this->resolveSignatories($type, $template, $student);
+
+        return new GateResult($type, $student, $enrollment, $template, $signatories, $round);
+    }
+
+    private function resolveEnrollment(DocumentType $type, Student $student, ?StudentEnrollment $enrollment): ?StudentEnrollment
+    {
+        if (in_array($type->code, self::LIST_TYPES, true)) {
+            return $enrollment;
+        }
+        if ($enrollment === null) {
+            $yearId = AcademicYear::current()?->id;
+            $enrollment = StudentEnrollment::withoutGlobalScopes()->active()
+                ->where('student_id', $student->id)->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
+                ->orderByDesc('id')->first();
+        }
+        if ($enrollment === null || (int) $enrollment->student_id !== (int) $student->id || $enrollment->voided_at !== null) {
+            throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
+        }
+        // R9: these two attest present enrollment, so the enrollment must still be ENROLLED (a result document may follow a closed year)
+        if (in_array($type->code, self::ACTIVE_ENROLLMENT_TYPES, true) && $enrollment->annual_status !== 'ENROLLED') {
+            throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
+        }
+
+        return $enrollment;
+    }
+
+    /** The good-conduct certificate is never issued over a severe violation in the student's record (same rule as the legacy flow). */
+    private function assertCleanConductRecord(DocumentType $type, Student $student): void
+    {
+        if ($type->code !== 'CONDUCT_CERTIFICATE') {
+            return;
+        }
+        $severe = StudentBehavior::query()->where('student_id', $student->id)->whereIn('warning_level', self::SEVERE_LEVELS)->exists();
+        if ($severe) {
+            throw new IssuanceBlocked('CONDUCT_RECORD', 'لا يمكن إصدار شهادة حسن سيرة وسلوك: يوجد في سجل الطالب السلوكي مخالفة جسيمة مسجلة.');
+        }
+    }
+
+    private function assertResultsApproved(?StudentEnrollment $enrollment, string $round): void
+    {
+        $reason = 'لا يمكن إصدار هذه الوثيقة قبل الاعتماد المركزي لنتائج الطالب.';
+        if ($enrollment === null) {
+            throw new IssuanceBlocked('RESULTS_NOT_APPROVED', $reason);
+        }
+        try {
+            $this->resultGate->assert((int) $enrollment->branch_id, (int) $enrollment->academic_year_id, $round, ResultGate::OFFICIAL_DOCUMENTS);
+        } catch (GateDenied) {
+            throw new IssuanceBlocked('RESULTS_NOT_APPROVED', $reason);
+        }
+        if (! $this->results->centralApproved((int) $enrollment->id, $round)) {
+            throw new IssuanceBlocked('RESULTS_NOT_APPROVED', $reason);
+        }
+    }
+
+    /**
+     * Every required slot of the template must be defined: a title, and a name when the slot shows names (FR-005).
+     *
+     * @return array<int, array{slot_key:string,title:string,name:string,show_name:bool,show_title:bool}>
+     */
+    private function resolveSignatories(DocumentType $type, \App\Models\DocumentTemplate $template, Student $student): array
+    {
+        $directory = AdminSettingsService::getSignatoriesFor($type->signatory_document_code, $student->branch_id ? (int) $student->branch_id : null);
+        $out = [];
+        foreach ((array) ($template->config['signature_slots'] ?? []) as $slot) {
+            $key = (string) $slot['slot_key'];
+            $row = $directory[$key] ?? null;
+            $title = trim((string) ($row['title'] ?? $slot['fallback_title'] ?? ''));
+            $name = trim((string) ($row['name'] ?? ''));
+            $showName = (bool) ($row['show_name'] ?? true);
+            $showTitle = (bool) ($row['show_title'] ?? true);
+
+            $required = (bool) ($slot['required'] ?? false);
+            if ($required && ($row === null || ($showTitle && $title === '') || ($showName && $name === ''))) {
+                $label = (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key);
+                throw new IssuanceBlocked('SIGNATORY_MISSING', "لا يمكن الإصدار: الموقّع «{$label}» غير مُعرَّف في إعدادات الموقّعين.", ['slot_key' => $key]);
+            }
+            $out[] = ['slot_key' => $key, 'title' => $title, 'name' => $name, 'show_name' => $showName, 'show_title' => $showTitle];
+        }
+
+        return $out;
+    }
+}

@@ -24,12 +24,15 @@ class SignatoriesSaveAndValidationMessagesTest extends TestCase
 
     public function test_saving_an_empty_signatories_list_is_accepted_and_changes_nothing(): void
     {
+        // feature 006 seeds the signature slots of the new document codes by migration, so the table is no longer empty on a fresh database
+        $before = \App\Models\OfficialDocumentSignatory::query()->orderBy('id')->get()->toArray();
+
         $response = $this->actingAs($this->admin())->postJson('/api/v1/admin/settings/signatories/save', [
             'signatories' => [],
         ]);
 
         $response->assertOk();
-        $this->assertSame(0, \App\Models\OfficialDocumentSignatory::count());
+        $this->assertSame($before, \App\Models\OfficialDocumentSignatory::query()->orderBy('id')->get()->toArray());
     }
 
     public function test_validation_messages_are_readable_text_not_translation_keys(): void

@@ -203,5 +203,12 @@ return [
         'IMPORT_DISCREPANCY_REVIEWED',
         'IMPORT_DISCREPANCIES_COMPUTED',
         'IMPORT_VERIFIED',
+        // feature 006 (official documents); DOCUMENT_REVOKED is already reserved above
+        'DOCUMENT_ISSUED',
+        'DOCUMENT_PRINTED',
+        'DOCUMENT_REISSUED',
+        'DOCUMENT_CENTRAL_APPROVED',
+        'DOCUMENT_TEMPLATE_CHANGED',
+        'DOCUMENT_INTEGRITY_FAILED',
     ],
 ];

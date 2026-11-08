@@ -462,3 +462,12 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | H-4 | `birth_date` is REQUIRED in the students import file (missing = blocker). |
 | H-5 | `import:run` from the CLI stays limited to the night window — confirmed. |
 | H-6 | Hijri year labels rule: still open (client answers later). |
+## 16. Client resolutions — official documents (006, 2026-11-08) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| V-1 | Public verification page shows the student's FULL name. |
+| V-2 | The per-subject «الحالة» column stays on the pass form. |
+| V-3 | Header texts and signature-slot titles are edited by the client from the settings screen; seeded values are placeholders. |
+| V-4 | Hijri day offset +1 (matches the client's sample) — confirmed. |
+| V-5 | DejaVu is accepted as the Arabic PDF font. |

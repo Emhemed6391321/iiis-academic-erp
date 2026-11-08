@@ -35,6 +35,32 @@ class StudentRegistryReportController extends Controller
         return \App\Services\AdminSettingsService::getSignatoriesFor($documentCode, $student->branch_id)['approved_by']['title'] ?? '';
     }
 
+    /**
+     * Feature 006 / R13: when `documents.use_new_issuance` is true AND the `official_documents` module is open, the legacy
+     * certificate routes hand the request to the new issuance service (serial, QR, archive) and answer with a pointer to the archived
+     * document. Otherwise null is returned and the legacy flow runs exactly as before (the flag ships false).
+     */
+    private function delegateToNewIssuance(Student $student, string $documentType): ?JsonResponse
+    {
+        if (! \App\Support\Documents\DocumentSettings::useNewIssuance() || ! \App\Support\Modules\FeatureSwitch::isOpen('official_documents')) {
+            return null;
+        }
+
+        try {
+            $document = app(\App\Services\Documents\DocumentIssuanceService::class)
+                ->issue(new \App\Services\Documents\IssueRequest($documentType, (int) $student->id), Auth::user());
+        } catch (\App\Services\Documents\Exceptions\IssuanceBlocked $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage(), 'gate' => $e->errorCode, 'code' => $e->errorCode], 422);
+        }
+
+        $data = [
+            'new_issuance' => true, 'id' => $document->id, 'serial_label' => $document->serial_label, 'status' => $document->status,
+            'download_url' => url('/api/v1/documents/' . $document->id . '/file'),
+        ];
+
+        return response()->json(['success' => true, 'new_issuance' => true, 'data' => $data, 'certificate' => null]);
+    }
+
     /** Most rows one printed official registry carries; larger sets go through the CSV export. */
     private const OFFICIAL_PRINT_LIMIT = 500;
 
@@ -287,6 +313,10 @@ class StudentRegistryReportController extends Controller
      */
     public function getEnrollmentCertificate(Student $student): JsonResponse
     {
+        if (($delegated = $this->delegateToNewIssuance($student, 'STUDENT_ID_LETTER')) !== null) {
+            return $delegated;
+        }
+
         $student->load([
             'branch',
             'department',
@@ -389,6 +419,10 @@ class StudentRegistryReportController extends Controller
      */
     public function getGoodConductCertificate(Student $student): JsonResponse
     {
+        if (($delegated = $this->delegateToNewIssuance($student, 'CONDUCT_CERTIFICATE')) !== null) {
+            return $delegated;
+        }
+
         $student->load([
             'branch',
             'department',

@@ -20,7 +20,7 @@ use App\Http\Controllers\Api\StudentAttendanceController;
 
 Route::prefix('v1')->middleware('throttle:30,1')->group(function () {
     // مسار التحقق من صحة الوثائق الرسمية (عام - بدون تسجيل دخول)
-    Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show']);
+    Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])->middleware('throttle:verify-global');
 
     // استقبال أخطاء الواجهة الأمامية (يُسمح دون مصادقة لضمان التسجيل دائماً)
     Route::post('/system-errors/report-js', [\App\Http\Controllers\Api\SystemErrorMonitoringController::class, 'reportJs']);
@@ -619,6 +619,34 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/rollover/years/{id}/status', [$yearClose, 'status'])->whereNumber('id')->middleware('permission:year.close');
         Route::post('/rollover/years/{id}/close', [$yearClose, 'close'])->whereNumber('id')->middleware('permission:year.close');
         Route::post('/rollover/years/{id}/reopen', [$yearClose, 'reopen'])->whereNumber('id')->middleware('permission:year.close');
+    });
+
+    // =========================================================================
+    // 27. Official documents (feature 006, module official_documents; closed until a super_admin opens it -> 423 MODULE_CLOSED).
+    //     Every route carries `permission:<code>`. NO PUT / PATCH / DELETE exists: archived documents and snapshots are never edited.
+    //     The public verification routes (/verify/{uuid}) are outside this group and stay open for legacy documents.
+    // =========================================================================
+    Route::prefix('documents')->middleware('module.closed:official_documents')->group(function () {
+        $docs = \App\Http\Controllers\Api\OfficialDocumentController::class;
+        $issuer = 'permission:documents.issue_branch|documents.issue_central';
+        Route::get('/types', [$docs, 'types'])->middleware($issuer);
+        Route::post('/preflight', [$docs, 'preflight'])->middleware($issuer);
+        Route::post('/issue', [$docs, 'issue'])->middleware($issuer);
+        Route::post('/batch', [$docs, 'batch'])->middleware($issuer);
+        Route::get('/batch/{id}', [$docs, 'batchStatus'])->whereNumber('id')->middleware($issuer);
+        // US6: template versions (central reference data). Static paths first so they never meet the numeric {id} routes.
+        $templates = \App\Http\Controllers\Api\DocumentTemplateController::class;
+        Route::get('/templates', [$templates, 'index'])->middleware('permission:documents.templates.manage');
+        Route::post('/templates', [$templates, 'store'])->middleware('permission:documents.templates.manage');
+        Route::post('/templates/{id}/publish', [$templates, 'publish'])->whereNumber('id')->middleware('permission:documents.templates.manage');
+        Route::post('/templates/{id}/preview', [$templates, 'previewTemplate'])->whereNumber('id')->middleware('permission:documents.templates.manage');
+        Route::get('/stale', [$docs, 'stale'])->middleware('permission:documents.archive.view');
+        Route::get('/', [$docs, 'index'])->middleware('permission:documents.archive.view');
+        Route::get('/{id}', [$docs, 'show'])->whereNumber('id')->middleware('permission:documents.archive.view');
+        Route::get('/{id}/file', [$docs, 'file'])->whereNumber('id')->middleware('permission:documents.reprint');
+        Route::post('/{id}/reissue', [$docs, 'reissue'])->whereNumber('id')->middleware('permission:documents.reissue');
+        Route::post('/{id}/revoke', [$docs, 'revoke'])->whereNumber('id')->middleware('permission:documents.revoke');
+        Route::post('/{id}/approve-central', [$docs, 'approveCentral'])->whereNumber('id')->middleware('permission:documents.approve_central');
     });
 });
 

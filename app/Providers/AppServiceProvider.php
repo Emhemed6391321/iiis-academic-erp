@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
         // Feature 005: year closing events are append-only; results are read by 006/008 only through the read model.
         \App\Services\Safety\AppendOnlyGuard::register('year_closing_events', 'trg_yearclose', null, 'YEAR_CLOSING_APPEND_ONLY');
         $this->app->bind(\App\Contracts\Results\ResultsReadModel::class, \App\Services\Results\EloquentResultsReadModel::class);
+        // Feature 006: the snapshots and events of issued official documents are append-only (the issued_documents row keeps a PHP allow-list).
+        \App\Services\Safety\AppendOnlyGuard::register('issued_document_snapshots', 'trg_docsnap', null, 'ISSUED_DOCUMENT_SNAPSHOT_APPEND_ONLY');
+        \App\Services\Safety\AppendOnlyGuard::register('issued_document_events', 'trg_docevent', null, 'ISSUED_DOCUMENT_EVENT_APPEND_ONLY');
 
         // Standalone XLSX Engine fallback autoloader
         spl_autoload_register(function ($class) {
@@ -53,6 +56,20 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for('account-admin', function (\Illuminate\Http\Request $request) {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('account-admin|' . ($request->user()?->id ?? $request->ip()));
         });
+
+        // Feature 006: global ceiling on the public verification endpoint (the per-client throttle stays on the route).
+        \Illuminate\Support\Facades\RateLimiter::for('verify-global', function () {
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('documents.verify_global_per_minute', 600))->by('verify-global');
+        });
+
+        // Feature 006 (T006): official documents cannot be signed or verified without DOCUMENT_SIGNATURE_KEY. Log it loudly once per
+        // process (no cache or database access at boot); PdfRenderer::available() is unaffected. The key must never be rotated while
+        // documents signed with it exist.
+        static $keyWarned = false;
+        if (! $keyWarned && empty(config('app.document_signature_key'))) {
+            $keyWarned = true;
+            \Illuminate\Support\Facades\Log::critical('DOCUMENT_SIGNATURE_KEY is not set: official documents cannot be signed or verified.');
+        }
 
         // Production hard-gate: the shield bypass secret must never exist in production.
         if ($this->app->environment('production') && !empty(config('app.dev_bypass_secret'))) {

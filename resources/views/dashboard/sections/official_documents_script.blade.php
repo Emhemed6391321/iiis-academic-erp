@@ -1,0 +1,160 @@
+{{-- 006 T037: logic of the official-documents issue screen. An independent partial (scripts.blade.php is not grown). --}}
+<script>
+    window.officialDocumentsScreen = function () {
+        const token = () => (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+        const call = async (method, url, body) => {
+            const opts = { method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' } };
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(url, opts);
+            let data = {};
+            try { data = await res.json(); } catch (e) { data = {}; }
+            return { ok: res.ok, status: res.status, data };
+        };
+
+        return {
+            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST',
+            reasons: [], checked: false, issued: null, busy: false, message: '', loadedTypes: false,
+
+            archive: [], staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
+
+            // templates (US6)
+            tplTypes: [], tpl: { type: '', list: [], current: null, form: {}, busy: false, message: '' },
+
+            async init() {
+                this.$watch('currentSection', (v) => {
+                    if (v !== 'official_documents') return;
+                    if (!this.loadedTypes) this.loadTypes();
+                    this.loadArchive();
+                    this.loadTemplateTypes();
+                });
+            },
+            tplStatus(s) { return { DRAFT: 'مسودة', PUBLISHED: 'منشور', RETIRED: 'مسحوب' }[s] || s; },
+            async loadTemplateTypes() {
+                if (!document.querySelector('[data-od-templates]') || this.tplTypes.length) return;
+                // the types list of the issue screen is scope-filtered; the template screen lists every type through its own endpoint
+                const r = await call('GET', '/api/v1/documents/templates');
+                if (!r.ok) { this.tpl.message = r.data.message || 'تعذّر تحميل القوالب.'; return; }
+                const seen = {};
+                (r.data.data || []).forEach((t) => { seen[t.document_type] = t.document_type_name; });
+                this.tplTypes = Object.keys(seen).map((code) => ({ code, name: seen[code] }));
+            },
+            async loadTemplates() {
+                this.tpl.message = ''; this.tpl.current = null; this.tpl.list = [];
+                if (!this.tpl.type) return;
+                const r = await call('GET', '/api/v1/documents/templates?type=' + encodeURIComponent(this.tpl.type));
+                if (!r.ok) { this.tpl.message = r.data.message || 'تعذّر تحميل القوالب.'; return; }
+                this.tpl.list = r.data.data || [];
+                const first = this.tpl.list.find((t) => t.status === 'PUBLISHED') || this.tpl.list[0];
+                if (first) this.tplSelect(first);
+            },
+            tplSelect(t) {
+                this.tpl.current = t;
+                const c = t.config || {}; const h = c.header || {};
+                this.tpl.form = {
+                    gov_line: h.gov_line || '', ministry_line: h.ministry_line || '', department_line: h.department_line || '',
+                    institute_line_template: h.institute_line_template || '', show_logos: !!h.show_logos,
+                    title: c.title || '', footer_text: c.footer_text || '', unit_word: c.unit_word || '',
+                };
+            },
+            tplConfig() {
+                const base = JSON.parse(JSON.stringify(this.tpl.current.config || {}));
+                const f = this.tpl.form;
+                base.header = Object.assign({}, base.header, { gov_line: f.gov_line, ministry_line: f.ministry_line, department_line: f.department_line, institute_line_template: f.institute_line_template, show_logos: !!f.show_logos });
+                base.title = f.title; base.footer_text = f.footer_text || '';
+                if (f.unit_word) base.unit_word = f.unit_word; else delete base.unit_word;
+                return base;
+            },
+            async tplNewDraft() {
+                if (!this.tpl.current) return;
+                this.tpl.busy = true; this.tpl.message = '';
+                const r = await call('POST', '/api/v1/documents/templates', { document_type: this.tpl.type, academic_year_id: this.tpl.current.academic_year_id || null, config: this.tplConfig() });
+                this.tpl.busy = false;
+                if (!r.ok) { this.tpl.message = (r.data.errors && r.data.errors.config ? r.data.errors.config.join(' | ') : r.data.message) || 'تعذّر حفظ المسودة.'; return; }
+                await this.loadTemplates();
+            },
+            async tplPublish(t) {
+                this.tpl.busy = true; this.tpl.message = '';
+                const r = await call('POST', '/api/v1/documents/templates/' + t.id + '/publish');
+                this.tpl.busy = false;
+                if (!r.ok) { this.tpl.message = (r.data.errors && r.data.errors.config ? r.data.errors.config.join(' | ') : r.data.message) || 'تعذّر النشر.'; return; }
+                await this.loadTemplates();
+            },
+            async tplPreview(t) {
+                // a sample render with a watermark; nothing is issued or archived
+                const res = await fetch('/api/v1/documents/templates/' + t.id + '/preview', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) { this.tpl.message = 'تعذّرت المعاينة.'; return; }
+                const blob = await res.blob();
+                window.open(URL.createObjectURL(blob), '_blank');
+            },
+            statusLabel(s) {
+                return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;
+            },
+            async loadArchive() {
+                if (!document.querySelector('[data-od-archive]')) return;
+                this.archiveMessage = ''; this.archiveBusy = true;
+                const q = new URLSearchParams();
+                if (this.filters.serial) q.set('serial', this.filters.serial);
+                if (this.filters.student) q.set('student', this.filters.student);
+                if (this.filters.status) q.set('status', this.filters.status);
+                const [list, stale] = await Promise.all([
+                    call('GET', this.filters.stale ? '/api/v1/documents/stale' : '/api/v1/documents?' + q.toString()),
+                    call('GET', '/api/v1/documents/stale'),
+                ]);
+                this.archiveBusy = false;
+                if (!list.ok) { this.archiveMessage = list.data.message || 'تعذّر تحميل الأرشيف.'; return; }
+                this.archive = list.data.data || [];
+                this.staleCount = stale.ok ? (stale.data.data || []).length : 0;
+            },
+            askReason(doc, kind) { this.action = { doc, kind, reason: '' }; this.archiveMessage = ''; },
+            async confirmAction() {
+                const a = this.action;
+                if (!a) return;
+                const min = a.kind === 'revoke' ? 10 : 5;
+                if ((a.reason || '').trim().length < min) { this.archiveMessage = 'السبب إلزامي ولا يقل عن ' + min + ' أحرف.'; return; }
+                this.archiveBusy = true;
+                const r = await call('POST', '/api/v1/documents/' + a.doc.id + '/' + a.kind, { reason: a.reason.trim() });
+                this.archiveBusy = false;
+                if (!r.ok) { this.archiveMessage = r.data.message || (r.data.errors && r.data.errors.reason ? r.data.errors.reason[0] : 'تعذّر تنفيذ العملية.'); return; }
+                this.action = null;
+                await this.loadArchive();
+            },
+            async approve(doc) {
+                this.archiveBusy = true;
+                const r = await call('POST', '/api/v1/documents/' + doc.id + '/approve-central');
+                this.archiveBusy = false;
+                if (!r.ok) { this.archiveMessage = r.data.message || 'تعذّر الاعتماد.'; return; }
+                await this.loadArchive();
+            },
+            async loadTypes() {
+                const r = await call('GET', '/api/v1/documents/types');
+                if (r.ok) { this.types = r.data.data || []; this.loadedTypes = true; } else { this.message = r.data.message || 'تعذّر تحميل أنواع الوثائق.'; }
+            },
+            async searchStudents() {
+                this.message = ''; this.busy = true;
+                const r = await call('GET', '/api/v1/students?search=' + encodeURIComponent(this.query));
+                this.busy = false;
+                if (!r.ok) { this.message = r.data.message || 'تعذّر البحث.'; return; }
+                const rows = (r.data.data && r.data.data.data) ? r.data.data.data : [];
+                this.students = rows.map((s) => ({ id: s.id, full_name: s.full_name || [s.first_name, s.father_name, s.family_name].filter(Boolean).join(' '), academic_number: s.academic_number }));
+                if (!this.students.length) this.message = 'لا توجد نتائج مطابقة.';
+            },
+            pick(s) { this.student = s; this.students = []; this.issued = null; this.reasons = []; this.checked = false; this.documentType = ''; },
+            body() { return { document_type: this.documentType, student_id: this.student.id, round: this.round }; },
+            async preflight() {
+                this.issued = null; this.checked = false; this.reasons = [];
+                if (!this.student || !this.documentType) return;
+                const r = await call('POST', '/api/v1/documents/preflight', this.body());
+                if (!r.ok) { this.message = r.data.message || 'تعذّر الفحص.'; return; }
+                this.reasons = r.data.data.reasons || []; this.checked = true;
+            },
+            async issue() {
+                this.message = ''; this.busy = true;
+                const r = await call('POST', '/api/v1/documents/issue', this.body());
+                this.busy = false;
+                if (r.ok) { this.issued = r.data.data; return; }
+                if (r.data.gate) { this.reasons = [{ gate: r.data.gate, message: r.data.message }]; return; }
+                this.message = r.data.message || 'تعذّر إصدار الوثيقة.';
+            },
+        };
+    };
+</script>

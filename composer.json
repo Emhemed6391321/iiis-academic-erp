@@ -10,6 +10,7 @@
         "bacon/bacon-qr-code": "^3.0",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "mpdf/mpdf": "^8.3",
         "predis/predis": "^3.7",
         "shuchkin/simplexlsx": "*",
         "shuchkin/simplexlsxgen": "*"

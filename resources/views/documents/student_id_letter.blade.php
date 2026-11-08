@@ -1,0 +1,13 @@
+{{-- Student identification letter: prose only, for an actively enrolled student (no result involved). --}}
+@extends('documents._layout')
+@section('body')
+<p style="line-height: 2;">
+    {{ $p['header']['institute'] }} تفيد بأن {{ $p['doc']['gender_forms']['student'] }} <strong>{{ $p['student']['full_name'] }}</strong>
+    {{ $p['doc']['gender_forms']['son_of'] }} <strong>{{ $p['student']['mother_name'] }}</strong>،
+    الجنسية {{ $p['student']['nationality'] }}، الرقم الوطني / جواز السفر <span class="num">{{ $p['student']['national_or_passport'] }}</span>،
+    رقم القيد <span class="num">{{ $p['student']['academic_number'] }}</span>،
+    {{ $p['doc']['gender_forms']['enrolled'] }} بالمعهد في {{ $p['enrollment']['level'] }} - القسم {{ $p['enrollment']['section'] }}
+    للعام الدراسي <span class="num">{{ $p['enrollment']['year_hijri'] }}</span> هـ / <span class="num">{{ $p['enrollment']['year_gregorian'] }}</span> م.
+</p>
+<p style="line-height: 2;">وأُعطيت له هذه الإفادة بناءً على طلبه لتقديمها لمن يهمه الأمر.</p>
+@endsection
