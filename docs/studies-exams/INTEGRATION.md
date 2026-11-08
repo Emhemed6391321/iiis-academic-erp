@@ -471,3 +471,20 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | V-3 | Header texts and signature-slot titles are edited by the client from the settings screen; seeded values are placeholders. |
 | V-4 | Hijri day offset +1 (matches the client's sample) — confirmed. |
 | V-5 | DejaVu is accepted as the Arabic PDF font. |
+
+## 17. Client resolutions — batch of 2026-11-08 (006/007/008) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| K-1 | Operational sheets (seat-number list, printed mark sheet): PRINT ONLY, no archive row and no serial; each print is written to the audit log (who/when/what). |
+| K-2 | Pass rate = passed ÷ (passed + failed). Absentees (excused or not) and transferred students are outside the denominator. |
+| K-3 | Conduct certificate and student ID letter: the new issuance REPLACES the two legacy buttons as soon as the `official_documents` module is opened (no separate flag step). Legacy behaviour stays while the module is closed. |
+| K-4 | Re-uploading a person after a batch rollback stays REJECTED for manual handling (no automatic revival of voided rows); the rejection message must say so clearly in Arabic. |
+| K-5 | A student created by a historical import has a distinct academic status «مستورد» (IMPORTED), not GRADUATED. |
+| K-6 | The import approver MAY be the same person who uploaded (`require_separate_approver` off). |
+| K-7 | An unknown `official_result` text is a BLOCKER for that row. |
+| K-8 | A blank annual status in an old file is stored as ENROLLED with a review WARNING. |
+| K-9 | Reprints carry no «copy» mark (bytes identical to the archive). |
+| K-10 | A written reason is REQUIRED to reprint a document (audited). |
+| K-11 | Reissue stays with the central documents unit head for all documents. |
+| K-12 | Documents needing three signatures (diploma transcript, diploma statement, and any FR-003 type): add a third slot whose title and name are set from the signatories settings. |
