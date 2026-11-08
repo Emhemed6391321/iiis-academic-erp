@@ -553,6 +553,16 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/recompute-runs/{id}', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'show'])->whereNumber('id')->middleware('permission:results.recompute_request|results.recompute_approve');
         Route::post('/recompute-runs/{id}/approve', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'approve'])->whereNumber('id')->middleware('permission:results.recompute_approve');
         Route::post('/recompute-runs/{id}/apply', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'apply'])->whereNumber('id')->middleware('permission:results.recompute_approve');
+
+        // US3: release states, branch request -> central approval -> announcement; the gate decides what each state opens (SC-003)
+        $release = \App\Http\Controllers\Api\Results\ReleaseController::class;
+        Route::post('/releases/request', [$release, 'request'])->middleware('permission:results.request_release');
+        Route::get('/releases/general-sheet', [$release, 'generalSheet'])->middleware(['permission:results.view', 'result.gate:GENERAL_SHEET']);
+        Route::get('/releases/lists', [$release, 'lists'])->middleware(['permission:results.view', 'result.gate:PASS_FAIL_LISTS']);
+        Route::get('/releases/success-sheets', [$release, 'successSheets'])->middleware(['permission:results.view', 'result.gate:SUCCESS_SHEETS']);
+        Route::get('/releases/central-board', [$release, 'centralBoard'])->middleware('permission:results.approve_release');
+        Route::post('/releases/{id}/approve-central', [$release, 'approveCentral'])->whereNumber('id')->middleware('permission:results.approve_release');
+        Route::post('/releases/{id}/announce', [$release, 'announce'])->whereNumber('id')->middleware('permission:results.announce');
     });
 });
 
