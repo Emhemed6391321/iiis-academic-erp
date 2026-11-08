@@ -12,8 +12,9 @@ use Illuminate\Http\Request;
 
 /**
  * Intisab renewal (N-2 / M-20): the pending list (a branch sees its own, HQ all) and the confirmation of a PROVISIONAL follow-up.
- * Confirming needs enrollment_changes.request (the branch's registration-side permission, INTEGRATION 3.2: no new code); naming an
- * enrollment of another branch is a 404 (BranchScope). The window is the year policy's, never a constant here.
+ * Confirming needs enrollment_changes.request (the branch's registration-side permission) or enrollment_changes.decide (HQ office
+ * director, M-24; INTEGRATION 3.2: no new code). The service enforces ownership: a branch user naming another branch's enrollment gets
+ * a 404, HQ with decide (or super_admin) may confirm any branch. The window is the year policy's, never a constant here.
  */
 class IntisabRenewalController extends Controller
 {
@@ -26,7 +27,7 @@ class IntisabRenewalController extends Controller
 
     public function confirm(Request $request, int $id): JsonResponse
     {
-        $e = $this->renewals->confirm($request->user(), StudentEnrollment::findOrFail($id));
+        $e = $this->renewals->confirm($request->user(), StudentEnrollment::withoutGlobalScopes()->findOrFail($id));
 
         return $this->ok('أُكِّد تجديد قيد المنتسب.', ['enrollment_id' => (int) $e->id, 'annual_status' => $e->annual_status]);
     }
@@ -39,7 +40,7 @@ class IntisabRenewalController extends Controller
         $failed = [];
         foreach (array_unique($data['ids']) as $id) {
             try {
-                $this->renewals->confirm($request->user(), StudentEnrollment::findOrFail((int) $id));
+                $this->renewals->confirm($request->user(), StudentEnrollment::withoutGlobalScopes()->findOrFail((int) $id));
                 $confirmed[] = (int) $id;
             } catch (ResultsException $e) {
                 $failed[] = ['enrollment_id' => (int) $id, 'message' => $e->getMessage()];

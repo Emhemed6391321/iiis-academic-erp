@@ -31,9 +31,19 @@ class IntisabRenewalTest extends RolloverTestCase
         parent::tearDown();
     }
 
-    /** Rolls one Intisab and one Regular student of branch A (and an Intisab of branch B) into year B. @return array{intisab: StudentEnrollment, regular: StudentEnrollment, foreign: StudentEnrollment} */
-    private function rolled(): array
+    /** M-23: the deadline counts from the start of the TARGET year's REGISTRATION period (test data: a real period row, never a default in code). */
+    private function registrationStarts(\Illuminate\Support\Carbon $start, ?int $yearId = null): void
     {
+        $yearId ??= $this->yearBId;
+        \App\Models\OperationalWindow::provisionPeriodsForYear($yearId);
+        \App\Models\OperationalWindow::where('academic_year_id', $yearId)->where('period_key', 'REGISTRATION')
+            ->update(['start_at' => $start, 'end_at' => $start->copy()->addDays(60), 'is_active' => true]);
+    }
+
+    /** Rolls one Intisab and one Regular student of branch A (and an Intisab of branch B) into year B. @return array{intisab: StudentEnrollment, regular: StudentEnrollment, foreign: StudentEnrollment} */
+    private function rolled(?\Illuminate\Support\Carbon $registrationStart = null): array
+    {
+        $this->registrationStarts($registrationStart ?? now()->startOfDay());
         $i = $this->enrolled('PROMOTED', 1, 'INTISAB');
         $r = $this->enrolled('PROMOTED', 1, 'REGULAR');
         $f = $this->enrolled('PROMOTED', 1, 'INTISAB', $this->branchB);
@@ -133,8 +143,9 @@ class IntisabRenewalTest extends RolloverTestCase
         $this->actingAs($blank)->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertForbidden();
         $this->actingAs($blank)->postJson('/api/v1/rollover/intisab/confirm', ['ids' => [$w['intisab']->id]])->assertForbidden();
         $this->actingAs($blank)->getJson('/api/v1/rollover/intisab/pending')->assertForbidden();
-        // the director plans and runs but does not hold the branch registration permission
-        $this->actingAs($this->director())->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertForbidden();
+        // M-24: the HQ director confirms through enrollment_changes.decide (see the HQ tests below); a global user without it may not
+        $hqBlank = $this->userWithPermissions(['marks.view'], null, 'GLOBAL_SCOPE');
+        $this->actingAs($hqBlank)->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertForbidden();
 
         FeatureSwitch::set('results_rollover', false);
         $this->actingAs($this->bm())->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertStatus(423);
@@ -170,6 +181,87 @@ class IntisabRenewalTest extends RolloverTestCase
         $once = Fingerprint::take(['student_enrollments', 'system_audit_trails', 'students']);
         Artisan::call('results:close-intisab-renewals');
         $this->assertSame([], Fingerprint::diff($once, Fingerprint::take(['student_enrollments', 'system_audit_trails', 'students'])), 'a second run changes nothing');
+    }
+
+    public function test_the_deadline_counts_from_the_registration_period_start_not_from_the_followup_creation(): void
+    {
+        $w = $this->rolled(now()->subDays(5)->startOfDay());   // registration opened 5 days ago, window 10 days -> last day = today + 5
+        $list = $this->actingAs($this->bm())->getJson('/api/v1/rollover/intisab/pending')->assertOk();
+        $this->assertSame(now()->addDays(5)->format('Y-m-d'), $list->json('data.rows.0.deadline'));
+        $this->assertSame(5, $list->json('data.rows.0.days_remaining'));
+
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(5));    // last day: still allowed
+        $this->actingAs($this->bm())->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertOk();
+
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(1));    // the follow-up is only 6 days old, yet the window is over
+        $this->assertSame(0, Artisan::call('results:close-intisab-renewals'));
+        $this->assertSame('DISCONTINUED', $w['foreign']->fresh()->annual_status);
+        $this->actingAs($this->resultsUser('branch_manager', $this->branchB))->postJson("/api/v1/rollover/intisab/{$w['foreign']->id}/confirm")->assertStatus(409);
+    }
+
+    public function test_one_deadline_for_every_branch_even_with_a_branch_extension_on_the_registration_period(): void
+    {
+        $w = $this->rolled();
+        $window = \App\Models\OperationalWindow::forPeriod($this->yearBId, 'REGISTRATION');
+        \App\Models\OperationalWindowException::forceCreate(['window_id' => $window->id, 'branch_id' => $this->branchB->id, 'extended_until' => now()->addDays(90), 'granted_by' => $this->director()->id, 'reason' => 'تمديد اختبار']);
+
+        $hq = $this->actingAs($this->director())->getJson('/api/v1/rollover/intisab/pending')->assertOk();
+        $this->assertCount(2, $hq->json('data.rows'));
+        $this->assertCount(1, array_unique(array_column($hq->json('data.rows'), 'deadline')));
+    }
+
+    public function test_without_a_registration_start_nothing_expires_and_the_list_names_what_is_missing(): void
+    {
+        $w = $this->rolled();
+        \App\Models\OperationalWindow::where('academic_year_id', $this->yearBId)->where('period_key', 'REGISTRATION')->delete();
+        $before = Fingerprint::take(['student_enrollments', 'system_audit_trails']);
+
+        \Illuminate\Support\Carbon::setTestNow(now()->addYears(2));
+        Artisan::call('results:close-intisab-renewals');
+        $this->assertSame([], Fingerprint::diff($before, Fingerprint::take(['student_enrollments', 'system_audit_trails'])));
+
+        $list = $this->actingAs($this->bm())->getJson('/api/v1/rollover/intisab/pending')->assertOk();
+        $this->assertNull($list->json('data.rows.0.deadline'));
+        $this->assertNotEmpty($list->json('data.unconfigured_years'));
+        $this->assertStringContainsString('تاريخ بداية فترة التسجيل', $list->json('data.warnings.0.message'));
+        $this->assertStringNotContainsString('عدد أيام', $list->json('data.warnings.0.message'));
+        $this->actingAs($this->bm())->get('/rollover')->assertOk()->assertSee('تاريخ بداية فترة التسجيل');
+    }
+
+    public function test_an_unset_placeholder_registration_period_counts_as_no_start_date(): void
+    {
+        $w = $this->rolled();
+        \App\Models\OperationalWindow::where('academic_year_id', $this->yearBId)->where('period_key', 'REGISTRATION')
+            ->update(['start_at' => now(), 'end_at' => now(), 'is_active' => false]);   // what provisionPeriodsForYear writes
+
+        $list = $this->actingAs($this->bm())->getJson('/api/v1/rollover/intisab/pending')->assertOk();
+
+        $this->assertNull($list->json('data.rows.0.deadline'));
+        $this->assertStringContainsString('تاريخ بداية فترة التسجيل', $list->json('data.warnings.0.message'));
+    }
+
+    public function test_hq_director_and_super_admin_confirm_any_branch_while_branch_users_stay_isolated(): void
+    {
+        $w = $this->rolled();
+
+        $this->actingAs($this->director())->postJson("/api/v1/rollover/intisab/{$w['foreign']->id}/confirm")->assertOk()->assertJsonPath('data.annual_status', 'ENROLLED');
+        $audit = DB::table('system_audit_trails')->where('event_type', 'ENROLLMENT_STATUS_CHANGED')->where('entity_id', $w['foreign']->id)->latest('id')->first();
+        $this->assertSame($this->director()->id, (int) $audit->user_id);
+
+        $this->actingAs($this->superAdmin())->postJson('/api/v1/rollover/intisab/confirm', ['ids' => [$w['intisab']->id, $w['regular']->id]])->assertOk()
+            ->assertJsonPath('data.confirmed', [$w['intisab']->id]);
+        $this->assertSame('ENROLLED', $w['intisab']->fresh()->annual_status);
+        $this->actingAs($this->director())->get('/rollover')->assertOk();
+    }
+
+    public function test_a_branch_user_holding_decide_is_still_limited_to_their_own_branch(): void
+    {
+        $w = $this->rolled();
+        $branchDecider = $this->userWithPermissions(['enrollment_changes.decide'], $this->branchA);
+
+        $this->actingAs($branchDecider)->postJson("/api/v1/rollover/intisab/{$w['foreign']->id}/confirm")->assertNotFound();
+        $this->actingAs($branchDecider)->postJson("/api/v1/rollover/intisab/{$w['intisab']->id}/confirm")->assertOk();
+        $this->assertSame('PROVISIONAL', $w['foreign']->fresh()->annual_status);
     }
 
     public function test_the_rollover_page_lists_the_pending_renewals_in_arabic(): void

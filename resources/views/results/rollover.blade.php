@@ -183,9 +183,9 @@
 
     <div class="card wrap" id="intisab-renewals">
         <h3>تجديد قيد المنتسبين المؤقت</h3>
-        @if(count($renewals['unconfigured_years']) > 0)
-            <p class="small"><span class="badge bad">تنبيه</span> لم تُضبط مهلة تأكيد التجديد في سياسة {{ implode('، ', $renewals['unconfigured_years']) }}؛ لن ينقطع أي قيد تلقائياً حتى يضبطها رئيس الدراسة والامتحانات.</p>
-        @endif
+        @foreach($renewals['warnings'] as $w)
+            <p class="small"><span class="badge bad">تنبيه</span> {{ $w['message'] }}</p>
+        @endforeach
         @if(count($renewals['rows']) === 0)
             <p class="small">لا توجد قيود منتسبين بانتظار التأكيد.</p>
         @else
