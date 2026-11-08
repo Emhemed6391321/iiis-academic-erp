@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Services\Reports;
+
+use App\Exceptions\Reports\ReportException;
+use App\Models\User;
+use App\Services\Reports\Queries\ComparisonReport;
+use App\Services\Reports\Queries\GeneralResultReport;
+use App\Services\Reports\Queries\GenderReport;
+use App\Services\Reports\Queries\PassFailListReport;
+use App\Services\Reports\Queries\SubjectReport;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * The catalog of report definitions (contracts/catalog.md): code, the permission that opens it, whether it is central only,
+ * whether a named list / a central-approval gate applies, and the executable query. The early-warning report does NOT exist
+ * and must not be added (FR-016). Aggregate reports are cached under a key that carries the slices' generation (R6): any rebuild
+ * invalidates them with no manual delete; named lists are never cached (freshness and safety).
+ */
+final class ReportRegistry
+{
+    /** Holding any one of these opens the reports screen (the server still decides each report). */
+    public const VIEW_PERMISSIONS = 'reports.stats.comparison|reports.stats.gender|reports.stats.subjects|reports.stats.grades|reports.stats.top_students|reports.stats.lists|reports.stats.admin|reports.stats.periodic';
+
+    /** @var array<string, array<string, mixed>> */
+    private const DEFINITIONS = [
+        'comparison.branches' => ['title' => 'مقارنة النجاح والرسوب بين الفروع', 'permission' => 'reports.stats.comparison', 'central_only' => true, 'class' => ComparisonReport::class, 'variant' => 'branches', 'cache' => true],
+        'comparison.years' => ['title' => 'مقارنة النجاح والرسوب بين الأعوام', 'permission' => 'reports.stats.comparison', 'central_only' => true, 'class' => ComparisonReport::class, 'variant' => 'years', 'cache' => true],
+        'comparison.subjects' => ['title' => 'مقارنة النجاح بين المقررات', 'permission' => 'reports.stats.comparison', 'central_only' => true, 'class' => SubjectReport::class, 'variant' => 'comparison', 'cache' => true],
+        'gender' => ['title' => 'نسب النجاح حسب الجنس', 'permission' => 'reports.stats.gender', 'central_only' => false, 'class' => GenderReport::class, 'cache' => true],
+        'subjects' => ['title' => 'نسب النجاح في المقررات', 'permission' => 'reports.stats.subjects', 'central_only' => false, 'class' => SubjectReport::class, 'variant' => 'subjects', 'cache' => true],
+        'lists.passed' => ['title' => 'قائمة الناجحين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'passed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
+        'lists.failed' => ['title' => 'قائمة الراسبين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'failed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
+        'lists.general-result' => ['title' => 'الكشف العام للنتيجة', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => GeneralResultReport::class, 'gate' => 'GENERAL_SHEET', 'named_list' => false],
+    ];
+
+    /** @return array<string, array<string, mixed>> */
+    public function all(): array
+    {
+        return self::DEFINITIONS;
+    }
+
+    /** @return array<string, mixed> */
+    public function find(string $code): array
+    {
+        return self::DEFINITIONS[$code] ?? abort(404, 'التقرير غير موجود.');
+    }
+
+    /** @return list<array<string, mixed>> the reports this user may run (SC-007) */
+    public function catalogFor(User $user): array
+    {
+        $out = [];
+        foreach (self::DEFINITIONS as $code => $d) {
+            if (! $user->hasPermission($d['permission'])) {
+                continue;
+            }
+            $out[] = [
+                'code' => $code, 'title' => $d['title'], 'permission' => $d['permission'], 'scope' => $d['central_only'] ? 'central' : 'branch',
+                'named_list' => (bool) ($d['named_list'] ?? false), 'requires_central_approval' => ($d['gate'] ?? null) === 'PASS_FAIL_LISTS',
+                'formats' => ReportFormats::available($user),
+            ];
+        }
+
+        return $out;
+    }
+
+    public function run(string $code, array $filters, User $user): ReportResult
+    {
+        $d = $this->find($code);
+        abort_unless($user->hasPermission($d['permission']), 403, 'لا تملك صلاحية هذا التقرير.');
+        $query = app()->make($d['class'], isset($d['variant']) ? ['variant' => $d['variant']] : []);
+
+        if (! ($d['cache'] ?? false)) {
+            return $query->run($filters, $user);
+        }
+
+        $source = app(AggregateSource::class);
+        try {
+            $years = $source->years($filters, false);
+        } catch (ReportException) {
+            $years = [];
+        }
+        $scope = $user->hasGlobalAccessScope() ? 'central' : 'branch:' . (int) $user->branch_id;
+        $key = 'rep:' . $code . ':' . md5(json_encode([$filters, $scope])) . ':' . $source->generation($years);
+
+        return ReportResult::fromArray(Cache::remember($key, (int) config('reports.cache_ttl', 600), fn () => $query->run($filters, $user)->toArray()));
+    }
+}

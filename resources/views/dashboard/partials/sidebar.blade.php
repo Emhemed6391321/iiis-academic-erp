@@ -435,6 +435,27 @@
         </div>
         @endif
 
+        {{-- 008: «التقارير والإحصائيات». Server-side only while reports_statistics is open (closed = nothing at all) and for holders of a report permission. --}}
+        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('reports_statistics') && auth()->user()->hasPermission(\App\Services\Reports\ReportRegistry::VIEW_PERMISSIONS))
+        <div data-reports-sidebar-group="reports">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                <span>التقارير والإحصائيات</span>
+            </div>
+            <div class="space-y-1">
+                <button type="button" @click="currentSection = 'reports'" data-reports-nav="reports"
+                        class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
+                        :class="[
+                            currentSection === 'reports' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? 'justify-center px-0' : ''
+                        ]"
+                        title="التقارير والإحصائيات">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                    <span x-show="!sidebarCollapsed" class="truncate">التقارير والإحصائيات</span>
+                </button>
+            </div>
+        </div>
+        @endif
+
         <!-- 4. إدارة الفروع والوكالات -->
         <div x-show="hasPermission('branches.view')">
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">

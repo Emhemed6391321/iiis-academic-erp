@@ -98,6 +98,7 @@ return [
                 ['table' => 'system_audit_trails', 'fk' => 'user_id', 'label' => 'سجلات تدقيق'],
                 ['table' => 'grade_logs', 'fk' => 'user_id', 'label' => 'سجلات تعديل الدرجات'],
                 ['table' => 'request_discussions', 'fk' => 'user_id', 'label' => 'رسائل نقاش الطلبات'],
+                ['table' => 'report_runs', 'fk' => 'user_id', 'label' => 'سجل تشغيل وتصدير التقارير'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل الحساب بدل حذفه'],
@@ -119,6 +120,9 @@ return [
                 ['table' => 'field_inspections', 'fk' => 'branch_id', 'label' => 'زيارات تفتيش'],
                 ['table' => 'document_verifications', 'fk' => 'branch_id', 'label' => 'وثائق صادرة'],
                 ['table' => 'circular_recipients', 'fk' => 'branch_id', 'label' => 'تعاميم مستلمة'],
+                // feature 008: aggregate_slices / result_aggregates / subject_result_aggregates are DERIVED and rebuildable
+                // (never a blocker); the periodic report is a record the branch submitted.
+                ['table' => 'periodic_branch_reports', 'fk' => 'branch_id', 'label' => 'تقارير دورية للفرع'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق الفرع بدل حذفه'],

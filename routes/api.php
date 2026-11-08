@@ -621,8 +621,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/rollover/years/{id}/reopen', [$yearClose, 'reopen'])->whereNumber('id')->middleware('permission:year.close');
     });
 
-    // =========================================================================
-    // 27. Official documents (feature 006, module official_documents; closed until a super_admin opens it -> 423 MODULE_CLOSED).
+    // ==================================================================    // 27. Official documents (feature 006, module official_documents; closed until a super_admin opens it -> 423 MODULE_CLOSED).
     //     Every route carries `permission:<code>`. NO PUT / PATCH / DELETE exists: archived documents and snapshots are never edited.
     //     The public verification routes (/verify/{uuid}) are outside this group and stay open for legacy documents.
     // =========================================================================
@@ -647,6 +646,28 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/{id}/reissue', [$docs, 'reissue'])->whereNumber('id')->middleware('permission:documents.reissue');
         Route::post('/{id}/revoke', [$docs, 'revoke'])->whereNumber('id')->middleware('permission:documents.revoke');
         Route::post('/{id}/approve-central', [$docs, 'approveCentral'])->whereNumber('id')->middleware('permission:documents.approve_central');
+    });
+
+    // 28. Reports and statistics (feature 008, module reports_statistics, closed by default). Read-only over live data: GET only,
+    //     except the settings update. Every report names its OWN permission; a foreign branch is 403; module closed = 423 MODULE_CLOSED.
+    Route::prefix('reports')->middleware('module.closed:reports_statistics')->group(function () {
+        $reports = \App\Http\Controllers\Api\ReportController::class;
+        $settings = \App\Http\Controllers\Api\ReportSettingController::class;
+        Route::get('/catalog', [$reports, 'catalog']);
+        Route::get('/settings', [$settings, 'show'])->middleware('permission:reports.settings.manage');
+        Route::put('/settings', [$settings, 'update'])->middleware('permission:reports.settings.manage');
+        foreach ([
+            'comparison/branches' => ['comparison.branches', 'reports.stats.comparison'],
+            'comparison/years' => ['comparison.years', 'reports.stats.comparison'],
+            'comparison/subjects' => ['comparison.subjects', 'reports.stats.comparison'],
+            'gender' => ['gender', 'reports.stats.gender'],
+            'subjects' => ['subjects', 'reports.stats.subjects'],
+            'lists/passed' => ['lists.passed', 'reports.stats.lists'],
+            'lists/failed' => ['lists.failed', 'reports.stats.lists'],
+            'lists/general-result' => ['lists.general-result', 'reports.stats.lists'],
+        ] as $path => [$code, $permission]) {
+            Route::get('/' . $path, [$reports, 'show'])->defaults('code', $code)->middleware('permission:' . $permission);
+        }
     });
 });
 

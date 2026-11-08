@@ -69,6 +69,10 @@ return [
     ],
 
     'events' => [
+        // feature 008 (reports and statistics)
+        'REPORT_NAMED_LIST_EXPORTED',
+        'REPORT_SETTING_CHANGED',
+        'PERIODIC_REPORT_SUBMITTED',
         // 001 safety foundation
         'DELETION_BLOCKED',
         'STUDENT_DELETED_PERMANENTLY',
