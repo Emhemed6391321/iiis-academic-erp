@@ -4,6 +4,7 @@ namespace App\Services\Rollover;
 
 use App\Events\RolloverCompleted;
 use App\Exceptions\Results\ResultsException;
+use App\Models\Results\EnrollmentChangeRequest;
 use App\Models\Results\RolloverItem;
 use App\Models\Results\RolloverRun;
 use App\Models\StudentEnrollment;
@@ -178,7 +179,11 @@ class RolloverExecutor
                 'created_by_decision_id' => $run->administrative_decision_id,
                 'actor_id' => $actor,
             ]);
-            if ($existing !== null && ((int) $existing->previous_enrollment_id !== (int) $source->id || (int) $existing->study_year_id !== $levelId || $existing->enrollment_type !== $source->enrollment_type)) {
+            // a row created by an APPLIED type change (US6) legitimately has the new type, and the level its decision chose
+            $byTypeChange = $existing !== null && (int) $existing->previous_enrollment_id === (int) $source->id
+                && EnrollmentChangeRequest::withoutGlobalScopes()->where('enrollment_id', $source->id)->where('type', EnrollmentChangeRequest::TYPE_TYPE_CHANGE)
+                    ->where('status', EnrollmentChangeRequest::STATUS_APPLIED)->where('resulting_enrollment_id', $existing->id)->exists();
+            if ($existing !== null && ! $byTypeChange && ((int) $existing->previous_enrollment_id !== (int) $source->id || (int) $existing->study_year_id !== $levelId || $existing->enrollment_type !== $source->enrollment_type)) {
                 throw new RuntimeException('للطالب قيد قائم في العام الجديد لا يطابق الترحيل المخطط.');
             }
         } elseif ($item->outcome !== RolloverItem::OUTCOME_GRADUATE) {

@@ -578,6 +578,19 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/appeals/{id}/submit-report', [$appeal, 'submitReport'])->whereNumber('id')->middleware('permission:appeals.review');
         Route::post('/appeals/{id}/decide', [$appeal, 'decide'])->whereNumber('id')->middleware('permission:appeals.decide');
 
+        // US5/US6: exceptional year, suspension, resume, file withdrawal and the next-year enrollment-type change. Branch requests, the
+        // central decision (enrollment_changes.decide; an exceptional year keeps 002's admin_requests.decide.exceptional_year) and the
+        // one call with an effect (/apply; a suspension is finalized by the branch exams head, enrollment_changes.apply_suspension).
+        $change = \App\Http\Controllers\Api\Results\EnrollmentChangeController::class;
+        $changeViewers = 'permission:enrollment_changes.request|enrollment_changes.decide|enrollment_changes.apply_suspension|admin_requests.decide.exceptional_year';
+        Route::post('/enrollment-changes', [$change, 'store'])->middleware('permission:enrollment_changes.request');
+        Route::get('/enrollment-changes', [$change, 'index'])->middleware($changeViewers);
+        Route::get('/enrollment-changes/suggested', [$change, 'suggested'])->middleware($changeViewers);
+        Route::get('/enrollment-changes/{id}', [$change, 'show'])->whereNumber('id')->middleware($changeViewers);
+        Route::post('/enrollment-changes/{id}/decide', [$change, 'decide'])->whereNumber('id')->middleware('permission:enrollment_changes.decide|admin_requests.decide.exceptional_year');
+        Route::post('/enrollment-changes/{id}/apply', [$change, 'apply'])->whereNumber('id')->middleware('permission:enrollment_changes.apply_suspension|enrollment_changes.request|enrollment_changes.decide');
+        Route::post('/enrollment-changes/{id}/cancel', [$change, 'cancel'])->whereNumber('id')->middleware('permission:enrollment_changes.request|enrollment_changes.decide');
+
         // US7: yearly rollover of one branch (dry run -> run -> reconciliation -> revert) and the year close / reopen.
         $rollover = \App\Http\Controllers\Api\Rollover\RolloverController::class;
         Route::get('/rollover/preview', [$rollover, 'preview'])->middleware('permission:rollover.plan');

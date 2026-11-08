@@ -144,16 +144,16 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 
 ### Tests first
 
-- [ ] T062 [P] [US5] `tests/Feature/Results/EnrollmentChangeWorkflowTest.php`: submit -> `PENDING_HQ` -> `decide` issues `AD-` and still no effect -> `apply` creates/changes enrollment and consumes the approval (single use); no effect before approval for every type (US5.6, FR-025); decision permission per type: SUSPENSION/RESUME/WITHDRAWAL/NEXT_YEAR_TYPE_CHANGE need `enrollment_changes.decide`, EXCEPTIONAL_YEAR needs `admin_requests.decide.exceptional_year`; concurrent decisions yield unique numbers (SC-010).
-- [ ] T063 [P] [US5] `tests/Feature/Results/ExceptionalYearTest.php`: only for a REGULAR student who failed in the second year; approval creates a new enrollment with `is_exceptional_year=true`, `created_by_decision_id`, `source=PROMOTION` via `EnrollmentLedger::createFollowUp` (US5.1); count and `then=CONVERT_TO_INTISAB` from `repeat.exceptional_year`; student invisible next year before approval.
-- [ ] T064 [P] [US5] `tests/Feature/Results/SuspensionResumeWithdrawalTest.php`: suspension only inside `enrollment_changes.suspension_window_days` of year start else 422 (US5.2); branch exams head performs the final application after HQ approval; `annual_status=SUSPENDED` via `EnrollmentLedger::changeStatus`; year not counted toward the max; second suspension 422 (`suspension_once_key`, US5.3); resume creates a new enrollment at the SAME level (US5.4); withdrawal of REGULAR => `DISCONTINUED` with reason, INTISAB unaffected (US5.5); request rejected while the student's result is under review (open appeal) or previous-year rollover incomplete (`RolloverGate`); duplicate open request 422 (`open_key`).
-- [ ] T065 [P] [US5] `tests/Feature/Results/EnrollmentChangesIsolationTest.php` for `/enrollment-changes*`.
+- [x] T062 [P] [US5] `tests/Feature/Results/EnrollmentChangeWorkflowTest.php`: submit -> `PENDING_HQ` -> `decide` issues `AD-` and still no effect -> `apply` creates/changes enrollment and consumes the approval (single use); no effect before approval for every type (US5.6, FR-025); decision permission per type: SUSPENSION/RESUME/WITHDRAWAL/NEXT_YEAR_TYPE_CHANGE need `enrollment_changes.decide`, EXCEPTIONAL_YEAR needs `admin_requests.decide.exceptional_year`; concurrent decisions yield unique numbers (SC-010).
+- [x] T063 [P] [US5] `tests/Feature/Results/ExceptionalYearTest.php`: only for a REGULAR student who failed in the second year; approval creates a new enrollment with `is_exceptional_year=true`, `created_by_decision_id`, `source=PROMOTION` via `EnrollmentLedger::createFollowUp` (US5.1); count and `then=CONVERT_TO_INTISAB` from `repeat.exceptional_year`; student invisible next year before approval.
+- [x] T064 [P] [US5] `tests/Feature/Results/SuspensionResumeWithdrawalTest.php`: suspension only inside `enrollment_changes.suspension_window_days` of year start else 422 (US5.2); branch exams head performs the final application after HQ approval; `annual_status=SUSPENDED` via `EnrollmentLedger::changeStatus`; year not counted toward the max; second suspension 422 (`suspension_once_key`, US5.3); resume creates a new enrollment at the SAME level (US5.4); withdrawal of REGULAR => `DISCONTINUED` with reason, INTISAB unaffected (US5.5); request rejected while the student's result is under review (open appeal) or previous-year rollover incomplete (`RolloverGate`); duplicate open request 422 (`open_key`).
+- [x] T065 [P] [US5] `tests/Feature/Results/EnrollmentChangesIsolationTest.php` for `/enrollment-changes*`.
 
 ### Implementation
 
-- [ ] T066 [US5] `app/Services/Enrollment/EnrollmentChangeService.php` (`submit/decide/apply`, adapter over `AdministrativeRequestService`, creates `administrative_requests` row directly, `consume()` on apply, `EnrollmentLedger` for all enrollment writes).
-- [ ] T067 [US5] `app/Http/Controllers/Api/Results/EnrollmentChangeController.php`: `POST /enrollment-changes`, `POST /{id}/decide`, `POST /{id}/apply`, `GET /enrollment-changes`, `GET /enrollment-changes/suggested`.
-- [ ] T068 [P] [US5] Blade request forms/inbox `resources/views/results/enrollment-changes.blade.php`.
+- [x] T066 [US5] `app/Services/Enrollment/EnrollmentChangeService.php` (`submit/decide/apply`, adapter over `AdministrativeRequestService`, creates `administrative_requests` row directly, `consume()` on apply, `EnrollmentLedger` for all enrollment writes).
+- [x] T067 [US5] `app/Http/Controllers/Api/Results/EnrollmentChangeController.php`: `POST /enrollment-changes`, `POST /{id}/decide`, `POST /{id}/apply`, `GET /enrollment-changes`, `GET /enrollment-changes/suggested`.
+- [x] T068 [P] [US5] Blade request forms/inbox `resources/views/results/enrollment-changes.blade.php`.
 
 ---
 
@@ -161,14 +161,14 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 
 ### Tests first
 
-- [ ] T069 [P] [US6] `tests/Feature/Results/TypeChangeTest.php`: planner creates `SUGGESTED` `NEXT_YEAR_TYPE_CHANGE` (`origin=AUTO_SUGGESTED`) after two consecutive fails / two dropouts / fail+dropout WITHOUT age check (US6.1, FR-026); nothing changes until branch submits and HQ approves (no silent blocking); manual REGULAR->INTISAB and INTISAB->REGULAR need approval + `AD-`, previous type kept in history (US6.3/6.4); request refused while previous-year rollover incomplete (US6.5); Intisab enrollment is created anew each year by rollover (FR-029, see analysis A-10).
-- [ ] T070 [P] [US6] `tests/Feature/Results/IntisabAgeRuleTest.php` (Q-005b): `registration_age.intisab_min_age` read from the TARGET year's policy: 19-year-old accepted in a year with 19, rejected in a year with 22 unless central exception (US6.2); existing enrollments never re-evaluated; `AdmissionRulesService` (002) now reads the target-year policy.
-- [ ] T071 [P] [US6] `tests/Feature/Results/TypeChangeIsolationTest.php` (suggested list scoped to branch).
+- [x] T069 [P] [US6] `tests/Feature/Results/TypeChangeTest.php`: planner creates `SUGGESTED` `NEXT_YEAR_TYPE_CHANGE` (`origin=AUTO_SUGGESTED`) after two consecutive fails / two dropouts / fail+dropout WITHOUT age check (US6.1, FR-026); nothing changes until branch submits and HQ approves (no silent blocking); manual REGULAR->INTISAB and INTISAB->REGULAR need approval + `AD-`, previous type kept in history (US6.3/6.4); request refused while previous-year rollover incomplete (US6.5); Intisab enrollment is created anew each year by rollover (FR-029, see analysis A-10).
+- [x] T070 [P] [US6] `tests/Feature/Results/IntisabAgeRuleTest.php` (Q-005b): `registration_age.intisab_min_age` read from the TARGET year's policy: 19-year-old accepted in a year with 19, rejected in a year with 22 unless central exception (US6.2); existing enrollments never re-evaluated; `AdmissionRulesService` (002) now reads the target-year policy.
+- [x] T071 [P] [US6] `tests/Feature/Results/TypeChangeIsolationTest.php` (suggested list scoped to branch).
 
 ### Implementation
 
-- [ ] T072 [US6] Auto-suggestion producer in `app/Services/Rollover/RolloverPlanner.php` hook `SuggestTypeChange` + manual conversion in `EnrollmentChangeService::NEXT_YEAR_TYPE_CHANGE` handler (creates the next-year enrollment through `EnrollmentLedger::createFollowUp` with the new type).
-- [ ] T073 [US6] Modify `app/Services/AdmissionRulesService.php` (002) to read `registration_age.intisab_min_age` from the target academic year's `YearPolicy` (fallback to current behaviour when no PUBLISHED policy), with its existing tests kept green.
+- [x] T072 [US6] Auto-suggestion producer in `app/Services/Rollover/RolloverPlanner.php` hook `SuggestTypeChange` + manual conversion in `EnrollmentChangeService::NEXT_YEAR_TYPE_CHANGE` handler (creates the next-year enrollment through `EnrollmentLedger::createFollowUp` with the new type).
+- [x] T073 [US6] Modify `app/Services/AdmissionRulesService.php` (002) to read `registration_age.intisab_min_age` from the target academic year's `YearPolicy` (fallback to current behaviour when no PUBLISHED policy), with its existing tests kept green.
 
 ---
 

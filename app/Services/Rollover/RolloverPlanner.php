@@ -57,6 +57,7 @@ class RolloverPlanner
         private readonly RuleSetResolver $rules,
         private readonly ResultHistoryReader $history,
         private readonly AuditLedger $audit,
+        private readonly TypeChangeSuggester $suggester,
     ) {}
 
     // ------------------------------------------------------------------ preconditions
@@ -157,6 +158,8 @@ class RolloverPlanner
             }
 
             $summary = $this->summarize($items);
+            // US6 / FR-026: a student with two failed or dropout years in a row is only PROPOSED for the Intisab; nothing is blocked or changed by it
+            $summary['type_change_suggestions'] = $this->suggester->suggest((int) $run->to_year_id, $items);
             $run->forceFill(['status' => RolloverRun::STATUS_PLANNED, 'plan_summary' => $summary])->save();
             $this->audit->record(new AuditRecord(
                 eventType: 'ROLLOVER_PLANNED', entityType: 'rollover_run', entityId: $run->id,
@@ -255,6 +258,8 @@ class RolloverPlanner
 
         $has = fn (string $type, array $statuses) => $requests->contains(fn ($r) => $r->type === $type && in_array($r->status, $statuses, true));
         $exceptionalApproved = $has(EnrollmentChangeRequest::TYPE_EXCEPTIONAL_YEAR, [EnrollmentChangeRequest::STATUS_APPROVED, EnrollmentChangeRequest::STATUS_APPLIED]);
+        // a type change already applied: the next-year enrollment of the new type exists (EnrollmentChangeService::apply), so the student is not held back by the limit
+        $typeChangeApplied = $has(EnrollmentChangeRequest::TYPE_TYPE_CHANGE, [EnrollmentChangeRequest::STATUS_APPLIED]);
         $resumeApproved = $has(EnrollmentChangeRequest::TYPE_RESUME, [EnrollmentChangeRequest::STATUS_APPROVED, EnrollmentChangeRequest::STATUS_APPLIED]);
 
         switch ($e->annual_status) {
@@ -310,6 +315,9 @@ class RolloverPlanner
 
         if ($exceptionalApproved) {
             return ['outcome' => RolloverItem::OUTCOME_EXCEPTIONAL] + $base;
+        }
+        if ($typeChangeApplied) {
+            return ['outcome' => RolloverItem::OUTCOME_REPEAT] + $base;
         }
         if ($over) {
             return ['outcome' => RolloverItem::OUTCOME_BLOCKED, 'block_reason' => RolloverItem::BLOCK_TWO_CONSECUTIVE_FAILS] + $base;
