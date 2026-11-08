@@ -20,7 +20,7 @@ use App\Http\Controllers\Api\StudentAttendanceController;
 
 Route::prefix('v1')->middleware('throttle:30,1')->group(function () {
     // مسار التحقق من صحة الوثائق الرسمية (عام - بدون تسجيل دخول)
-    Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show']);
+    Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])->middleware('throttle:verify-global');
 
     // استقبال أخطاء الواجهة الأمامية (يُسمح دون مصادقة لضمان التسجيل دائماً)
     Route::post('/system-errors/report-js', [\App\Http\Controllers\Api\SystemErrorMonitoringController::class, 'reportJs']);

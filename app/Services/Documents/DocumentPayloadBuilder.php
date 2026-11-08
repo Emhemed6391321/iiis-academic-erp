@@ -7,6 +7,7 @@ use App\Models\DocumentType;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Services\AdminSettingsService;
+use App\Services\Documents\Payloads\PassFormPayload;
 use App\Support\Documents\HijriDate;
 use Carbon\CarbonInterface;
 
@@ -17,10 +18,15 @@ use Carbon\CarbonInterface;
  */
 class DocumentPayloadBuilder
 {
+    /** Document types whose result part is the pass-form family (US1). */
+    public const PASS_FORM_TYPES = ['TRANSFER_PASS_FORM', 'DIPLOMA_PASS_FORM'];
+
+    public function __construct(private readonly PassFormPayload $passForms) {}
+
     /**
      * @return array<string, mixed>
      */
-    public function build(DocumentType $type, DocumentTemplate $template, Student $student, ?StudentEnrollment $enrollment, CarbonInterface $issuedAt): array
+    public function build(DocumentType $type, DocumentTemplate $template, Student $student, ?StudentEnrollment $enrollment, CarbonInterface $issuedAt, ?string $round = null): array
     {
         $config = (array) $template->config;
         $branch = $student->branch ?? null;
@@ -40,7 +46,7 @@ class DocumentPayloadBuilder
             '{enrollment_type}' => $enrollment?->enrollment_type === 'INTISAB' ? 'انتساب' : 'نظامي',
         ];
 
-        return [
+        $payload = [
             'header' => [
                 'gov' => (string) ($header['gov_line'] ?? ''),
                 'ministry' => (string) ($header['ministry_line'] ?? ''),
@@ -82,6 +88,28 @@ class DocumentPayloadBuilder
             'signatories' => $this->signatories($type, $template, $student),
             'footer' => ['text' => (string) ($config['footer_text'] ?? '')],
         ];
+
+        if (in_array($type->code, self::PASS_FORM_TYPES, true) && $enrollment !== null) {
+            $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
+        }
+
+        return $payload;
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function withPassForm(array $payload, StudentEnrollment $enrollment, string $round, array $config): array
+    {
+        $part = $this->passForms->build((int) $enrollment->id, $round, (string) $enrollment->enrollment_type, $config);
+        $payload['rows'] = $part['rows'];
+        $payload['totals'] = $part['totals'];
+        $payload['columns'] = $part['columns'];
+        $payload['unit_word'] = (string) ($config['unit_word'] ?? '');
+        $payload['doc']['round'] = $round;
+        if ($enrollment->enrollment_type === 'INTISAB' && ! str_contains($payload['doc']['title'], 'انتساب')) {
+            $payload['doc']['title'] .= ' - انتساب';
+        }
+
+        return $payload;
     }
 
     /**

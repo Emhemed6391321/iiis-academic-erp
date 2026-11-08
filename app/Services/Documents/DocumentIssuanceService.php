@@ -39,6 +39,20 @@ class DocumentIssuanceService
     ) {}
 
     /**
+     * Runs every gate of issue() and nothing else: no serial, no file, no row.
+     *
+     * @throws Exceptions\IssuanceBlocked
+     */
+    public function preflight(IssueRequest $request, User $actor): GateResult
+    {
+        $type = DocumentType::query()->where('code', $request->documentType)->firstOrFail();
+        $student = Student::withoutGlobalScopes()->findOrFail($request->studentId);
+        $enrollment = $request->enrollmentId ? StudentEnrollment::withoutGlobalScopes()->findOrFail($request->enrollmentId) : null;
+
+        return $this->gate->check($type, $student, $enrollment, $request->round, $actor);
+    }
+
+    /**
      * @throws Exceptions\IssuanceBlocked a gate stopped it before any serial was consumed
      */
     public function issue(IssueRequest $request, User $actor): IssuedDocument
@@ -68,7 +82,7 @@ class DocumentIssuanceService
 
         $path = null;
         try {
-            $payload = $this->payloads->build($type, $gate->template, $student, $enrollment, now());
+            $payload = $this->payloads->build($type, $gate->template, $student, $enrollment, now(), $gate->round);
             $payload['signatories'] = $gate->signatories;
             $payload['doc']['serial'] = $document->serial_label;
             $payload['doc']['qr_svg'] = $this->qr->svg(route('document.verify', ['uuid' => $document->document_uuid]));
@@ -83,7 +97,7 @@ class DocumentIssuanceService
             $snapshotSha = hash('sha256', $snapshotJson);
             $signature = hash_hmac('sha256', implode('|', [$document->document_uuid, $type->code, $document->serial_label, $fileSha, $snapshotSha]), $key);
 
-            DB::transaction(function () use ($document, $type, $gate, $actor, $student, $snapshotJson, $snapshotSha, $rendered, $path, $fileSha, $signature): void {
+            DB::transaction(function () use ($document, $type, $gate, $payload, $actor, $student, $snapshotJson, $snapshotSha, $rendered, $path, $fileSha, $signature): void {
                 IssuedDocumentSnapshot::create([
                     'issued_document_id' => $document->id,
                     'payload' => $snapshotJson,
@@ -101,6 +115,7 @@ class DocumentIssuanceService
                     'file_sha256' => $fileSha,
                     'file_size' => strlen($rendered->bytes),
                     'hash_signature' => $signature,
+                    'result_label' => $this->resultLabel($payload),
                     'status' => $type->requires_central_approval ? IssuedDocument::STATUS_PENDING_CENTRAL : IssuedDocument::STATUS_VALID,
                 ])->save();
 
@@ -126,6 +141,18 @@ class DocumentIssuanceService
         }
 
         return $document->fresh();
+    }
+
+    /** What the public verification page shows as the result: the general result and the grade band, as printed on the form. */
+    private function resultLabel(array $payload): ?string
+    {
+        $result = (string) ($payload['totals']['result'] ?? '');
+        if ($result === '') {
+            return null;
+        }
+        $band = (string) ($payload['totals']['band'] ?? '');
+
+        return mb_substr($band === '' ? $result : "{$result} - {$band}", 0, 80);
     }
 
     /** Step 7: the number stays consumed and visible; only a file that no row references is removed. */

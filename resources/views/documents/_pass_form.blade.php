@@ -1,0 +1,55 @@
+{{-- Body of the pass forms: student block, subject table driven by `columns`, totals as decided by feature 005. --}}
+<table class="grid">
+    <tr><th>الاسم</th><td>{{ $p['student']['full_name'] }}</td><th>اسم الأم</th><td>{{ $p['student']['mother_name'] }}</td></tr>
+    <tr><th>الجنسية</th><td>{{ $p['student']['nationality'] }}</td><th>تاريخ الميلاد</th><td>{{ $p['student']['birth_date'] }}</td></tr>
+    <tr><th>الرقم الوطني / جواز السفر</th><td>{{ $p['student']['national_or_passport'] }}</td><th>رقم القيد</th><td>{{ $p['student']['academic_number'] }}</td></tr>
+    <tr><th>السنة الدراسية</th><td>{{ $p['enrollment']['level'] }}</td><th>العام الدراسي</th><td>{{ $p['enrollment']['year_hijri'] }} هـ / {{ $p['enrollment']['year_gregorian'] }} م</td></tr>
+    <tr><th>القسم</th><td>{{ $p['enrollment']['section'] }}</td><th>رقم الجلوس</th><td>{{ $p['student']['seat_no'] }}</td></tr>
+</table>
+
+<table class="grid" style="margin-top: 6px;">
+    <thead>
+        <tr>
+            @foreach ($p['columns'] as $column)
+                @if ($column === 'no')<th>م</th>
+                @elseif ($column === 'subject')<th>المادة</th>
+                @elseif ($column === 'max')<th>الدرجة العظمى</th>
+                @elseif ($column === 'min')<th>الدرجة الصغرى</th>
+                @elseif ($column === 'coursework')<th>أعمال السنة</th>
+                @elseif ($column === 'round1')<th>الدور الأول</th>
+                @elseif ($column === 'round2')<th>الدور الثاني</th>
+                @elseif ($column === 'total')<th>المجموع</th>
+                @endif
+            @endforeach
+            <th>الحالة</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach ($p['rows'] as $row)
+            <tr data-row="subject">
+                @foreach ($p['columns'] as $column)
+                    @if ($column === 'subject')
+                        <td>{{ $row['subject'] }}</td>
+                    @elseif ($column === 'round1' && $row['round1_excluded'])
+                        <td class="num">{{ $row['round1'] }} (مستبعد)</td>
+                    @elseif (isset($row[$column]))
+                        <td class="num">{{ $row[$column] }}</td>
+                    @endif
+                @endforeach
+                <td class="center">{{ $row['status'] }}</td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>
+
+<table class="grid" style="margin-top: 6px;">
+    <tr>
+        <th>الإجمالي (الدرجة العظمى)</th><td class="num">{{ $p['totals']['max'] }}</td>
+        <th>الإجمالي (المجموع)</th><td class="num">{{ $p['totals']['mark'] }}</td>
+    </tr>
+    <tr>
+        <th>النسبة المئوية</th><td class="num">{{ $p['totals']['percentage'] }} %</td>
+        <th>التقدير</th><td>{{ $p['totals']['band'] }}</td>
+        <th>النتيجة العامة</th><td><strong>{{ $p['totals']['result'] }}</strong></td>
+    </tr>
+</table>

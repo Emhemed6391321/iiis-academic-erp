@@ -47,6 +47,7 @@ class EloquentResultsReadModel implements ResultsReadModel
             ruleSetVersionId: $result->rule_set_version_id === null ? null : (int) $result->rule_set_version_id,
             releaseId: (int) $release->id,
             outcome: $result->outcome,
+            totals: array_intersect_key($result->detail ?? [], ['total_mark' => 1, 'total_max' => 1]),
         );
     }
 

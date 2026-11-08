@@ -273,6 +273,7 @@
                         'ac_editor': 'rules.view',
                         'ac_simulator': 'rules.view',
                         'ac_enrollments': 'enrollments.view',
+                        'official_documents': 'documents.issue_branch|documents.issue_central',
                         'data_quality': 'students.view',
                         'student_workflow': 'students.view',
                         'study_and_exams': 'grades.view',

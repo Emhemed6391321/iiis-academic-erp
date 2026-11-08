@@ -33,33 +33,55 @@ class OfficialDocumentController extends Controller
         return response()->json(['success' => true, 'data' => $types]);
     }
 
-    public function issue(Request $request): JsonResponse
+    /** Validates the shared body of preflight and issue. */
+    private function issueRequest(Request $request): IssueRequest
     {
         $data = $request->validate([
             'document_type' => 'required|string|exists:document_types,code',
             'student_id' => 'required|integer|exists:students,id',
             'enrollment_id' => 'nullable|integer|exists:student_enrollments,id',
-            'round' => 'nullable|string|max:16',
+            'round' => 'nullable|string|in:FIRST,SECOND,SPECIAL,SUPPLEMENTARY',
             'params' => 'nullable|array',
         ]);
 
+        return new IssueRequest($data['document_type'], (int) $data['student_id'], isset($data['enrollment_id']) ? (int) $data['enrollment_id'] : null, $data['round'] ?? null, $data['params'] ?? []);
+    }
+
+    public function issue(Request $request): JsonResponse
+    {
+        $issue = $this->issueRequest($request);
+
         try {
-            $document = $this->issuance->issue(
-                new IssueRequest($data['document_type'], (int) $data['student_id'], isset($data['enrollment_id']) ? (int) $data['enrollment_id'] : null, $data['round'] ?? null, $data['params'] ?? []),
-                $request->user(),
-            );
+            $document = $this->issuance->issue($issue, $request->user());
         } catch (IssuanceBlocked $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage(), 'gate' => $e->errorCode, 'code' => $e->errorCode], 422);
+        } catch (\RuntimeException $e) {
+            if (str_starts_with($e->getMessage(), 'تعذّر إصدار رقم تسلسلي')) {
+                return response()->json(['success' => false, 'code' => 'SERIAL_BUSY', 'message' => $e->getMessage()], 409);
+            }
+            throw $e;
         }
 
         return response()->json(['success' => true, 'message' => 'تم إصدار الوثيقة.', 'data' => [
             'id' => $document->id, 'serial_label' => $document->serial_label, 'status' => $document->status,
+            'download_url' => url('/api/v1/documents/' . $document->id . '/file'),
         ]], 201);
     }
 
-    public function preflight(): JsonResponse
+    /** Dry run of the gate: the reasons the document cannot be issued, with no serial consumed and nothing written. */
+    public function preflight(Request $request): JsonResponse
     {
-        return $this->pending();
+        try {
+            $this->issuance->preflight($this->issueRequest($request), $request->user());
+        } catch (IssuanceBlocked $e) {
+            return response()->json(['success' => true, 'data' => [
+                'allowed' => false,
+                'reasons' => [['gate' => $e->errorCode, 'message' => $e->getMessage()]],
+                'missing_signatories' => isset($e->context['slot_key']) ? [$e->context['slot_key']] : [],
+            ]]);
+        }
+
+        return response()->json(['success' => true, 'data' => ['allowed' => true, 'reasons' => [], 'missing_signatories' => []]]);
     }
 
     public function show(int $id): JsonResponse

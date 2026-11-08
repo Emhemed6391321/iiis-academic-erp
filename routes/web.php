@@ -169,7 +169,7 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
 // Public Cryptographic Document Verification Route (No Auth Required)
 // ============================================================
 Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
-    ->middleware('throttle:15,1')
+    ->middleware(['throttle:15,1', 'throttle:verify-global'])
     ->name('document.verify');
 
 // Local QR images (feature 001 US5): generated server-side, no third-party service.
