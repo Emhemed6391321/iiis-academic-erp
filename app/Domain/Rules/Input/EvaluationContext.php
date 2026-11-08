@@ -14,6 +14,8 @@ final readonly class EvaluationContext
         public string $enrollmentType,
         public string $round,
         public bool $medicalReportAttached = false,
+        /** Client decision M-2: when known, the blocking absence limit is judged on attendance DAYS, not on absent subject cells. */
+        public ?int $unexcusedAbsenceDays = null,
     ) {
         if ($levelOrder < 1) {
             throw new InvalidArgumentException('رقم المستوى يجب أن يكون موجباً.');

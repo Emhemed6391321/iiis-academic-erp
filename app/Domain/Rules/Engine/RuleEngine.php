@@ -101,8 +101,8 @@ final class RuleEngine
         $band = $incomplete ? null : BandResolver::resolve($policy, $totalMark, $totalMax);
 
         $limit = array_key_exists($ctx->enrollmentType, $policy->absenceLimitByType) ? $policy->absenceLimitByType[$ctx->enrollmentType] : null;
-        $blocks = $limit !== null && $unexcused > $limit;
-        $absence = ['unexcused' => $unexcused, 'excused' => $excused, 'limit' => $limit, 'blocks_second_round' => $blocks];
+        $blocks = $limit !== null && ($ctx->unexcusedAbsenceDays ?? $unexcused) > $limit;
+        $absence = ['unexcused' => $unexcused, 'excused' => $excused, 'blocking_count' => $ctx->unexcusedAbsenceDays ?? $unexcused, 'limit' => $limit, 'blocks_second_round' => $blocks];
 
         [$outcome, $eligible, $reason] = EligibilityEvaluator::decide(
             $policy, $ctx->round, $incomplete, $passedAll, $failed, $excused, $unexcused, $blocks,

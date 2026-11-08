@@ -108,7 +108,9 @@ class ResultComputationService
             return new Incomplete((int) $enrollment->id, $missing);
         }
 
-        $level = $this->engine->evaluate($snapshot, StudentMarks::fromArray($subjectInputs), new EvaluationContext($levelOrder, $type, $round, $exempt));
+        // client decision M-2: the blocking absence limit is judged on attendance DAYS
+        $days = $this->attendance->attendanceDays($enrollment);
+        $level = $this->engine->evaluate($snapshot, StudentMarks::fromArray($subjectInputs), new EvaluationContext($levelOrder, $type, $round, $exempt, unexcusedAbsenceDays: $days['unexcused']));
         $undecided = array_values(array_map(
             fn (EngineSubject $s) => $s->subjectKey,
             array_filter($level->subjects, fn (EngineSubject $s) => $s->status === EngineSubject::INCOMPLETE),
@@ -117,7 +119,6 @@ class ResultComputationService
             return new Incomplete((int) $enrollment->id, $undecided);
         }
 
-        $days = $this->attendance->attendanceDays($enrollment);
         $facts = new EnrollmentFacts(
             enrollmentId: (int) $enrollment->id, levelOrder: $levelOrder, enrollmentType: $type, annualStatus: (string) $enrollment->annual_status,
             isExceptionalYear: (bool) $enrollment->is_exceptional_year, previousResults: $this->history->previousResults($enrollment),

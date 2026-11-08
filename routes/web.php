@@ -59,6 +59,12 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/marks/legacy', [\App\Http\Controllers\Marks\LegacyGradesPageController::class, 'show'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.legacy');
 
+    // Feature 005 (module results_rollover, closed by default): computed results list and one enrollment's detail; data comes from /api/v1/results.
+    Route::get('/results', [\App\Http\Controllers\Results\ResultsPageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:results.view'])->name('results.index');
+    Route::get('/results/enrollments/{id}', [\App\Http\Controllers\Results\ResultsPageController::class, 'show'])
+        ->whereNumber('id')->middleware(['module.closed:results_rollover', 'permission:results.view'])->name('results.show');
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();
