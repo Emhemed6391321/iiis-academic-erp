@@ -36,6 +36,10 @@ class PdfRenderer
 
         try {
             $mpdf = new \Mpdf\Mpdf($this->settings($options, $tempDir));
+            if (! empty($options['watermark'])) {
+                $mpdf->SetWatermarkText((string) $options['watermark'], 0.12);
+                $mpdf->showWatermarkText = true;
+            }
             $mpdf->WriteHTML($html);
 
             return $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);

@@ -17,12 +17,74 @@
 
             archive: [], staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
+            // templates (US6)
+            tplTypes: [], tpl: { type: '', list: [], current: null, form: {}, busy: false, message: '' },
+
             async init() {
                 this.$watch('currentSection', (v) => {
                     if (v !== 'official_documents') return;
                     if (!this.loadedTypes) this.loadTypes();
                     this.loadArchive();
+                    this.loadTemplateTypes();
                 });
+            },
+            tplStatus(s) { return { DRAFT: 'مسودة', PUBLISHED: 'منشور', RETIRED: 'مسحوب' }[s] || s; },
+            async loadTemplateTypes() {
+                if (!document.querySelector('[data-od-templates]') || this.tplTypes.length) return;
+                // the types list of the issue screen is scope-filtered; the template screen lists every type through its own endpoint
+                const r = await call('GET', '/api/v1/documents/templates');
+                if (!r.ok) { this.tpl.message = r.data.message || 'تعذّر تحميل القوالب.'; return; }
+                const seen = {};
+                (r.data.data || []).forEach((t) => { seen[t.document_type] = t.document_type_name; });
+                this.tplTypes = Object.keys(seen).map((code) => ({ code, name: seen[code] }));
+            },
+            async loadTemplates() {
+                this.tpl.message = ''; this.tpl.current = null; this.tpl.list = [];
+                if (!this.tpl.type) return;
+                const r = await call('GET', '/api/v1/documents/templates?type=' + encodeURIComponent(this.tpl.type));
+                if (!r.ok) { this.tpl.message = r.data.message || 'تعذّر تحميل القوالب.'; return; }
+                this.tpl.list = r.data.data || [];
+                const first = this.tpl.list.find((t) => t.status === 'PUBLISHED') || this.tpl.list[0];
+                if (first) this.tplSelect(first);
+            },
+            tplSelect(t) {
+                this.tpl.current = t;
+                const c = t.config || {}; const h = c.header || {};
+                this.tpl.form = {
+                    gov_line: h.gov_line || '', ministry_line: h.ministry_line || '', department_line: h.department_line || '',
+                    institute_line_template: h.institute_line_template || '', show_logos: !!h.show_logos,
+                    title: c.title || '', footer_text: c.footer_text || '', unit_word: c.unit_word || '',
+                };
+            },
+            tplConfig() {
+                const base = JSON.parse(JSON.stringify(this.tpl.current.config || {}));
+                const f = this.tpl.form;
+                base.header = Object.assign({}, base.header, { gov_line: f.gov_line, ministry_line: f.ministry_line, department_line: f.department_line, institute_line_template: f.institute_line_template, show_logos: !!f.show_logos });
+                base.title = f.title; base.footer_text = f.footer_text || '';
+                if (f.unit_word) base.unit_word = f.unit_word; else delete base.unit_word;
+                return base;
+            },
+            async tplNewDraft() {
+                if (!this.tpl.current) return;
+                this.tpl.busy = true; this.tpl.message = '';
+                const r = await call('POST', '/api/v1/documents/templates', { document_type: this.tpl.type, academic_year_id: this.tpl.current.academic_year_id || null, config: this.tplConfig() });
+                this.tpl.busy = false;
+                if (!r.ok) { this.tpl.message = (r.data.errors && r.data.errors.config ? r.data.errors.config.join(' | ') : r.data.message) || 'تعذّر حفظ المسودة.'; return; }
+                await this.loadTemplates();
+            },
+            async tplPublish(t) {
+                this.tpl.busy = true; this.tpl.message = '';
+                const r = await call('POST', '/api/v1/documents/templates/' + t.id + '/publish');
+                this.tpl.busy = false;
+                if (!r.ok) { this.tpl.message = (r.data.errors && r.data.errors.config ? r.data.errors.config.join(' | ') : r.data.message) || 'تعذّر النشر.'; return; }
+                await this.loadTemplates();
+            },
+            async tplPreview(t) {
+                // a sample render with a watermark; nothing is issued or archived
+                const res = await fetch('/api/v1/documents/templates/' + t.id + '/preview', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) { this.tpl.message = 'تعذّرت المعاينة.'; return; }
+                const blob = await res.blob();
+                window.open(URL.createObjectURL(blob), '_blank');
             },
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;

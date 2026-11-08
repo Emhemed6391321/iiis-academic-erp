@@ -18,6 +18,9 @@
 </style>
 </head>
 <body>
+@if (! empty($p['doc']['preview']))
+<div data-preview="1" style="position: fixed; top: 38%; left: 0; right: 0; text-align: center; font-size: 96pt; font-weight: bold; color: #d9d9d9; transform: rotate(-30deg);">معاينة</div>
+@endif
 @include('documents._header')
 <div class="center title">{{ $p['doc']['title'] }}</div>
 @yield('body')

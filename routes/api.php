@@ -631,6 +631,12 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/issue', [$docs, 'issue'])->middleware($issuer);
         Route::post('/batch', [$docs, 'batch'])->middleware($issuer);
         Route::get('/batch/{id}', [$docs, 'batchStatus'])->whereNumber('id')->middleware($issuer);
+        // US6: template versions (central reference data). Static paths first so they never meet the numeric {id} routes.
+        $templates = \App\Http\Controllers\Api\DocumentTemplateController::class;
+        Route::get('/templates', [$templates, 'index'])->middleware('permission:documents.templates.manage');
+        Route::post('/templates', [$templates, 'store'])->middleware('permission:documents.templates.manage');
+        Route::post('/templates/{id}/publish', [$templates, 'publish'])->whereNumber('id')->middleware('permission:documents.templates.manage');
+        Route::post('/templates/{id}/preview', [$templates, 'previewTemplate'])->whereNumber('id')->middleware('permission:documents.templates.manage');
         Route::get('/stale', [$docs, 'stale'])->middleware('permission:documents.archive.view');
         Route::get('/', [$docs, 'index'])->middleware('permission:documents.archive.view');
         Route::get('/{id}', [$docs, 'show'])->whereNumber('id')->middleware('permission:documents.archive.view');

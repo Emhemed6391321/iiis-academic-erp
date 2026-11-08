@@ -20,6 +20,33 @@ class OfficialDocumentSignatory extends Model
         'show_title',
     ];
 
+    /** The Arabic name of each signature directory (the settings screen shows this, never the raw code). */
+    public const DOCUMENT_LABELS = [
+        'attendance_sheet' => 'كشف الحضور والانصراف',
+        'warning_notice' => 'إشعار الحرمان / الإنذار',
+        'enrollment_cert' => 'شهادة القيد والتعريف',
+        'conduct_cert' => 'شهادة حسن السيرة والسلوك',
+        'secret_report' => 'التقرير السري الشامل',
+        'transfer_general_transcript' => 'الكشف العام لسنوات النقل',
+        'transfer_pass_form' => 'استمارة نجاح سنوات النقل',
+        'student_id_letter' => 'تعريف بطالب',
+        'seat_numbers_list' => 'قائمة أرقام الجلوس',
+        'mark_sheet' => 'كشف رصد الدرجات',
+        'diploma_general_transcript' => 'الكشف العام للدبلوم',
+        'diploma_pass_statement' => 'إفادة نجاح الدبلوم',
+        'diploma_pass_form' => 'استمارة نجاح الدبلوم',
+        'grade3_pass_statement' => 'إفادة نجاح الصف الثالث',
+        'grade3_transcript' => 'كشف درجات الصف الثالث',
+        'grade_review_sheet' => 'كشف مراجعة الدرجات',
+    ];
+
+    protected $appends = ['document_label'];
+
+    public function getDocumentLabelAttribute(): string
+    {
+        return self::DOCUMENT_LABELS[$this->document_code] ?? 'كشف الدرجات والشهادة';
+    }
+
     protected $casts = [
         'is_active' => 'boolean',
         'show_name' => 'boolean',

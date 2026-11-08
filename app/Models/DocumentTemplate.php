@@ -44,6 +44,19 @@ class DocumentTemplate extends Model
                 }
             }
         });
+        // Frozen once published: the config of a non-draft template never changes (an edit is a NEW version), and a retired one never returns.
+        static::updating(function (self $template): void {
+            $was = (string) $template->getOriginal('status');
+            if ($was !== self::STATUS_DRAFT && $template->isDirty('config')) {
+                throw new LogicException('القالب المنشور مُجمَّد: التعديل يتم بإنشاء إصدار جديد.');
+            }
+            if ($was === self::STATUS_RETIRED && $template->status !== self::STATUS_RETIRED) {
+                throw new LogicException('القالب المسحوب لا يعود إلى الاستعمال.');
+            }
+            if ($was === self::STATUS_PUBLISHED && $template->status === self::STATUS_DRAFT) {
+                throw new LogicException('القالب المنشور لا يعود مسودة.');
+            }
+        });
         static::deleting(fn () => throw new LogicException('قوالب الوثائق لا تُحذف؛ تُسحَب فقط.'));
     }
 

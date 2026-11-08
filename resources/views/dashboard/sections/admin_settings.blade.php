@@ -578,7 +578,7 @@
                         <div class="flex items-center justify-between border-b pb-2.5"
                             :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                             <span class="text-xs font-black text-amber-500"
-                                x-text="sig.document_code === 'attendance_sheet' ? '📋 كشف الحضور والانصراف' : (sig.document_code === 'warning_notice' ? '⚠️ إشعار الحرمان / الإنذار' : (sig.document_code === 'enrollment_cert' ? '📜 شهادة القيد والتعريف' : (sig.document_code === 'conduct_cert' ? '🎖️ شهادة حسن السيرة والسلوك' : (sig.document_code === 'secret_report' ? '🔒 التقرير السري الشامل' : '📊 كشف الدرجات والشهادة'))))"></span>
+                                x-text="sig.document_label || '📊 كشف الدرجات والشهادة'"></span>
                             <span
                                 class="px-2 py-0.5 rounded text-[10px] font-mono bg-black/10 dark:bg-white/10 font-bold"
                                 x-text="sig.slot_key"></span>
@@ -609,6 +609,14 @@
                                 الطباعة</label>
                             <input type="text" x-model="sig.custom_title_override"
                                 placeholder="اتركه فارغاً ليتبع الصفة الوظيفية"
+                                class="w-full p-2 rounded-lg text-xs font-bold border outline-none focus:border-amber-500"
+                                :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-800'">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">الاسم المطبوع (لمن ليس مستخدماً في النظام كالوزير)</label>
+                            <input type="text" x-model="sig.custom_name_override" maxlength="150" data-sig-name-override
+                                placeholder="اتركه فارغاً ليؤخذ الاسم من المستخدم أو التسكين"
                                 class="w-full p-2 rounded-lg text-xs font-bold border outline-none focus:border-amber-500"
                                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-800'">
                         </div>

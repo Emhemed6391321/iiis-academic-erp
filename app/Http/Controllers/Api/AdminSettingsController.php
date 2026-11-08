@@ -443,6 +443,7 @@ class AdminSettingsController extends Controller
             'signatories.*.job_position_id'       => 'nullable',
             'signatories.*.user_id'               => 'nullable',
             'signatories.*.custom_title_override' => 'nullable|string|max:255',
+            'signatories.*.custom_name_override'  => 'nullable|string|max:150',
             'signatories.*.is_active'             => 'nullable|boolean',
             'signatories.*.show_name'             => 'nullable|boolean',
             'signatories.*.show_title'            => 'nullable|boolean',
@@ -454,20 +455,27 @@ class AdminSettingsController extends Controller
             $posId = !empty($sigData['job_position_id']) ? (int)$sigData['job_position_id'] : null;
             $uId = !empty($sigData['user_id']) ? (int)$sigData['user_id'] : null;
 
+            $values = [
+                'slot_label'            => $sigData['slot_label'],
+                'job_position_id'       => $posId,
+                'user_id'               => $uId,
+                'custom_title_override' => $sigData['custom_title_override'] ?? null,
+                'is_active'             => $sigData['is_active'] ?? true,
+                'show_name'             => $sigData['show_name'] ?? true,
+                'show_title'            => $sigData['show_title'] ?? true,
+            ];
+            // Feature 006: the printed name of a signatory who is not a system user. A client that does not send the key must not
+            // wipe it; an explicit blank clears it.
+            if (array_key_exists('custom_name_override', $sigData)) {
+                $values['custom_name_override'] = filled($sigData['custom_name_override']) ? trim((string) $sigData['custom_name_override']) : null;
+            }
+
             OfficialDocumentSignatory::updateOrCreate(
                 [
                     'document_code' => $sigData['document_code'],
                     'slot_key'      => $sigData['slot_key'],
                 ],
-                [
-                    'slot_label'            => $sigData['slot_label'],
-                    'job_position_id'       => $posId,
-                    'user_id'               => $uId,
-                    'custom_title_override' => $sigData['custom_title_override'] ?? null,
-                    'is_active'             => $sigData['is_active'] ?? true,
-                    'show_name'             => $sigData['show_name'] ?? true,
-                    'show_title'            => $sigData['show_title'] ?? true,
-                ]
+                $values
             );
         }
 

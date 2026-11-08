@@ -19,8 +19,6 @@ return new class extends Migration
         'TRANSFER_GENERAL_TRANSCRIPT' => 'documents.transfer_general_transcript',
         'CONDUCT_CERTIFICATE' => 'documents.conduct_certificate',
         'STUDENT_ID_LETTER' => 'documents.student_id_letter',
-        'SEAT_NUMBERS_LIST' => 'documents.seat_numbers_list',
-        'MARK_SHEET' => 'documents.mark_sheet',
     ];
 
     public function up(): void

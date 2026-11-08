@@ -144,4 +144,77 @@
         <div x-show="archiveMessage" class="text-xs font-bold text-rose-700" data-od-archive-message x-text="archiveMessage"></div>
     </div>
     @endif
+
+    @if(auth()->user()->hasPermission('documents.templates.manage'))
+    <div class="p-6 md:p-8 rounded-[20px] border space-y-5" data-od-templates :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+        <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <h3 class="text-xl font-black tracking-tight" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">قوالب الوثائق والموقّعون</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">نصوص الترويسة والعناوين تُعدَّل في مسودة جديدة ثم تُنشر؛ القالب المنشور لا يُعدَّل بل يُسحب عند نشر إصدار أحدث، والوثائق الصادرة سابقاً تحتفظ بقالبها. مسميات الموقّعين وأسماؤهم تُعدَّل من إعدادات الموقّعين.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="text-xs font-bold space-y-1 md:col-span-2"><span>نوع الوثيقة</span>
+                <select x-model="tpl.type" @change="loadTemplates()" data-od-tpl-type class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر النوع</option>
+                    <template x-for="t in tplTypes" :key="t.code"><option :value="t.code" x-text="t.name"></option></template>
+                </select></label>
+        </div>
+
+        <div x-show="tpl.list.length" class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <table class="w-full text-xs text-right" data-od-tpl-table>
+                <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'"><tr><th class="px-3 py-2.5 font-black">الإصدار</th><th class="px-3 py-2.5 font-black">الحالة</th><th class="px-3 py-2.5 font-black">العام</th><th class="px-3 py-2.5 font-black">استُخدم في</th><th class="px-3 py-2.5 font-black"></th></tr></thead>
+                <tbody>
+                    <template x-for="t in tpl.list" :key="t.id">
+                        <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                            <td class="px-3 py-2.5 font-mono" x-text="t.version"></td>
+                            <td class="px-3 py-2.5 font-bold" x-text="tplStatus(t.status)"></td>
+                            <td class="px-3 py-2.5" x-text="t.academic_year_id ? 'عام محدد' : 'الافتراضي لكل الأعوام'"></td>
+                            <td class="px-3 py-2.5" x-text="t.used_count + ' وثيقة'"></td>
+                            <td class="px-3 py-2.5 space-x-reverse space-x-1.5 whitespace-nowrap">
+                                <button type="button" class="px-2 py-1 rounded-lg border text-[11px] font-bold" @click="tplSelect(t)">عرض</button>
+                                <button type="button" x-show="t.status === 'DRAFT'" data-od-action="tpl-publish" @click="tplPublish(t)" class="px-2 py-1 rounded-lg border border-emerald-400 text-emerald-700 text-[11px] font-bold">نشر</button>
+                                <button type="button" data-od-action="tpl-preview" @click="tplPreview(t)" class="px-2 py-1 rounded-lg border text-[11px] font-bold">معاينة</button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <div x-show="tpl.type && !tpl.list.length" class="text-xs font-bold text-slate-500">لا توجد قوالب لهذا النوع.</div>
+
+        <div x-show="tpl.current" class="rounded-xl border border-slate-300 p-4 space-y-3" data-od-tpl-editor>
+            <div class="text-sm font-black" x-text="tpl.current ? ('الإصدار ' + tpl.current.version + ' - ' + tplStatus(tpl.current.status)) : ''"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label class="text-xs font-bold space-y-1"><span>الدولة</span><input type="text" x-model="tpl.form.gov_line" maxlength="80" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>الوزارة</span><input type="text" x-model="tpl.form.ministry_line" maxlength="120" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>الإدارة</span><input type="text" x-model="tpl.form.department_line" maxlength="120" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>سطر المعهد (يقبل {branch_name} فقط)</span><input type="text" x-model="tpl.form.institute_line_template" maxlength="160" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1 md:col-span-2"><span>عنوان الوثيقة (المتغيرات: {level} {year_hijri} {year_gregorian} {branch_name} {enrollment_type})</span><input type="text" x-model="tpl.form.title" maxlength="160" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1 md:col-span-2"><span>نص التذييل</span><input type="text" x-model="tpl.form.footer_text" maxlength="400" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>تسمية الجهة</span>
+                    <select x-model="tpl.form.unit_word" class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <option value="">دون تحديد</option><option value="قسم">قسم</option><option value="وحدة">وحدة</option>
+                    </select></label>
+                <label class="text-xs font-bold flex items-center gap-2 mt-5"><input type="checkbox" x-model="tpl.form.show_logos" class="rounded w-4 h-4"><span>إظهار الشعارات</span></label>
+            </div>
+
+            <div class="space-y-1" data-od-tpl-slots>
+                <div class="text-xs font-black">الموقّعون في هذا القالب (من إعدادات الموقّعين)</div>
+                <template x-for="s in (tpl.current ? tpl.current.signatory_slots : [])" :key="s.slot_key">
+                    <div class="text-xs flex flex-wrap gap-2 items-center">
+                        <span class="font-bold" x-text="s.label || s.title"></span>
+                        <span x-text="s.title ? ('المسمى: ' + s.title) : 'المسمى غير معرّف'"></span>
+                        <span x-text="s.name ? ('الاسم: ' + s.name) : 'الاسم غير مُدخل'"></span>
+                        <span x-show="s.required && !s.defined" class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-black">يمنع الإصدار حتى تُستكمل البيانات</span>
+                    </div>
+                </template>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button type="button" data-od-action="tpl-new-draft" @click="tplNewDraft()" :disabled="tpl.busy" class="px-4 py-1.5 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">حفظ كمسودة جديدة (إصدار جديد)</button>
+            </div>
+        </div>
+        <div x-show="tpl.message" class="text-xs font-bold text-rose-700" data-od-tpl-message x-text="tpl.message"></div>
+    </div>
+    @endif
 </div>

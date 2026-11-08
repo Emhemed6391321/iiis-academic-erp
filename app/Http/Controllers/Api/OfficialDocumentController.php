@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DocumentBatch;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
@@ -26,7 +27,7 @@ class OfficialDocumentController extends Controller
     {
         $user = $request->user();
         $types = DocumentType::query()->where('is_active', true)->orderBy('id')->get()
-            ->filter(fn (DocumentType $t) => $user->hasPermission($t->issuePermission()))
+            ->filter(fn (DocumentType $t) => $user->hasPermission($t->issuePermission()) && ! in_array($t->code, ['SEAT_NUMBERS_LIST', 'MARK_SHEET'], true))
             ->map(fn (DocumentType $t) => [
                 'code' => $t->code, 'name' => $t->name_ar, 'scope' => $t->scope, 'serial_prefix' => $t->serial_prefix,
                 'requires_results_approval' => $t->requires_results_approval, 'requires_central_approval' => $t->requires_central_approval,
@@ -239,18 +240,48 @@ class OfficialDocumentController extends Controller
         return response()->json(['success' => true, 'data' => $rows->map(fn (IssuedDocument $d) => $this->present($d))->values()]);
     }
 
-    public function batch(): JsonResponse
+    /**
+     * Queues a batch (up to documents.batch_max students of one type). 202 with the batch id; the scheduled `documents:process-batch`
+     * issues it, so no queue worker is needed. The scope / results / signatory gates run per student when the batch is processed.
+     */
+    public function batch(Request $request): JsonResponse
     {
-        return $this->pending();
+        $max = (int) config('documents.batch_max', 200);
+        $data = $request->validate([
+            'document_type' => 'required|string|exists:document_types,code',
+            'student_ids' => "required|array|min:1|max:{$max}",
+            'student_ids.*' => 'required|integer|distinct',
+            'round' => 'nullable|string|in:FIRST,SECOND,SPECIAL,SUPPLEMENTARY',
+            'params' => 'nullable|array',
+        ]);
+        $type = DocumentType::query()->where('code', $data['document_type'])->firstOrFail();
+        if (! $request->user()->hasPermission($type->issuePermission())) {
+            return response()->json(['success' => false, 'code' => 'SCOPE_FORBIDDEN', 'message' => 'لا تملك صلاحية إصدار هذا النوع من الوثائق.'], 403);
+        }
+
+        $ids = array_values(array_map('intval', $data['student_ids']));
+        $batch = DocumentBatch::create([
+            'document_type_id' => $type->id, 'requested_by' => $request->user()->id, 'status' => DocumentBatch::STATUS_PENDING,
+            'total' => count($ids), 'done' => 0, 'results' => [], 'failures' => [],
+            'request' => ['student_ids' => $ids, 'round' => $data['round'] ?? null, 'params' => $data['params'] ?? []],
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'أُضيفت الدفعة وستُعالج خلال دقيقة.', 'data' => ['batch_id' => $batch->id]], 202);
     }
 
-    public function batchStatus(int $id): JsonResponse
+    /** Progress of a batch: only its requester (or a super admin) sees it; anyone else gets a plain 404. */
+    public function batchStatus(Request $request, int $id): JsonResponse
     {
-        return $this->pending();
-    }
+        $batch = DocumentBatch::query()->findOrFail($id);
+        if ((int) $batch->requested_by !== (int) $request->user()->id && ! $request->user()->isSuperAdmin()) {
+            abort(404);
+        }
 
-    private function pending(): JsonResponse
-    {
-        return response()->json(['success' => false, 'code' => 'NOT_IMPLEMENTED', 'message' => 'هذه العملية قيد التنفيذ في مرحلة لاحقة من ميزة الوثائق الرسمية.'], 501);
+        return response()->json(['success' => true, 'data' => [
+            'id' => $batch->id, 'status' => $batch->status, 'total' => $batch->total, 'done' => $batch->done,
+            'failed' => array_values((array) $batch->failures),
+            'documents' => array_map(fn (array $r) => $r + ['download_url' => url('/api/v1/documents/' . $r['document_id'] . '/file')], array_values((array) $batch->results)),
+            'finished_at' => $batch->finished_at?->format('Y-m-d H:i:s'),
+        ]]);
     }
 }

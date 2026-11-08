@@ -12,7 +12,11 @@ class MpdfRenderer extends HtmlSnapshotRenderer
     public function render(string $view, array $payload, array $templateConfig): RenderedDocument
     {
         $margins = (array) ($templateConfig['margins_mm'] ?? []);
+        // a preview carries the watermark through mPDF itself (the CSS one of the HTML snapshot would be drawn twice)
+        $watermark = ! empty($payload['doc']['preview']) ? 'معاينة' : null;
+        $payload['doc']['preview'] = false;
         $bytes = $this->pdf->fromHtml($this->html($view, $payload, $templateConfig), array_filter([
+            'watermark' => $watermark,
             'margin_top' => $margins['top'] ?? null,
             'margin_bottom' => $margins['bottom'] ?? null,
             'margin_left' => $margins['side'] ?? null,

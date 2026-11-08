@@ -70,6 +70,12 @@ Schedule::command('documents:verify-archive')
     ->withoutOverlapping()
     ->runInBackground();
 
+// 006 (T069): إصدار دفعات الوثائق الرسمية بلا عامل طوابير (O-3)؛ يعالج الدفعات المعلّقة ويستأنف دفعة توقفت عمليتها.
+Schedule::command('documents:process-batch')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

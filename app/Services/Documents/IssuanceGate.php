@@ -37,6 +37,11 @@ class IssuanceGate
         if (! $type->is_active) {
             throw new IssuanceBlocked('NO_TEMPLATE', 'نوع الوثيقة غير مفعّل.');
         }
+        // US7 (operational sheets) is not delivered yet: a list is not a document about one student and the registry anchors every
+        // document to a student. Blocked here rather than printing the generic stub.
+        if (in_array($type->code, self::LIST_TYPES, true)) {
+            throw new IssuanceBlocked('NO_TEMPLATE', 'قوائم أرقام الجلوس وكشوف الرصد غير متاحة للإصدار في هذا الإصدار.');
+        }
         if (! $actor->hasPermission($type->issuePermission())) {
             throw new IssuanceBlocked('SCOPE_FORBIDDEN', $type->scope === DocumentType::SCOPE_CENTRAL
                 ? 'الوثائق المركزية تقتصر على أصحاب الصلاحية المركزية.'

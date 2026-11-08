@@ -4,7 +4,7 @@
     <tr><th>الجنسية</th><td>{{ $p['student']['nationality'] }}</td><th>تاريخ الميلاد</th><td>{{ $p['student']['birth_date'] }}</td></tr>
     <tr><th>الرقم الوطني / جواز السفر</th><td>{{ $p['student']['national_or_passport'] }}</td><th>رقم القيد</th><td>{{ $p['student']['academic_number'] }}</td></tr>
     <tr><th>السنة الدراسية</th><td>{{ $p['enrollment']['level'] }}</td><th>العام الدراسي</th><td>{{ $p['enrollment']['year_hijri'] }} هـ / {{ $p['enrollment']['year_gregorian'] }} م</td></tr>
-    <tr><th>القسم</th><td>{{ $p['enrollment']['section'] }}</td><th>رقم الجلوس</th><td>{{ $p['student']['seat_no'] }}</td></tr>
+    <tr><th>{{ ($p['unit_word'] ?? '') !== '' ? $p['unit_word'] : 'القسم' }}</th><td>{{ $p['enrollment']['section'] }}</td><th>رقم الجلوس</th><td>{{ $p['student']['seat_no'] }}</td></tr>
 </table>
 
 <table class="grid" style="margin-top: 6px;">
