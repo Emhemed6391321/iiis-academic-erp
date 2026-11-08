@@ -37,10 +37,12 @@ class IssuanceGate
         if (! $type->is_active) {
             throw new IssuanceBlocked('NO_TEMPLATE', 'نوع الوثيقة غير مفعّل.');
         }
-        // US7 (operational sheets) is not delivered yet: a list is not a document about one student and the registry anchors every
-        // document to a student. Blocked here rather than printing the generic stub.
+        // K-1: the lists are operational sheets (print only, no serial, no archive row): they never go through the issuing pipeline.
         if (in_array($type->code, self::LIST_TYPES, true)) {
-            throw new IssuanceBlocked('NO_TEMPLATE', 'قوائم أرقام الجلوس وكشوف الرصد غير متاحة للإصدار في هذا الإصدار.');
+            throw new IssuanceBlocked('NO_TEMPLATE', 'قائمة أرقام الجلوس وكشف رصد الدرجات تُطبع من «كشوف تشغيلية للطباعة» ولا تُصدر برقم تسلسلي.');
+        }
+        if ($student->import_voided_at !== null) {
+            throw new IssuanceBlocked('NOT_ENROLLED', 'سجل هذا الطالب أُبطل بتراجع عن دفعة استيراد؛ لا تصدر وثيقة له.');
         }
         if (! $actor->hasPermission($type->issuePermission())) {
             throw new IssuanceBlocked('SCOPE_FORBIDDEN', $type->scope === DocumentType::SCOPE_CENTRAL
@@ -75,11 +77,11 @@ class IssuanceGate
         }
         if ($enrollment === null) {
             $yearId = AcademicYear::current()?->id;
-            $enrollment = StudentEnrollment::withoutGlobalScopes()->active()
+            $enrollment = StudentEnrollment::withoutGlobalScopes()->active()->importVisible()
                 ->where('student_id', $student->id)->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
                 ->orderByDesc('id')->first();
         }
-        if ($enrollment === null || (int) $enrollment->student_id !== (int) $student->id || $enrollment->voided_at !== null) {
+        if ($enrollment === null || (int) $enrollment->student_id !== (int) $student->id || $enrollment->voided_at !== null || $enrollment->import_voided_at !== null) {
             throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
         }
         // R9: these two attest present enrollment, so the enrollment must still be ENROLLED (a result document may follow a closed year)

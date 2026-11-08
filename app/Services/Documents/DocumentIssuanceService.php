@@ -242,6 +242,8 @@ class DocumentIssuanceService
         }
     }
 
+    public const MIN_REPRINT_REASON = 5;
+
     /**
      * Reprint = the SAME archived bytes, never a new render. Integrity (file SHA-256, snapshot hash, HMAC) is checked first;
      * a mismatch is recorded (event + audit, committed) and refused. A successful print bumps print_count with event + audit
@@ -254,6 +256,11 @@ class DocumentIssuanceService
         $this->assertMayReprint($document, $actor);
         if ($document->status !== IssuedDocument::STATUS_VALID) {
             throw new DocumentActionRefused('DOCUMENT_NOT_PRINTABLE', 'لا تُطبع إلا الوثيقة السارية.');
+        }
+        // K-10: the FIRST print of a document is the original issue (no reason); every later print is a reprint and needs a written reason.
+        $reason = $reason !== null ? trim($reason) : null;
+        if ((int) $document->print_count > 0 && mb_strlen((string) $reason) < self::MIN_REPRINT_REASON) {
+            throw new DocumentActionRefused('REPRINT_REASON_REQUIRED', 'إعادة طباعة وثيقة سبق طباعتها تتطلب ذكر سبب لا يقل عن ' . self::MIN_REPRINT_REASON . ' أحرف.', 422);
         }
         if (! $this->verification->intact($document)) {
             DB::transaction(function () use ($document, $actor): void {

@@ -30,6 +30,7 @@ class Student extends Model
         'ENROLLED_ACTIVE' => 'مستجد',
         'SUSPENDED' => 'موقوف',
         'GRADUATED' => 'خريج',
+        'IMPORTED' => 'مستورد',
         'TRANSFERRED' => 'منقول',
         'EXPELLED' => 'مفصول',
     ];
@@ -203,6 +204,7 @@ class Student extends Model
             'SUSPENDED'         => 'إيقاف قيد',
             'TRANSFERRED'       => 'منقول',
             'GRADUATED'         => 'خريج',
+            'IMPORTED'          => 'مستورد',
             'EXPELLED'          => 'مطرود',
             'ARCHIVED'          => 'مؤرشف',
             default             => (string)$status,

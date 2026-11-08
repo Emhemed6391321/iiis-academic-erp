@@ -29,8 +29,8 @@ class StudentMarksViewBuilder
         $level = StudyYear::find($enrollment->study_year_id);
         $department = $enrollment->department_id ? Department::find($enrollment->department_id) : null;
 
-        $marks = Mark::withoutGlobalScopes()->where('enrollment_id', $enrollment->id)->orderBy('id')->get();
-        $sheets = MarkSheet::withoutGlobalScopes()->whereIn('id', $marks->pluck('mark_sheet_id')->unique()->all())
+        $marks = Mark::withoutGlobalScopes()->importVisible()->where('enrollment_id', $enrollment->id)->orderBy('id')->get();
+        $sheets = MarkSheet::withoutGlobalScopes()->importVisible()->whereIn('id', $marks->pluck('mark_sheet_id')->unique()->all())
             ->where('source', MarkSheet::SOURCE_ENTRY)->get()->keyBy('id');
         // the diploma exam is invisible to anyone without its own permission
         $visible = $sheets->filter(fn (MarkSheet $s) => $s->component !== MarkSheet::COMPONENT_DIPLOMA_EXAM || $actor->hasPermission('marks.enter_diploma'));

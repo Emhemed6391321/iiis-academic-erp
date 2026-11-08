@@ -1,6 +1,6 @@
 # Release checklist: 006 official documents (changelog 2.11.0)
 
-Items that need the PRODUCTION server or the client. Nothing here was run by the development agent. The module `official_documents` ships CLOSED and `documents.use_new_issuance` ships `false`; both are opened only by an explicit, separate decision per release.
+Items that need the PRODUCTION server or the client. Nothing here was run by the development agent. The module `official_documents` ships CLOSED (the old `documents.use_new_issuance` flag no longer exists, K-3); it is opened only by an explicit, separate decision per release.
 
 ## Before deploy (blocking)
 
@@ -18,13 +18,13 @@ Items that need the PRODUCTION server or the client. Nothing here was run by the
 9. Super admin opens the module `official_documents` ONLY after step 10, with a written reason, for ONE pilot branch first.
 10. **Signatory names must be entered or issuing is blocked.** In the signatories settings screen, for every document code enter the title and the printed name of each required slot (the field «الاسم المطبوع» is for people who are not system users, e.g. the minister). An empty required name returns `SIGNATORY_MISSING` and no serial is consumed. Header texts and slot titles are placeholders (decision V-3) the client edits.
 11. Client visual sign-off of one PDF/HTML sample per document type (C-19) before the module is opened to all branches.
-12. Keep `documents.use_new_issuance = false` until the client approves the new conduct certificate and student ID letter; turning it on routes the two legacy buttons to the new service (only while the module is open).
+12. Decision K-3: there is no separate flag. The moment `official_documents` is opened, the conduct certificate and student ID letter buttons use the new issuance (serial, QR, archive); while the module is closed the legacy behaviour is unchanged. Get the client's visual sign-off of those two samples (step 11) BEFORE opening the module.
 
 ## Decisions left at their defaults (client may change)
 
 - A reprint carries no «reprint» watermark: the archived bytes are streamed unchanged (SC-004).
-- The reprint reason is optional.
+- K-10: the FIRST print of a document needs no reason; every later reprint requires a written reason (min 5 characters), audited.
 - A `PENDING_CENTRAL` document is not printable until centrally approved.
-- Seeded signature slots are `prepared_by` / `approved_by` (and `central_approved_by` for the transfer transcript). FR-003 lists three signatories for some types (minister + general director + exams director for the diploma transcript, etc.): the third and fourth slots need the client's names and are an open question (C-18).
-- `SEAT_NUMBERS_LIST` and `MARK_SHEET` (US7) are NOT issuable in this release (hidden from the type list, gate answers `NO_TEMPLATE`); the registry anchors every document to one student, and lists need either a nullable `student_id` migration or a separate list registry. Decide before US7.
+- Seeded signature slots are `prepared_by` / `approved_by` (and `central_approved_by` for the transfer transcript). FR-003 lists three signatories for some types (minister + general director + exams director for the diploma transcript, etc.): K-12: a third slot `third_signatory` is seeded for the diploma transcript, the diploma statement and the other three-signature types; the client fills its title and name in the signatories settings.
+- K-1: `SEAT_NUMBERS_LIST` and `MARK_SHEET` are print-only operational sheets: no archive row, no serial, one audit entry per print (`/api/v1/documents/sheets/...`).
 - Hijri day offset +1 (V-4), public page shows the full name (V-1), per-subject «الحالة» column kept (V-2).

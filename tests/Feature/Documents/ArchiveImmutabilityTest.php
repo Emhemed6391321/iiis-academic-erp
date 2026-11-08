@@ -32,7 +32,7 @@ class ArchiveImmutabilityTest extends ArchiveTestCase
     {
         $doc = $this->issueBranchDoc();
         $this->actingAs($this->issuer())->get('/api/v1/documents/' . $doc->id . '/file?reason=' . urlencode('طلب الطالب'))->assertOk();
-        $this->actingAs($this->issuer())->get('/api/v1/documents/' . $doc->id . '/file')->assertOk();
+        $this->actingAs($this->issuer())->get('/api/v1/documents/' . $doc->id . '/file?reason=' . urlencode('نسخة إضافية للملف'))->assertOk();
 
         $this->assertSame(2, $doc->fresh()->print_count);
         $this->assertSame(2, IssuedDocumentEvent::where('issued_document_id', $doc->id)->where('event', 'PRINTED')->count());

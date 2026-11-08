@@ -213,7 +213,7 @@ class SeatNumberGenerator
                 ->join('students as s', 's.id', '=', 'e.student_id')
                 ->leftJoin('departments as d', 'd.id', '=', 'e.department_id')
                 ->where('e.academic_year_id', $year->id)->where('e.study_year_id', $level->id)
-                ->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at');
+                ->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at')->whereNull('e.import_voided_at')->whereNull('s.import_voided_at');
             if ($branch !== null) {
                 $base->where('e.branch_id', $branch->id);
             }

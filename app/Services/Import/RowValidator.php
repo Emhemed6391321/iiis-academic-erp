@@ -48,6 +48,9 @@ class RowValidator
     /** @var array<string, array<string, int[]>> live person index of the current chunk: column => value => student ids */
     private array $live = [];
 
+    /** @var array<string, true> identifiers of the current chunk that belong to a student VOIDED by a batch rollback (K-4) */
+    private array $voidedPeople = [];
+
     /** @var array<string, bool> keys of staged people in other batches */
     private array $stagedPeople = [];
 
@@ -226,6 +229,7 @@ class RowValidator
     private function prefetch(ImportBatch $batch, string $type, array $items): void
     {
         $this->live = [];
+        $this->voidedPeople = [];
         $this->stagedPeople = [];
         $this->stagedEnrollments = [];
         $this->liveEnrollments = [];
@@ -259,6 +263,17 @@ class RowValidator
             }
             foreach (DB::table('legacy_study_numbers')->whereNull('import_voided_at')->whereIn('number', $part)->get(['student_id', 'number']) as $l) {
                 $this->live['legacy'][(string) $l->number][] = (int) $l->student_id;
+            }
+            if ($type === 'students') {
+                // K-4: people whose earlier import was rolled back stay reserved; they are NOT revived automatically
+                foreach (self::LOOKUP_COLUMNS as $col) {
+                    foreach (DB::table('students')->whereNotNull('import_voided_at')->whereIn($col, $part)->pluck($col) as $value) {
+                        $this->voidedPeople[(string) $value] = true;
+                    }
+                }
+                foreach (DB::table('legacy_study_numbers')->whereNotNull('import_voided_at')->whereIn('number', $part)->pluck('number') as $value) {
+                    $this->voidedPeople[(string) $value] = true;
+                }
             }
         }
 
@@ -503,6 +518,14 @@ class RowValidator
                 }
             }
         }
+        if ($ids === []) {
+            foreach ([$national, $passport, $admin, $legacy] as $value) {
+                if ($value !== '' && (isset($this->voidedPeople[$value]) || isset($this->voidedPeople[mb_strtoupper($value)]))) {
+                    $this->add($item, 'E_VOIDED_PERSON', 'identity_national_id', $value, 'هذا الشخص رُفع سابقاً في دفعة جرى التراجع عنها (أُبطلت سجلاته ولم تُحذف)، ولا يُعاد إحياء السجل المُبطَل تلقائياً: يلزم معالجة يدوية من الإدارة العامة قبل إعادة رفعه.');
+                    break;
+                }
+            }
+        }
         $decision = StudentMatcher::decide(array_keys($ids), $v, $birth !== null ? ($this->byBirth[$birth] ?? []) : []);
         $item['match'] = [$decision['status'], $decision['student_id'], $decision['planned']];
         if ($decision['status'] === 'conflict') {
@@ -579,6 +602,15 @@ class RowValidator
             }
         }
         $status = (string) ($v['annual_status'] ?? '');
+        if ($status === '') {
+            // K-8: a blank annual status in an old file is stored as ENROLLED; the reviewer is told to check it
+            $this->add($item, 'W_STATUS_BLANK', 'annual_status', null, 'حالة القيد السنوية فارغة؛ ستُخزَّن «مقيد» (ENROLLED). راجع الصف وتأكد أنها الحالة الصحيحة.');
+        }
+        $officialResult = trim((string) ($v['official_result'] ?? ''));
+        if ($officialResult !== '' && \App\Services\Import\Committers\ResultCommitter::outcome($officialResult, null) === null) {
+            // K-7: a result text the system cannot map must not be silently dropped
+            $this->add($item, 'E_RESULT_UNKNOWN', 'official_result', $officialResult, 'النتيجة الرسمية «' . $officialResult . '» لا تقابل أي نتيجة معروفة في النظام (ناجح، راسب، دور ثان، معيد، خريج…)؛ صحّح النص أو احذف الخلية ثم أعد الرفع.');
+        }
         if ($status !== '' && ! in_array(strtoupper($status), StudentEnrollment::STATUSES, true)) {
             $this->add($item, 'E_TYPE', 'annual_status', $status, 'حالة القيد السنوية غير معروفة؛ القيم المقبولة: ' . implode('، ', StudentEnrollment::STATUSES) . '.');
         }

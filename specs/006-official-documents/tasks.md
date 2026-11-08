@@ -166,9 +166,9 @@ description: "Task list for 006-official-documents (changelog 2.11.0)"
 **Goal**: Branch prints seat-numbers list and mark-entry sheet.
 **Independent test**: seat list shows numbers exactly as stored; mark sheet shows subject, round, teacher and signature spaces.
 
-- [ ] T066 [P] [US7] Write `tests/Feature/Documents/OperationalSheetsTest.php`: seat list reads `student_enrollments.seat_number`/004 `seat_numbers` as stored (no regeneration), `MARK_SHEET` needs an existing sheet (any status) and carries no final result, signatories teacher + branch manager, other-branch refusal.
-- [ ] T067 [P] [US7] Create views `resources/views/documents/seat_numbers_list.blade.php`, `mark_sheet.blade.php` and payload mappers reading 004 data through its read services (no direct `marks` queries).
-- [ ] T068 [US7] Wire both types in `IssuanceGate` (R9: no results approval needed) and the UI type selector; append to `BranchIsolationTest`.
+- [x] T066 [P] [US7] Write `tests/Feature/Documents/OperationalSheetsTest.php`: seat list reads `student_enrollments.seat_number`/004 `seat_numbers` as stored (no regeneration), `MARK_SHEET` needs an existing sheet (any status) and carries no final result, signatories teacher + branch manager, other-branch refusal.
+- [x] T067 [P] [US7] Create views `resources/views/documents/seat_numbers_list.blade.php`, `mark_sheet.blade.php` and payload mappers reading 004 data through its read services (no direct `marks` queries).
+- [x] T068 [US7] Wire both types in `IssuanceGate` (R9: no results approval needed) and the UI type selector; append to `BranchIsolationTest`.
 
 ---
 

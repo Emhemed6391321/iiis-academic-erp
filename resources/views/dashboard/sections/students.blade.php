@@ -213,6 +213,7 @@
                                 <option value="SUSPENDED">إيقاف قيد</option>
                                 <option value="TRANSFERRED">منقول</option>
                                 <option value="GRADUATED">خريج</option>
+                                <option value="IMPORTED">مستورد</option>
                                 <option value="EXPELLED">مطرود</option>
                             </select>
                         </div>
@@ -395,7 +396,8 @@
                                                           'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/20': st.academic_status === 'NEW_DRAFT',
                                                           'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': ['EXPELLED','REJECTED_REVISION'].includes(st.academic_status),
                                                           'bg-gray-500/15 text-gray-600 dark:text-gray-400 border-gray-500/20': ['SUSPENDED','TRANSFERRED'].includes(st.academic_status),
-                                                          'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20': st.academic_status === 'GRADUATED'
+                                                          'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20': st.academic_status === 'GRADUATED',
+                                                          'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20': st.academic_status === 'IMPORTED'
                                                       }"
                                                       x-text="st.status_label || st.academic_status">
                                                 </span>

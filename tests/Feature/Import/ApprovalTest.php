@@ -73,8 +73,9 @@ class ApprovalTest extends AcademicTestCase
         $this->assertSame($approver->id, (int) $e->approver_id);
     }
 
-    public function test_the_uploader_cannot_approve_his_own_batch(): void
+    public function test_the_uploader_cannot_approve_his_own_batch_when_four_eyes_is_switched_on(): void
     {
+        config(['import.require_separate_approver' => true]); // K-6: off by default, the client can bring it back
         $id = $this->clean();
         $uploader = (int) DB::table('import_batches')->where('id', $id)->value('uploaded_by');
         $this->makeBackup();

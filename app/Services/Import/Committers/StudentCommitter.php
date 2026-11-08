@@ -103,7 +103,7 @@ class StudentCommitter extends Committer
             'mother_name' => $f['mother_name'] ?? '', 'gender' => $f['gender'] ?? 'MALE', 'birth_date' => $f['birth_date'] ?? null, 'birth_place' => $f['birth_place'] ?? '',
             'nationality' => $nationality, 'nationality_category' => $libyan ? ($national !== null ? 'LIBYAN' : 'LIBYAN_NO_NATIONAL_ID') : 'OTHER',
             'phone' => $f['phone'] ?? '', 'guardian_phone' => '', 'address' => $f['address'] ?? null, 'notes' => ($v['status_note'] ?? '') !== '' ? (string) $v['status_note'] : null,
-            'study_type' => 'REGULAR', 'academic_status' => (string) config('import.new_student_status', 'GRADUATED'),
+            'study_type' => 'REGULAR', 'academic_status' => (string) config('import.new_student_status', 'IMPORTED'),
             'is_special_needs' => 0, 'has_disability' => 0, 'is_archived' => 0, 'studied_abroad' => 0, 'computer_exempt' => 0,
             'import_batch_id' => $batch->id, 'import_row_id' => (int) $row->id, 'created_at' => $now, 'updated_at' => $now,
         ];

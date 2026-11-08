@@ -94,7 +94,7 @@ class SeatNumberController extends Controller
         $scope = $data['scope'] ?? SeatNumber::SCOPE_BRANCH;
         $this->assertScopeAllowed($request, $scope);
 
-        $query = StudentEnrollment::withoutGlobalScopes()->active()->where('academic_year_id', $data['year']);
+        $query = StudentEnrollment::withoutGlobalScopes()->importVisible()->active()->where('academic_year_id', $data['year']);
         if ($scope === SeatNumber::SCOPE_CENTRAL) {
             $query->whereIn('study_year_id', StudyYear::where('level_order', SeatNumberGenerator::DIPLOMA_LEVEL_ORDER)->pluck('id'));
         } else {

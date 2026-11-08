@@ -64,7 +64,7 @@ class ReconciliationReporter
         }
 
         // the books of the branch now versus the plan
-        $live = StudentEnrollment::withoutGlobalScopes()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->from_year_id)->whereNull('voided_at')->count();
+        $live = StudentEnrollment::withoutGlobalScopes()->importVisible()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->from_year_id)->whereNull('voided_at')->count();
         if ($live !== $total) {
             $discrepancies[] = $this->discrepancy('SOURCE_COUNT', "عدد قيود الفرع في عام المصدر ({$live}) لا يطابق عدد قيود الترحيل ({$total}).", abs($live - $total));
         }
@@ -74,12 +74,12 @@ class ReconciliationReporter
         $sourceIds = $items->pluck('source_enrollment_id')->all();
         $actual = 0;
         foreach (array_chunk($sourceIds, 500) as $ids) {
-            $actual += StudentEnrollment::withoutGlobalScopes()->where('academic_year_id', $run->to_year_id)->whereNull('voided_at')->whereIn('previous_enrollment_id', $ids)->count();
+            $actual += StudentEnrollment::withoutGlobalScopes()->importVisible()->where('academic_year_id', $run->to_year_id)->whereNull('voided_at')->whereIn('previous_enrollment_id', $ids)->count();
         }
         if ($actual !== $expected) {
             $discrepancies[] = $this->discrepancy('TARGETS', "عدد القيود الجديدة ({$actual}) لا يطابق المتوقع ({$expected}).", abs($actual - $expected));
         }
-        $dup = DB::table('student_enrollments')->where('academic_year_id', $run->to_year_id)->where('branch_id', $run->branch_id)->whereNull('voided_at')
+        $dup = DB::table('student_enrollments')->where('academic_year_id', $run->to_year_id)->where('branch_id', $run->branch_id)->whereNull('voided_at')->whereNull('import_voided_at')
             ->groupBy('student_id')->havingRaw('count(*) > 1')->pluck('student_id');
         if ($dup->isNotEmpty()) {
             $discrepancies[] = $this->discrepancy('DUPLICATE_ENROLLMENT', 'طلبة لهم أكثر من قيد في العام الجديد.', $dup->count(), $dup->take(20)->all());
@@ -90,7 +90,7 @@ class ReconciliationReporter
         $mismatch = [];
         foreach (collect($sourceIds)->chunk(300) as $ids) {
             $sources = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $ids)->get()->keyBy('id');
-            $results = EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $ids)->get()->groupBy('enrollment_id');
+            $results = EnrollmentResult::withoutGlobalScopes()->importVisible()->whereIn('enrollment_id', $ids)->get()->groupBy('enrollment_id');
             foreach ($items->whereIn('source_enrollment_id', $ids->all()) as $item) {
                 $src = $sources[$item->source_enrollment_id] ?? null;
                 if ($src === null || RolloverPlanner::fingerprint($src) !== $item->source_fingerprint) {

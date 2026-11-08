@@ -52,7 +52,7 @@ class SheetViewBuilder
     /** @return array<string, mixed> */
     public function build(MarkSheet $sheet, User $actor, ?int $group = null): array
     {
-        $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->orderBy('id')->get();
+        $marks = Mark::withoutGlobalScopes()->importVisible()->where('mark_sheet_id', $sheet->id)->orderBy('id')->get();
         $enrollments = \App\Models\StudentEnrollment::withoutGlobalScopes()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
         $level = StudyYear::find($sheet->study_level_id);
@@ -194,7 +194,7 @@ class SheetViewBuilder
             ->where('study_level_id', $sheet->study_level_id)->where('subject_id', $sheet->subject_id)
             ->where('round', $sheet->round)->where('source', MarkSheet::SOURCE_ENTRY)
             ->whereIn('period_key', array_keys(self::TERM_OF_PERIOD))->get()->keyBy('id');
-        $byEnrollment = Mark::withoutGlobalScopes()->whereIn('mark_sheet_id', $siblings->keys())
+        $byEnrollment = Mark::withoutGlobalScopes()->importVisible()->whereIn('mark_sheet_id', $siblings->keys())
             ->whereIn('enrollment_id', $marks->pluck('enrollment_id'))->get()->groupBy('enrollment_id');
 
         $out = [];

@@ -62,15 +62,15 @@ return [
     'report_xlsx_max' => 50000,
 
     // Approval and execution safety (FR-016, R7): a verified backup no older than this, free disk >= factor x database size, and the
-    // approver must not be the person who uploaded the file (four-eyes). The *_override values exist for tests only.
+    // approver MAY be the person who uploaded the file (K-6; require_separate_approver=true brings four-eyes back). The *_override values exist for tests only.
     'backup_max_age_minutes' => 60,
     'min_free_disk_factor' => 3,
-    'require_separate_approver' => true,
+    'require_separate_approver' => false, // K-6: the uploader may approve; set true to bring four-eyes back
     'db_size_override_bytes' => null,
     'free_disk_override_bytes' => null,
 
-    // Status a student created by an import starts with (the real status follows from the imported enrollments; open client question).
-    'new_student_status' => 'GRADUATED',
+    // K-5: a student created by a historical import has its own status IMPORTED (مستورد); never GRADUATED, never active.
+    'new_student_status' => 'IMPORTED',
     // SQL variables allowed in one bulk insert (SQLite >= 3.32 allows 32766).
     'max_sql_variables' => 30000,
 

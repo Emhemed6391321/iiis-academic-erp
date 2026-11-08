@@ -196,7 +196,7 @@ class IntisabRenewalService
     /** PROVISIONAL Intisab rows that are not voided. */
     private function pendingQuery(bool $scoped = true)
     {
-        $q = $scoped ? StudentEnrollment::query() : StudentEnrollment::withoutGlobalScopes();
+        $q = $scoped ? StudentEnrollment::query() : StudentEnrollment::withoutGlobalScopes()->importVisible();
 
         return $q->where('annual_status', 'PROVISIONAL')->where('enrollment_type', 'INTISAB')->whereNull('voided_at');
     }

@@ -108,7 +108,7 @@ class ReleaseController extends Controller
         $years = AcademicYear::withoutGlobalScopes()->pluck('name', 'id');
 
         return $releases->map(function (ResultRelease $r) use ($branches, $years): array {
-            $counts = EnrollmentResult::withoutGlobalScopes()->where('branch_id', $r->branch_id)->where('academic_year_id', $r->academic_year_id)->where('round', $r->round)
+            $counts = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $r->branch_id)->where('academic_year_id', $r->academic_year_id)->where('round', $r->round)
                 ->selectRaw('count(*) as total, sum(case when outcome in (?, ?) then 1 else 0 end) as passed', [EnrollmentResult::OUTCOME_PROMOTED, EnrollmentResult::OUTCOME_GRADUATED])->first();
 
             return ReleaseListingService::summary($r, (int) $r->branch_id, (int) $r->academic_year_id, $r->round) + [

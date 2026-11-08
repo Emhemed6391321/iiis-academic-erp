@@ -15,6 +15,7 @@
             query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST',
             reasons: [], checked: false, issued: null, busy: false, message: '', loadedTypes: false,
 
+            sheets: { year: '', level: '', list: [], message: '' },
             archive: [], staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
@@ -86,6 +87,19 @@
                 const blob = await res.blob();
                 window.open(URL.createObjectURL(blob), '_blank');
             },
+            // K-1: print-only operational sheets (each print is audited by the server)
+            printSeatList() {
+                this.sheets.message = '';
+                window.open('/api/v1/documents/sheets/seat-numbers?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level), '_blank');
+            },
+            async loadMarkSheets() {
+                this.sheets.message = ''; this.sheets.list = [];
+                const r = await call('GET', '/api/v1/marks/sheets?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level));
+                if (!r.ok) { this.sheets.message = r.data.message || 'تعذّر تحميل كشوف الرصد.'; return; }
+                this.sheets.list = r.data.data || [];
+                if (!this.sheets.list.length) this.sheets.message = 'لا توجد كشوف رصد لهذه المرحلة.';
+            },
+            printMarkSheet(m) { window.open('/api/v1/documents/sheets/mark-sheet/' + m.id, '_blank'); },
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;
             },
@@ -105,12 +119,34 @@
                 this.archive = list.data.data || [];
                 this.staleCount = stale.ok ? (stale.data.data || []).length : 0;
             },
+            // K-10: the first print is the original issue (no reason); every later print is a reprint with a written reason (audited).
+            reprint(doc) {
+                if (!(Number(doc.print_count) > 0)) { this.doReprint(doc, ''); return; }
+                this.askReason(doc, 'reprint');
+            },
+            async doReprint(doc, reason) {
+                this.archiveMessage = ''; this.archiveBusy = true;
+                const w = window.open('', '_blank');
+                const res = await fetch(doc.download_url + (reason ? '?reason=' + encodeURIComponent(reason) : ''), { credentials: 'same-origin', headers: { 'Accept': 'application/pdf,text/html,application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                this.archiveBusy = false;
+                if (!res.ok) {
+                    if (w) w.close();
+                    let d = {}; try { d = await res.json(); } catch (e) { d = {}; }
+                    this.archiveMessage = d.message || 'تعذّرت إعادة الطباعة.';
+                    return;
+                }
+                const blob = await res.blob();
+                if (w) w.location = URL.createObjectURL(blob); else window.open(URL.createObjectURL(blob), '_blank');
+                this.action = null;
+                await this.loadArchive();
+            },
             askReason(doc, kind) { this.action = { doc, kind, reason: '' }; this.archiveMessage = ''; },
             async confirmAction() {
                 const a = this.action;
                 if (!a) return;
                 const min = a.kind === 'revoke' ? 10 : 5;
                 if ((a.reason || '').trim().length < min) { this.archiveMessage = 'السبب إلزامي ولا يقل عن ' + min + ' أحرف.'; return; }
+                if (a.kind === 'reprint') { await this.doReprint(a.doc, a.reason.trim()); return; }
                 this.archiveBusy = true;
                 const r = await call('POST', '/api/v1/documents/' + a.doc.id + '/' + a.kind, { reason: a.reason.trim() });
                 this.archiveBusy = false;

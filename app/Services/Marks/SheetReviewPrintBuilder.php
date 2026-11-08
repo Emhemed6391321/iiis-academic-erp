@@ -40,8 +40,8 @@ class SheetReviewPrintBuilder
     /** @return array<string, mixed> */
     public function build(MarkSheet $sheet, User $printer): array
     {
-        $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->orderBy('id')->get();
-        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
+        $marks = Mark::withoutGlobalScopes()->importVisible()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->orderBy('id')->get();
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->importVisible()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
         $profile = AdminSettingsService::getInstituteProfile();
         $signatories = AdminSettingsService::getSignatoriesFor(self::DOCUMENT_CODE, $sheet->branch_id);

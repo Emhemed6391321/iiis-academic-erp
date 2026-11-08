@@ -57,7 +57,7 @@ class RecomputePreviewService
         }
         $snapshot = $this->rules->snapshotOf($version);
 
-        $rows = EnrollmentResult::withoutGlobalScopes()
+        $rows = EnrollmentResult::withoutGlobalScopes()->importVisible()
             ->where('academic_year_id', $yearId)->where('source', EnrollmentResult::SOURCE_COMPUTED)
             ->whereIn('round', ResultComputationService::SUPPORTED_ROUNDS)
             ->when($branchIds !== null, fn ($q) => $q->whereIn('branch_id', $branchIds));
@@ -186,7 +186,7 @@ class RecomputePreviewService
         $snapshot = $this->rules->snapshotOf(RuleSetVersion::query()->findOrFail($fresh->to_version_id));
         $branchIds = $fresh->scope['branch_ids'] ?? null;
 
-        $groups = EnrollmentResult::withoutGlobalScopes()
+        $groups = EnrollmentResult::withoutGlobalScopes()->importVisible()
             ->where('academic_year_id', $fresh->academic_year_id)->where('source', EnrollmentResult::SOURCE_COMPUTED)
             ->whereIn('round', $fresh->scope['rounds'] ?? ResultComputationService::SUPPORTED_ROUNDS)
             ->when($branchIds !== null, fn ($q) => $q->whereIn('branch_id', $branchIds))

@@ -138,10 +138,9 @@ class MigrationsTest extends DocumentsTestCase
         \App\Models\DocumentTemplate::assertValidConfig(['header' => [], 'title' => 'x', 'signature_slots' => [['slot_key' => 'a']], 'extra' => 1]);
     }
 
-    public function test_settings_default_to_the_html_renderer_and_the_legacy_print_flow(): void
+    public function test_settings_default_to_the_html_renderer(): void
     {
         $this->assertSame('html', DocumentSettings::renderer());
-        $this->assertFalse(DocumentSettings::useNewIssuance());
         $this->assertSame('html', DB::table('administrative_settings')->where('key', 'documents.renderer')->value('value'));
         $this->assertSame('false', DB::table('administrative_settings')->where('key', 'documents.use_new_issuance')->value('value'));
     }

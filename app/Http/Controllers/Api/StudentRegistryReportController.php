@@ -36,13 +36,13 @@ class StudentRegistryReportController extends Controller
     }
 
     /**
-     * Feature 006 / R13: when `documents.use_new_issuance` is true AND the `official_documents` module is open, the legacy
-     * certificate routes hand the request to the new issuance service (serial, QR, archive) and answer with a pointer to the archived
-     * document. Otherwise null is returned and the legacy flow runs exactly as before (the flag ships false).
+     * Feature 006 / R13 + K-3: as soon as the `official_documents` module is open, the legacy certificate routes hand the request to
+     * the new issuance service (serial, QR, archive) and answer with a pointer to the archived document. While the module is closed
+     * null is returned and the legacy flow runs exactly as before. There is no separate flag.
      */
     private function delegateToNewIssuance(Student $student, string $documentType): ?JsonResponse
     {
-        if (! \App\Support\Documents\DocumentSettings::useNewIssuance() || ! \App\Support\Modules\FeatureSwitch::isOpen('official_documents')) {
+        if (! \App\Support\Modules\FeatureSwitch::isOpen('official_documents')) {
             return null;
         }
 
@@ -82,7 +82,7 @@ class StudentRegistryReportController extends Controller
      */
     private function buildRegistryQuery(Request $request): array
     {
-        $query = Student::withoutGlobalScopes()
+        $query = Student::withoutGlobalScopes()->importVisible()
             ->select([
                 'id', 'academic_number', 'national_id', 'branch_id', 'department_id',
                 'current_study_year_id', 'enrolled_academic_year_id',

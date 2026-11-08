@@ -306,7 +306,7 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertGreaterThan(SystemChangelog::where('version', '2.10.0')->value('deployed_at'), $release->deployed_at);
         $this->assertLessThan('2027-01-20 12:00:00', $release->deployed_at->format('Y-m-d H:i:s'), 'must precede 2.12.0');
 
-        foreach (['مغلقة افتراضياً', 'رقم تسلسلي', 'QR', 'SHA-256', 'إعادة الطباعة', 'الاعتماد المركزي', 'صفحة التحقق', 'الاسم المطبوع', 'documents:process-batch', 'use_new_issuance', 'DOCUMENT_SIGNATURE_KEY', 'migrate:rollback'] as $term) {
+        foreach (['مغلقة افتراضياً', 'رقم تسلسلي', 'QR', 'SHA-256', 'إعادة الطباعة', 'الاعتماد المركزي', 'صفحة التحقق', 'الاسم المطبوع', 'documents:process-batch', 'فتح الوحدة', 'DOCUMENT_SIGNATURE_KEY', 'migrate:rollback'] as $term) {
             $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.11.0 text must mention: {$term}");
         }
     }

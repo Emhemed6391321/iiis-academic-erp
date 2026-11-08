@@ -39,7 +39,7 @@ class ConfidentialNumberController extends Controller
             ->leftJoin('confidential_numbers as c', function ($j) use ($data) {
                 $j->on('c.enrollment_id', '=', 'e.id')->where('c.academic_year_id', '=', $data['year']);
             })
-            ->where('e.academic_year_id', $data['year'])->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at')
+            ->where('e.academic_year_id', $data['year'])->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at')->whereNull('e.import_voided_at')->whereNull('s.import_voided_at')
             ->orderBy('b.name')->orderBy('l.level_order')->orderBy('e.id');
         if (! empty($data['level'])) {
             $query->where('e.study_year_id', $data['level']);
@@ -69,7 +69,7 @@ class ConfidentialNumberController extends Controller
             ['code.required' => 'اكتب الرقم السري.', 'code.max' => 'الرقم السري أطول من 20 خانة.', 'code.regex' => 'الرقم السري يقبل الأرقام والحروف اللاتينية فقط.'],
         );
         $code = strtoupper($data['code']);
-        $row = StudentEnrollment::withoutGlobalScopes()->active()->findOrFail($enrollment); // HQ only (assertCommittee)
+        $row = StudentEnrollment::withoutGlobalScopes()->importVisible()->active()->findOrFail($enrollment); // HQ only (assertCommittee)
         $actor = $request->user();
 
         try {

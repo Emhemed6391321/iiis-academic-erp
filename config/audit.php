@@ -214,5 +214,6 @@ return [
         'DOCUMENT_CENTRAL_APPROVED',
         'DOCUMENT_TEMPLATE_CHANGED',
         'DOCUMENT_INTEGRITY_FAILED',
+        'DOCUMENT_SHEET_PRINTED', // K-1: print-only operational sheets (seat-numbers list, mark sheet)
     ],
 ];

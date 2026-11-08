@@ -17,6 +17,15 @@ trait HasImportProvenance
         static::addGlobalScope(new NotVoided());
     }
 
+    /**
+     * Data-safety audit (007): rows a rollback voided. Queries that drop ALL global scopes (to bypass the branch scope on purpose)
+     * must add this back wherever the rows feed a result, a document, a roster, a rollover or a list.
+     */
+    public function scopeImportVisible(Builder $query): Builder
+    {
+        return $query->whereNull($this->qualifyColumn('import_voided_at'));
+    }
+
     /** Rows that came from an import batch (optionally one batch). */
     public function scopeImported(Builder $query, ?int $batchId = null): Builder
     {

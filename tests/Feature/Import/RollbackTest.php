@@ -216,13 +216,13 @@ class RollbackTest extends AcademicTestCase
         $this->assertSame([], $codes($ids['enrollments']));
 
         // 006: issued_documents is soft-checked by hasTable (006 may not be installed)
-        Schema::create('issued_documents', function ($t) {
-            $t->id();
-            $t->unsignedBigInteger('student_id');
-            $t->unsignedBigInteger('enrollment_id')->nullable();
-            $t->string('status', 20);
-        });
-        DB::table('issued_documents')->insert(['student_id' => $enrollment->student_id, 'enrollment_id' => $enrollment->id, 'status' => 'VALID']);
+        // the real 006 archive table exists now: a real row (via the serial assigner) bound to the imported enrollment/student
+        $issuer = \App\Models\User::factory()->create();
+        $doc = app(\App\Services\Documents\DocumentSerialAssigner::class)->allocate(\App\Models\DocumentType::query()->firstOrFail(), 2019, [
+            'branch_id' => $enrollment->branch_id, 'student_id' => $enrollment->student_id, 'enrollment_id' => $enrollment->id,
+            'academic_year_id' => $enrollment->academic_year_id, 'issued_by' => $issuer->id,
+        ]);
+        DB::table('issued_documents')->where('id', $doc->id)->update(['status' => 'VALID']);
         $this->assertContains('DOCUMENT_ISSUED', $codes($ids['enrollments']));
         DB::table('issued_documents')->update(['status' => 'VOID']);
         $this->assertNotContains('DOCUMENT_ISSUED', $codes($ids['enrollments']), 'a void document is not a use');

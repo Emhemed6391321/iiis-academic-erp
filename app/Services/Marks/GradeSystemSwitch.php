@@ -71,7 +71,7 @@ class GradeSystemSwitch
             }
         }
         if ($from === AcademicYearGradeSystem::MARKS && $target === AcademicYearGradeSystem::LEGACY
-            && MarkSheet::withoutGlobalScopes()->where('academic_year_id', $year->id)->exists()) {
+            && MarkSheet::withoutGlobalScopes()->importVisible()->where('academic_year_id', $year->id)->exists()) {
             $blockers[] = 'لا يمكن الرجوع إلى النظام القديم بعد وجود كشوف رصد لهذا العام (كانت ستُترك كشوف معتمدة يتيمة).';
         }
 

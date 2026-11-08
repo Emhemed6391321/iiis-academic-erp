@@ -639,6 +639,10 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/templates', [$templates, 'store'])->middleware('permission:documents.templates.manage');
         Route::post('/templates/{id}/publish', [$templates, 'publish'])->whereNumber('id')->middleware('permission:documents.templates.manage');
         Route::post('/templates/{id}/preview', [$templates, 'previewTemplate'])->whereNumber('id')->middleware('permission:documents.templates.manage');
+        // K-1: print-only operational sheets (no archive row, no serial). Static paths before the numeric {id} routes.
+        $sheets = \App\Http\Controllers\Api\OperationalSheetController::class;
+        Route::get('/sheets/seat-numbers', [$sheets, 'seatNumbers'])->middleware($issuer);
+        Route::get('/sheets/mark-sheet/{id}', [$sheets, 'markSheet'])->whereNumber('id')->middleware($issuer);
         Route::get('/stale', [$docs, 'stale'])->middleware('permission:documents.archive.view');
         Route::get('/', [$docs, 'index'])->middleware('permission:documents.archive.view');
         Route::get('/{id}', [$docs, 'show'])->whereNumber('id')->middleware('permission:documents.archive.view');

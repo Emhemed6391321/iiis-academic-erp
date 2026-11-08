@@ -218,14 +218,14 @@ class RolloverPlanner
         $firstOrder = $levels->isEmpty() ? 1 : (int) $levels->first()->level_order;
         $approved = array_flip($this->approvedRounds($branchId, $fromYearId));
 
-        $query = StudentEnrollment::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $fromYearId)->whereNull('voided_at')->orderBy('id');
+        $query = StudentEnrollment::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $fromYearId)->whereNull('voided_at')->orderBy('id');
         if ($onlyIds !== null) {
             $query->whereIn('id', $onlyIds);
         }
 
         foreach ($query->get()->chunk(self::CHUNK) as $chunk) {
             $ids = $chunk->pluck('id')->all();
-            $results = EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $ids)->get()->groupBy('enrollment_id');
+            $results = EnrollmentResult::withoutGlobalScopes()->importVisible()->whereIn('enrollment_id', $ids)->get()->groupBy('enrollment_id');
             // an appeal blocks while it is open, and after a CORRECTION decision until its unlock cycle and recompute finished (US4)
             $appeals = array_flip(AppealService::enrollmentIdsHeldByAppeals($ids));
             $requests = EnrollmentChangeRequest::withoutGlobalScopes()->whereIn('enrollment_id', $ids)

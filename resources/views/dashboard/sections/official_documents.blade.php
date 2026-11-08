@@ -65,6 +65,49 @@
     </div>
     @endif
 
+    @if(auth()->user()->hasPermission('documents.issue_branch|documents.issue_central'))
+    {{-- K-1: operational sheets are PRINT ONLY: no serial, no archive row; every print is written to the audit log. --}}
+    <div class="p-6 md:p-8 rounded-[20px] border space-y-4" data-od-sheets :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+        <div class="pb-4 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <h3 class="text-xl font-black tracking-tight" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">كشوف تشغيلية للطباعة</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">قائمة أرقام الجلوس وكشف رصد الدرجات: طباعة فقط من البيانات الحالية، دون رقم تسلسلي ودون أرشفة، ويُسجَّل كل طباعة في سجل التدقيق.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <label class="text-xs font-bold space-y-1"><span>العام الدراسي</span>
+                <select x-model="sheets.year" data-od-sheet-year class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر العام</option>
+                    @foreach(\App\Models\AcademicYear::query()->orderByDesc('id')->get(['id', 'name']) as $y)
+                    <option value="{{ $y->id }}">{{ $y->name }}</option>
+                    @endforeach
+                </select></label>
+            <label class="text-xs font-bold space-y-1"><span>المرحلة الدراسية</span>
+                <select x-model="sheets.level" data-od-sheet-level class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر المرحلة</option>
+                    @foreach(\App\Models\StudyYear::query()->orderBy('id')->get(['id', 'name']) as $l)
+                    <option value="{{ $l->id }}">{{ $l->name }}</option>
+                    @endforeach
+                </select></label>
+            <div class="flex items-end gap-2">
+                <button type="button" data-od-action="print-seat-list" @click="printSeatList()" :disabled="!sheets.year || !sheets.level" class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">طباعة قائمة أرقام الجلوس</button>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="button" data-od-action="load-mark-sheets" @click="loadMarkSheets()" :disabled="!sheets.year || !sheets.level" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">عرض كشوف الرصد</button>
+            </div>
+        </div>
+        <div x-show="sheets.list.length" class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <table class="w-full text-xs text-right"><tbody>
+                <template x-for="m in sheets.list" :key="m.id">
+                    <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                        <td class="px-3 py-2" x-text="'كشف رقم ' + m.id + ' - ' + m.period_key + ' - ' + (m.teacher_name || '')"></td>
+                        <td class="px-3 py-2"><button type="button" class="px-3 py-1 rounded-lg border text-[11px] font-bold" @click="printMarkSheet(m)">طباعة كشف الرصد</button></td>
+                    </tr>
+                </template>
+            </tbody></table>
+        </div>
+        <div x-show="sheets.message" class="text-xs font-bold text-rose-700" x-text="sheets.message"></div>
+    </div>
+    @endif
+
     @if(auth()->user()->hasPermission('documents.archive.view'))
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" data-od-archive :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
@@ -113,7 +156,7 @@
                             <td class="px-3 py-2.5" x-text="d.print_count"></td>
                             <td class="px-3 py-2.5 space-x-reverse space-x-1.5 whitespace-nowrap">
                                 @if(auth()->user()->hasPermission('documents.reprint'))
-                                <a x-show="d.status === 'VALID'" :href="d.download_url" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg border text-[11px] font-bold">إعادة طباعة</a>
+                                <button type="button" x-show="d.status === 'VALID'" @click="reprint(d)" data-od-action="reprint" class="px-2 py-1 rounded-lg border text-[11px] font-bold" x-text="Number(d.print_count) > 0 ? 'إعادة طباعة' : 'طباعة'"></button>
                                 @endif
                                 @if(auth()->user()->hasPermission('documents.approve_central'))
                                 <button type="button" x-show="d.status === 'PENDING_CENTRAL'" @click="approve(d)" class="px-2 py-1 rounded-lg border border-emerald-400 text-emerald-700 text-[11px] font-bold">اعتماد مركزي</button>
@@ -133,8 +176,8 @@
         </div>
 
         <div x-show="action" class="rounded-xl border border-slate-300 p-4 space-y-3" data-od-reason-dialog>
-            <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : 'إعادة إصدار الوثيقة ') + action.doc.serial_label) : ''"></div>
-            <label class="text-xs font-bold space-y-1 block"><span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل، إلزامي)' : 'سبب إعادة الإصدار (إلزامي)'"></span>
+            <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : (action.kind === 'reprint' ? 'إعادة طباعة الوثيقة ' : 'إعادة إصدار الوثيقة ')) + action.doc.serial_label) : ''"></div>
+            <label class="text-xs font-bold space-y-1 block"><span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل، إلزامي)' : (action && action.kind === 'reprint' ? 'سبب إعادة الطباعة (5 أحرف على الأقل، إلزامي ويُسجَّل في سجل التدقيق)' : 'سبب إعادة الإصدار (إلزامي)')"></span>
                 <textarea x-model="action.reason" rows="2" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
             <div class="flex gap-2">
                 <button type="button" data-od-action="confirm-reason" @click="confirmAction()" :disabled="archiveBusy" class="px-4 py-1.5 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">تأكيد</button>

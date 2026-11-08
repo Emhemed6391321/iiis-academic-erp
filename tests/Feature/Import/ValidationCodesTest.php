@@ -142,7 +142,7 @@ class ValidationCodesTest extends AcademicTestCase
         $this->liveEnrollment($this->s2, '2018-2019');
         DB::table('import_code_maps')->where('map_type', 'year')->where('external_code', '2017')->update(['is_active' => false]); // 2017-2018 has no usable code line
 
-        $e = fn (array $o) => $o + ['student_key' => '219800000001', 'academic_year' => '2018-2019', 'study_level' => '1', 'branch_code' => '201', 'enrollment_type_code' => '1'];
+        $e = fn (array $o) => $o + ['student_key' => '219800000001', 'academic_year' => '2018-2019', 'study_level' => '1', 'branch_code' => '201', 'enrollment_type_code' => '1', 'annual_status' => 'ENROLLED']; // K-8: a blank status now raises W_STATUS_BLANK (KDecisionsTest)
         $rows = [
             2 => $e([]),                                                          // clean
             3 => $e(['student_key' => '555555555555']),                           // E_ENROLLMENT_MISSING (no such student)

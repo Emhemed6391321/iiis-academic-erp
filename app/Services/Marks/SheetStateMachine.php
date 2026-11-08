@@ -194,7 +194,7 @@ class SheetStateMachine
     /** @return array<int, array{enrollment_id: int, name: ?string}> active required cells that are still empty */
     public function missing(MarkSheet $sheet): array
     {
-        $rows = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)
+        $rows = Mark::withoutGlobalScopes()->importVisible()->where('mark_sheet_id', $sheet->id)
             ->where('is_required', true)->where('roster_state', Mark::ROSTER_ACTIVE)->where('entry_status', Mark::EMPTY)
             ->orderBy('id')->get(['id', 'enrollment_id']);
         if ($rows->isEmpty()) {

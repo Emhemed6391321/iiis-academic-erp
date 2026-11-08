@@ -206,7 +206,7 @@ class RoundAssignmentService
      */
     private function desired(int $branchId, int $yearId): array
     {
-        $results = EnrollmentResult::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)
+        $results = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)
             ->whereIn('round', [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL])
             ->orderBy('id')->get();
         $undecided = [];
@@ -261,7 +261,7 @@ class RoundAssignmentService
     {
         $out = [];
         foreach (array_chunk($enrollmentIds, 400) as $chunk) {
-            $rows = SubjectResult::withoutGlobalScopes()->whereIn('enrollment_id', $chunk)->whereIn('round', [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL])
+            $rows = SubjectResult::withoutGlobalScopes()->importVisible()->whereIn('enrollment_id', $chunk)->whereIn('round', [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL])
                 ->whereIn('outcome', self::RESIT_OUTCOMES)->orderBy('subject_id')->get(['enrollment_id', 'subject_id', 'round']);
             foreach ($rows as $r) {
                 $out[(int) $r->enrollment_id][$r->round][] = (int) $r->subject_id;

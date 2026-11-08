@@ -45,7 +45,7 @@ final class YearCloseGuardImpl implements YearCloseGuard
     /** @return int[] branches that hold live enrollments in the year but have no COMPLETED rollover run from it */
     public function unfinishedBranchIds(int $yearId): array
     {
-        $holding = StudentEnrollment::withoutGlobalScopes()->where('academic_year_id', $yearId)->whereNull('voided_at')->distinct()->pluck('branch_id')->map(fn ($i) => (int) $i)->all();
+        $holding = StudentEnrollment::withoutGlobalScopes()->importVisible()->where('academic_year_id', $yearId)->whereNull('voided_at')->distinct()->pluck('branch_id')->map(fn ($i) => (int) $i)->all();
         $done = RolloverRun::withoutGlobalScopes()->where('from_year_id', $yearId)->where('status', RolloverRun::STATUS_COMPLETED)->pluck('branch_id')->map(fn ($i) => (int) $i)->all();
         $unfinished = array_values(array_diff($holding, $done));
         sort($unfinished);

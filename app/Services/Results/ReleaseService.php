@@ -70,8 +70,8 @@ class ReleaseService
             }
             $this->assertComplete($branchId, $yearId, $round);
 
-            $levels = StudentEnrollment::withoutGlobalScopes()
-                ->whereIn('id', EnrollmentResult::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)->select('enrollment_id'))
+            $levels = StudentEnrollment::withoutGlobalScopes()->importVisible()
+                ->whereIn('id', EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)->select('enrollment_id'))
                 ->distinct()->orderBy('study_year_id')->pluck('study_year_id')->map(fn ($i) => (int) $i)->all();
 
             $release->forceFill(['state' => ResultRelease::STATE_BRANCH_READY, 'branch_ready_at' => now(), 'branch_ready_by' => $actor->id])->save();
@@ -130,7 +130,7 @@ class ReleaseService
                 null, $branchId, $row->round, (int) $row->id,
             ));
 
-            $scope = EnrollmentResult::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $row->round);
+            $scope = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $row->round);
             $subjects = SubjectResult::withoutGlobalScopes()->where('round', $row->round)->whereIn('enrollment_id', (clone $scope)->select('enrollment_id'));
             $approved = (clone $scope)->where('state', EnrollmentResult::STATE_COMPUTED)->update(['state' => EnrollmentResult::STATE_APPROVED, 'updated_at' => $now]);
             $subjects->where('state', SubjectResult::STATE_COMPUTED)->update(['state' => SubjectResult::STATE_APPROVED, 'updated_at' => $now]);
@@ -231,15 +231,15 @@ class ReleaseService
      */
     private function assertComplete(int $branchId, int $yearId, string $round): void
     {
-        $unapproved = MarkSheet::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)->get()
+        $unapproved = MarkSheet::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)->get()
             ->reject(fn (MarkSheet $s) => $s->isApproved())->count();
 
         $expected = $round === EnrollmentResult::ROUND_FIRST
-            ? StudentEnrollment::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)
+            ? StudentEnrollment::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)
                 ->whereIn('annual_status', self::COMPUTABLE_STATUSES)->whereNull('voided_at')->pluck('id')->all()
             : RoundAssignment::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)
                 ->where('status', RoundAssignment::STATUS_CONFIRMED)->pluck('enrollment_id')->all();
-        $results = EnrollmentResult::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)
+        $results = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)
             ->get(['enrollment_id', 'state'])->keyBy('enrollment_id');
 
         $missing = array_values(array_filter($expected, fn ($id) => ! $results->has($id)));

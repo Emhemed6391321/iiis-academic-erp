@@ -60,13 +60,13 @@ class EloquentResultsReadModel implements ResultsReadModel
             return;
         }
 
-        $query = EnrollmentResult::withoutGlobalScopes()->where('academic_year_id', $yearId)->where('round', $round)
+        $query = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('academic_year_id', $yearId)->where('round', $round)
             ->whereIn('branch_id', $releases->keys())
-            ->when($levelId !== null, fn ($q) => $q->whereIn('enrollment_id', StudentEnrollment::withoutGlobalScopes()->where('study_year_id', $levelId)->select('id')))
+            ->when($levelId !== null, fn ($q) => $q->whereIn('enrollment_id', StudentEnrollment::withoutGlobalScopes()->importVisible()->where('study_year_id', $levelId)->select('id')))
             ->orderBy('id');
 
         foreach ($query->cursor() as $result) {
-            $enrollment = StudentEnrollment::withoutGlobalScopes()->find($result->enrollment_id);
+            $enrollment = StudentEnrollment::withoutGlobalScopes()->importVisible()->find($result->enrollment_id);
             if ($enrollment !== null) {
                 yield $this->row($result, $enrollment, $releases[$result->branch_id]);
             }

@@ -47,7 +47,7 @@ class CentralQueueBuilder
         $levels = StudyYear::whereIn('id', $sheets->pluck('study_level_id'))->pluck('name', 'id');
         $subjects = Subject::whereIn('id', $sheets->pluck('subject_id'))->get()->keyBy('id');
         $approvers = User::withoutGlobalScopes()->whereIn('id', $sheets->pluck('branch_approved_by')->filter())->pluck('name', 'id');
-        $counts = Mark::withoutGlobalScopes()->whereIn('mark_sheet_id', $sheets->pluck('id'))->where('roster_state', Mark::ROSTER_ACTIVE)
+        $counts = Mark::withoutGlobalScopes()->importVisible()->whereIn('mark_sheet_id', $sheets->pluck('id'))->where('roster_state', Mark::ROSTER_ACTIVE)
             ->selectRaw('mark_sheet_id, count(*) as c')->groupBy('mark_sheet_id')->pluck('c', 'mark_sheet_id');
 
         return $sheets->map(fn (MarkSheet $s): array => [

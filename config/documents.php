@@ -2,7 +2,7 @@
 
 /*
  | Official documents (feature 006). The module itself is CLOSED until a super_admin opens the `official_documents` key
- | (004 FeatureSwitch). Nothing here changes any existing print flow while `use_new_issuance` is false.
+ | (004 FeatureSwitch). K-3: the legacy conduct certificate / student ID letter buttons switch to the new issuance as soon as the module is open.
  */
 return [
     /*
@@ -11,9 +11,6 @@ return [
      | passes on the production FrankenPHP binary. An administrative setting `documents.renderer` overrides this value.
      */
     'renderer' => env('DOCUMENTS_RENDERER', 'html'),
-
-    // false: the legacy enrollment / conduct certificate flows are untouched (research R13).
-    'use_new_issuance' => (bool) env('DOCUMENTS_USE_NEW_ISSUANCE', false),
 
     // The private archive disk (config/filesystems.php). The folder lives under storage/app/private, covered by the 001 backup.
     'archive_disk' => 'issued_documents',

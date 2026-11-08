@@ -233,8 +233,8 @@ class RolloverRunService
 
     private function newYearHasActivity(RolloverRun $run): bool
     {
-        return MarkSheet::withoutGlobalScopes()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->to_year_id)->exists()
-            || EnrollmentResult::withoutGlobalScopes()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->to_year_id)->exists();
+        return MarkSheet::withoutGlobalScopes()->importVisible()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->to_year_id)->exists()
+            || EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $run->branch_id)->where('academic_year_id', $run->to_year_id)->exists();
     }
 
     /** Puts the two legacy columns back, but only while they still hold exactly what the rollover wrote (a later edit is never undone). */

@@ -79,7 +79,7 @@ class RolloverGate
 
         $last = StudentEnrollment::withoutGlobalScopes()
             ->join('academic_years', 'academic_years.id', '=', 'student_enrollments.academic_year_id')
-            ->where('student_enrollments.student_id', $student->id)->whereNull('student_enrollments.voided_at')
+            ->where('student_enrollments.student_id', $student->id)->whereNull('student_enrollments.voided_at')->whereNull('student_enrollments.import_voided_at')
             ->orderByDesc('academic_years.start_date')->orderByDesc('student_enrollments.id')
             ->select('student_enrollments.*')->first();
         if ($last === null || (int) $last->academic_year_id === (int) $current->id) {
