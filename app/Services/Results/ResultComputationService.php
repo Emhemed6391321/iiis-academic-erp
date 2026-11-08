@@ -116,6 +116,7 @@ class ResultComputationService
         $rules = $snapshot->subjectRules($levelOrder, $type);
 
         $resit = [];
+        $excludedExams = [];
         if ($round === EnrollmentResult::ROUND_FIRST) {
             [$subjectInputs, $cells] = $this->gather($enrollment->id, $round, $rules, $exempt);
         } else {
@@ -123,7 +124,7 @@ class ResultComputationService
             if ($resit === []) {
                 return new Incomplete((int) $enrollment->id, []); // not sent to this round (or not confirmed yet): nothing to compute
             }
-            [$subjectInputs, $cells] = $this->gatherLater($enrollment->id, $round, $rules, $exempt, $resit);
+            [$subjectInputs, $cells, $excludedExams] = $this->gatherLater($enrollment->id, $round, $rules, $exempt, $resit);
         }
         $missing = $this->missingSubjects($rules, $cells, $exempt);
         if ($missing !== []) {
@@ -162,7 +163,7 @@ class ResultComputationService
             inputsHash: $hash,
             outcome: $year->outcome,
             enrollment: $this->enrollmentAttributes($level, $year->outcome, $year->consecutiveFails, $year->suggestions, $year->reasons, $levelOrder, $days),
-            subjects: $this->subjectAttributes($level, $snapshot),
+            subjects: $this->subjectAttributes($level, $snapshot, $excludedExams),
             consecutiveFails: $year->consecutiveFails,
             suggestions: $year->suggestions,
         );
@@ -225,11 +226,14 @@ class ResultComputationService
      *
      * @param  SubjectRuleSnapshot[]  $rules
      * @param  int[]  $resit  subjects of this round's confirmed assignment
-     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, array{status: string, value: ?float}>>}
+     * M-13: the first-round exam of a re-sat subject is excluded from its total but kept; the third element maps subject id to it.
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, array{status: string, value: ?float}>>, 2: array<int, array<string, mixed>>}
      */
     private function gatherLater(int $enrollmentId, string $round, array $rules, bool $exempt, array $resit): array
     {
         [$inputs, $cells] = $this->gather($enrollmentId, EnrollmentResult::ROUND_FIRST, $rules, $exempt);
+        $excluded = [];
         $ruled = [];
         foreach ($rules as $rule) {
             $ruled[$rule->subjectId] = $rule;
@@ -251,6 +255,9 @@ class ResultComputationService
                     continue;
                 }
                 if (isset($roundMarks[$subject])) {
+                    $excluded[$subject] ??= $this->firstExamOf($inputs[$subject] ?? []);
+                    $excluded[$subject]['replaced_by'] = $roundMarks[$subject]['status'] === Mark::VALUE && $roundMarks[$subject]['value'] !== null ? (int) round($roundMarks[$subject]['value'] * Decimal::MARK_SCALE) : null;
+                    $excluded[$subject]['replaced_by_round'] = $laterRound;
                     $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject]);
                 } elseif ($laterRound === $round) {
                     unset($cells[$subject]); // a re-sit subject without an approved round mark is missing, whatever the first round held
@@ -259,7 +266,30 @@ class ResultComputationService
         }
         ksort($inputs);
 
-        return [$inputs, $cells];
+        return [$inputs, $cells, $excluded];
+    }
+
+    /**
+     * The first-round exam of a subject as the first round held it (sum of its exam terms), to be shown as excluded after a re-sit.
+     *
+     * @param  array<string, mixed>  $input  first-round engine input of the subject
+     * @return array<string, mixed>
+     */
+    private function firstExamOf(array $input): array
+    {
+        $sum = null;
+        foreach ($input['terms'] ?? [] as $fields) {
+            if (isset($fields['exam'])) {
+                $sum = ($sum ?? 0) + $fields['exam'];
+            }
+        }
+        $absence = $input['absence'] ?? SubjectMarks::ABSENCE_NONE;
+
+        // same unit as the other detail figures (mark x Decimal::MARK_SCALE)
+        return [
+            'round' => EnrollmentResult::ROUND_FIRST, 'value' => $sum === null ? null : (int) round($sum * Decimal::MARK_SCALE), 'absence' => $absence === SubjectMarks::ABSENCE_NONE ? null : $absence,
+            'cheating' => (bool) ($input['cheating'] ?? false), 'excluded' => true,
+        ];
     }
 
     /**
@@ -406,7 +436,7 @@ class ResultComputationService
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function subjectAttributes(LevelResult $level, RuleSetSnapshot $snapshot): array
+    private function subjectAttributes(LevelResult $level, RuleSetSnapshot $snapshot, array $excludedExams = []): array
     {
         $out = [];
         foreach ($level->subjects as $s) {
@@ -414,6 +444,9 @@ class ResultComputationService
             if ($s->mark !== null && $s->max > 0) {
                 $detail['percentage'] = Decimal::format(Rounding::basisPoints($s->mark, $s->max));
                 $detail['grade_band'] = BandResolver::resolve($snapshot->policy, $s->mark, $s->max)?->key;
+            }
+            if (isset($excludedExams[$s->subjectKey])) {
+                $detail['first_round_exam'] = $excludedExams[$s->subjectKey]; // M-13: recorded and displayed, never counted
             }
             $out[$s->subjectKey] = [
                 'outcome' => match ($s->status) {

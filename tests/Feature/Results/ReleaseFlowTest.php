@@ -276,8 +276,19 @@ class ReleaseFlowTest extends ResultsTestCase
         $foreign = $this->resultsUser('branch_manager', $this->branchB);
         $this->actingAs($foreign)->postJson("/api/v1/releases/{$id}/announce")->assertNotFound();
         $foreignDirector = $this->userWithPermissions(['results.approve_release'], $this->branchB);
-        $this->actingAs($foreignDirector)->postJson("/api/v1/releases/{$id}/approve-central", ['notes' => 'محاولة فرع آخر'])->assertNotFound();
+        $this->actingAs($foreignDirector)->postJson("/api/v1/releases/{$id}/approve-central", ['notes' => 'محاولة فرع آخر'])->assertForbidden(); // M-14: HQ-only, a branch-bound holder is refused (was 404)
         $this->assertSame('BRANCH_READY', ResultRelease::withoutGlobalScopes()->find($id)->state);
+    }
+
+    public function test_m14_central_approval_is_hq_only_even_for_a_holder_bound_to_the_release_own_branch(): void
+    {
+        $this->world();
+        $this->request()->assertOk();
+        $id = $this->releaseId();
+        $branchHolder = $this->userWithPermissions(['results.approve_release'], $this->branchA);
+        $this->actingAs($branchHolder)->postJson("/api/v1/releases/{$id}/approve-central", ['notes' => 'اعتماد من الفرع'])->assertForbidden();
+        $this->assertSame('BRANCH_READY', ResultRelease::withoutGlobalScopes()->find($id)->state);
+        $this->actingAs($this->hqExamsDirector())->postJson("/api/v1/releases/{$id}/approve-central", ['notes' => 'اعتماد الإدارة العامة'])->assertOk();
     }
 
     public function test_the_central_board_lists_releases_across_branches_for_hq_only(): void

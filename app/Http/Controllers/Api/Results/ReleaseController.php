@@ -64,6 +64,8 @@ class ReleaseController extends Controller
 
     public function approveCentral(Request $request, int $id): JsonResponse
     {
+        // M-14: central approval is HQ-only, even for a branch-bound holder of results.approve_release
+        abort_unless($request->user()->hasGlobalAccessScope(), 403, 'الاعتماد المركزي للنتائج من اختصاص الإدارة العامة.');
         $data = $request->validate(['notes' => ['required', 'string', 'min:5', 'max:1000']], ['notes.required' => 'ملاحظات الاعتماد مطلوبة.', 'notes.min' => 'ملاحظات الاعتماد 5 أحرف على الأقل.']);
 
         $release = $this->releases->approveCentral($request->user(), ResultRelease::findOrFail($id), $data['notes']); // BranchScope: foreign = 404

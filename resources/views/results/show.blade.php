@@ -101,6 +101,13 @@
                             <td class="small">
                                 @if(! empty($s['detail']['raised'])) رُفعت الدرجة إلى الحد الأدنى للنجاح وفق القواعد @endif
                                 @if($s['state'] === 'STALE') تحتاج إلى إعادة احتساب @endif
+                                @php($fx = $s['detail']['first_round_exam'] ?? null)
+                                @if($fx)
+                                    <div class="first-round-exam-excluded">
+                                        <s>امتحان الدور الأول: {{ $fx['value'] !== null ? $fmt($fx['value']) : (($fx['absence'] ?? null) ? 'غياب' : '-') }}</s>
+                                        (مُلغى من الاحتساب) - المحتسب امتحان الدور الثاني: {{ $fmt($s['detail']['exam'] ?? null) }}
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

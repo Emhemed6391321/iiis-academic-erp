@@ -77,7 +77,8 @@ class EloquentResultsReadModel implements ResultsReadModel
         foreach (SubjectResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', $round)->orderBy('id')->cursor() as $s) {
             yield [
                 'subject_id' => (int) $s->subject_id, 'outcome' => $s->outcome, 'state' => $s->state, 'source' => $s->source,
-                'detail' => $s->detail ?? [], 'rule_set_version_id' => $s->rule_set_version_id === null ? null : (int) $s->rule_set_version_id,
+                'detail' => $s->detail ?? [], 'first_round_exam' => ($s->detail ?? [])['first_round_exam'] ?? null, // M-13: excluded from the total, shown by documents
+                'rule_set_version_id' => $s->rule_set_version_id === null ? null : (int) $s->rule_set_version_id,
             ];
         }
     }

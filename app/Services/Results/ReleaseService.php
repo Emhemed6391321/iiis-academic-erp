@@ -96,6 +96,9 @@ class ReleaseService
 
     public function approveCentral(User $approver, ResultRelease $release, string $notes): ResultRelease
     {
+        if (! $approver->hasGlobalAccessScope()) { // M-14: HQ-only
+            throw new ResultsException('الاعتماد المركزي للنتائج من اختصاص الإدارة العامة.', 'forbidden', 403);
+        }
         if (mb_strlen(trim($notes)) < 5) {
             throw new ResultsException('ملاحظات الاعتماد مطلوبة (5 أحرف على الأقل).', 'validation', 422, ['notes' => ['ملاحظات الاعتماد مطلوبة (5 أحرف على الأقل).']]);
         }
