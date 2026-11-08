@@ -16,6 +16,7 @@ use App\Domain\Rules\Support\Rounding;
 use App\Events\ResultsComputed;
 use App\Models\Marks\Mark;
 use App\Models\Results\EnrollmentResult;
+use App\Models\Results\RoundAssignment;
 use App\Models\Results\SubjectResult;
 use App\Models\RuleSetVersion;
 use App\Models\Student;
@@ -46,7 +47,10 @@ use InvalidArgumentException;
  *   computeBranch()          the same in chunks of 50 enrollments per IMMEDIATE transaction, one audit batch per chunk
  *
  * An enrollment with an unapproved or missing required cell gets NO final row (FR-002); it is reported as incomplete.
- * Only the FIRST round is computed in this phase; the other rounds arrive with the round-assignment work.
+ *
+ * Later rounds (SECOND, SPECIAL, SUPPLEMENTARY) judge the whole level again on the first-round marks, replacing the exam of every
+ * subject the enrollment's CONFIRMED assignment sends to the round by the approved round mark (the coursework is kept). Each
+ * computed later round also writes the consolidated FINAL row (enrollment and subjects) that the yearly rollover reads.
  */
 class ResultComputationService
 {
@@ -54,8 +58,16 @@ class ResultComputationService
 
     public const CHUNK = 50;
 
-    /** Rounds this service can compute today. */
-    public const SUPPORTED_ROUNDS = [EnrollmentResult::ROUND_FIRST];
+    /** Rounds this service can compute (FINAL is written alongside a later round, never computed on its own). */
+    public const SUPPORTED_ROUNDS = [
+        EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL, EnrollmentResult::ROUND_SUPPLEMENTARY,
+    ];
+
+    /** Later rounds in the order they can happen; a later round starts from the marks of the earlier ones. */
+    private const LATER_ROUNDS = [EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL, EnrollmentResult::ROUND_SUPPLEMENTARY];
+
+    /** The periods whose sheets hold a re-sit exam mark (it replaces the whole-year exam of the subject). */
+    private const RESIT_PERIODS = ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'];
 
     /** period_key => [rule term key, field]; the same mapping the 004 sheet preview uses. */
     private const TERM_OF_PERIOD = [
@@ -76,6 +88,7 @@ class ResultComputationService
         private readonly ResultHistoryReader $history,
         private readonly StudentMarksViewBuilder $attendance,
         private readonly AuditLedger $audit,
+        private readonly RoundAssignmentService $assignments,
     ) {}
 
     public static function supports(string $round): bool
@@ -102,7 +115,16 @@ class ResultComputationService
         $type = (string) $enrollment->enrollment_type;
         $rules = $snapshot->subjectRules($levelOrder, $type);
 
-        [$subjectInputs, $cells] = $this->gather($enrollment->id, $round, $rules, $exempt);
+        $resit = [];
+        if ($round === EnrollmentResult::ROUND_FIRST) {
+            [$subjectInputs, $cells] = $this->gather($enrollment->id, $round, $rules, $exempt);
+        } else {
+            $resit = $this->assignments->confirmedSubjects((int) $enrollment->id, $round);
+            if ($resit === []) {
+                return new Incomplete((int) $enrollment->id, []); // not sent to this round (or not confirmed yet): nothing to compute
+            }
+            [$subjectInputs, $cells] = $this->gatherLater($enrollment->id, $round, $rules, $exempt, $resit);
+        }
         $missing = $this->missingSubjects($rules, $cells, $exempt);
         if ($missing !== []) {
             return new Incomplete((int) $enrollment->id, $missing);
@@ -129,7 +151,7 @@ class ResultComputationService
             return new Incomplete((int) $enrollment->id, []);
         }
 
-        $hash = $this->inputsHash($snapshot, $type, $levelOrder, $round, $subjectInputs, $cells, $days, $exempt);
+        $hash = $this->inputsHash($snapshot, $type, $levelOrder, $round, $subjectInputs, $cells, $days, $exempt, $resit);
 
         return new Evaluation(
             enrollmentId: (int) $enrollment->id,
@@ -194,6 +216,96 @@ class ResultComputationService
     }
 
     /**
+     * Input of a later round: the first-round marks of every subject, except that the exam of each subject sent to an earlier round
+     * (and to this one) is replaced by the approved round mark; the coursework stays. A re-sit subject starts from a clean absence
+     * state, so an absence of the first round never follows the student into the round that gives the second chance.
+     * The round mark covers the whole-year exam, so it is spread over the exam terms of the rule in order, each up to its own
+     * maximum (S1, then S2; the final exam of level 3 is a single term): the engine then sums the same exam it would sum for a
+     * first-round entry, and its own term and subject caps and exam-minimum rule apply unchanged.
+     *
+     * @param  SubjectRuleSnapshot[]  $rules
+     * @param  int[]  $resit  subjects of this round's confirmed assignment
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, array{status: string, value: ?float}>>}
+     */
+    private function gatherLater(int $enrollmentId, string $round, array $rules, bool $exempt, array $resit): array
+    {
+        [$inputs, $cells] = $this->gather($enrollmentId, EnrollmentResult::ROUND_FIRST, $rules, $exempt);
+        $ruled = [];
+        foreach ($rules as $rule) {
+            $ruled[$rule->subjectId] = $rule;
+        }
+
+        foreach (self::LATER_ROUNDS as $laterRound) {
+            $subjects = $laterRound === $round ? $resit : $this->assignments->confirmedSubjects($enrollmentId, $laterRound);
+            if ($subjects === []) {
+                continue;
+            }
+            $roundMarks = [];
+            foreach ($this->marks->approvedMarksFor($enrollmentId, $laterRound) as $row) {
+                if (in_array($row['period_key'], self::RESIT_PERIODS, true) && in_array($row['subject_id'], $subjects, true) && isset($ruled[$row['subject_id']])) {
+                    $roundMarks[$row['subject_id']] = $row;
+                }
+            }
+            foreach ($subjects as $subject) {
+                if (! isset($ruled[$subject]) || ($exempt && $ruled[$subject]->isExemptible)) {
+                    continue;
+                }
+                if (isset($roundMarks[$subject])) {
+                    $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject]);
+                } elseif ($laterRound === $round) {
+                    unset($cells[$subject]); // a re-sit subject without an approved round mark is missing, whatever the first round held
+                }
+            }
+        }
+        ksort($inputs);
+
+        return [$inputs, $cells];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $inputs
+     * @param  array<int, array<string, array{status: string, value: ?float}>>  $cells
+     * @param  array{status: string, value: ?float}  $mark
+     */
+    private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark): void
+    {
+        $subject = $rule->subjectId;
+        $terms = [];
+        foreach ($inputs[$subject]['terms'] ?? [] as $term => $fields) {
+            if (isset($fields['coursework'])) {
+                $terms[$term]['coursework'] = $fields['coursework'];
+            }
+        }
+        $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false];
+
+        if ($mark['status'] === Mark::VALUE && $mark['value'] !== null) {
+            $left = (int) round($mark['value'] * Decimal::MARK_SCALE);
+            $examTerms = array_values(array_filter($rule->terms, fn ($t) => $t->maxExam === null || $t->maxExam > 0));
+            foreach ($examTerms as $i => $term) {
+                $part = $i === count($examTerms) - 1 ? $left : min($left, (int) $term->maxExam);
+                $input['terms'][$term->key]['exam'] = $part / Decimal::MARK_SCALE;
+                $left -= $part;
+            }
+        } elseif ($mark['status'] === Mark::ABSENT_UNEXCUSED) {
+            $input['absence'] = SubjectMarks::ABSENCE_UNEXCUSED;
+        } elseif ($mark['status'] === Mark::ABSENT_EXCUSED) {
+            $input['absence'] = SubjectMarks::ABSENCE_EXCUSED;
+        } elseif ($mark['status'] === Mark::CHEATING) {
+            $input['cheating'] = true;
+        }
+        $inputs[$subject] = $input;
+
+        // the round cell stands for every exam cell of the subject, so none of them counts as missing
+        $own = array_filter($cells[$subject] ?? [], fn ($c, $period) => str_ends_with($period, '_COURSEWORK'), ARRAY_FILTER_USE_BOTH);
+        foreach (self::TERM_OF_PERIOD as $period => [, $field]) {
+            if ($field === 'exam') {
+                $own[$period] = ['status' => $mark['status'], 'value' => $mark['value']];
+            }
+        }
+        $cells[$subject] = $own;
+    }
+
+    /**
      * Subjects with a required (term, field) cell that is not approved yet. A cell is required when the rule term can hold a
      * mark in that field (a cap of 0 means the field does not exist for the enrollment type, e.g. Intisab coursework).
      *
@@ -235,7 +347,7 @@ class ResultComputationService
      * @param  array<int, array<string, array{status: string, value: ?float}>>  $cells
      * @param  array{unexcused: int, excused: int}  $days
      */
-    private function inputsHash(RuleSetSnapshot $snapshot, string $type, int $level, string $round, array $inputs, array $cells, array $days, bool $exempt): string
+    private function inputsHash(RuleSetSnapshot $snapshot, string $type, int $level, string $round, array $inputs, array $cells, array $days, bool $exempt, array $resit = []): string
     {
         $canonical = [];
         foreach ($cells as $subject => $byPeriod) {
@@ -247,10 +359,16 @@ class ResultComputationService
         ksort($canonical);
         $exemptSubjects = array_keys(array_filter($inputs, fn (array $i) => ($i['exempt_requested'] ?? false) === true));
 
-        return hash('sha256', json_encode([
+        $payload = [
             'v' => 1, 'policy_hash' => $snapshot->contentHash, 'type' => $type, 'level' => $level, 'round' => $round,
             'marks' => $canonical, 'absence_days' => [$days['unexcused'], $days['excused']], 'exempt' => $exempt ? $exemptSubjects : [],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        ];
+        if ($resit !== []) {
+            sort($resit);
+            $payload['resit'] = $resit; // a later round also depends on which subjects were sent to it
+        }
+
+        return hash('sha256', json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -336,6 +454,10 @@ class ResultComputationService
         $ids = StudentEnrollment::withoutGlobalScopes()
             ->where('branch_id', $branchId)->where('academic_year_id', $yearId)
             ->whereIn('annual_status', self::COMPUTABLE_STATUSES)->whereNull('voided_at')
+            // a later round concerns only the enrollments sent to it by a CONFIRMED assignment
+            ->when($round !== EnrollmentResult::ROUND_FIRST, fn ($q) => $q->whereIn('id', RoundAssignment::withoutGlobalScopes()
+                ->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)
+                ->where('status', RoundAssignment::STATUS_CONFIRMED)->select('enrollment_id')))
             ->orderBy('id')->pluck('id')->all();
 
         return $this->computeMany($ids, $round, null, $branchId, $yearId);
@@ -362,12 +484,15 @@ class ResultComputationService
                 $open = [];
                 $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $chunk)->get()->keyBy('id');
                 $existing = EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $chunk)->where('round', $round)->get()->keyBy('enrollment_id');
+                // a later round is judged by the rule set the first round was judged by (Q-003b), unless a snapshot is given
+                $firstRows = $round === EnrollmentResult::ROUND_FIRST ? collect()
+                    : EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $chunk)->where('round', EnrollmentResult::ROUND_FIRST)->get()->keyBy('enrollment_id');
                 foreach ($chunk as $id) {
                     $enrollment = $enrollments[$id] ?? null;
                     if ($enrollment === null) {
                         continue;
                     }
-                    $snap = $snapshot ?? $this->snapshotFor($enrollment, $existing[$id] ?? null);
+                    $snap = $snapshot ?? $this->snapshotFor($enrollment, $existing[$id] ?? $firstRows[$id] ?? null);
                     $evaluation = $this->evaluate($enrollment, $round, $snap);
                     if ($evaluation instanceof Incomplete) {
                         $open[$id] = $evaluation;
@@ -422,16 +547,35 @@ class ResultComputationService
      * Upserts the result rows of one evaluation and appends the audit records (old -> new). Unchanged inputs on a live row
      * write nothing, so recomputing is idempotent.
      *
+     * A later round also writes the consolidated FINAL row (the round's verdict on every subject of the level, which is what the
+     * rollover reads): the same evaluation stored under round FINAL, so the two can never disagree.
+     *
      * @param  AuditRecord[]  $audits
      */
     private function persist(Evaluation $e, ?EnrollmentResult $existing, bool $keepApproval, array &$audits): void
+    {
+        $this->write($e, $existing, $keepApproval, $audits);
+        if ($e->round === EnrollmentResult::ROUND_FIRST) {
+            return;
+        }
+
+        $final = new Evaluation(
+            enrollmentId: $e->enrollmentId, branchId: $e->branchId, academicYearId: $e->academicYearId, round: EnrollmentResult::ROUND_FINAL,
+            ruleSetVersionId: $e->ruleSetVersionId, inputsHash: $e->inputsHash, outcome: $e->outcome, enrollment: $e->enrollment,
+            subjects: $e->subjects, consecutiveFails: $e->consecutiveFails, suggestions: $e->suggestions,
+        );
+        $this->write($final, EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->enrollmentId)->where('round', EnrollmentResult::ROUND_FINAL)->first(), $keepApproval, $audits);
+    }
+
+    /** @param  AuditRecord[]  $audits  @return bool whether anything was written */
+    private function write(Evaluation $e, ?EnrollmentResult $existing, bool $keepApproval, array &$audits): bool
     {
         $unchanged = $existing !== null
             && $existing->inputs_hash === $e->inputsHash
             && (int) $existing->rule_set_version_id === $e->ruleSetVersionId
             && in_array($existing->state, [EnrollmentResult::STATE_COMPUTED, EnrollmentResult::STATE_APPROVED], true);
         if ($unchanged) {
-            return;
+            return false;
         }
 
         $state = $existing !== null && $existing->state === EnrollmentResult::STATE_APPROVED && $keepApproval
@@ -472,6 +616,8 @@ class ResultComputationService
             description: "احتساب نتيجة القيد {$e->enrollmentId} في الدور {$e->round}",
             payload: ['enrollment_id' => $e->enrollmentId, 'round' => $e->round, 'academic_year_id' => $e->academicYearId],
         );
+
+        return true;
     }
 
     // ------------------------------------------------------------------ staleness

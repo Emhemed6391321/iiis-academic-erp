@@ -553,6 +553,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/recompute-runs/{id}', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'show'])->whereNumber('id')->middleware('permission:results.recompute_request|results.recompute_approve');
         Route::post('/recompute-runs/{id}/approve', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'approve'])->whereNumber('id')->middleware('permission:results.recompute_approve');
         Route::post('/recompute-runs/{id}/apply', [\App\Http\Controllers\Api\Results\RecomputeRunController::class, 'apply'])->whereNumber('id')->middleware('permission:results.recompute_approve');
+
+        // US2: second round / special exam / supplementary. Proposals come from stored results; confirming only changes their status.
+        Route::get('/rounds/assignments', [\App\Http\Controllers\Api\Results\RoundAssignmentController::class, 'index'])->middleware('permission:results.compute');
+        Route::post('/rounds/assignments/propose', [\App\Http\Controllers\Api\Results\RoundAssignmentController::class, 'propose'])->middleware('permission:results.compute');
+        Route::post('/rounds/assignments/confirm', [\App\Http\Controllers\Api\Results\RoundAssignmentController::class, 'confirm'])->middleware('permission:results.compute');
     });
 });
 

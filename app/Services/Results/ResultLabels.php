@@ -44,6 +44,24 @@ final class ResultLabels
         'EXCEPTIONAL_YEAR' => 'اقتراح: سنة استثنائية',
     ];
 
+    private const ASSIGNMENT_STATUS = ['PROPOSED' => 'بانتظار التأكيد', 'CONFIRMED' => 'مؤكدة', 'CANCELLED' => 'ملغاة'];
+
+    private const ASSIGNMENT_REASON = [
+        'FAILED' => 'رسوب في المقررات',
+        'EXCUSED_ABSENCE' => 'غياب بعذر مقبول',
+        'POLICY_SUPPLEMENTARY' => 'رسوب في الدور الثاني - دور تكميلي حسب إعداد العام',
+    ];
+
+    public static function assignmentStatus(?string $code): string
+    {
+        return self::ASSIGNMENT_STATUS[$code] ?? '-';
+    }
+
+    public static function assignmentReason(?string $code): string
+    {
+        return self::ASSIGNMENT_REASON[$code] ?? '-';
+    }
+
     public static function outcome(?string $code): string
     {
         return self::OUTCOME[$code] ?? '-';

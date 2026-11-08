@@ -91,17 +91,17 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 
 ### Tests first
 
-- [ ] T039 [P] [US2] `tests/Feature/Results/RoundAssignmentTest.php`: assignments computed only from approved FIRST results; reasons `FAILED|EXCUSED_ABSENCE|POLICY_SUPPLEMENTARY`; absence 4 blocks round 2 for REGULAR, 3 blocks INTISAB (US2.1/2.2, same code with changed setting); excused absence routes to SECOND or SPECIAL per policy (US2.3/2.4); `PROPOSED -> CONFIRMED` via `POST /rounds/assignments/confirm`; recompute cancels (status `CANCELLED`) never deletes and keeps marks flagged.
-- [ ] T040 [P] [US2] `tests/Feature/Results/RoundSheetRosterTest.php`: `RoundSheetRosterResolver` bound over 004's interface returns exactly confirmed (enrollment, subject) pairs; a SECOND/SPECIAL sheet created through 004 has marks only for those subjects (004 FR-010); SPECIAL sheet follows 004 approval path (central by rule); SUPPLEMENTARY sheet impossible while `supplementary.enabled=false`, and when enabled respects `supplementary.max_subjects` (US2.6).
-- [ ] T041 [P] [US2] `tests/Feature/Results/SecondRoundOutcomeTest.php`: computing round `SECOND` with `second_round.fail_outcome` default (`REPEAT_YEAR_ANY_FAIL`) => REPEAT; alternative values change the outcome (US2.5, D3); consolidated `FINAL` row written for rollover; absence counter respects `ABSENT_EXCUSED` vs `ABSENT_UNEXCUSED` from 004 marks.
-- [ ] T042 [P] [US2] `tests/Feature/Results/RoundsIsolationTest.php` for `/rounds/assignments*`.
+- [x] T039 [P] [US2] `tests/Feature/Results/RoundAssignmentTest.php`: assignments computed only from approved FIRST results; reasons `FAILED|EXCUSED_ABSENCE|POLICY_SUPPLEMENTARY`; absence 4 blocks round 2 for REGULAR, 3 blocks INTISAB (US2.1/2.2, same code with changed setting); excused absence routes to SECOND or SPECIAL per policy (US2.3/2.4); `PROPOSED -> CONFIRMED` via `POST /rounds/assignments/confirm`; recompute cancels (status `CANCELLED`) never deletes and keeps marks flagged.
+- [x] T040 [P] [US2] `tests/Feature/Results/RoundSheetRosterTest.php`: `RoundSheetRosterResolver` bound over 004's interface returns exactly confirmed (enrollment, subject) pairs; a SECOND/SPECIAL sheet created through 004 has marks only for those subjects (004 FR-010); SPECIAL sheet follows 004 approval path (central by rule); SUPPLEMENTARY sheet impossible while `supplementary.enabled=false`, and when enabled respects `supplementary.max_subjects` (US2.6).
+- [x] T041 [P] [US2] `tests/Feature/Results/SecondRoundOutcomeTest.php`: computing round `SECOND` with `second_round.fail_outcome` default (`REPEAT_YEAR_ANY_FAIL`) => REPEAT; alternative values change the outcome (US2.5, D3); consolidated `FINAL` row written for rollover; absence counter respects `ABSENT_EXCUSED` vs `ABSENT_UNEXCUSED` from 004 marks.
+- [x] T042 [P] [US2] `tests/Feature/Results/RoundsIsolationTest.php` for `/rounds/assignments*`.
 
 ### Implementation
 
-- [ ] T043 [US2] `app/Services/Results/RoundAssignmentService.php` (propose from `LevelResult` + evaluator, confirm, cancel on recompute, audit `ROUND_ASSIGNED/ROUND_ASSIGNMENT_CANCELLED`).
-- [ ] T044 [US2] `app/Services/Results/RoundSheetRosterResolver.php` + container binding replacing 004's default for non-FIRST rounds.
-- [ ] T045 [US2] Extend `ResultComputationService` for rounds SECOND/SPECIAL/SUPPLEMENTARY and the `FINAL` consolidated row.
-- [ ] T046 [US2] `app/Http/Controllers/Api/Results/RoundAssignmentController.php` (`GET /rounds/assignments`, `POST /rounds/assignments/confirm`, `results.compute`) + Blade `resources/views/results/rounds.blade.php`.
+- [x] T043 [US2] `app/Services/Results/RoundAssignmentService.php` (propose from `LevelResult` + evaluator, confirm, cancel on recompute, audit `ROUND_ASSIGNED/ROUND_ASSIGNMENT_CANCELLED`).
+- [x] T044 [US2] `app/Services/Results/RoundSheetRosterResolver.php` + container binding replacing 004's default for non-FIRST rounds.
+- [x] T045 [US2] Extend `ResultComputationService` for rounds SECOND/SPECIAL/SUPPLEMENTARY and the `FINAL` consolidated row.
+- [x] T046 [US2] `app/Http/Controllers/Api/Results/RoundAssignmentController.php` (`GET /rounds/assignments`, `POST /rounds/assignments/confirm`, `results.compute`) + Blade `resources/views/results/rounds.blade.php`.
 
 ---
 

@@ -164,13 +164,13 @@ class ResultComputationTest extends ResultsTestCase
         $this->assertStringContainsString($changed->inputs_hash, $payload);
     }
 
-    public function test_only_the_first_round_is_computed_in_this_phase(): void
+    public function test_the_consolidated_final_round_is_never_computed_on_its_own(): void
     {
         $this->publishBothYears();
         $e = $this->enrollIn($this->yearId, $this->branchA);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->service()->computeForEnrollment($e->id, 'SECOND');
+        $this->service()->computeForEnrollment($e->id, 'FINAL');
     }
 
     public function test_no_endpoint_accepts_a_result_value(): void
