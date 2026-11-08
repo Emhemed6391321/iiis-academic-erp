@@ -441,3 +441,7 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | M-12 | `academic.enrollment_ledger_on_promotion` is ON by default (supersedes the OFF seed). |
 | M-13 | Second-round re-sit (005 US2): for the re-sat subject, TOTAL = coursework + second-round exam; the first-round exam mark is EXCLUDED from the total of that subject only, but it stays recorded and DISPLAYED (shown as excluded) in results, sheets and documents. Other subjects unchanged. |
 | M-14 | Central results approval (005 US3 approve-central) is HQ-only: a branch-scoped user is refused (403) even if their role holds `results.approve_release`. |
+| M-15 | A reopened year (005 US7 reopen) returns to ACTIVE (open for work), not DRAFT — subject to the one-current-year invariant of 003 (see implementation note in the reopen code/tests). |
+| M-16 | A DISCONTINUED (dropout) student may NOT be rolled over by exceptional decision; the exceptional path stays limited to TWO_CONSECUTIVE_FAILS (confirms current behaviour). |
+| M-17 | Appeals are allowed on SPECIAL and SUPPLEMENTARY rounds too (not only FIRST and SECOND). |
+| M-18 | An unlock cycle that was NOT caused by an appeal also recomputes the stale result automatically and dispatches ResultsChanged (cause UNLOCK) — confirms current behaviour. |
