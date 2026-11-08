@@ -1,0 +1,253 @@
+{{-- 007 US1-US4: logic of the historical-import screen (resources/views/dashboard/sections/import.blade.php). Independent of the other dashboard scripts:
+     it only needs fetch, the CSRF meta tag and the parent's darkMode / hasPermission. The server is the authority; permission checks here only hide controls. --}}
+<script>
+    window.importHub = function () {
+        var BASE = '/api/v1/import';
+        var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; };
+        var MAP_LABELS = { branch: 'المعاهد', subject: 'المقررات', enrollment_type: 'صفة القيد', gender: 'الجنس', section: 'الشعبة', year: 'الأعوام الدراسية' };
+        var INTERNAL_LABELS = { REGULAR: 'نظامي', INTISAB: 'انتساب', MALE: 'ذكر', FEMALE: 'أنثى' };
+        var TEMPLATE_HELP = {
+            students: 'ملف الطلبة: صف لكل طالب بهويته ورقمه الدراسي القديم.',
+            enrollments: 'ملف القيود: قيد الطالب في كل عام ومعهد ومستوى.',
+            marks: 'ملف الدرجات: درجة أعمال السنة ودرجة الامتحان لكل مقرر. لا مجاميع ولا نسب.'
+        };
+        var blankForm = function (type) {
+            return { id: null, map_type: type, external_code: '', historical_name: '', academic_year_id: '', target_id: '', internal_code: '', hijri_year: '', gregorian_year: '', is_active: true, note: '', reason: '' };
+        };
+
+        return {
+            tab: 'templates',
+            loaded: false,
+            busy: false,
+            importError: '',
+            importNotice: '',
+            mapLabels: MAP_LABELS,
+            mapOrder: ['branch', 'subject', 'enrollment_type', 'gender', 'section', 'year'],
+            internalLabels: INTERNAL_LABELS,
+            templateHelp: TEMPLATE_HELP,
+
+            templates: [],
+            batches: [],
+            batchTotal: 0,
+            batchDetail: null,
+            batchRows: [],
+            batchRowsTotal: 0,
+            rowFilter: { status: '', severity: '' },
+            uploadForm: { template_type: 'students', inbox_file: '' },
+            runningSlices: false,
+
+            codeType: 'branch',
+            codeItems: [],
+            codeTotal: 0,
+            codeSearch: '',
+            codeOptions: null,
+            codeForm: null,
+            codeDetail: null,
+            deactivateTarget: null,
+            deactivateReason: '',
+            unmappedNames: [],
+            bulkLinks: [],
+            bulkReason: '',
+
+            // ---- plumbing --------------------------------------------------------------------------------------
+            async importReq(method, path, body, isForm) {
+                var opts = { method: method, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
+                if (body !== undefined && method !== 'GET') {
+                    if (isForm) { opts.body = body; } else { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+                }
+                var res;
+                try { res = await fetch(BASE + path, opts); } catch (e) { return { ok: false, status: 0, data: {} }; }
+                var data = {};
+                try { data = await res.json(); } catch (e) { data = {}; }
+                return { ok: res.ok && data.status !== 'error', status: res.status, data: data };
+            },
+            importFail(res, fallback) {
+                var d = res.data || {};
+                var msg = d.message || fallback || 'تعذّر تنفيذ العملية.';
+                if (res.status === 0) { msg = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.'; }
+                if (res.status === 423) { msg = 'وحدة الاستيراد التاريخي مغلقة حالياً.'; }
+                if (res.status === 403) { msg = 'ليست لديك صلاحية تنفيذ هذا الإجراء.'; }
+                if (d.errors) {
+                    var parts = [];
+                    Object.keys(d.errors).forEach(function (k) { parts.push([].concat(d.errors[k]).join('، ')); });
+                    if (parts.length) { msg += ' ' + parts.join(' '); }
+                }
+                this.importError = msg;
+                this.importNotice = '';
+            },
+            importOk(msg) { this.importError = ''; this.importNotice = msg; },
+
+            async importOpen() {
+                if (this.loaded) { return; }
+                this.loaded = true;
+                await this.loadTemplates();
+                if (this.hasPermission('import.view')) { await this.loadBatches(); }
+            },
+
+            // ---- templates -------------------------------------------------------------------------------------
+            async loadTemplates() {
+                var res = await this.importReq('GET', '/templates');
+                if (res.ok) { this.templates = res.data.data.items; } else { this.importFail(res, 'تعذّر جلب القوالب.'); }
+            },
+            templateUrl(type) { return BASE + '/templates/' + type + '/download'; },
+
+            // ---- batches ---------------------------------------------------------------------------------------
+            async loadBatches() {
+                var res = await this.importReq('GET', '/batches?per_page=50');
+                if (res.ok) { this.batches = res.data.data.items; this.batchTotal = res.data.data.total; } else { this.importFail(res, 'تعذّر جلب الدفعات.'); }
+            },
+            async uploadFile(event, parentId) {
+                var input = parentId ? this.$refs.resubmitFile : this.$refs.importFile;
+                var file = input && input.files ? input.files[0] : null;
+                var inbox = (this.uploadForm.inbox_file || '').trim();
+                if (!file && !inbox) { this.importError = 'اختر ملفاً أو اكتب اسم ملف من صندوق الملفات الكبيرة.'; return; }
+                var fd = new FormData();
+                if (!parentId) { fd.append('template_type', this.uploadForm.template_type); }
+                if (file) { fd.append('file', file); } else { fd.append('inbox_file', inbox); }
+                this.busy = true;
+                var res = await this.importReq('POST', parentId ? '/batches/' + parentId + '/resubmit' : '/batches', fd, true);
+                this.busy = false;
+                if (!res.ok) {
+                    this.importFail(res, 'تعذّر رفع الملف.');
+                    if (res.data && res.data.data && res.data.data.batch) { await this.loadBatches(); }
+                    return;
+                }
+                if (input) { input.value = ''; }
+                this.uploadForm.inbox_file = '';
+                this.importOk(res.data.message);
+                await this.loadBatches();
+                await this.openBatch(res.data.data.id);
+            },
+            async openBatch(id) {
+                var res = await this.importReq('GET', '/batches/' + id);
+                if (!res.ok) { this.importFail(res, 'تعذّر جلب الدفعة.'); return; }
+                this.batchDetail = res.data.data;
+                this.tab = 'batches';
+                await this.loadRows();
+            },
+            async loadRows() {
+                if (!this.batchDetail) { return; }
+                var q = '?per_page=100';
+                if (this.rowFilter.status) { q += '&status=' + encodeURIComponent(this.rowFilter.status); }
+                if (this.rowFilter.severity) { q += '&severity=' + encodeURIComponent(this.rowFilter.severity); }
+                var res = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/rows' + q);
+                if (res.ok) { this.batchRows = res.data.data.items; this.batchRowsTotal = res.data.data.total; } else { this.importFail(res, 'تعذّر جلب الصفوف.'); }
+            },
+            async runSlices() {
+                if (!this.batchDetail || this.runningSlices) { return; }
+                this.runningSlices = true;
+                this.importError = '';
+                var guard = 0;
+                while (this.batchDetail.awaiting_run && guard < 400) {
+                    guard++;
+                    var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/run-slice');
+                    if (!res.ok) { this.importFail(res, 'توقف التحقق.'); break; }
+                    this.batchDetail = Object.assign({}, this.batchDetail, res.data.data);
+                    if (res.data.data.slice_done) { break; }
+                }
+                this.runningSlices = false;
+                if (!this.batchDetail.awaiting_run) { this.importOk('انتهى التحقق من الدفعة. راجع الأخطاء والتحذيرات.'); }
+                await this.openBatch(this.batchDetail.id);
+                await this.loadBatches();
+            },
+            reportUrl() { return this.batchDetail ? BASE + '/batches/' + this.batchDetail.id + '/issues/report' : '#'; },
+            async copyCommand() {
+                try { await navigator.clipboard.writeText(this.batchDetail.artisan_command); this.importOk('نُسخ الأمر.'); } catch (e) { this.importError = 'تعذّر النسخ، انسخ الأمر يدوياً.'; }
+            },
+            etaText(seconds) {
+                if (seconds === null || seconds === undefined) { return '—'; }
+                if (seconds < 90) { return seconds + ' ثانية'; }
+                return Math.round(seconds / 60) + ' دقيقة';
+            },
+            issueClass(sev) { return sev === 'warning' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'; },
+            rowValues(values) {
+                var out = [];
+                Object.keys(values || {}).slice(0, 4).forEach(function (k) { out.push(values[k]); });
+                return out.join(' | ');
+            },
+
+            // ---- code tables -----------------------------------------------------------------------------------
+            async openCodes() {
+                this.tab = 'codes';
+                if (!this.codeOptions) {
+                    var o = await this.importReq('GET', '/code-maps/options');
+                    if (o.ok) { this.codeOptions = o.data.data; } else { this.importFail(o, 'تعذّر جلب خيارات الربط.'); }
+                }
+                await this.loadCodes();
+            },
+            async loadCodes() {
+                var q = '?per_page=500&map_type=' + this.codeType + (this.codeSearch ? '&q=' + encodeURIComponent(this.codeSearch) : '');
+                var res = await this.importReq('GET', '/code-maps' + q);
+                if (res.ok) { this.codeItems = res.data.data.items; this.codeTotal = res.data.data.total; } else { this.importFail(res, 'تعذّر جلب الرموز.'); }
+            },
+            async pickCodeType(type) { this.codeType = type; this.codeForm = null; this.codeDetail = null; await this.loadCodes(); if (type === 'subject') { await this.loadUnmapped(); } },
+            newCode() { this.codeForm = blankForm(this.codeType); this.codeDetail = null; },
+            async editCode(item) {
+                var res = await this.importReq('GET', '/code-maps/' + item.id);
+                if (!res.ok) { this.importFail(res, 'تعذّر جلب السطر.'); return; }
+                this.codeDetail = res.data.data;
+                var f = blankForm(item.map_type);
+                Object.keys(f).forEach(function (k) { if (item[k] !== null && item[k] !== undefined) { f[k] = item[k]; } });
+                f.reason = '';
+                this.codeForm = f;
+            },
+            async saveCode() {
+                var f = this.codeForm;
+                if (!f.reason || f.reason.trim().length < 5) { this.importError = 'اكتب سبب التغيير (5 أحرف على الأقل).'; return; }
+                this.busy = true;
+                var body = Object.assign({}, f);
+                var res = await this.importReq(f.id ? 'PUT' : 'POST', f.id ? '/code-maps/' + f.id : '/code-maps', body);
+                this.busy = false;
+                if (!res.ok) { this.importFail(res, 'تعذّر حفظ السطر.'); return; }
+                this.importOk(res.data.message);
+                this.codeForm = null;
+                this.codeDetail = null;
+                await this.loadCodes();
+            },
+            askDeactivate(item) { this.deactivateTarget = item; this.deactivateReason = ''; },
+            async confirmDeactivate() {
+                if (!this.deactivateReason || this.deactivateReason.trim().length < 5) { this.importError = 'اكتب سبب التعطيل (5 أحرف على الأقل).'; return; }
+                var res = await this.importReq('POST', '/code-maps/' + this.deactivateTarget.id + '/deactivate', { reason: this.deactivateReason });
+                if (!res.ok) { this.importFail(res, 'تعذّر التعطيل.'); return; }
+                this.importOk(res.data.message);
+                this.deactivateTarget = null;
+                await this.loadCodes();
+            },
+            targetChoices() {
+                if (!this.codeOptions) { return []; }
+                var map = { branch: 'branches', subject: 'subjects', section: 'departments', year: 'academic_years' };
+                return this.codeOptions[map[this.codeForm ? this.codeForm.map_type : this.codeType]] || [];
+            },
+            needsTarget(type) { return ['branch', 'subject', 'section', 'year'].indexOf(type) !== -1; },
+            internalChoices(type) { return type === 'gender' ? ['MALE', 'FEMALE'] : ['REGULAR', 'INTISAB']; },
+            codeLabel(item) { return item.external_code || item.historical_name || '—'; },
+            targetLabel(item) {
+                if (item.target_name) { return item.target_name; }
+                if (item.internal_code && INTERNAL_LABELS[item.internal_code]) { return INTERNAL_LABELS[item.internal_code]; }
+                return '— غير مربوط —';
+            },
+            async loadUnmapped() {
+                var res = await this.importReq('GET', '/code-maps/unmapped-subjects' + (this.batchDetail ? '?batch_id=' + this.batchDetail.id : ''));
+                if (res.ok) {
+                    this.unmappedNames = res.data.data.items;
+                    this.bulkLinks = this.unmappedNames.map(function (n) { return { historical_name: n, subject_id: '', create_legacy: false, study_year_id: '' }; });
+                }
+            },
+            async submitBulk() {
+                if (!this.bulkReason || this.bulkReason.trim().length < 5) { this.importError = 'اكتب سبب الربط (5 أحرف على الأقل).'; return; }
+                var items = [];
+                this.bulkLinks.forEach(function (l) {
+                    if (l.subject_id) { items.push({ historical_name: l.historical_name, subject_id: l.subject_id }); }
+                    else if (l.create_legacy && l.study_year_id) { items.push({ historical_name: l.historical_name, create_legacy: { study_year_id: l.study_year_id } }); }
+                });
+                if (!items.length) { this.importError = 'اختر مقرراً أو أنشئ مقرراً تاريخياً لاسم واحد على الأقل.'; return; }
+                var res = await this.importReq('POST', '/code-maps/bulk-link-subjects', { items: items, reason: this.bulkReason });
+                if (!res.ok) { this.importFail(res, 'تعذّر الربط.'); return; }
+                this.importOk(res.data.message);
+                this.bulkReason = '';
+                await this.loadCodes();
+                await this.loadUnmapped();
+            }
+        };
+    };
+</script>

@@ -66,6 +66,11 @@
                 @endif
             @endif
 
+            {{-- 007: استيراد السجلات التاريخية (central staff holding import.view, module open) --}}
+            @if(auth()->user() && auth()->user()->hasGlobalAccessScope() && auth()->user()->hasPermission('import.view') && \App\Support\Modules\FeatureSwitch::isOpen('historical_import'))
+                @include('dashboard.sections.import')
+            @endif
+
             {{-- 4. إدارة الفروع والوكالات --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')
