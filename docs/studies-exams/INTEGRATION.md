@@ -445,3 +445,7 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | M-16 | A DISCONTINUED (dropout) student may NOT be rolled over by exceptional decision; the exceptional path stays limited to TWO_CONSECUTIVE_FAILS (confirms current behaviour). |
 | M-17 | Appeals are allowed on SPECIAL and SUPPLEMENTARY rounds too (not only FIRST and SECOND). |
 | M-18 | An unlock cycle that was NOT caused by an appeal also recomputes the stale result automatically and dispatches ResultsChanged (cause UNLOCK) — confirms current behaviour. |
+| M-19 | Applied suspension / type change are recorded in the enrollment ledger ONLY; legacy `students.status` / `students.study_type` are NOT updated (confirms current behaviour). |
+| M-20 | Intisab renewal (N-2, T107/T108): PROVISIONAL Intisab follow-ups must be confirmed within a number of days after rollover set per year in the year policy by the head of studies & exams (no default in code); unconfirmed after the window → treated as discontinued (via the ledger, audited), with a pending-renewals list for branch and HQ. |
+| M-21 | REGULAR→INTISAB below the year's Intisab minimum age: allowed only with a written exception note decided by HQ (confirms current behaviour). |
+| M-22 | Suspension window is judged at SUBMIT time; a late HQ approval does not penalise the student (confirms current behaviour). |
