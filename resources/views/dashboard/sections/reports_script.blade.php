@@ -1,0 +1,103 @@
+{{-- 008 T022: the reports screen's logic, a self-contained Alpine component (not part of scripts.blade.php). Nothing is loaded from outside. --}}
+<script>
+window.reportsScreen = function (boot) {
+    var USES = {
+        'comparison.branches': ['year', 'level', 'round', 'prelim'],
+        'comparison.years': ['range', 'level', 'round', 'prelim'],
+        'comparison.subjects': ['year', 'level', 'round', 'prelim'],
+        'gender': ['year', 'branch', 'level', 'round', 'gender'],
+        'subjects': ['year', 'branch', 'level', 'round', 'gender', 'byBranch'],
+        'lists.passed': ['year', 'branch', 'level', 'round'],
+        'lists.failed': ['year', 'branch', 'level', 'round'],
+        'lists.general-result': ['year', 'branch', 'level', 'round']
+    };
+    var PATHS = {
+        'comparison.branches': 'comparison/branches', 'comparison.years': 'comparison/years', 'comparison.subjects': 'comparison/subjects',
+        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result'
+    };
+    function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
+
+    return {
+        years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary,
+        catalog: [], code: '', busy: false, error: '', result: null,
+        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false },
+
+        reportsInit: function () {
+            var self = this;
+            this.$watch('currentSection', function (v) { if (v === 'reports') self.loadCatalog(); });
+            if (this.currentSection === 'reports') this.loadCatalog();
+        },
+        loadCatalog: async function () {
+            if (this.catalog.length) return;
+            var res = await this.api('catalog', {});
+            if (res.ok) this.catalog = (res.data.data && res.data.data.reports) || [];
+        },
+        reportsPick: function () { this.result = null; this.error = ''; },
+        uses: function (what) { return (USES[this.code] || []).indexOf(what) !== -1; },
+
+        api: async function (path, params) {
+            var q = new URLSearchParams();
+            Object.keys(params).forEach(function (k) { if (params[k] !== '' && params[k] !== null && params[k] !== false && params[k] !== undefined) q.set(k, params[k] === true ? '1' : params[k]); });
+            var response;
+            try {
+                response = await fetch('/api/v1/reports/' + path + (q.toString() ? '?' + q.toString() : ''), { headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+            } catch (e) { return { ok: false, status: 0, data: {} }; }
+            var data = {};
+            try { data = await response.json(); } catch (e) { data = {}; }
+            return { ok: response.ok && data.status !== 'error', status: response.status, data: data };
+        },
+        message: function (res) {
+            var d = res.data || {};
+            if (res.status === 0) return 'تعذر الاتصال بالخادم؛ تحقق من الشبكة ثم أعد المحاولة.';
+            if (res.status === 401 || res.status === 419) return 'انتهت الجلسة؛ حدّث الصفحة وسجّل الدخول من جديد.';
+            if (res.status === 403) return 'ليس لديك صلاحية هذا التقرير أو هذه البيانات.';
+            if (res.status === 423) return 'وحدة التقارير مقفلة حالياً.';
+            if (res.status === 422 && d.errors) { var first = Object.values(d.errors)[0]; if (first && first[0]) return first[0]; }
+            if (d.message && /[؀-ۿ]/.test(d.message)) return d.message;
+            return res.status >= 500 ? 'تعذر إتمام العملية بسبب خطأ في الخادم.' : 'تعذر تحميل التقرير.';
+        },
+        reportsRun: async function (page) {
+            if (!this.code) return;
+            this.busy = true; this.error = '';
+            var params = {
+                academic_year_id: this.uses('year') ? this.f.academic_year_id : '', year_from: this.uses('range') ? this.f.year_from : '', year_to: this.uses('range') ? this.f.year_to : '',
+                branch_id: this.uses('branch') ? this.f.branch_id : '', study_level_id: this.uses('level') ? this.f.study_level_id : '',
+                gender: this.uses('gender') ? this.f.gender : '', round: this.uses('round') ? this.f.round : '',
+                include_preliminary: this.uses('prelim') && this.canPreliminary ? this.f.include_preliminary : false,
+                group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', page: page || 1
+            };
+            var res = await this.api(PATHS[this.code], params);
+            this.busy = false;
+            if (!res.ok) { this.result = null; this.error = this.message(res); return; }
+            this.result = res.data.data;
+        },
+
+        hasState: function () { return !!(this.result && this.result.rows.some(function (r) { return r.state; })); },
+        hasTotals: function () { return !!(this.result && this.result.totals && Object.keys(this.result.totals).length && this.result.rows.length && !this.result.pagination); },
+        cell: function (row, c) {
+            var v = row[c.key];
+            if (c.type === 'pct') return (v === null || v === undefined) ? 'لا ينطبق' : Number(v).toFixed(2) + '%';
+            if (v === null || v === undefined || v === '') return '-';
+            return String(v);
+        },
+        totalCell: function (c) {
+            var v = this.result.totals[c.key];
+            if (v === undefined) return '';
+            return this.cell({ x: v }, { key: 'x', type: c.type });
+        },
+        chartRows: function () {
+            if (!this.result || this.result.pagination) return [];
+            var first = this.result.columns[0].key;
+            return this.result.rows.filter(function (r) { return typeof r.pass_pct === 'number'; }).map(function (r) {
+                var label = r[first] + (r.gender_label ? ' - ' + r.gender_label : '') + (r.branch && first !== 'branch' ? ' - ' + r.branch : '');
+                return { label: label, value: Math.max(0, Math.min(100, r.pass_pct)), preliminary: r.state === 'PRELIMINARY' };
+            });
+        },
+        fmtDate: function (iso) { try { return new Date(iso).toLocaleString('ar-LY'); } catch (e) { return iso; } },
+        contextLine: function () {
+            var c = this.result.meta.context || {};
+            return [c.academic_year, c.branch, c.round_label, c.level].filter(Boolean).join(' - ');
+        }
+    };
+};
+</script>

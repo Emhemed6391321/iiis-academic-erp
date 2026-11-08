@@ -53,6 +53,16 @@ class BranchManagerPermissionsTest extends TestCase
         'rollover.plan',
         'rollover.run',
         'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
+        // feature 008 (INTEGRATION 3.2): own-branch reports; never comparison, view_preliminary or settings.manage
+        'reports.stats.gender',
+        'reports.stats.subjects',
+        'reports.stats.grades',
+        'reports.stats.top_students',
+        'reports.stats.lists',
+        'reports.stats.admin',
+        'reports.stats.periodic',
+        'reports.stats.periodic.submit',
+        'reports.export',
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */

@@ -215,6 +215,9 @@ class AcademicSystemSeeder extends Seeder
         // Feature 005: the 17 results / appeals / enrollment-change / rollover / year-close permissions and the rollover_v2 setting (idempotent).
         (require database_path('migrations/2026_12_10_000007_seed_results_permissions_and_settings.php'))->up();
 
+        // Feature 008: the 12 reports.* permissions and their default role grants (idempotent).
+        (require database_path('migrations/2027_01_15_000004_add_reports_permissions.php'))->up();
+
         // 3. Branches
         $branchesData = [
             ['code' => '01', 'name' => 'فرع طرابلس المركزي', 'city' => 'طرابلس', 'address' => 'طريق الشط', 'phone' => '021-3344551', 'email' => 'tripoli@iiis.sch.ly'],

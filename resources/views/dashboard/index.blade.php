@@ -66,6 +66,11 @@
                 @endif
             @endif
 
+            {{-- 008: التقارير والإحصائيات (not rendered at all while the reports_statistics module is closed or without a report permission) --}}
+            @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('reports_statistics') && auth()->user()->hasPermission(\App\Services\Reports\ReportRegistry::VIEW_PERMISSIONS))
+                @include('dashboard.sections.reports')
+            @endif
+
             {{-- 4. إدارة الفروع والوكالات --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')

@@ -64,6 +64,19 @@ Schedule::command('results:close-intisab-renewals')
     ->withoutOverlapping()
     ->runInBackground();
 
+// 10. 008 (التقارير): إعادة بناء المجاميع المشتقة كل خمس دقائق للشرائح التي علّمتها الأحداث STALE أو فشلت - لا تعتمد على عامل طوابير (O-1).
+//     `reports:rebuild-aggregates --all` يدوي فقط ولا يُجدوَل أبداً.
+Schedule::command('reports:rebuild-aggregates', ['--stale' => true])
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// 11. 008: مطابقة المجاميع المخزنة للعدّ الحي ليلاً؛ أي فرق يعلّم الشريحة STALE فيصلحها الأمر المجدول أعلاه.
+Schedule::command('reports:verify-aggregates')
+    ->dailyAt('02:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // 5. التحقق اليومي من سلامة سلسلة سجل التدقيق (للقراءة فقط؛ يسجّل تنبيهاً حرجاً عند الانقطاع)
 Schedule::command('audit:verify-chain')
     ->dailyAt('03:30')

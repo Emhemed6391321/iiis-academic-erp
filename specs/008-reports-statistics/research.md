@@ -66,5 +66,12 @@
 - الغائب بعذر: عمود `absent_excused` منفصل يُصنَّف حسب إعداد العام (D12) ولا يُحسب راسباً.
 - بيانات تاريخية جزئية (007): `AggregateSlice.is_partial=true` ⇒ شارة «بيانات جزئية».
 
+## R11. Source mapping (confirmed against the shipped 005 code, T003/T011)
+- 003 `YearPolicy` already carries `reports.top_students_count` and `reports.tie_mode` (`app/Domain/Rules/Snapshot/YearPolicy.php`, `PolicyShapeValidator`): no blocker; 008 adds nothing to the policy.
+- `ResultRow` (via `ResultsReadModel::slice`): `approval_state` = `PRELIMINARY` (release BRANCH_READY) or `APPROVED` (CENTRAL_APPROVED, ANNOUNCED); a branch/round with no release yields NO rows. `stat_outcome` = `PASSED|FAILED|ABSENT|ABSENT_EXCUSED|TRANSFERRED|PENDING`; `band_code` = `enrollment_results.grade_band`; `source` = `COMPUTED|IMPORTED_OFFICIAL`; `study_level_id` = `student_enrollments.study_year_id`.
+- `subjectRows(enrollmentId, round)` lines: `outcome` = `PASS|FAIL|ABSENT|EXEMPT|PENDING_ROUND`; an excused absence is `ABSENT` with `detail.reason_codes` containing `ABSENT_EXCUSED`; `detail.percentage` is the subject mark %.
+- Indexes added by migration 000003: `enrollment_results (academic_year_id, branch_id, round, outcome, percentage)` and `(academic_year_id, round, source)`; `subject_results (subject_id, round, outcome)` (`subject_results` has no `academic_year_id`).
+- Vocabulary decisions: `pass_pct = passed / (passed + failed + absent)`; excused absence, transferred and undecided results count as students but stay out of the denominator; subject rate = `passed / (entered - absent_excused)`.
+
 ## R10. لماذا ليس لوحة BI خارجية/عرض مادي
 ممنوع إرسال بيانات لخدمات خارجية، وSQLite بلا Materialized Views؛ الجداول المُعاد بناؤها تؤدي الدور نفسه بقيود الدستور (VIII).
