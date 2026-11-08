@@ -90,6 +90,15 @@ class RowValidator
         $this->contextAt = microtime(true);
     }
 
+    /** @var array<int, bool> */
+    private array $branchOpen = [];
+
+    /** US10: an institute that exists but is closed today is still a valid historical institute (warned, never blocked). */
+    private function branchIsOpen(int $branchId): bool
+    {
+        return $this->branchOpen[$branchId] ??= (bool) DB::table('branches')->where('id', $branchId)->value('is_active');
+    }
+
     private function mapLine(string $type, ?string $code, ?int $yearId = null): ?object
     {
         $byYear = $this->maps[$type]['code'][(string) $code] ?? null;
@@ -548,6 +557,10 @@ class RowValidator
             $this->add($item, 'E_TYPE', 'branch_code', null, 'رمز المعهد مطلوب.');
         } elseif ($line === null || ! $line->is_active || $line->target_id === null) {
             $this->add($item, 'E_CODE_UNKNOWN', 'branch_code', $branch, $line === null ? 'رمز المعهد (نوع الرمز: معهد) غير موجود في جدول الرموز.' : 'رمز المعهد (نوع الرمز: معهد) معطّل أو بلا معهد مقابل.');
+        }
+
+        if ($branch !== '' && $line !== null && $line->is_active && $line->target_id !== null && ! $this->branchIsOpen((int) $line->target_id)) {
+            $this->add($item, 'W_BRANCH_CLOSED', 'branch_code', $branch, 'هذا المعهد مغلق حالياً؛ يُحفظ القيد بمعهده التاريخي كما ورد ولا يُعاد ترميزه.');
         }
 
         $type = (string) ($v['enrollment_type_code'] ?? '');

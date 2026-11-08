@@ -319,6 +319,22 @@ class RollbackTest extends AcademicTestCase
         $this->actingAs($this->approver())->postJson("/api/v1/import/batches/{$id}/rollback", ['reason' => 'دفعة كبيرة للأمر'])->assertStatus(409)->assertJsonPath('code', 'TOO_LARGE_FOR_HTTP');
     }
 
+    public function test_voided_marks_and_enrollments_never_reach_the_results_computation(): void
+    {
+        $ids = $this->fullImport(2);
+        $enrollment = DB::table('student_enrollments')->where('import_batch_id', $ids['enrollments'])->orderBy('id')->first();
+        $reader = app(\App\Services\Marks\MarkReader::class);
+        $this->assertNotEmpty($reader->approvedMarksFor((int) $enrollment->id), 'imported marks are readable while live');
+
+        $this->rollback($ids['marks'])->assertExitCode(0);
+        $this->assertSame([], $reader->approvedMarksFor((int) $enrollment->id), 'voided marks are invisible to the results service');
+
+        $this->rollback($ids['enrollments'])->assertExitCode(0);
+        $report = app(\App\Services\Results\ResultComputationService::class)->computeBranch((int) $enrollment->branch_id, (int) $enrollment->academic_year_id, 'FIRST');
+        $this->assertSame([], $report->computed, 'a voided enrollment is not computed');
+        $this->assertSame(0, DB::table('enrollment_results')->where('source', 'COMPUTED')->count());
+    }
+
     public function test_voided_students_are_gone_from_the_legacy_number_search_but_still_reserve_their_numbers(): void
     {
         $ids = $this->fullImport(2);

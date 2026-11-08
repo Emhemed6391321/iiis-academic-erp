@@ -11,6 +11,11 @@ use App\Services\Import\ImportException;
 use App\Services\Import\MatchReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+use App\Services\Import\DiscrepancyAnalyzer;
+use App\Services\Import\DiscrepancyReportBuilder;
+use App\Services\Import\DiscrepancyReviewService;
 
 /** contracts/routes.md "discrepancies". Foundation serves the read side; the review action (never changes the official result) and the xlsx report come with the discrepancy story. */
 class ReviewController extends Controller
@@ -63,18 +68,51 @@ class ReviewController extends Controller
 
     public function discrepancies(Request $request, int $id): JsonResponse
     {
-        if (! ImportBatch::query()->whereKey($id)->exists()) {
-            return response()->json(['success' => false, 'status' => 'error', 'code' => 'NOT_FOUND', 'message' => 'دفعة الاستيراد غير موجودة.'], 404);
-        }
+        $this->find($id);
         $query = ImportDiscrepancy::query()->where('import_batch_id', $id)->orderBy('id');
         if ($request->filled('review_status')) {
             $query->where('review_status', (string) $request->query('review_status'));
         }
+        if ($request->filled('kind')) {
+            $query->where('kind', (string) $request->query('kind'));
+        }
         $page = $query->paginate(min(200, max(1, (int) $request->query('per_page', 50))));
+        $enrollments = DB::table('student_enrollments as e')->join('students as s', 's.id', '=', 'e.student_id')->join('academic_years as y', 'y.id', '=', 'e.academic_year_id')
+            ->whereIn('e.id', collect($page->items())->pluck('student_enrollment_id')->unique())
+            ->get(['e.id', 's.first_name', 's.father_name', 's.grandfather_name', 's.family_name', 'y.name as year_name'])->keyBy('id');
+        $subjects = DB::table('subjects')->whereIn('id', collect($page->items())->pluck('subject_id')->filter()->unique())->pluck('default_name', 'id');
+        $items = array_map(function ($d) use ($enrollments, $subjects) {
+            $e = $enrollments[$d->student_enrollment_id] ?? null;
 
-        return response()->json([
-            'success' => true, 'status' => 'success', 'message' => 'تم جلب فروق النتائج.',
-            'data' => ['items' => $page->items(), 'total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
+            return $d->toArray() + [
+                'kind_label' => DiscrepancyAnalyzer::KIND_LABELS[$d->kind] ?? $d->kind,
+                'review_label' => DiscrepancyReportBuilder::REVIEW_LABELS[$d->review_status] ?? $d->review_status,
+                'student_name' => $e === null ? '' : trim("{$e->first_name} {$e->father_name} {$e->grandfather_name} {$e->family_name}"),
+                'year_name' => $e?->year_name, 'subject_name' => $d->subject_id === null ? null : ($subjects[$d->subject_id] ?? null),
+            ];
+        }, $page->items());
+
+        return $this->ok('تم جلب فروق النتائج.', ['items' => $items, 'total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()]);
+    }
+
+    public function discrepancyReport(DiscrepancyReportBuilder $report, int $id): Response
+    {
+        $batch = $this->find($id);
+        if ($report->useCsv($batch)) {
+            return $report->csv($batch);
+        }
+
+        return response($report->xlsx($batch), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $report->fileName($batch, 'xlsx') . '"',
+            'Cache-Control' => 'no-store',
         ]);
+    }
+
+    public function reviewDiscrepancy(Request $request, DiscrepancyReviewService $review, int $id): JsonResponse
+    {
+        $d = $review->review($id, $request->user(), (string) $request->input('review_status', ''), (string) $request->input('note', ''));
+
+        return $this->ok('تم تسجيل قرار المراجعة. النتيجة الرسمية القديمة لم تتغير.', $d->toArray());
     }
 }

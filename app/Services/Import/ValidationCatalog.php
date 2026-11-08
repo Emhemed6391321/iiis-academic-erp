@@ -37,6 +37,7 @@ final class ValidationCatalog
         'W_NAME_DATE_MATCH' => ['warning', 'تطابق مقارب بالاسم والميلاد'],
         'W_DUP_FILE' => ['warning', 'ملف مكرر'],
         'W_ABSENCE_FLAG' => ['warning', 'رمز غياب للمراجعة'],
+        'W_BRANCH_CLOSED' => ['warning', 'معهد مغلق حالياً'],
         'W_NO_ACADEMIC_NUMBER' => ['warning', 'بلا رقم أكاديمي جديد'],
     ];
 

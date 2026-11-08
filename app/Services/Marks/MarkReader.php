@@ -23,6 +23,7 @@ class MarkReader
         $query = Mark::withoutGlobalScopes()
             ->join('mark_sheets', 'mark_sheets.id', '=', 'marks.mark_sheet_id')
             ->where('marks.enrollment_id', $enrollmentId)
+            ->whereNull('marks.import_voided_at')->whereNull('mark_sheets.import_voided_at') // a rolled-back import never feeds a result (007 US11)
             ->where('marks.roster_state', Mark::ROSTER_ACTIVE)
             ->where('marks.entry_status', '!=', Mark::EMPTY)
             ->where(function ($q): void {

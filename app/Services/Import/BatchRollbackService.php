@@ -30,7 +30,7 @@ class BatchRollbackService
     public const STAGES = [
         'students' => ['legacy' => ['legacy_study_numbers'], 'students' => ['students']],
         'enrollments' => ['results' => ['subject_results', 'enrollment_results'], 'enrollments' => ['student_enrollments']],
-        'marks' => ['marks' => ['marks', 'mark_sheets']],
+        'marks' => ['results' => ['subject_results', 'enrollment_results'], 'marks' => ['marks', 'mark_sheets']], // results: COMPUTED rows a computed-mode year stored
     ];
 
     public function __construct(

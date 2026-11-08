@@ -35,7 +35,7 @@ class ImportExecutor
     /** Test seam: called after each staged row is handled inside a chunk; a test makes it throw to simulate a kill. */
     public static ?Closure $afterRowHook = null;
 
-    public const PHASES_BY_TYPE = ['students' => ['students', 'legacy'], 'enrollments' => ['enrollments', 'results', 'numbering'], 'marks' => ['marks']];
+    public const PHASES_BY_TYPE = ['students' => ['students', 'legacy'], 'enrollments' => ['enrollments', 'results', 'numbering', 'discrepancy'], 'marks' => ['marks', 'discrepancy']];
 
     /** phase => staged row type */
     private const ROW_TYPE = ['students' => 'student', 'legacy' => 'student', 'enrollments' => 'enrollment', 'results' => 'enrollment', 'numbering' => 'enrollment', 'marks' => 'mark'];
@@ -56,10 +56,12 @@ class ImportExecutor
         private readonly ResultCommitter $results,
         private readonly MarkCommitter $marks,
         private readonly NumberingCommitter $numbering,
+        private readonly DiscrepancyAnalyzer $analyzer,
     ) {
         foreach (['students', 'legacy', 'enrollments', 'results', 'numbering', 'marks'] as $phase) {
             $runner->registerPhase($phase, fn (ImportBatch $b, int $n) => $this->chunk($phase, $b, $n));
         }
+        $runner->registerPhase('discrepancy', fn (ImportBatch $b, int $n) => $this->analyzer->chunk($b, $n));
         $runner->registerPhase('done', fn () => ['processed' => 0, 'done' => true, 'cursor' => 0, 'audit' => false]);
     }
 

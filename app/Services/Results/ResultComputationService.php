@@ -486,7 +486,7 @@ class ResultComputationService
     {
         $ids = StudentEnrollment::withoutGlobalScopes()
             ->where('branch_id', $branchId)->where('academic_year_id', $yearId)
-            ->whereIn('annual_status', self::COMPUTABLE_STATUSES)->whereNull('voided_at')
+            ->whereIn('annual_status', self::COMPUTABLE_STATUSES)->whereNull('voided_at')->whereNull('import_voided_at')
             // a later round concerns only the enrollments sent to it by a CONFIRMED assignment
             ->when($round !== EnrollmentResult::ROUND_FIRST, fn ($q) => $q->whereIn('id', RoundAssignment::withoutGlobalScopes()
                 ->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $round)
