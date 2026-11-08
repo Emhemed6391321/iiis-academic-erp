@@ -84,7 +84,8 @@ abstract class GatedListReport implements ReportQuery
         $page = max(1, (int) ($filters['page'] ?? 1));
         $slice = array_slice($rows, ($page - 1) * $perPage, $perPage);
 
-        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_map(fn ($r) => $r->enrollment_id, $slice))->get()->keyBy('id');
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_map(fn ($r) => $r->enrollment_id, $slice))
+            ->whereRaw("coalesce(import_voided_at, '') = ''")->get()->keyBy('id'); // the rows are already free of voided ones; this is belt and braces
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
 
         $out = [];

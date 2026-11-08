@@ -103,7 +103,8 @@ class AggregateSource
             ->get(['branch_id', 'approval_state', 'is_partial', 'built_at', 'status']);
 
         $approvedBranches = $slices->where('approval_state', 'APPROVED')->pluck('branch_id')->unique();
-        $candidates = DB::table('student_enrollments')->whereIn('academic_year_id', $years)
+        $candidates = DB::table('student_enrollments')->whereIn('academic_year_id', $years)->whereNull('voided_at')
+            ->whereRaw("coalesce(import_voided_at, '') = ''") // voided by an import rollback (written so SQLite keeps the year / branch index)
             ->when($branchScope !== null, fn ($q) => $q->where('branch_id', $branchScope))->distinct()->pluck('branch_id');
         $unapproved = $candidates->diff($approvedBranches)->values();
         $names = $this->branchNames();
