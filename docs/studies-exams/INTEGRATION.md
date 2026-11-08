@@ -451,3 +451,14 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | M-22 | Suspension window is judged at SUBMIT time; a late HQ approval does not penalise the student (confirms current behaviour). |
 | M-23 | Intisab renewal window (M-20) is counted from the START of the new year's REGISTRATION period (003 assessment period key REGISTRATION of the target year), plus the policy's N days — one date for all branches. If that year's REGISTRATION period has no start date, nothing auto-expires and the pending list warns. |
 | M-24 | HQ (head of studies & exams office / super_admin) may also confirm Intisab renewals for any branch, not only the branch itself. |
+
+## 15. Client resolutions — historical import (007, 2026-11-08) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| H-1 | Old-file gender codes: 1 = male, 2 = female — confirmed. |
+| H-2 | Old-file round codes: 1 = FIRST, 2 = SECOND, 3 = SPECIAL, 4 = SUPPLEMENTARY — confirmed. |
+| H-3 | Absence flags A/B/C: meaning unknown to the client. Import keeps the raw flag for reference only; it must NOT drive any computation or status, and rows carrying a flag are reported for review. |
+| H-4 | `birth_date` is REQUIRED in the students import file (missing = blocker). |
+| H-5 | `import:run` from the CLI stays limited to the night window — confirmed. |
+| H-6 | Hijri year labels rule: still open (client answers later). |
