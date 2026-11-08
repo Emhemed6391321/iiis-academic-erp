@@ -567,6 +567,16 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/releases/central-board', [$release, 'centralBoard'])->middleware('permission:results.approve_release');
         Route::post('/releases/{id}/approve-central', [$release, 'approveCentral'])->whereNumber('id')->middleware('permission:results.approve_release');
         Route::post('/releases/{id}/announce', [$release, 'announce'])->whereNumber('id')->middleware('permission:results.announce');
+        // US4: appeals. Filing is gated by the release (ANNOUNCED and before the stored deadline); review and decision are separate permissions.
+        $appeal = \App\Http\Controllers\Api\Results\AppealController::class;
+        Route::post('/appeals', [$appeal, 'store'])->middleware(['permission:appeals.file', 'result.gate:APPEAL_FILING']);
+        Route::get('/appeals', [$appeal, 'index'])->middleware('permission:appeals.file|appeals.review|appeals.decide');
+        Route::get('/appeals/eligible-subjects', [$appeal, 'eligible'])->middleware('permission:appeals.file');
+        Route::get('/appeals/{id}', [$appeal, 'show'])->whereNumber('id')->middleware('permission:appeals.file|appeals.review|appeals.decide');
+        Route::get('/appeals/{id}/report', [$appeal, 'report'])->whereNumber('id')->middleware('permission:appeals.review|appeals.decide');
+        Route::put('/appeals/{id}/review', [$appeal, 'review'])->whereNumber('id')->middleware('permission:appeals.review');
+        Route::post('/appeals/{id}/submit-report', [$appeal, 'submitReport'])->whereNumber('id')->middleware('permission:appeals.review');
+        Route::post('/appeals/{id}/decide', [$appeal, 'decide'])->whereNumber('id')->middleware('permission:appeals.decide');
     });
 });
 
