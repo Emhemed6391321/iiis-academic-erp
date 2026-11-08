@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ $mode === 'board' ? 'لوحة الاعتماد المركزي' : 'إعلان النتائج' }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        .page { max-width: 1200px; margin: 0 auto; padding: 16px; }
+        .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        h1 { font-size: 20px; margin: 0; color: #14268d; }
+        h2 { font-size: 16px; margin: 0 0 8px; color: #14268d; }
+        .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+        .filters label { font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 3px; }
+        select, input[type=text] { padding: 6px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px; background: #fff; min-width: 150px; font-family: inherit; }
+        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
+        button.btn.alt { background: #fff; color: #14268d; }
+        button.btn[disabled] { opacity: .5; cursor: wait; }
+        .wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; background: #fff; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; font-size: 14px; }
+        th { background: #e2e8f0; color: #334155; white-space: nowrap; }
+        td.num { text-align: center; }
+        .badge { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #94a3b8; background: #f8fafc; }
+        .badge.warn { border-color: #d97706; background: #fffbeb; color: #92400e; }
+        .badge.ok { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+        .badge.bad { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+        .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+        .step { padding: 4px 14px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px; color: #64748b; }
+        .step.done { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+        .step.now { border-color: #14268d; background: #e0e7ff; color: #14268d; font-weight: 700; }
+        .facts { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; }
+        .facts b { color: #334155; }
+        .small { font-size: 12px; color: #64748b; }
+        #msg { display: none; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
+        #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
+        #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
+        a { color: #14268d; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="bar">
+        <h1>{{ $mode === 'board' ? 'لوحة الاعتماد المركزي' : 'إعلان النتائج' }}</h1>
+        <a href="/" class="small">العودة إلى لوحة التحكم</a>
+    </div>
+    <div id="msg" role="status"></div>
+
+@if($mode === 'branch')
+    <form method="get" action="/releases" class="card" id="release-filters">
+        <div class="filters">
+            <label>العام الدراسي
+                <select name="year">
+                    @foreach($years as $y)
+                        <option value="{{ $y->id }}" @selected((int) $yearId === (int) $y->id)>{{ $y->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الدور
+                <select name="round">
+                    @foreach($rounds as $code => $label)
+                        <option value="{{ $code }}" @selected($round === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            @if($branches->isNotEmpty())
+                <label>الفرع
+                    <select name="branch">
+                        <option value="">اختر الفرع</option>
+                        @foreach($branches as $b)
+                            <option value="{{ $b->id }}" @selected((int) $branchId === (int) $b->id)>{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            <button class="btn" type="submit">عرض</button>
+        </div>
+    </form>
+
+    @if($summary === null)
+        <div class="card">اختر الفرع والعام لعرض حالة إعلان النتائج.</div>
+    @else
+        <div class="card" data-release="{{ $summary['id'] }}">
+            <h2>حالة الدور: {{ $summary['round_label'] }}</h2>
+            @php($order = array_keys($states))
+            @php($at = array_search($summary['state'], $order, true))
+            <div class="steps">
+                @foreach($states as $code => $label)
+                    @php($idx = array_search($code, $order, true))
+                    <span class="step {{ $idx < $at ? 'done' : ($idx === $at ? 'now' : '') }}">{{ $label }}</span>
+                @endforeach
+            </div>
+            <div class="facts">
+                @if($summary['decision_number'])<span><b>رقم قرار الاعتماد:</b> {{ $summary['decision_number'] }}</span>@endif
+                @if($summary['announced_at'])<span><b>تاريخ الإعلان:</b> {{ \Illuminate\Support\Carbon::parse($summary['announced_at'])->format('Y-m-d H:i') }}</span>@endif
+                @if($summary['appeal_deadline_at'])
+                    <span><b>آخر موعد لتقديم الطعون:</b> {{ $summary['appeal_deadline_at'] }}</span>
+                    <span><b>مدة الطعن:</b> {{ $summary['appeal_days'] }} يوم</span>
+                    @if($summary['appeal_max_subjects'] !== null)<span><b>أقصى عدد مواد للطعن:</b> {{ $summary['appeal_max_subjects'] }}</span>@endif
+                @endif
+            </div>
+            <div style="margin-top:10px; display:flex; gap:8px;">
+                @if($canRequest)
+                    <button class="btn" id="btn-request" type="button" data-year="{{ $yearId }}" data-round="{{ $round }}" data-branch="{{ $branchId }}">إرسال النتائج للاعتماد المركزي</button>
+                @endif
+                @if($canAnnounce)
+                    <button class="btn" id="btn-announce" type="button" data-id="{{ $summary['id'] }}">إعلان النتائج وبدء مهلة الطعون</button>
+                @endif
+            </div>
+            @if($summary['state'] === 'BRANCH_READY')<p class="small">النتائج مبدئية إلى حين الاعتماد المركزي.</p>@endif
+        </div>
+
+        @if($approvalState !== null)
+            <div class="card">
+                <h2>الكشف العام <span class="badge {{ $approvalState === 'APPROVED' ? 'ok' : 'warn' }}">{{ $approvalState === 'APPROVED' ? 'معتمد' : 'مبدئي' }}</span></h2>
+                <div class="facts"><span><b>عدد الطلبة:</b> {{ $totals['all'] }}</span><span><b>الناجحون:</b> {{ $totals['passed'] }}</span><span><b>الراسبون:</b> {{ $totals['failed'] }}</span></div>
+                <div class="wrap">
+                    <table>
+                        <thead><tr><th>#</th><th>الطالب</th><th>الرقم الأكاديمي</th><th>المستوى</th><th>نوع القيد</th><th>النسبة</th><th>التقدير</th><th>القرار</th></tr></thead>
+                        <tbody>
+                        @foreach($rows as $i => $r)
+                            <tr>
+                                <td class="num">{{ $i + 1 }}</td>
+                                <td>{{ $r['student_name'] }}</td>
+                                <td class="num">{{ $r['academic_number'] }}</td>
+                                <td>{{ $r['level_name'] }}</td>
+                                <td>{{ $r['enrollment_type_label'] }}</td>
+                                <td class="num">{{ $r['percentage'] !== null ? number_format($r['percentage'], 2) : '-' }}</td>
+                                <td>{{ $r['grade_band_label'] ?? '-' }}</td>
+                                <td>{{ $r['outcome_label'] }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @else
+            <div class="card small">الكشف العام يتاح بعد أن يرسل الفرع نتائجه للاعتماد، وقوائم الناجحين والراسبين بعد الاعتماد المركزي.</div>
+        @endif
+    @endif
+@else
+    <form method="get" action="/releases/central-board" class="card" id="board-filters">
+        <div class="filters">
+            <label>العام الدراسي
+                <select name="year">
+                    @foreach($years as $y)
+                        <option value="{{ $y->id }}" @selected((int) $yearId === (int) $y->id)>{{ $y->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الحالة
+                <select name="state">
+                    <option value="">كل الحالات</option>
+                    @foreach($states as $code => $label)
+                        @if($code !== 'NONE')<option value="{{ $code }}" @selected($stateFilter === $code)>{{ $label }}</option>@endif
+                    @endforeach
+                </select>
+            </label>
+            <button class="btn" type="submit">عرض</button>
+        </div>
+    </form>
+    <div class="card wrap">
+        <table>
+            <thead><tr><th>الفرع</th><th>العام</th><th>الدور</th><th>الطلبة</th><th>الناجحون</th><th>الحالة</th><th>قرار الاعتماد</th><th>إجراء</th></tr></thead>
+            <tbody>
+            @forelse($rows as $r)
+                <tr data-release="{{ $r['id'] }}">
+                    <td>{{ $r['branch_name'] }}</td>
+                    <td>{{ $r['year_name'] }}</td>
+                    <td>{{ $r['round_label'] }}</td>
+                    <td class="num">{{ $r['students'] }}</td>
+                    <td class="num">{{ $r['passed'] }}</td>
+                    <td><span class="badge {{ $r['state'] === 'BRANCH_READY' ? 'warn' : 'ok' }}">{{ $r['state_label'] }}</span></td>
+                    <td>{{ $r['decision_number'] ?? '-' }}</td>
+                    <td>
+                        @if($canApprove && $r['state'] === 'BRANCH_READY')
+                            <input type="text" class="notes" placeholder="ملاحظات الاعتماد (إلزامية)" aria-label="ملاحظات الاعتماد">
+                            <button class="btn approve" type="button" data-id="{{ $r['id'] }}">اعتماد مركزي</button>
+                        @else
+                            -
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="8" class="small">لا توجد نتائج مرسلة للاعتماد.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+@endif
+</div>
+
+<script>
+(function () {
+    const msg = document.getElementById('msg');
+    function show(ok, text) { msg.className = ok ? 'ok' : 'err'; msg.textContent = text; }
+    async function post(url, body, button) {
+        button.disabled = true;
+        try {
+            const res = await fetch(url, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(body || {}),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok) { show(true, json.message || 'تمت العملية.'); setTimeout(() => location.reload(), 800); return; }
+            const detail = json.errors && json.errors.notes ? json.errors.notes.join(' ') : '';
+            show(false, (json.message || 'تعذر تنفيذ العملية.') + ' ' + detail);
+        } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
+        button.disabled = false;
+    }
+    const req = document.getElementById('btn-request');
+    if (req) req.addEventListener('click', () => post('/api/v1/releases/request', { year: +req.dataset.year, round: req.dataset.round, branch: +req.dataset.branch }, req));
+    const ann = document.getElementById('btn-announce');
+    if (ann) ann.addEventListener('click', () => post('/api/v1/releases/' + ann.dataset.id + '/announce', {}, ann));
+    document.querySelectorAll('button.approve').forEach(function (b) {
+        b.addEventListener('click', function () {
+            const notes = b.closest('td').querySelector('.notes').value.trim();
+            if (notes.length < 5) { show(false, 'ملاحظات الاعتماد مطلوبة (5 أحرف على الأقل).'); return; }
+            post('/api/v1/releases/' + b.dataset.id + '/approve-central', { notes: notes }, b);
+        });
+    });
+})();
+</script>
+</body>
+</html>

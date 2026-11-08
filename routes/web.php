@@ -68,6 +68,11 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     // Feature 005 US2: who sits the second round / special exam / supplementary round; data comes from /api/v1/rounds/assignments.
     Route::get('/rounds', [\App\Http\Controllers\Results\RoundsPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:results.compute'])->name('rounds.index');
+    // Feature 005 US3: the branch release page (state, request / announce) and the HQ central board; data and actions use /api/v1/releases.
+    Route::get('/releases', [\App\Http\Controllers\Results\ReleasePageController::class, 'branch'])
+        ->middleware(['module.closed:results_rollover', 'permission:results.view'])->name('releases.branch');
+    Route::get('/releases/central-board', [\App\Http\Controllers\Results\ReleasePageController::class, 'board'])
+        ->middleware(['module.closed:results_rollover', 'permission:results.approve_release'])->name('releases.board');
 
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
