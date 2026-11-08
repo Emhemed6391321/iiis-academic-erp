@@ -4,7 +4,7 @@ use App\Services\AdminRequests\Handlers\CoreDataChangeHandler;
 use App\Services\AdminRequests\Handlers\DecisionCorrectionHandler;
 use App\Services\AdminRequests\Handlers\DecisionOnlyHandler;
 use App\Services\AdminRequests\Handlers\ExceptionalRegistrationHandler;
-use App\Services\AdminRequests\Handlers\ExceptionalYearHandler;
+use App\Services\AdminRequests\Handlers\EnrollmentChangeHandler;
 use App\Services\AdminRequests\Handlers\GradeUnlockHandler;
 use App\Services\AdminRequests\Handlers\NullHandler;
 
@@ -108,7 +108,7 @@ return [
         'EXCEPTIONAL_YEAR' => [
             'label' => 'سنة استثنائية',
             'decide_permission' => 'admin_requests.decide.exceptional_year',
-            'handler' => ExceptionalYearHandler::class,
+            'handler' => EnrollmentChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => true,
@@ -124,7 +124,7 @@ return [
             'notice' => ['approved' => 'تصحيح قرار سابق|صدر القرار {decision_no} بتصحيح قرار سابق.', 'rejected' => 'رفض تصحيح قرار|لم يُعتمد طلب التصحيح ({request_no}): {notes}'],
         ],
 
-        // Types owned by later features; they decide with THEIR permission. GRADE_UNLOCK (004 US5) has its handler; RESULTS_APPROVAL and the four enrollment-change types (005) are placeholders until their handlers land (005 US3-US6).
+        // Types owned by later features; they decide with THEIR permission. GRADE_UNLOCK (004 US5) has its handler; RESULTS_APPROVAL (005) is a placeholder; EXCEPTIONAL_YEAR and the four enrollment-change types mirror their decision onto enrollment_change_requests through EnrollmentChangeHandler (005 US5/US6).
         'GRADE_UNLOCK' => [
             'label' => 'فك اعتماد درجات',
             'decide_permission' => 'marks.unlock_decide',
@@ -146,38 +146,38 @@ return [
         'ENROLLMENT_SUSPENSION' => [
             'label' => 'إيقاف قيد',
             'decide_permission' => 'enrollment_changes.decide',
-            'handler' => NullHandler::class,
+            'handler' => EnrollmentChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => '', 'rejected' => ''],
+            'notice' => ['approved' => 'اعتماد إيقاف قيد|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}. يعتمد رئيس الدراسة والامتحانات الإيقاف نهائياً من شاشة طلبات تغيير القيد.', 'rejected' => 'رفض إيقاف قيد|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'ENROLLMENT_RESUME' => [
             'label' => 'استئناف قيد',
             'decide_permission' => 'enrollment_changes.decide',
-            'handler' => NullHandler::class,
+            'handler' => EnrollmentChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => '', 'rejected' => ''],
+            'notice' => ['approved' => 'اعتماد استئناف قيد|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}. يُنفَّذ الاستئناف من شاشة طلبات تغيير القيد.', 'rejected' => 'رفض استئناف قيد|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'FILE_WITHDRAWAL' => [
             'label' => 'سحب ملف',
             'decide_permission' => 'enrollment_changes.decide',
-            'handler' => NullHandler::class,
+            'handler' => EnrollmentChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => '', 'rejected' => ''],
+            'notice' => ['approved' => 'اعتماد سحب ملف|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}. يُنفَّذ السحب من شاشة طلبات تغيير القيد.', 'rejected' => 'رفض سحب ملف|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
         'NEXT_YEAR_TYPE_CHANGE' => [
             'label' => 'تغيير صفة القيد للعام القادم',
             'decide_permission' => 'enrollment_changes.decide',
-            'handler' => NullHandler::class,
+            'handler' => EnrollmentChangeHandler::class,
             'requires_student' => true,
             'workflow_managed' => false,
             'enabled_in_ui' => false,
-            'notice' => ['approved' => '', 'rejected' => ''],
+            'notice' => ['approved' => 'اعتماد تغيير صفة القيد|تمت الموافقة على الطلب ({request_no}) بالقرار {decision_no}. يُنفَّذ التغيير من شاشة طلبات تغيير القيد.', 'rejected' => 'رفض تغيير صفة القيد|لم تتم الموافقة على الطلب ({request_no}) بالقرار {decision_no}: {notes}'],
         ],
     ],
 ];

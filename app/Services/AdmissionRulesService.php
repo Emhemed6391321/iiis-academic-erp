@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AcademicYear;
+use App\Services\Results\TargetYearPolicy;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Validator;
@@ -75,9 +76,14 @@ class AdmissionRulesService
     /**
      * يحكم على الطالب بحسب صفة القيد والجنس والمدينة وتاريخ الميلاد.
      *
+     * 005 (Q-005b / P-5): the Intisab minimum age of the general rule is read from the TARGET academic year's published policy
+     * (registration_age.intisab_min_age), so each year judges by its own value (19 in one year, 22 in another). The target year is
+     * the one given, else the current year. A year with no published policy (or without the value) keeps the stored rule exactly as before.
+     * The girls-without-an-institute rule keeps its own limit. Existing enrollments are never re-evaluated by this method.
+     *
      * @return array{allowed: bool, reason: string, message: string, age: int, rule: ?array}
      */
-    public function evaluate(string $studyType, ?string $gender, ?string $city, Carbon $birthDate, Carbon $referenceDate): array
+    public function evaluate(string $studyType, ?string $gender, ?string $city, Carbon $birthDate, Carbon $referenceDate, ?int $targetAcademicYearId = null): array
     {
         $age = (int) $birthDate->diffInYears($referenceDate, false);
         $inFemaleInstituteCity = $city !== null && in_array(trim($city), $this->citiesWithFemaleInstitute(), true);
@@ -104,6 +110,12 @@ class AdmissionRulesService
         // الأكثر تحديداً أولاً: الجنس المحدد، ثم نطاق المدينة المحدد.
         usort($matches, fn ($a, $b) => [($b['gender'] !== null), ($b['city_scope'] !== self::SCOPE_ANY)] <=> [($a['gender'] !== null), ($a['city_scope'] !== self::SCOPE_ANY)]);
         $rule = $matches[0];
+        if ($studyType === 'INTISAB' && ($rule['gender'] ?? null) === null) {
+            $fromPolicy = $this->intisabMinAgeFor($targetAcademicYearId);
+            if ($fromPolicy !== null) {
+                $rule['min_age'] = $fromPolicy;
+            }
+        }
 
         if ($age < (int) $rule['min_age']) {
             return $this->result(false, 'BELOW_MIN', "عفواً، العمر المحسوب ({$age}) دون الحد الأدنى المعتمد ({$rule['min_age']}) لهذه الحالة.", $age, $rule);
@@ -114,6 +126,17 @@ class AdmissionRulesService
         }
 
         return $this->result(true, 'OK', 'العمر ضمن الحدود المعتمدة.', $age, $rule);
+    }
+
+    /** registration_age.intisab_min_age of the target year's effective policy (null target = the current year); null when there is none. */
+    public function intisabMinAgeFor(?int $academicYearId = null): ?int
+    {
+        $academicYearId ??= AcademicYear::where('is_current', true)->orderBy('id')->value('id');
+        if ($academicYearId === null) {
+            return null;
+        }
+
+        return app(TargetYearPolicy::class)->forYear((int) $academicYearId)?->intisabMinAge();
     }
 
     /**

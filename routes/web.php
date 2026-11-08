@@ -77,6 +77,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/appeals', [\App\Http\Controllers\Results\AppealsPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:appeals.file|appeals.review|appeals.decide'])->name('appeals.index');
 
+    // Feature 005 US5/US6: enrollment-change requests (exceptional year, suspension, resume, withdrawal, next-year type change); data and actions use /api/v1/enrollment-changes.
+    Route::get('/enrollment-changes', [\App\Http\Controllers\Results\EnrollmentChangesPageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:enrollment_changes.request|enrollment_changes.decide|enrollment_changes.apply_suspension|admin_requests.decide.exceptional_year'])->name('enrollment-changes.index');
+
     // Feature 005 US7: the yearly rollover console (dry run, blocked list, progress, reconciliation, revert), the HQ overdue board and the year close box.
     Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:rollover.plan'])->name('rollover.index');

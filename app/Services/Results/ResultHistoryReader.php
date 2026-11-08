@@ -59,6 +59,12 @@ class ResultHistoryReader
         };
     }
 
+    /** The enrollment's own stored result of the latest round (the consolidated FINAL row first), or null. */
+    public function ownResult(StudentEnrollment $enrollment): ?EnrollmentResult
+    {
+        return $this->bestResult((int) $enrollment->id);
+    }
+
     private function bestResult(int $enrollmentId): ?EnrollmentResult
     {
         $rows = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->get()->keyBy('round');

@@ -51,6 +51,18 @@ final readonly class YearPolicyReader
         ];
     }
 
+    /** enrollment_changes.suspension_window_days: days from the year start in which a suspension may be requested; null = not configured. */
+    public function suspensionWindowDays(): ?int
+    {
+        return $this->policy->suspensionWindowDays;
+    }
+
+    /** registration_age.intisab_min_age of this year (Q-005b, P-5): never a constant of the code; null = not configured. */
+    public function intisabMinAge(): ?int
+    {
+        return $this->policy->intisabMinAge;
+    }
+
     public function supplementaryEnabled(): bool
     {
         return (bool) ($this->policy->supplementary['enabled'] ?? false);
