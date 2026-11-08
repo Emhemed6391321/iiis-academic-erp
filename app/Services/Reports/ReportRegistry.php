@@ -4,11 +4,21 @@ namespace App\Services\Reports;
 
 use App\Exceptions\Reports\ReportException;
 use App\Models\User;
+use App\Services\Reports\Queries\AbsenceReport;
+use App\Services\Reports\Queries\CompletionReport;
 use App\Services\Reports\Queries\ComparisonReport;
 use App\Services\Reports\Queries\GeneralResultReport;
 use App\Services\Reports\Queries\GenderReport;
+use App\Services\Reports\Queries\GradeBandReport;
+use App\Services\Reports\Queries\OutlierReport;
 use App\Services\Reports\Queries\PassFailListReport;
+use App\Services\Reports\Queries\PeriodicReportQuery;
+use App\Services\Reports\Queries\PostPromotionReconciliation;
+use App\Services\Reports\Queries\StrugglingReport;
+use App\Services\Reports\Queries\StudentCountReport;
 use App\Services\Reports\Queries\SubjectReport;
+use App\Services\Reports\Queries\TopStudentsReport;
+use App\Services\Reports\Queries\ZeroMarksReport;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -32,6 +42,16 @@ final class ReportRegistry
         'lists.passed' => ['title' => 'قائمة الناجحين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'passed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'lists.failed' => ['title' => 'قائمة الراسبين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'failed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'lists.general-result' => ['title' => 'الكشف العام للنتيجة', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => GeneralResultReport::class, 'gate' => 'GENERAL_SHEET', 'named_list' => false],
+        'grade-bands' => ['title' => 'توزيع التقديرات', 'permission' => 'reports.stats.grades', 'central_only' => false, 'class' => GradeBandReport::class],
+        'top-students' => ['title' => 'قائمة الأوائل', 'permission' => 'reports.stats.top_students', 'central_only' => false, 'class' => TopStudentsReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
+        'admin.absence' => ['title' => 'تقرير الغياب', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => AbsenceReport::class, 'named_list' => 'with_names'],
+        'admin.zeros' => ['title' => 'تقرير الدرجات الصفرية', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => ZeroMarksReport::class, 'named_list' => true],
+        'admin.completion' => ['title' => 'اكتمال رصد الدرجات', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => CompletionReport::class],
+        'admin.outliers' => ['title' => 'الدرجات الشاذة', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => OutlierReport::class, 'named_list' => true],
+        'admin.student-counts' => ['title' => 'أعداد الطلبة', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => StudentCountReport::class],
+        'admin.struggling' => ['title' => 'الطلبة المتعثرون', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => StrugglingReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
+        'reconciliation.post-promotion' => ['title' => 'مطابقة ما بعد الترحيل', 'permission' => 'reports.stats.admin', 'central_only' => true, 'class' => PostPromotionReconciliation::class],
+        'periodic' => ['title' => 'التقرير الدوري للفروع', 'permission' => 'reports.stats.periodic', 'central_only' => false, 'class' => PeriodicReportQuery::class],
     ];
 
     /** @return array<string, array<string, mixed>> */
@@ -51,17 +71,25 @@ final class ReportRegistry
     {
         $out = [];
         foreach (self::DEFINITIONS as $code => $d) {
-            if (! $user->hasPermission($d['permission'])) {
+            if (! $user->hasPermission($d['permission']) || ($d['central_only'] && ! $user->hasGlobalAccessScope())) {
                 continue;
             }
             $out[] = [
                 'code' => $code, 'title' => $d['title'], 'permission' => $d['permission'], 'scope' => $d['central_only'] ? 'central' : 'branch',
-                'named_list' => (bool) ($d['named_list'] ?? false), 'requires_central_approval' => ($d['gate'] ?? null) === 'PASS_FAIL_LISTS',
+                'named_list' => ($d['named_list'] ?? false) === true, 'named_drilldown' => ($d['named_list'] ?? false) === 'with_names', 'requires_central_approval' => ($d['gate'] ?? null) === 'PASS_FAIL_LISTS',
                 'formats' => ReportFormats::available($user),
             ];
         }
 
         return $out;
+    }
+
+    /** True when this run lists students by name: its export / print must be audited first (FR-022). */
+    public function isNamedList(string $code, array $filters): bool
+    {
+        $named = $this->find($code)['named_list'] ?? false;
+
+        return $named === true || ($named === 'with_names' && (bool) ($filters['with_names'] ?? false));
     }
 
     public function run(string $code, array $filters, User $user): ReportResult

@@ -103,11 +103,7 @@ class RebuildTriggersTest extends ReportsTestCase
         $this->release($this->branchA, ResultRelease::STATE_CENTRAL_APPROVED, 'FIRST', $this->year2Id);
         $this->release($this->branchA, ResultRelease::STATE_CENTRAL_APPROVED, 'SECOND', $this->year2Id);
 
-        $class = 'App\\Events\\HistoricalImportExecuted';
-        $payload = class_exists($class)
-            ? new $class(1, [$this->year2Id], [$this->branchA->id])
-            : (object) ['batchId' => 1, 'academicYearIds' => [$this->year2Id], 'branchIds' => [$this->branchA->id]];
-        class_exists($class) ? Event::dispatch($payload) : Event::dispatch($class, [$payload]);
+        Event::dispatch(new \App\Events\HistoricalImportExecuted(1, [$this->year2Id], [$this->branchA->id]));
 
         $keys = $this->slices()->map(fn ($s) => $s->study_level_id . ':' . $s->round)->sort()->values()->all();
         $this->assertSame([$this->level(1)->id . ':FIRST', $this->level(2)->id . ':SECOND'], $keys);

@@ -10,6 +10,7 @@ return [
     'cache_ttl' => 600,
     'export_row_cap' => 20000,
     'outlier_threshold' => 30,
+    'top_students_fallback' => 10, // used ONLY for a year with no published rule set; the real N is policy.reports.top_students_count
     'tie_mode' => 'DENSE', // DENSE (1,2,2,3) | COMPETITION (1,2,2,4) | EXACT_N
     'periodic_due_days' => 30,
     'rebuild_batch' => 500,

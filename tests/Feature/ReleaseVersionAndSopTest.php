@@ -320,4 +320,30 @@ class ReleaseVersionAndSopTest extends TestCase
         }
         $this->assertStringContainsString("id: 'documents', name: 'الوثائق الرسمية'", $sop);
     }
+
+    public function test_release_2_13_0_reports_is_seeded_after_2_12_0_and_describes_the_rules(): void
+    {
+        $this->artisan('db:seed', ['--class' => \Database\Seeders\SystemChangelogSeeder::class])->assertSuccessful();
+
+        $release = SystemChangelog::where('version', '2.13.0')->first();
+        $this->assertNotNull($release, 'Changelog 2.13.0 is missing');
+        $this->assertTrue((bool) $release->requires_migration, '2.13.0 adds the four 008 migrations');
+        $this->assertTrue((bool) $release->is_published);
+        $this->assertGreaterThan(SystemChangelog::where('version', '2.12.0')->value('deployed_at'), $release->deployed_at, '2.13.0 is deployed after 2.12.0');
+        $this->assertTrue(version_compare((string) SystemChangelog::latestPublishedVersion(), '2.13.0', '>='), 'the latest published release is at least 2.13.0');
+
+        foreach (['مغلقة افتراضياً', 'المدير العام', 'الاعتماد المركزي', 'K-2', 'الناجحون ÷ (الناجحون + الراسبون)', 'reports:rebuild-aggregates', 'reports:verify-aggregates', 'reports:bench', 'PREDEPLOY', '100.00', 'قبل إنتاج الملف', 'سياسة العام الدراسي', 'migrate:rollback'] as $term) {
+            $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.13.0 text must mention: {$term}");
+        }
+    }
+
+    public function test_reports_sop_codes_exist_exactly_once_and_the_system_tab_is_listed(): void
+    {
+        $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (range(1, 6) as $n) {
+            $code = sprintf('SOP-REP-%02d', $n);
+            $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), "{$code} must appear exactly once");
+        }
+        $this->assertStringContainsString("id: 'reports', name: 'التقارير والإحصائيات'", $sop);
+    }
 }

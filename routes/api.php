@@ -669,9 +669,25 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
             'lists/passed' => ['lists.passed', 'reports.stats.lists'],
             'lists/failed' => ['lists.failed', 'reports.stats.lists'],
             'lists/general-result' => ['lists.general-result', 'reports.stats.lists'],
+            'grade-bands' => ['grade-bands', 'reports.stats.grades'],
+            'top-students' => ['top-students', 'reports.stats.top_students'],
+            'admin/absence' => ['admin.absence', 'reports.stats.admin'],
+            'admin/zeros' => ['admin.zeros', 'reports.stats.admin'],
+            'admin/completion' => ['admin.completion', 'reports.stats.admin'],
+            'admin/outliers' => ['admin.outliers', 'reports.stats.admin'],
+            'admin/student-counts' => ['admin.student-counts', 'reports.stats.admin'],
+            'admin/struggling' => ['admin.struggling', 'reports.stats.admin'],
+            'reconciliation/post-promotion' => ['reconciliation.post-promotion', 'reports.stats.admin'],
+            'periodic' => ['periodic', 'reports.stats.periodic'],
         ] as $path => [$code, $permission]) {
             Route::get('/' . $path, [$reports, 'show'])->defaults('code', $code)->middleware('permission:' . $permission);
         }
+        // a branch registers its own periodic report (own branch only; the account decides the branch)
+        $periodic = \App\Http\Controllers\Api\PeriodicReportController::class;
+        Route::post('/periodic', [$periodic, 'save'])->middleware('permission:reports.stats.periodic.submit');
+        Route::put('/periodic', [$periodic, 'save'])->middleware('permission:reports.stats.periodic.submit');
+        // the same numbers as the screen, as a file (xlsx | pdf | print); the report's own permission is checked inside as well
+        Route::get('/{code}/export', [\App\Http\Controllers\Api\ReportExportController::class, 'export'])->where('code', '[a-z][a-z0-9.-]*')->middleware('permission:reports.export');
     });
 });
 

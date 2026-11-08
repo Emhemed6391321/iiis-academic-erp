@@ -4,17 +4,16 @@
 ```bash
 php artisan migrate        # جداول 008 + فهارس المصدر + صلاحيات reports.* (تُربط بـ super_admin)
 php artisan reports:rebuild-aggregates --all      # بناء المجاميع من كل النتائج الموجودة (idempotent)
-php artisan queue:work --once                      # (محلياً) تنفيذ مهام إعادة البناء
 ```
+لا حاجة لعامل طوابير: المجدول يشغّل `reports:rebuild-aggregates --stale` كل 5 دقائق، والأحداث تحاول إعادة بناء الشريحة فوراً داخل الطلب.
 
-## 2. بيانات اختبار الحمل (محلياً فقط)
+## 2. بيانات اختبار الحمل (قاعدة تجريبية فقط - يرفض الأمر العمل في الإنتاج)
 ```bash
 DB_DATABASE=database/perf.sqlite php artisan migrate --force
-DB_DATABASE=database/perf.sqlite php artisan db:seed --class="Database\Seeders\Dev\ReportsLoadSeeder"   # 23 فرعاً × 10 أعوام × 3 مستويات × ~150 طالباً × 12 مقرراً
-DB_DATABASE=database/perf.sqlite php artisan reports:rebuild-aggregates --all
-DB_DATABASE=database/perf.sqlite php artisan reports:bench
+DB_DATABASE=database/perf.sqlite php artisan db:seed --class=AcademicSystemSeeder --force
+DB_DATABASE=database/perf.sqlite php artisan reports:bench --seed     # 23 فرعاً × 10 أعوام × 3 مستويات × ~150 طالباً × 12 مقرراً ثم القياس
 ```
-`reports:bench` يطبع: زمن بناء شريحة، المقارنة الأثقل (10×23)، تقرير فرع، قائمة 500 اسم، تصدير xlsx/pdf، ذروة الذاكرة. **معايير القبول**: مقارنة < 10 ث (مستهدف < 1.5)، فرع < 3 ث (< 0.5)، تصدير < 20 ث. الفشل ⇒ فحص `EXPLAIN QUERY PLAN` ثم فهارس ثم (قرار D14) تقييم PostgreSQL.
+`reports:bench` يطبع: بناء كل الشرائح وشريحة واحدة، المقارنة الأثقل (10×23)، تقرير فرع، قائمة 500 اسم، تصدير xlsx/pdf، ذروة الذاكرة. **معايير القبول**: مقارنة < 10 ث (مستهدف < 1.5)، فرع < 3 ث (< 0.5)، تصدير < 20 ث. الفشل ⇒ فحص `EXPLAIN QUERY PLAN` (`IndexUsageTest`) ثم فهارس ثم (قرار D14) تقييم PostgreSQL.
 
 ## 3. تحقق المطابقة
 ```bash
@@ -51,3 +50,18 @@ php artisan test --filter=Reports
 
 ## 7. الرجوع
 أغلق مفتاح الوحدة؛ الجداول مشتقة ولا يؤثر بقاؤها؛ عند فساد المجاميع: `reports:rebuild-aggregates --all`؛ عند فشل الترحيل: استعادة DB من نسخة ما قبل migrate.
+
+## 8. أرقام مرجعية (تطوير محلي: PHP 8.2 على Windows، SQLite، حجم الهدف الكامل)
+23 فرعاً × 10 أعوام × 3 مستويات × 150 طالباً × 12 مقرراً = 103,500 قيد و1,242,000 سطر مقرر (ملف 329 MB). التوليد 83 ث.
+
+| القياس | الزمن | المستهدف / السقف |
+|---|---|---|
+| بناء كل الشرائح (690) | 184 ث (≈ 0.27 ث للشريحة) | معلومة |
+| بناء شريحة واحدة | 248 مللي ث | معلومة |
+| المقارنة الأثقل (كل الأعوام × كل الفروع) | 42 مللي ث | 1500 / 10000 |
+| تقرير فرع (الجنس، عام واحد) | 3 مللي ث | 500 / 3000 |
+| قائمة 329 اسماً | 356 مللي ث | معلومة |
+| تصدير xlsx للقائمة | 19 مللي ث | 20000 |
+| ذروة الذاكرة | 40 MB | - |
+
+PDF لم يُقَس (المحرك mpdf يلزمه التفعيل على الخادم). **اكتشاف أثناء القياس**: شرط `import_voided_at IS NULL` في SQL جعل SQLite يختار فهرس الإبطال الضعيف الانتقاء بدل فهرس القيد (270 مللي ث للطالب، ساعات لإعادة البناء الكامل)؛ صارت قراءة النتائج تستبعد الصفوف المُبطَلة في PHP بعد الجلب (وفي `EloquentResultsReadModel` تعليق بذلك). يجب إعادة القياس نفسه على نسخة الإنتاج لأن بنية البيانات والتوزيع قد تختلف.

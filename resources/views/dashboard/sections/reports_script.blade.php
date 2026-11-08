@@ -9,18 +9,32 @@ window.reportsScreen = function (boot) {
         'subjects': ['year', 'branch', 'level', 'round', 'gender', 'byBranch'],
         'lists.passed': ['year', 'branch', 'level', 'round'],
         'lists.failed': ['year', 'branch', 'level', 'round'],
-        'lists.general-result': ['year', 'branch', 'level', 'round']
+        'lists.general-result': ['year', 'branch', 'level', 'round'],
+        'grade-bands': ['year', 'branch'],
+        'top-students': ['year', 'branch'],
+        'admin.absence': ['year', 'branch', 'level', 'round', 'names'],
+        'admin.zeros': ['year', 'branch', 'level', 'round'],
+        'admin.completion': ['year', 'branch', 'level'],
+        'admin.outliers': ['year', 'branch', 'level', 'round'],
+        'admin.student-counts': ['year', 'branch', 'level'],
+        'admin.struggling': ['year', 'branch', 'level', 'round'],
+        'reconciliation.post-promotion': ['year', 'branch'],
+        'periodic': ['year', 'branch']
     };
     var PATHS = {
         'comparison.branches': 'comparison/branches', 'comparison.years': 'comparison/years', 'comparison.subjects': 'comparison/subjects',
-        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result'
+        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result',
+        'grade-bands': 'grade-bands', 'top-students': 'top-students', 'admin.absence': 'admin/absence', 'admin.zeros': 'admin/zeros',
+        'admin.completion': 'admin/completion', 'admin.outliers': 'admin/outliers', 'admin.student-counts': 'admin/student-counts',
+        'admin.struggling': 'admin/struggling', 'reconciliation.post-promotion': 'reconciliation/post-promotion', 'periodic': 'periodic'
     };
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
 
     return {
-        years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary,
+        years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary, canSubmit: boot.canSubmit, canSettings: boot.canSettings, settings: { outlier_threshold: '', export_row_cap: '', periodic_due_days: '' }, settingsMsg: '', periodicMsg: '',
+        pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '' },
         catalog: [], code: '', busy: false, error: '', result: null,
-        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false },
+        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
 
         reportsInit: function () {
             var self = this;
@@ -31,6 +45,7 @@ window.reportsScreen = function (boot) {
             if (this.catalog.length) return;
             var res = await this.api('catalog', {});
             if (res.ok) this.catalog = (res.data.data && res.data.data.reports) || [];
+            if (this.canSettings) this.loadSettings();
         },
         reportsPick: function () { this.result = null; this.error = ''; },
         uses: function (what) { return (USES[this.code] || []).indexOf(what) !== -1; },
@@ -64,12 +79,45 @@ window.reportsScreen = function (boot) {
                 branch_id: this.uses('branch') ? this.f.branch_id : '', study_level_id: this.uses('level') ? this.f.study_level_id : '',
                 gender: this.uses('gender') ? this.f.gender : '', round: this.uses('round') ? this.f.round : '',
                 include_preliminary: this.uses('prelim') && this.canPreliminary ? this.f.include_preliminary : false,
-                group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', page: page || 1
+                group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', with_names: this.uses('names') && this.f.names ? true : '', page: page || 1
             };
             var res = await this.api(PATHS[this.code], params);
             this.busy = false;
             if (!res.ok) { this.result = null; this.error = this.message(res); return; }
             this.result = res.data.data;
+        },
+
+        entry: function () { var c = null; for (var i = 0; i < this.catalog.length; i++) if (this.catalog[i].code === this.code) c = this.catalog[i]; return c; },
+        formats: function () { var e = this.entry(); return e ? e.formats : []; },
+        reportsExport: function (format) {
+            var q = new URLSearchParams(); var f = this.f;
+            var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '',
+                round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', with_names: this.uses('names') && f.names ? '1' : '' };
+            Object.keys(map).forEach(function (k) { if (map[k] !== '' && map[k] !== null && map[k] !== undefined) q.set(k, map[k]); });
+            q.set('format', format);
+            window.open('/api/v1/reports/' + this.code + '/export?' + q.toString(), format === 'print' ? '_blank' : '_self');
+        },
+        send: async function (method, path, body) {
+            var response;
+            try { response = await fetch('/api/v1/reports/' + path, { method: method, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', body: JSON.stringify(body) }); } catch (e) { return { ok: false, status: 0, data: {} }; }
+            var data = {}; try { data = await response.json(); } catch (e) { data = {}; }
+            return { ok: response.ok && data.status !== 'error', status: response.status, data: data };
+        },
+        loadSettings: async function () {
+            var res = await this.api('settings', {});
+            if (res.ok) this.settings = res.data.data.settings;
+        },
+        saveSettings: async function () {
+            var res = await this.send('PUT', 'settings', { outlier_threshold: Number(this.settings.outlier_threshold), export_row_cap: Number(this.settings.export_row_cap), periodic_due_days: Number(this.settings.periodic_due_days) });
+            this.settingsMsg = res.ok ? 'حُفظت الإعدادات.' : this.message(res);
+        },
+        savePeriodic: async function () {
+            var body = { academic_year_id: Number(this.f.academic_year_id), partial_exams: { partial_held: !!this.pf.partial_held, semester_held: !!this.pf.semester_held } };
+            if (this.pf.actual_start_date) body.actual_start_date = this.pf.actual_start_date;
+            if (this.pf.final_exam_entrants !== '') body.final_exam_entrants = Number(this.pf.final_exam_entrants);
+            var res = await this.send('POST', 'periodic', body);
+            this.periodicMsg = res.ok ? 'سُجّل التقرير الدوري.' : this.message(res);
+            if (res.ok) this.reportsRun(1);
         },
 
         hasState: function () { return !!(this.result && this.result.rows.some(function (r) { return r.state; })); },

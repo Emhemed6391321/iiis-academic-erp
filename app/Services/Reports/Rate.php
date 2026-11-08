@@ -10,10 +10,13 @@ final class Rate
         return $whole <= 0 ? null : round($part * 100 / $whole, 2);
     }
 
-    /** Passed / (passed + failed + absent): excused absences, transfers and undecided results are not in the denominator. */
-    public static function passRate(int $passed, int $failed, int $absent): ?float
+    /**
+     * Client decision K-2 (INTEGRATION 17): pass rate = passed / (passed + failed). Absentees (excused or not), transferred
+     * students and undecided results are outside the denominator. Zero denominator -> null ("not applicable").
+     */
+    public static function passRate(int $passed, int $failed): ?float
     {
-        return self::pct($passed, $passed + $failed + $absent);
+        return self::pct($passed, $passed + $failed);
     }
 
     /** SQL select fragment of the outcome counters over result_aggregates (portable CASE; literals only, no user input). */

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * US3: pass rate per subject, per branch and overall (`subjects`), and the central cross-branch subject comparison
  * (`comparison`, same numbers without the branch drill-down). Only subjects actually sat are counted (a blind student's exempt
- * subject, a subject outside an Intisab student's list have no line). An excused absence is neither a failure nor in the
- * denominator; a subject whose every entrant was excused (or nobody sat) is "not applicable", never 0 %.
+ * subject, a subject outside an Intisab student's list have no line). Pass rate = passed / (passed + failed) (client decision K-2): absentees, excused or not, are outside the
+ * denominator and are never failures; a subject whose every entrant was excused (or nobody sat) is "not applicable", never 0 %.
  */
 class SubjectReport implements ReportQuery
 {
@@ -63,7 +63,7 @@ class SubjectReport implements ReportQuery
             $this->variant === 'comparison' ? 'comparison.subjects' : 'subjects',
             $this->variant === 'comparison' ? 'مقارنة النجاح بين المقررات' : 'نسب النجاح في المقررات',
             $columns, $rows, $this->totals($rows),
-            $this->source->meta($filters, $user, $years, ['notes' => ['نسبة النجاح = الناجحون ÷ (الداخلون − الغائبون بعذر)؛ الغياب بعذر ليس رسوباً.']]),
+            $this->source->meta($filters, $user, $years, ['notes' => ['نسبة النجاح = الناجحون ÷ (الناجحون + الراسبون)؛ الغائبون (بعذر أو بدون عذر) خارج المقام وليسوا رسوباً.']]),
         );
     }
 
@@ -72,7 +72,7 @@ class SubjectReport implements ReportQuery
         $entered = (int) $r->entered;
         $excused = (int) $r->excused;
         $decided = (int) $r->passed + (int) $r->failed;
-        $pct = Rate::pct((int) $r->passed, $entered - $excused);
+        $pct = Rate::passRate((int) $r->passed, (int) $r->failed);
 
         return [
             'subject_id' => $subjectId, 'subject' => $name, 'entered' => $entered, 'passed' => (int) $r->passed, 'failed' => (int) $r->failed,
@@ -92,7 +92,7 @@ class SubjectReport implements ReportQuery
                 }
             }
         }
-        $t['pass_pct'] = Rate::pct($t['passed'], $t['entered'] - $t['absent_excused']);
+        $t['pass_pct'] = Rate::passRate($t['passed'], $t['failed']);
         $t['na'] = $t['pass_pct'] === null;
 
         return $t;

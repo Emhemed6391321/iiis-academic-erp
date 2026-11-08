@@ -67,6 +67,24 @@ class ReportsScreenRenderTest extends ReportsTestCase
         $this->assertStringContainsString('"branches":[]', str_replace([chr(92) . 'u0022', ' '], ['"', ''], $html), 'no branch list is sent to a branch user');
     }
 
+    public function test_export_settings_and_periodic_controls_follow_the_permissions(): void
+    {
+        $flat = fn (string $html) => str_replace([chr(92) . 'u0022', ' '], ['"', ''], $html);
+
+        $branch = $flat($this->page('branch_manager', true));
+        $this->assertStringContainsString('"canSubmit":true', $branch);
+        $this->assertStringContainsString('"canSettings":false', $branch);
+
+        $hq = $flat($this->page('hq_studies_exams_office_director'));
+        $this->assertStringContainsString('"canSubmit":false', $hq);
+        $this->assertStringContainsString('"canSettings":true', $hq);
+
+        $text = $this->text($this->page('hq_studies_exams_office_director'));
+        foreach (['تصدير Excel', 'نسخة للطباعة', 'إعدادات التقارير', 'حفظ الإعدادات'] as $label) {
+            $this->assertStringContainsString($label, $text, $label);
+        }
+    }
+
     public function test_the_script_uses_no_external_library(): void
     {
         $script = (string) file_get_contents(resource_path('views/dashboard/sections/reports_script.blade.php'));

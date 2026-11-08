@@ -26,6 +26,8 @@ class AggregateRebuilder
      */
     public function discover(?array $years = null, ?array $branches = null, ?array $rounds = null, ?array $levels = null): array
     {
+        // Voided imported rows are NOT filtered here on purpose: a slice that lost rows to a rollback must still be discovered so it is
+        // rebuilt (zeroed); the rebuild itself reads through ResultsReadModel, which excludes import_voided_at rows.
         $rows = DB::table('enrollment_results as r')
             ->join('student_enrollments as e', 'e.id', '=', 'r.enrollment_id')
             ->where('r.round', '!=', 'FINAL')

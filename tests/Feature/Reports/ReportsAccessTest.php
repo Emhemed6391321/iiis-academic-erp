@@ -33,7 +33,8 @@ class ReportsAccessTest extends ReportsTestCase
         $uris = array_keys($this->reportRoutes());
         foreach ([
             'catalog', 'comparison/branches', 'comparison/years', 'comparison/subjects', 'gender', 'subjects',
-            'lists/passed', 'lists/failed', 'lists/general-result',
+            'lists/passed', 'lists/failed', 'lists/general-result', 'grade-bands', 'top-students', 'admin/absence', 'admin/zeros', 'admin/completion',
+            'admin/outliers', 'admin/student-counts', 'admin/struggling', 'reconciliation/post-promotion', 'periodic',
         ] as $path) {
             $this->assertContains('api/v1/reports/' . $path, $uris, $path);
         }
@@ -101,6 +102,29 @@ class ReportsAccessTest extends ReportsTestCase
             $checked++;
         }
         $this->assertGreaterThanOrEqual(4, $checked);
+    }
+
+    public function test_the_export_route_is_behind_the_module_switch_login_and_both_permissions(): void
+    {
+        $route = Route::getRoutes()->match(\Illuminate\Http\Request::create('/api/v1/reports/gender/export', 'GET'));
+        $this->assertContains('module.closed:reports_statistics', $route->gatherMiddleware());
+        $this->assertContains('permission:reports.export', $route->gatherMiddleware());
+
+        $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->assertStatus(403);
+        $this->closeModule();
+        $this->actingAs($this->superAdmin())->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        $this->flushSession();
+        $this->getJson('/api/v1/reports/gender/export')->assertStatus(401);
+    }
+
+    public function test_the_periodic_write_routes_are_gated_by_the_submit_permission(): void
+    {
+        foreach (['POST', 'PUT'] as $method) {
+            $route = Route::getRoutes()->match(\Illuminate\Http\Request::create('/api/v1/reports/periodic', $method));
+            $this->assertContains('permission:reports.stats.periodic.submit', $route->gatherMiddleware(), $method);
+            $this->assertContains('module.closed:reports_statistics', $route->gatherMiddleware(), $method);
+        }
     }
 
     public function test_the_catalog_lists_only_what_the_user_may_run(): void

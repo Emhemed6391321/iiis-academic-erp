@@ -12,7 +12,7 @@ use App\Services\Reports\ReportResult;
 /**
  * US1: pass / fail comparison between branches (`branches`) and between academic years (`years`), from the centrally approved
  * aggregates. PRELIMINARY rows (central users with reports.view_preliminary, on request) are listed apart, marked, and kept out of
- * the official totals. `pass_pct` = passed / (passed + failed + absent); a zero denominator is `null` with `na: true`.
+ * the official totals. `pass_pct` = passed / (passed + failed) (K-2); a zero denominator is `null` with `na: true`.
  */
 class ComparisonReport implements ReportQuery
 {
@@ -72,7 +72,7 @@ class ComparisonReport implements ReportQuery
     /** @param  array<string, mixed>  $extra */
     private function row(object $r, array $extra): array
     {
-        $pct = Rate::passRate((int) $r->passed, (int) $r->failed, (int) $r->absent);
+        $pct = Rate::passRate((int) $r->passed, (int) $r->failed);
 
         return $extra + [
             'students' => (int) $r->students, 'passed' => (int) $r->passed, 'failed' => (int) $r->failed, 'absent' => (int) $r->absent,
@@ -90,7 +90,7 @@ class ComparisonReport implements ReportQuery
                 $t[$k] += $r[$k];
             }
         }
-        $t['pass_pct'] = Rate::passRate($t['passed'], $t['failed'], $t['absent']);
+        $t['pass_pct'] = Rate::passRate($t['passed'], $t['failed']);
         $t['na'] = $t['pass_pct'] === null;
 
         return $t;
@@ -99,6 +99,6 @@ class ComparisonReport implements ReportQuery
     /** @return list<string> */
     private function notes(): array
     {
-        return ['نسبة النجاح = الناجحون ÷ (الناجحون + الراسبون + الغائبون)؛ لا تدخل في المقام حالات الغياب بعذر والمنقولون ومن ينتظر دوراً لاحقاً.'];
+        return ['نسبة النجاح = الناجحون ÷ (الناجحون + الراسبون)؛ لا يدخل في المقام الغائبون (بعذر أو بدون عذر) ولا المنقولون ولا من ينتظر دوراً لاحقاً.'];
     }
 }
