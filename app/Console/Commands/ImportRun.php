@@ -91,7 +91,7 @@ class ImportRun extends Command
         } catch (ImportException $e) {
             $this->error($e->getMessage());
 
-            return 5;
+            return $batch->refresh()->status === 'failed' ? 2 : 5; // a refusal at the start is 5; a chunk that failed while running is 2 (resumable)
         } catch (ImportLockTakenException $e) {
             $this->error('تشغيل آخر يمسك قفل الاستيراد الآن (' . ($e->holder ?? 'غير معروف') . ').');
 

@@ -9,6 +9,7 @@ use App\Services\Import\Committers\Committer;
 use App\Services\Import\Committers\EnrollmentCommitter;
 use App\Services\Import\Committers\LegacyNumberCommitter;
 use App\Services\Import\Committers\MarkCommitter;
+use App\Services\Import\Committers\NumberingCommitter;
 use App\Services\Import\Committers\ResultCommitter;
 use App\Services\Import\Committers\StudentCommitter;
 use Closure;
@@ -34,10 +35,10 @@ class ImportExecutor
     /** Test seam: called after each staged row is handled inside a chunk; a test makes it throw to simulate a kill. */
     public static ?Closure $afterRowHook = null;
 
-    public const PHASES_BY_TYPE = ['students' => ['students', 'legacy'], 'enrollments' => ['enrollments', 'results'], 'marks' => ['marks']];
+    public const PHASES_BY_TYPE = ['students' => ['students', 'legacy'], 'enrollments' => ['enrollments', 'results', 'numbering'], 'marks' => ['marks']];
 
     /** phase => staged row type */
-    private const ROW_TYPE = ['students' => 'student', 'legacy' => 'student', 'enrollments' => 'enrollment', 'results' => 'enrollment', 'marks' => 'mark'];
+    private const ROW_TYPE = ['students' => 'student', 'legacy' => 'student', 'enrollments' => 'enrollment', 'results' => 'enrollment', 'numbering' => 'enrollment', 'marks' => 'mark'];
 
     /** phases that create the main live record of a staged row (they stamp the row); the others add to it */
     private const MAIN = ['students', 'enrollments', 'marks'];
@@ -54,8 +55,9 @@ class ImportExecutor
         private readonly EnrollmentCommitter $enrollments,
         private readonly ResultCommitter $results,
         private readonly MarkCommitter $marks,
+        private readonly NumberingCommitter $numbering,
     ) {
-        foreach (['students', 'legacy', 'enrollments', 'results', 'marks'] as $phase) {
+        foreach (['students', 'legacy', 'enrollments', 'results', 'numbering', 'marks'] as $phase) {
             $runner->registerPhase($phase, fn (ImportBatch $b, int $n) => $this->chunk($phase, $b, $n));
         }
         $runner->registerPhase('done', fn () => ['processed' => 0, 'done' => true, 'cursor' => 0, 'audit' => false]);
@@ -248,7 +250,7 @@ class ImportExecutor
     private function committer(string $phase): Committer
     {
         return match ($phase) {
-            'students' => $this->students, 'legacy' => $this->legacy, 'enrollments' => $this->enrollments, 'results' => $this->results, 'marks' => $this->marks,
+            'students' => $this->students, 'legacy' => $this->legacy, 'enrollments' => $this->enrollments, 'results' => $this->results, 'numbering' => $this->numbering, 'marks' => $this->marks,
         };
     }
 

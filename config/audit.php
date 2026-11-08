@@ -18,6 +18,8 @@ return [
         'REGISTRATION_REQUIREMENTS_CHANGED',
         'FEATURE_SWITCH_CHANGED',
         'STUDENT_DELETED_PERMANENTLY',
+        'IMPORT_ROLLBACK_STARTED',
+        'IMPORT_ROLLED_BACK',
         // feature 003 (academic structure and rules): mandatory reasons per contracts/audit-and-events.md
         'ACADEMIC_YEAR_LABEL_CHANGED',
         'ACADEMIC_YEAR_CLOSED',
@@ -196,5 +198,10 @@ return [
         'IMPORT_CHUNK_FAILED',
         'IMPORT_COMPLETED',
         'IMPORT_ROLLED_BACK',
+        'IMPORT_ROLLBACK_STARTED',
+        'IMPORT_ROLLBACK_CHUNK',
+        'IMPORT_DISCREPANCY_REVIEWED',
+        'IMPORT_DISCREPANCIES_COMPUTED',
+        'IMPORT_VERIFIED',
     ],
 ];

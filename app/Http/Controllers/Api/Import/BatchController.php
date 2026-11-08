@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Import;
 use App\Http\Controllers\Controller;
 use App\Models\Import\ImportBatch;
 use App\Services\Import\BatchPresenter;
+use App\Services\Import\BatchRollbackService;
 use App\Services\Import\ErrorReportBuilder;
 use App\Services\Import\ImportException;
 use App\Services\Import\ImportExecutor;
@@ -163,6 +164,29 @@ class BatchController extends Controller
         }
 
         return $this->ok($batch->status === 'executed' ? 'اكتمل التنفيذ.' : 'تم تنفيذ شريحة.', BatchPresenter::describe($batch) + ['slice_done' => $batch->status !== 'executing']);
+    }
+
+    /** POST /batches/{id}/rollback: logical rollback of a SMALL batch from the browser; big ones are left to `import:rollback`. */
+    public function rollback(Request $request, BatchRollbackService $rollback, int $id): JsonResponse
+    {
+        $batch = $this->find($id);
+        if ($batch->status === 'rolled_back') {
+            return $this->ok('تم التراجع عن هذه الدفعة سابقاً؛ لا شيء يتغير.', BatchPresenter::describe($batch));
+        }
+        if ((int) $batch->rows_total > (int) config('import.http_max_rows', 5000)) {
+            $command = "php artisan import:rollback {$batch->id} --reason=\"...\"";
+            throw new ImportException('TOO_LARGE_FOR_HTTP', 'الدفعة أكبر من أن يُتراجع عنها من المتصفح؛ شغّل الأمر على الخادم: ' . $command, 409, [], ['artisan_command' => $command]);
+        }
+        $rollback->begin($batch, $request->user(), (string) $request->input('reason', ''));
+        try {
+            $batch = $rollback->advance($batch->refresh(), 15, (int) config('import.chunk_default', 500));
+        } catch (ImportLockTakenException) {
+            throw new ImportException('LOCK_TAKEN', 'دفعة أخرى أو تشغيل آخر يعمل الآن؛ انتظر انتهاءه ثم أعد المحاولة.', 409);
+        } catch (\Throwable $e) {
+            throw new ImportException('ROLLBACK_FAILED', 'توقف التراجع عند جزء: ' . $e->getMessage() . ' — لم يُحذف شيء ويمكن الاستئناف.', 500, [], BatchPresenter::describe($batch->refresh()));
+        }
+
+        return $this->ok($batch->status === 'rolled_back' ? 'تم التراجع عن الدفعة: أُبطلت السجلات المستوردة دون حذف.' : 'تم تنفيذ جزء من التراجع؛ أعد الطلب للمتابعة.', BatchPresenter::describe($batch));
     }
 
     public function issuesReport(ErrorReportBuilder $report, int $id): Response

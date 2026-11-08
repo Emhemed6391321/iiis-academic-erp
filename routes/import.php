@@ -48,5 +48,6 @@ Route::prefix('import')
         Route::post('/batches/{id}/approve', [ReviewController::class, 'approve'])->whereNumber('id')->middleware('permission:import.approve');
         Route::post('/batches/{id}/reject', [ReviewController::class, 'reject'])->whereNumber('id')->middleware('permission:import.approve');
         Route::post('/batches/{id}/execute', [BatchController::class, 'execute'])->whereNumber('id')->middleware('permission:import.execute');
+        Route::post('/batches/{id}/rollback', [BatchController::class, 'rollback'])->whereNumber('id')->middleware('permission:import.rollback');
         Route::get('/batches/{id}/discrepancies', [ReviewController::class, 'discrepancies'])->whereNumber('id')->middleware('permission:import.discrepancies.review');
     });
