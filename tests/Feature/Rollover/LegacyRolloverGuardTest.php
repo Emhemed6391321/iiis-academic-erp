@@ -30,8 +30,19 @@ class LegacyRolloverGuardTest extends AcademicTestCase
         $this->assertSame('1', (string) DB::table('system_central_settings')->where('setting_key', 'rollover_v2')->value('setting_value'));
     }
 
+    /** Coordinator decision 2026-11-08: right after deploy the new module is closed, so the office must keep the legacy screen. */
+    public function test_while_the_new_rollover_module_is_closed_the_legacy_screen_keeps_working(): void
+    {
+        $this->clearStudents();
+        $this->enrollStudent($this->branchA);
+        \App\Support\Modules\FeatureSwitch::set('results_rollover', false);
+
+        $this->actingAs($this->superAdmin(), 'web')->postJson('/api/v1/settings/progression/simulate', $this->payload())->assertOk();
+    }
+
     public function test_execute_and_simulate_answer_410_and_mutate_nothing(): void
     {
+        \App\Support\Modules\FeatureSwitch::set('results_rollover', true);
         $this->clearStudents();
         $student = $this->enrollStudent($this->branchA);
         $before = Fingerprint::take();

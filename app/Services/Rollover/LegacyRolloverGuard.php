@@ -22,8 +22,13 @@ final class LegacyRolloverGuard
             return false;
         }
         $value = DB::table('system_central_settings')->where('setting_key', self::SETTING)->value('setting_value');
+        if ($value === null || ! in_array(strtolower((string) $value), ['1', 'true', 'on'], true)) {
+            return false;
+        }
 
-        return $value !== null && in_array(strtolower((string) $value), ['1', 'true', 'on'], true);
+        // The legacy screen is retired only once the new rollover is actually usable: while the results_rollover module is
+        // still closed (the default after deploy), the office keeps the old yearly progression instead of having none at all.
+        return \App\Support\Modules\FeatureSwitch::isOpen('results_rollover');
     }
 
     public static function response(): JsonResponse
