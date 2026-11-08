@@ -451,3 +451,13 @@ Not touched (per instructions): app code, DB, git, CLAUDE.md, `.specify` scripts
 | M-22 | Suspension window is judged at SUBMIT time; a late HQ approval does not penalise the student (confirms current behaviour). |
 | M-23 | Intisab renewal window (M-20) is counted from the START of the new year's REGISTRATION period (003 assessment period key REGISTRATION of the target year), plus the policy's N days — one date for all branches. If that year's REGISTRATION period has no start date, nothing auto-expires and the pending list warns. |
 | M-24 | HQ (head of studies & exams office / super_admin) may also confirm Intisab renewals for any branch, not only the branch itself. |
+
+## 16. Client resolutions — official documents (006, 2026-11-08) — AUTHORITATIVE
+
+| Item | Resolution |
+|---|---|
+| V-1 | Public verification page shows the student's FULL name. |
+| V-2 | The per-subject «الحالة» column stays on the pass form. |
+| V-3 | Header texts and signature-slot titles are edited by the client from the settings screen; seeded values are placeholders. |
+| V-4 | Hijri day offset +1 (matches the client's sample) — confirmed. |
+| V-5 | DejaVu is accepted as the Arabic PDF font. |
