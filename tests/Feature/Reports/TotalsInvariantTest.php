@@ -40,6 +40,6 @@ class TotalsInvariantTest extends ReportsTestCase
         $this->assertSame(1, $gender['totals']['failed']);
         $this->assertSame(3, $gender['totals']['passed']);
         $this->assertSame(1, $gender['totals']['absent']);
-        $this->assertEqualsWithDelta(3 / 5 * 100, $gender['totals']['pass_pct'], 0.01, 'rate = passed / (passed + failed + absent)');
+        $this->assertEqualsWithDelta(3 / 4 * 100, $gender['totals']['pass_pct'], 0.01, 'K-2: rate = passed / (passed + failed); absent, excused, transferred and pending are outside');
     }
 }

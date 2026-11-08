@@ -71,7 +71,7 @@
 - `ResultRow` (via `ResultsReadModel::slice`): `approval_state` = `PRELIMINARY` (release BRANCH_READY) or `APPROVED` (CENTRAL_APPROVED, ANNOUNCED); a branch/round with no release yields NO rows. `stat_outcome` = `PASSED|FAILED|ABSENT|ABSENT_EXCUSED|TRANSFERRED|PENDING`; `band_code` = `enrollment_results.grade_band`; `source` = `COMPUTED|IMPORTED_OFFICIAL`; `study_level_id` = `student_enrollments.study_year_id`.
 - `subjectRows(enrollmentId, round)` lines: `outcome` = `PASS|FAIL|ABSENT|EXEMPT|PENDING_ROUND`; an excused absence is `ABSENT` with `detail.reason_codes` containing `ABSENT_EXCUSED`; `detail.percentage` is the subject mark %.
 - Indexes added by migration 000003: `enrollment_results (academic_year_id, branch_id, round, outcome, percentage)` and `(academic_year_id, round, source)`; `subject_results (subject_id, round, outcome)` (`subject_results` has no `academic_year_id`).
-- Vocabulary decisions: `pass_pct = passed / (passed + failed + absent)`; excused absence, transferred and undecided results count as students but stay out of the denominator; subject rate = `passed / (entered - absent_excused)`.
+- Vocabulary decisions: `pass_pct = passed / (passed + failed)` (client decision K-2, INTEGRATION 17: absentees, excused or not, transferred and undecided results count as students but stay out of the denominator); subject rate uses the same formula.
 
 ## R10. لماذا ليس لوحة BI خارجية/عرض مادي
 ممنوع إرسال بيانات لخدمات خارجية، وSQLite بلا Materialized Views؛ الجداول المُعاد بناؤها تؤدي الدور نفسه بقيود الدستور (VIII).

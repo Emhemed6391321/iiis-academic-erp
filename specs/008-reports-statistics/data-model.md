@@ -40,7 +40,7 @@ unique `(academic_year_id, branch_id, study_level_id, round)`. يستعمل `Bel
 | subject_id | fk restrict (كتالوج 003) |
 | entered_count, passed_count, failed_count, absent_count, absent_excused_count | unsigned int |
 | sum_mark_pct | decimal(14,4) |
-فهارس: unique الطبيعي؛ `(academic_year_id, subject_id, approval_state)`؛ `(branch_id, academic_year_id, study_level_id)`. نسبة النجاح = passed / (entered − absent_excused…) تُحسب عند القراءة، `null` عند قاسم صفر.
+فهارس: unique الطبيعي؛ `(academic_year_id, subject_id, approval_state)`؛ `(branch_id, academic_year_id, study_level_id)`. نسبة النجاح = passed / (passed + failed) (قرار العميل K-2: الغائبون بعذر أو بدونه والمنقولون خارج المقام) تُحسب عند القراءة، `null` عند قاسم صفر.
 
 ## report_settings
 `id, key (string 60), academic_year_id (nullable fk restrict), value (json), updated_by, timestamps`; unique `(key, academic_year_id)`. مفاتيح: `outlier_threshold` (افتراضي 30)، `export_row_cap` (20000)، `periodic_due_days`. **عدد الأوائل ليس هنا**: يُقرأ من حزمة قواعد العام (`policy.reports.top_students_count`، افتراضي 10) وفق Principle II. تغييرات الإعداد مدقَّقة.

@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\BranchResultsFinalized;
 use App\Events\CentralResultsApproved;
+use App\Events\HistoricalImportExecuted;
 use App\Events\ResultsChanged;
 use App\Services\Reports\AggregateRebuilder;
 use Illuminate\Support\Facades\Log;
@@ -18,7 +19,7 @@ use Throwable;
  * Each target slice is marked STALE first; then ONE in-process rebuild is tried (config reports.inline_rebuild). A failure is
  * swallowed: the slice stays FAILED/STALE and the scheduled `reports:rebuild-aggregates --stale` repairs it, so approving
  * results never fails because of a report and nothing depends on a queue worker. Synchronous and idempotent.
- * Registered in AppServiceProvider (explicit methods; the 007 event is wired by class name so this works before 007 is merged).
+ * Registered in ReportsServiceProvider (explicit methods).
  */
 class RefreshAggregatesOnApproval
 {
@@ -39,11 +40,10 @@ class RefreshAggregatesOnApproval
         $this->refresh([$event->academicYearId], [$event->branchId], [$event->round], $event->studyLevelId === null ? null : [$event->studyLevelId]);
     }
 
-    /** @param  object  $event  App\Events\HistoricalImportExecuted (007): batchId, academicYearIds[], branchIds[] */
-    public function onHistoricalImport(object $event): void
+    public function onHistoricalImport(HistoricalImportExecuted $event): void
     {
-        $years = array_values(array_map('intval', (array) ($event->academicYearIds ?? [])));
-        $branches = array_values(array_map('intval', (array) ($event->branchIds ?? [])));
+        $years = array_values(array_map('intval', $event->academicYearIds));
+        $branches = array_values(array_map('intval', $event->branchIds));
         $this->refresh($years === [] ? null : $years, $branches === [] ? null : $branches, null, null);
     }
 

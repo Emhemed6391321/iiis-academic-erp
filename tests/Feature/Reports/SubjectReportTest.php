@@ -36,7 +36,7 @@ class SubjectReportTest extends ReportsTestCase
         $this->assertSame([4, 3, 1, 0], [$rows[$s1]['entered'], $rows[$s1]['passed'], $rows[$s1]['failed'], $rows[$s1]['absent']]);
         $this->assertEqualsWithDelta(75.0, $rows[$s1]['pass_pct'], 0.001);
         $this->assertSame([3, 1, 0, 1, 1], [$rows[$s2]['entered'], $rows[$s2]['passed'], $rows[$s2]['failed'], $rows[$s2]['absent'], $rows[$s2]['absent_excused']]);
-        $this->assertEqualsWithDelta(50.0, $rows[$s2]['pass_pct'], 0.001, 'excused absence leaves the denominator and is never a failure');
+        $this->assertEqualsWithDelta(100.0, $rows[$s2]['pass_pct'], 0.001, 'K-2: absentees (excused or not) are outside the denominator: 1 / (1 + 0)');
         $this->assertArrayNotHasKey($s3, $rows->all(), 'a subject nobody sat has no aggregate row at all');
     }
 

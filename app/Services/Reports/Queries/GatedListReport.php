@@ -38,6 +38,20 @@ abstract class GatedListReport implements ReportQuery
 
     abstract protected function denied(): ReportException;
 
+    /** @var array<int, int> enrollment id => rank (set by arrange() for ranked lists) */
+    protected array $ranks = [];
+
+    protected bool $ranked = false;
+
+    /** @var list<string> */
+    protected array $notes = [];
+
+    /** Hook: reorder / trim the kept rows (ranked lists). @param list<ResultRow> $rows @return list<ResultRow> */
+    protected function arrange(array $rows, int $yearId): array
+    {
+        return $rows;
+    }
+
     public function run(array $filters, User $user): ReportResult
     {
         $year = $filters['academic_year_id'] ?? throw ReportException::validation('academic_year_id', 'حدّد العام الدراسي.');
@@ -51,6 +65,9 @@ abstract class GatedListReport implements ReportQuery
             throw $this->denied();
         }
 
+        $this->ranks = [];
+        $this->ranked = false;
+        $this->notes = [];
         $levels = StudyYear::query()->get()->keyBy('id');
         $rows = [];
         foreach ($this->results->slice((int) $year, (int) $branch, $level === null ? null : (int) $level, $round) as $row) {
@@ -61,6 +78,7 @@ abstract class GatedListReport implements ReportQuery
         usort($rows, fn (ResultRow $a, ResultRow $b) => [(int) ($levels[$a->study_level_id]->level_order ?? 0), -1 * (float) ($a->percentage ?? 0), $a->enrollment_id]
             <=> [(int) ($levels[$b->study_level_id]->level_order ?? 0), -1 * (float) ($b->percentage ?? 0), $b->enrollment_id]);
 
+        $rows = $this->arrange($rows, (int) $year);
         $total = count($rows);
         $perPage = max(1, (int) ($filters['per_page'] ?? config('reports.list_page_max', 200)));
         $page = max(1, (int) ($filters['page'] ?? 1));
@@ -73,7 +91,7 @@ abstract class GatedListReport implements ReportQuery
         foreach ($slice as $i => $r) {
             $enrollment = $enrollments[$r->enrollment_id] ?? null;
             $student = $enrollment === null ? null : ($students[$enrollment->student_id] ?? null);
-            $out[] = [
+            $out[] = (! $this->ranked ? [] : ['rank' => $this->ranks[$r->enrollment_id] ?? null]) + [
                 'serial' => ($page - 1) * $perPage + $i + 1,
                 'student_name' => $student?->full_name, 'academic_number' => $student?->academic_number, 'seat_number' => $enrollment?->seat_number,
                 'level' => $levels[$r->study_level_id]->name ?? null, 'enrollment_type' => ResultLabels::enrollmentType($r->enrollment_type),
@@ -83,6 +101,7 @@ abstract class GatedListReport implements ReportQuery
         }
 
         return new ReportResult($this->code(), $this->title(), [
+            ...(! $this->ranked ? [] : [['key' => 'rank', 'label' => 'الرتبة', 'type' => 'int']]),
             ['key' => 'serial', 'label' => 'م', 'type' => 'int'], ['key' => 'student_name', 'label' => 'اسم الطالب'], ['key' => 'academic_number', 'label' => 'الرقم الأكاديمي'],
             ['key' => 'seat_number', 'label' => 'رقم الجلوس'], ['key' => 'level', 'label' => 'المستوى'], ['key' => 'enrollment_type', 'label' => 'صفة القيد'],
             ['key' => 'percentage', 'label' => 'النسبة المئوية', 'type' => 'pct'], ['key' => 'outcome', 'label' => 'النتيجة'],
@@ -93,7 +112,7 @@ abstract class GatedListReport implements ReportQuery
                 'academic_year' => AcademicYear::query()->whereKey($year)->value('name'), 'branch' => Branch::query()->whereKey($branch)->value('name'),
                 'round' => $round, 'round_label' => ResultLabels::round($round), 'level' => $level === null ? null : ($levels[$level]->name ?? null),
             ],
-            'notes' => [],
+            'notes' => $this->notes,
         ], ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage))]);
     }
 }

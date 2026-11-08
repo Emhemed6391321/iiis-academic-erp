@@ -18,7 +18,7 @@ use InvalidArgumentException;
  */
 class NamedListAuditor
 {
-    public const NAMED_CODES = ['lists.passed', 'lists.failed', 'top-students', 'admin.zeros', 'admin.absence'];
+    public const NAMED_CODES = ['lists.passed', 'lists.failed', 'top-students', 'admin.zeros', 'admin.absence', 'admin.outliers', 'admin.struggling'];
 
     public function __construct(private readonly AuditLedger $ledger) {}
 

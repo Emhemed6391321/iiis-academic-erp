@@ -6,6 +6,8 @@
     $rpBoot = [
         'central' => (bool) ($rpUser && $rpUser->hasGlobalAccessScope()),
         'canPreliminary' => (bool) ($rpUser && $rpUser->hasPermission('reports.view_preliminary')),
+        'canSubmit' => (bool) ($rpUser && ! $rpUser->hasGlobalAccessScope() && $rpUser->hasPermission('reports.stats.periodic.submit')),
+        'canSettings' => (bool) ($rpUser && $rpUser->hasPermission('reports.settings.manage')),
         'years' => \App\Models\AcademicYear::query()->orderByDesc('start_date')->get(['id', 'name'])->map(fn ($y) => ['id' => $y->id, 'name' => $y->name])->values(),
         'levels' => \App\Models\StudyYear::query()->orderBy('level_order')->get(['id', 'name'])->map(fn ($l) => ['id' => $l->id, 'name' => $l->name])->values(),
         'branches' => ($rpUser && $rpUser->hasGlobalAccessScope()) ? \App\Models\Branch::query()->orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values() : [],
@@ -60,10 +62,32 @@
                     <option value="FIRST">الدور الأول</option><option value="SECOND">الدور الثاني</option><option value="SPECIAL">الامتحان الخاص</option><option value="SUPPLEMENTARY">امتحان الملحق</option>
                 </select></label>
             <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('prelim') && canPreliminary"><input type="checkbox" x-model="f.include_preliminary" class="rounded"><span>إظهار الأرقام الأولية</span></label>
+            <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('names')"><input type="checkbox" x-model="f.names" class="rounded"><span>عرض الأسماء</span></label>
             <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('byBranch') && branches.length"><input type="checkbox" x-model="f.byBranch" class="rounded"><span>التفصيل حسب الفرع</span></label>
             <button type="button" data-reports-action="run" @click="reportsRun(1)" :disabled="busy || !code" class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">عرض التقرير</button>
         </div>
 
+        <div x-show="code === 'periodic' && canSubmit" data-reports-periodic-form class="p-4 rounded-xl border space-y-2 text-xs font-bold">
+            <h5 class="font-black">تسجيل التقرير الدوري لفرعي</h5>
+            <div class="flex flex-wrap gap-3 items-end">
+                <label class="space-y-1"><span>تاريخ بدء الدراسة الفعلي</span><input type="date" x-model="pf.actual_start_date" class="px-3 py-2 rounded-lg border"></label>
+                <label class="flex items-center gap-2"><input type="checkbox" x-model="pf.partial_held"><span>أُجريت امتحانات جزئية</span></label>
+                <label class="flex items-center gap-2"><input type="checkbox" x-model="pf.semester_held"><span>أُجريت امتحانات فصلية</span></label>
+                <label class="space-y-1"><span>المتقدمون للامتحان النهائي</span><input type="number" min="0" x-model="pf.final_exam_entrants" class="px-3 py-2 rounded-lg border w-32"></label>
+                <button type="button" @click="savePeriodic()" class="px-4 py-2 rounded-xl bg-[#14268d] text-white">حفظ التقرير</button>
+            </div>
+            <p x-show="periodicMsg" x-text="periodicMsg"></p>
+        </div>
+        <div x-show="canSettings" data-reports-settings class="p-4 rounded-xl border space-y-2 text-xs font-bold">
+            <h5 class="font-black">إعدادات التقارير</h5>
+            <div class="flex flex-wrap gap-3 items-end">
+                <label class="space-y-1"><span>حد الدرجات الشاذة (نقطة مئوية)</span><input type="number" min="1" x-model="settings.outlier_threshold" class="px-3 py-2 rounded-lg border w-28"></label>
+                <label class="space-y-1"><span>سقف صفوف التصدير</span><input type="number" min="1" x-model="settings.export_row_cap" class="px-3 py-2 rounded-lg border w-32"></label>
+                <label class="space-y-1"><span>مهلة التقرير الدوري (يوماً)</span><input type="number" min="1" x-model="settings.periodic_due_days" class="px-3 py-2 rounded-lg border w-28"></label>
+                <button type="button" @click="saveSettings()" class="px-4 py-2 rounded-xl bg-[#14268d] text-white">حفظ الإعدادات</button>
+            </div>
+            <p x-show="settingsMsg" x-text="settingsMsg"></p>
+        </div>
         <p x-show="error" x-text="error" data-reports-error class="text-xs font-bold text-rose-600"></p>
         <p x-show="busy" class="text-xs font-bold text-slate-500">جارٍ التحميل...</p>
 
@@ -76,6 +100,11 @@
                     <span x-show="result.meta.includes_preliminary" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">تتضمن أرقاماً أولية غير داخلة في المجاميع الرسمية</span>
                 </div>
 
+                <div class="flex flex-wrap gap-2" data-reports-export x-show="formats().length > 1">
+                    <button type="button" x-show="formats().indexOf('xlsx') !== -1" @click="reportsExport('xlsx')" class="px-3 py-1.5 rounded-lg border text-xs font-bold">تصدير Excel</button>
+                    <button type="button" x-show="formats().indexOf('pdf') !== -1" @click="reportsExport('pdf')" class="px-3 py-1.5 rounded-lg border text-xs font-bold">تصدير PDF</button>
+                    <button type="button" x-show="formats().indexOf('print') !== -1" @click="reportsExport('print')" class="px-3 py-1.5 rounded-lg border text-xs font-bold">نسخة للطباعة</button>
+                </div>
                 <div x-show="result.meta.approval && result.meta.approval.unapproved_branches > 0" data-reports-approval-banner class="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
                     <span x-text="'نتائج ' + (result.meta.approval ? result.meta.approval.unapproved_branches : 0) + ' فرع/فروع لم تُعتمد مركزياً بعد ولا تدخل في هذه الأرقام: '"></span>
                     <span x-text="result.meta.approval ? result.meta.approval.unapproved_names.join('، ') : ''"></span>

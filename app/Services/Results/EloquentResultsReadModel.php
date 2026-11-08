@@ -18,7 +18,9 @@ use App\Models\StudentEnrollment;
  *   BRANCH_READY                 -> PRELIMINARY
  *   CENTRAL_APPROVED, ANNOUNCED  -> APPROVED
  *   NONE / no release            -> the result is not offered at all (nothing is final yet)
- * Imported official results (source IMPORTED_OFFICIAL, no rule version / hash) are read like computed ones.
+ * Imported official results (source IMPORTED_OFFICIAL, no rule version / hash) are read like computed ones. Rows voided by an import
+ * rollback (import_voided_at) are excluded explicitly because withoutGlobalScopes() would otherwise drop the NotVoided scope. The test is done in PHP, NOT as a
+ * `whereNull` in SQL: SQLite then prefers the low-selectivity import_voided_at index over the enrollment index (measured 270 ms per student).
  */
 class EloquentResultsReadModel implements ResultsReadModel
 {
@@ -35,6 +37,9 @@ class EloquentResultsReadModel implements ResultsReadModel
     {
         $release = $this->releaseOf($enrollmentId, $round);
         $result = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', $round)->first();
+        if ($result !== null && $result->import_voided_at !== null) {
+            $result = null; // voided by an import rollback
+        }
         if ($release === null || ! in_array($release->state, self::APPROVED_STATES, true) || $result === null) {
             throw ResultsException::notApproved();
         }
@@ -66,8 +71,11 @@ class EloquentResultsReadModel implements ResultsReadModel
             ->orderBy('id');
 
         foreach ($query->cursor() as $result) {
+            if ($result->import_voided_at !== null) {
+                continue; // voided by an import rollback
+            }
             $enrollment = StudentEnrollment::withoutGlobalScopes()->find($result->enrollment_id);
-            if ($enrollment !== null) {
+            if ($enrollment !== null && $enrollment->import_voided_at === null) {
                 yield $this->row($result, $enrollment, $releases[$result->branch_id]);
             }
         }
@@ -76,6 +84,9 @@ class EloquentResultsReadModel implements ResultsReadModel
     public function subjectRows(int $enrollmentId, string $round): iterable
     {
         foreach (SubjectResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', $round)->orderBy('id')->cursor() as $s) {
+            if ($s->import_voided_at !== null) {
+                continue; // voided by an import rollback
+            }
             yield [
                 'subject_id' => (int) $s->subject_id, 'outcome' => $s->outcome, 'state' => $s->state, 'source' => $s->source,
                 'detail' => $s->detail ?? [], 'first_round_exam' => ($s->detail ?? [])['first_round_exam'] ?? null, // M-13: excluded from the total, shown by documents

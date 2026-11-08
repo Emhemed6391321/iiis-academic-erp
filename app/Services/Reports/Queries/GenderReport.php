@@ -57,13 +57,13 @@ class GenderReport implements ReportQuery
             ['key' => 'branch', 'label' => 'الفرع'], ['key' => 'gender_label', 'label' => 'الجنس'], ['key' => 'students', 'label' => 'الطلبة', 'type' => 'int'],
             ['key' => 'passed', 'label' => 'الناجحون', 'type' => 'int'], ['key' => 'failed', 'label' => 'الراسبون', 'type' => 'int'],
             ['key' => 'absent', 'label' => 'الغائبون', 'type' => 'int'], ['key' => 'pass_pct', 'label' => 'نسبة النجاح', 'type' => 'pct'],
-        ], $rows, $this->totals($rows, $filters), $this->source->meta($filters, $user, $years, ['notes' => ['صف «الكل» هو مجموع صفوف الجنسين للفرع نفسه.']]));
+        ], $rows, $this->totals($rows, $filters), $this->source->meta($filters, $user, $years, ['notes' => ['صف «الكل» هو مجموع صفوف الجنسين للفرع نفسه.', 'نسبة النجاح = الناجحون ÷ (الناجحون + الراسبون)؛ لا يدخل في المقام الغائبون (بعذر أو بدون عذر) ولا المنقولون.']]));
     }
 
     /** @param  array<int, string>  $names */
     private function row(object $r, object $first, array $names, string $gender, string $label): array
     {
-        $pct = Rate::passRate((int) $r->passed, (int) $r->failed, (int) $r->absent);
+        $pct = Rate::passRate((int) $r->passed, (int) $r->failed);
 
         return [
             'branch_id' => (int) $first->branch_id, 'branch' => $names[$first->branch_id] ?? '-', 'gender' => $gender, 'gender_label' => $label,
@@ -84,7 +84,7 @@ class GenderReport implements ReportQuery
                 }
             }
         }
-        $t['pass_pct'] = Rate::passRate($t['passed'], $t['failed'], $t['absent']);
+        $t['pass_pct'] = Rate::passRate($t['passed'], $t['failed']);
         $t['na'] = $t['pass_pct'] === null;
 
         return $t;
