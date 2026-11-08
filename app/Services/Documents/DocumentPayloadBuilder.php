@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Services\Documents;
+
+use App\Models\DocumentTemplate;
+use App\Models\DocumentType;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
+use App\Services\AdminSettingsService;
+use App\Support\Documents\HijriDate;
+use Carbon\CarbonInterface;
+
+/**
+ * Builds the fixed payload of contracts/services.md. It prints, it never judges: results (`rows`, `totals`) are filled by the document
+ * family builders from the approved result only (US1/US4/US5). Signatories come from the SERVER directory (AdminSettingsService::
+ * getSignatoriesFor), never from the admin-only settings endpoint. Digits are Latin everywhere.
+ */
+class DocumentPayloadBuilder
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(DocumentType $type, DocumentTemplate $template, Student $student, ?StudentEnrollment $enrollment, CarbonInterface $issuedAt): array
+    {
+        $config = (array) $template->config;
+        $branch = $student->branch ?? null;
+        $branchName = (string) ($branch?->name ?? '');
+        $header = (array) ($config['header'] ?? []);
+        $year = $enrollment?->academicYear;
+        $level = $enrollment?->studyYear ?? $student->currentStudyYear;
+        $gender = strtoupper((string) $student->gender) === 'FEMALE' ? 'FEMALE' : 'MALE';
+        $yearHijri = $this->yearHijri($year?->label_hijri);
+        $yearGregorian = (string) ($year?->label_gregorian ?? '');
+
+        $replace = [
+            '{level}' => (string) ($level?->name ?? ''),
+            '{year_hijri}' => $yearHijri,
+            '{year_gregorian}' => $yearGregorian,
+            '{branch_name}' => $branchName,
+            '{enrollment_type}' => $enrollment?->enrollment_type === 'INTISAB' ? 'انتساب' : 'نظامي',
+        ];
+
+        return [
+            'header' => [
+                'gov' => (string) ($header['gov_line'] ?? ''),
+                'ministry' => (string) ($header['ministry_line'] ?? ''),
+                'department' => (string) ($header['department_line'] ?? ''),
+                'institute' => strtr((string) ($header['institute_line_template'] ?? ''), ['{branch_name}' => $branchName]),
+                'city' => (string) ($branch?->city ?? ''),
+                'logos' => ['show' => (bool) ($header['show_logos'] ?? false)],
+            ],
+            'doc' => [
+                'title' => strtr((string) ($config['title'] ?? $type->name_ar), $replace),
+                'intro' => (string) ($config['intro_phrase'] ?? ''),
+                'serial' => '',
+                'qr_svg' => '',
+                'issued_hijri' => HijriDate::format($issuedAt),
+                'issued_gregorian' => $issuedAt->format('Y-m-d'),
+                'gender_forms' => $this->genderForms($gender),
+            ],
+            'student' => [
+                'full_name' => (string) $student->full_name,
+                'mother_name' => (string) $student->mother_name,
+                'gender' => $gender,
+                'nationality' => (string) $student->nationality,
+                'birth_date' => $student->birth_date ? $student->birth_date->format('Y-m-d') : '',
+                // a passport number stands in when there is no national id, so the field is never printed empty
+                'national_or_passport' => (string) ($student->national_id ?: $student->passport_number ?: ''),
+                'academic_number' => (string) ($student->academic_number ?? ''),
+                'seat_no' => $enrollment?->seat_number,
+            ],
+            'enrollment' => [
+                'type' => (string) ($enrollment?->enrollment_type ?? ''),
+                'level' => (string) ($level?->name ?? ''),
+                'section' => (string) ($student->department?->name ?? ''),
+                'year_hijri' => $yearHijri,
+                'year_gregorian' => $yearGregorian,
+                'branch' => $branchName,
+            ],
+            'rows' => [],
+            'totals' => [],
+            'signatories' => $this->signatories($type, $template, $student),
+            'footer' => ['text' => (string) ($config['footer_text'] ?? '')],
+        ];
+    }
+
+    /**
+     * The printed signatories in the order of the template slots. Only the server directory is read here.
+     *
+     * @return array<int, array{slot_key:string,title:string,name:string,show_name:bool,show_title:bool}>
+     */
+    public function signatories(DocumentType $type, DocumentTemplate $template, Student $student): array
+    {
+        $directory = AdminSettingsService::getSignatoriesFor($type->signatory_document_code, $student->branch_id ? (int) $student->branch_id : null);
+        $out = [];
+        foreach ((array) ($template->config['signature_slots'] ?? []) as $slot) {
+            $key = (string) $slot['slot_key'];
+            $row = $directory[$key] ?? null;
+            $out[] = [
+                'slot_key' => $key,
+                'title' => (string) ($row['title'] ?? $slot['fallback_title'] ?? ''),
+                'name' => (string) ($row['name'] ?? ''),
+                'show_name' => (bool) ($row['show_name'] ?? true),
+                'show_title' => (bool) ($row['show_title'] ?? true),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, string> grammar forms of the student's gender (printed, never computed in the template) */
+    private function genderForms(string $gender): array
+    {
+        return $gender === 'FEMALE'
+            ? ['student' => 'الطالبة', 'passed' => 'ناجحة', 'son_of' => 'ابنة', 'he_she' => 'هي', 'enrolled' => 'مقيدة']
+            : ['student' => 'الطالب', 'passed' => 'ناجح', 'son_of' => 'ابن', 'he_she' => 'هو', 'enrolled' => 'مقيد'];
+    }
+
+    /** '1448-1449' (the academic year label) to its first Hijri year, in Latin digits. */
+    private function yearHijri(?string $label): string
+    {
+        return $label ? (string) strtr(explode('-', $label)[0], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']) : '';
+    }
+}

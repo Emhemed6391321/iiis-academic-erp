@@ -130,7 +130,11 @@ class AdminSettingsService
 
             $placement = self::resolveSignatoryPlacement($sig, $branchId);
 
-            $personName = $sig->user ? $sig->user->name : ($placement?->user?->name ?? '');
+            // Name priority (feature 006, research R6): the slot's own user, then custom_name_override (people who are not system
+            // users, e.g. the minister), then the current placement of the position.
+            $personName = $sig->user
+                ? $sig->user->name
+                : (filled($sig->custom_name_override) ? (string) $sig->custom_name_override : ($placement?->user?->name ?? ''));
 
             // Two switches decide the name: the slot's own switch, and the placement's switch (the name is hidden if either is off).
             if (!$sig->show_name || ($placement && !$placement->show_name_on_documents)) {

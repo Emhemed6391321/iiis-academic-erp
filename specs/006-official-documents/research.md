@@ -77,3 +77,27 @@
 
 ## افتراضات مقيّدة بما يصدر عن 005/003 (تُطابق عند /speckit-tasks)
 `results` (أو ما يقابله) يحمل: القيد، الدور، الحالة المركزية، المجموع، النسبة، التقدير، النتيجة العامة، سطور المقررات؛ و`student_enrollments` يحمل رقم الجلوس وصفة القيد وحالة الكفيف؛ وحزمة القواعد تعرّض `rounding` و`grade_bands`. الواجهة `ResultsReadModel` تعزل 006 عن شكل جداول 005.
+
+## R14. Spike result — PENDING production check
+**الحالة**: لم يُنفَّذ بعد. T001/T002 يتطلبان تشغيل النسخة الإنتاجية الفعلية (FrankenPHP v1.13.3 `-gnu` / PHP 8.5.12) ولا يستطيع وكيل التطوير لمس الخادم. إلى أن يمرّ الـ spike: **`documents.renderer` الافتراضي = `html`** (انحراف مقصود عن نص T005 الذي يضع `mpdf`)، و`PdfRenderer::available()` يعيد `false`، وتُؤرشَف الوثائق كـ HTML + SHA-256. تبديل `mpdf` قرار تشغيلي: ضبط `DOCUMENTS_RENDERER=mpdf` أو إعداد `documents.renderer` بعد نجاح الاختبار أدناه.
+
+**ما يجب أن يشغّله المستخدم على الخادم** (مجلد مؤقت خارج المستودع؛ لا يلمس بيانات الإنتاج):
+```
+/usr/local/bin/frankenphp php-cli -v
+/usr/local/bin/frankenphp php-cli -m | grep -i -E "mbstring|gd|zlib|intl"
+mkdir -p /tmp/mpdf-spike && cd /tmp/mpdf-spike
+composer require mpdf/mpdf bacon/bacon-qr-code --no-interaction     # إن غاب gd: أضف --ignore-platform-req=ext-gd (النص يعمل بلا gd)
+cp <repo>/tests/scripts/mpdf_spike.php .
+/usr/local/bin/frankenphp php-cli mpdf_spike.php /tmp/mpdf-spike/vendor/autoload.php dejavusans "" /tmp/mpdf-spike/out.pdf
+```
+ثم افتح `out.pdf` بالعين وقارنه بنموذج العميل (D3/D5): وصل الحروف العربية صحيح، الأرقام لاتينية، الجدول من اليمين لليسار، الـ QR ظاهر، صفحة A4 واحدة لـ 12 صفاً (11 للكفيف). السكربت يطبع PASS/FAIL للمعايير الآلية: الامتدادات، عدم وجود استثناء، ترويسة `%PDF`، صفحة واحدة، الزمن < 1.5 ث، الذاكرة < 128MB. سجّل هنا الأرقام ونتيجة الفحص البصري، ثم حدّد `documents.renderer` (`mpdf` إن نجحت كل المعايير، وإلا يبقى `html`) وسجّل وجود `ext-intl` (وإلا يُستعمل الهجري الاحتياطي مع `documents.hijri_day_offset`).
+
+**ملاحظة مهمة (اكتُشفت محلياً على PHP 8.2، ليست بوابة)** عند محاولة T004 (خط Cairo):
+- ملف Cairo الحالي في `google/fonts` متغيّر الأوزان فقط (`Cairo[slnt,wght].ttf`). نسختان ثابتتان Regular/Bold مستخرجتان منه بـ fontTools **ترفضهما mPDF 8.3.1 مع `useOTL`**: `This font [cairo] contains MarkGlyphSets - Not tested yet`. حذف جدول MarkGlyphSets من GDEF يزيل الاستثناء لكن يظهر تحذير `Uninitialized string offset` داخل `Otl.php` (تحليل جداول غير موثوق)، لذلك لم تُعتمد أي نسخة معدّلة.
+- خط Amiri الحالي (`google/fonts/ofl/amiri`) يُرفض أيضاً: `GPOS Lookup Type 5, Format 3 not supported`.
+- **لم يُضَف أي ملف خط إلى المستودع (T004 غير مكتمل).** المطلوب في الـ spike: تجربة خط عربي OFL متوافق مع mPDF (إصدار أقدم من Amiri/Cairo، أو Scheherazade، أو خطوط mPDF المضمّنة مثل `XB Riyaz`/`DejaVu Sans`) والاعتماد على ما يمرّ بصرياً مع العميل. الإعداد الحالي: `config/documents.php` → `font_family` الافتراضي `dejavusans` (مضمّن في حزمة mpdf) و`custom_fonts` فارغة؛ يُسجَّل الخط المخصّص تلقائياً إن وُجدت ملفاته في `resources/fonts`.
+- فحص محلي غير ملزم: `mpdf/mpdf` v8.3.1 مع DejaVu Sans رسم صفحة عربية RTL (48KB، 0.26 ث، 26MB). لا يُعتدّ به كقرار.
+
+**ملاحظة نشر (O-2)**: `mpdf/mpdf` v8.3.1 يتطلب `ext-gd`؛ أُضيف بـ `--ignore-platform-req=ext-gd` لأن gd غير متوفر على جهاز التطوير. إن لم يكن `ext-gd` محمّلاً في بناء الإنتاج فسيفشل `composer install` في `deploy.ps1` بعد دمج هذا الفرع؛ تحقق من `frankenphp php-cli -m` قبل النشر.
+
+**افتراضات أُخذت دون العميل** (تُراجَع): نصوص الترويسة الافتراضية في قوالب النوع، وعناوين خانات التوقيع الجديدة (migration 000003)، وإزاحة الهجري الاحتياطي = +1 يوم لتطابق عينة العميل (21 جمادى الأولى 1448 = 2026/11/01).

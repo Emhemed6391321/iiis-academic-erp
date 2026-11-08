@@ -14,6 +14,7 @@ class OfficialDocumentSignatory extends Model
         'job_position_id',
         'user_id',
         'custom_title_override',
+        'custom_name_override',
         'is_active',
         'show_name',
         'show_title',

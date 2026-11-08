@@ -28,6 +28,7 @@ return [
                 ['table' => 'enrollment_status_requests', 'fk' => 'student_id', 'label' => 'طلبات حالة القيد'],
                 ['table' => 'study_type_change_requests', 'fk' => 'student_id', 'label' => 'طلبات صفة القيد'],
                 ['table' => 'document_verifications', 'fk' => 'student_id', 'label' => 'وثائق صادرة'],
+                ['table' => 'issued_documents', 'fk' => 'student_id', 'label' => 'وثائق رسمية مؤرشفة'],
                 ['table' => 'student_enrollments', 'fk' => 'student_id', 'label' => 'سجلات قيد سنوي'],
                 ['table' => 'marks', 'fk' => 'enrollment_id', 'via' => ['table' => 'student_enrollments', 'fk' => 'student_id'], 'label' => 'درجات مرصودة'],
             ],
@@ -154,9 +155,25 @@ return [
                 ['table' => 'subject_results', 'fk' => 'enrollment_id', 'label' => 'نتائج مقررات'],
                 ['table' => 'appeals', 'fk' => 'enrollment_id', 'label' => 'طعون'],
                 ['table' => 'rollover_items', 'fk' => 'source_enrollment_id', 'label' => 'بنود ترحيل سنوي'],
+                // feature 006: an enrollment that has an archived official document is never deleted
+                ['table' => 'issued_documents', 'fk' => 'enrollment_id', 'label' => 'وثائق رسمية مؤرشفة'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'void', 'label' => 'إلغاء سجل القيد مع ذكر السبب بدل حذفه'],
+        ],
+        // feature 006: an issued document is never deleted; revoking or re-issuing is the only path (the archive is append-only)
+        'issued_documents' => [
+            'label' => 'الوثيقة الرسمية الصادرة',
+            'table' => 'issued_documents',
+            'blockers' => [
+                ['table' => 'issued_document_snapshots', 'fk' => 'issued_document_id', 'label' => 'لقطة أرشيفية'],
+                ['table' => 'issued_document_events', 'fk' => 'issued_document_id', 'label' => 'أحداث الوثيقة'],
+            ],
+            'blocker_columns' => [
+                ['column' => 'file_sha256', 'label' => 'ملف مؤرشف'],
+                ['column' => 'serial_no', 'label' => 'رقم تسلسلي مستهلك'],
+            ],
+            'alternative' => ['action' => 'revoke', 'label' => 'إلغاء الوثيقة مع ذكر السبب بدل حذفها'],
         ],
         'rule_sets' => [
             'label' => 'حزمة قواعد التقويم',

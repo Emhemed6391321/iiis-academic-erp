@@ -53,6 +53,8 @@ class BranchManagerPermissionsTest extends TestCase
         'rollover.plan',
         'rollover.run',
         'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
+        'documents.issue_branch', // feature 006 (INTEGRATION 3.2): the branch issues and reprints the official documents of its own students
+        'documents.reprint',
     ];
 
     /** صلاحيات مركزية أو خارج نطاق مدير الفرع يجب أن تُرفض */

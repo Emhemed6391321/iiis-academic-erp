@@ -179,5 +179,12 @@ return [
         'ACADEMIC_YEAR_REOPENED',
         // decision M-5: marks:set-grade-system (MARKS / LEGACY owner of an academic year)
         'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
+        // feature 006 (official documents); DOCUMENT_REVOKED is already reserved above
+        'DOCUMENT_ISSUED',
+        'DOCUMENT_PRINTED',
+        'DOCUMENT_REISSUED',
+        'DOCUMENT_CENTRAL_APPROVED',
+        'DOCUMENT_TEMPLATE_CHANGED',
+        'DOCUMENT_INTEGRITY_FAILED',
     ],
 ];
