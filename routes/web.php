@@ -73,6 +73,9 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ->middleware(['module.closed:results_rollover', 'permission:results.view'])->name('releases.branch');
     Route::get('/releases/central-board', [\App\Http\Controllers\Results\ReleasePageController::class, 'board'])
         ->middleware(['module.closed:results_rollover', 'permission:results.approve_release'])->name('releases.board');
+    // Feature 005 US4: appeals (file, branch review, central decision); data and actions use /api/v1/appeals.
+    Route::get('/appeals', [\App\Http\Controllers\Results\AppealsPageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:appeals.file|appeals.review|appeals.decide'])->name('appeals.index');
 
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();

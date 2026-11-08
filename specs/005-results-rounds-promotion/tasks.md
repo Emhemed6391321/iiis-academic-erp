@@ -127,16 +127,16 @@ description: "Task list for 005-results-rounds-promotion (derived results, round
 
 ### Tests first
 
-- [ ] T055 [P] [US4] `tests/Feature/Results/AppealFilingTest.php`: day-4 filing rejected `deadline_passed` (US4.1); 4th subject rejected `limit_exceeded`, first 3 accepted (US4.2); passed subject `not_failed_subject` (US4.3); release must be ANNOUNCED for that round; round FIRST or SECOND; one open appeal per (enrollment, round) (`open_key`); other year with other limits judged by its own policy (US4.6); number `AP-YYYY-nnnnnn` via `SerialNumberAllocator`, concurrent filing no duplicate.
-- [ ] T056 [P] [US4] `tests/Feature/Results/AppealReviewTest.php`: three-way comparison per subject (inside vs outside paper, system vs paper, system vs teacher sheet); report upload content-validated, stored in the private vault, never public; statuses `FILED -> UNDER_REVIEW -> ESCALATED -> DECIDED`; reaches central board (US4.4); `appeals.review` vs `appeals.decide` separation.
-- [ ] T057 [P] [US4] `tests/Feature/Results/AppealCorrectionTest.php` (SC-004): `CORRECTION` calls `UnlockRequestService::createFromAppeal` (origin APPEAL) and never updates marks directly (US4.5, FR-019); after `UnlockCycleCompleted` the single-enrollment recompute runs with the SAME rule-set version, audited, `ResultsChanged(cause=APPEAL|UNLOCK)`, lists refreshed; result after announcement but before rollover is corrected and audited.
-- [ ] T058 [P] [US4] `tests/Feature/Results/AppealsIsolationTest.php` for `/appeals*`.
+- [x] T055 [P] [US4] `tests/Feature/Results/AppealFilingTest.php`: day-4 filing rejected `deadline_passed` (US4.1); 4th subject rejected `limit_exceeded`, first 3 accepted (US4.2); passed subject `not_failed_subject` (US4.3); release must be ANNOUNCED for that round; round FIRST or SECOND; one open appeal per (enrollment, round) (`open_key`); other year with other limits judged by its own policy (US4.6); number `AP-YYYY-nnnnnn` via `SerialNumberAllocator`, concurrent filing no duplicate.
+- [x] T056 [P] [US4] `tests/Feature/Results/AppealReviewTest.php`: three-way comparison per subject (inside vs outside paper, system vs paper, system vs teacher sheet); report upload content-validated, stored in the private vault, never public; statuses `FILED -> UNDER_REVIEW -> ESCALATED -> DECIDED`; reaches central board (US4.4); `appeals.review` vs `appeals.decide` separation.
+- [x] T057 [P] [US4] `tests/Feature/Results/AppealCorrectionTest.php` (SC-004): `CORRECTION` calls `UnlockRequestService::createFromAppeal` (origin APPEAL) and never updates marks directly (US4.5, FR-019); after `UnlockCycleCompleted` the single-enrollment recompute runs with the SAME rule-set version, audited, `ResultsChanged(cause=APPEAL|UNLOCK)`, lists refreshed; result after announcement but before rollover is corrected and audited.
+- [x] T058 [P] [US4] `tests/Feature/Results/AppealsIsolationTest.php` for `/appeals*`.
 
 ### Implementation
 
-- [ ] T059 [US4] `app/Services/Results/AppealService.php` (validation, review, report, decide, unlock hook, listener for `UnlockCycleCompleted`).
-- [ ] T060 [US4] `app/Http/Controllers/Api/Results/AppealController.php`: `POST /appeals` (`appeals.file` + `result.gate:APPEAL_FILING`), `PUT /appeals/{id}/review`, `POST /appeals/{id}/submit-report`, `POST /appeals/{id}/decide`.
-- [ ] T061 [P] [US4] Blade appeal form + review sheet `resources/views/results/appeals.blade.php`.
+- [x] T059 [US4] `app/Services/Results/AppealService.php` (validation, review, report, decide, unlock hook, listener for `UnlockCycleCompleted`).
+- [x] T060 [US4] `app/Http/Controllers/Api/Results/AppealController.php`: `POST /appeals` (`appeals.file` + `result.gate:APPEAL_FILING`), `PUT /appeals/{id}/review`, `POST /appeals/{id}/submit-report`, `POST /appeals/{id}/decide`.
+- [x] T061 [P] [US4] Blade appeal form + review sheet `resources/views/results/appeals.blade.php`.
 
 ---
 
