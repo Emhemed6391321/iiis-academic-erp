@@ -42,6 +42,13 @@
             approveForm: { note: '', ack: false },
             rejectReason: '',
             executing: false,
+            rollbackReason: '',
+            rollbackUsages: [],
+            rollingBack: false,
+            discrepancies: [],
+            discrepancyTotal: 0,
+            discrepancyLoaded: false,
+            discrepancyNote: {},
 
             codeType: 'branch',
             codeItems: [],
@@ -191,6 +198,37 @@
                 this.executing = false;
                 await this.openBatch(this.batchDetail.id); await this.loadBatches();
             },
+            async rollbackBatch() {
+                if (this.rollingBack) { return; }
+                if (!this.rollbackReason || this.rollbackReason.trim().length < 5) { this.importError = 'اكتب سبب التراجع (5 أحرف على الأقل).'; return; }
+                this.rollingBack = true; this.importError = ''; this.rollbackUsages = [];
+                var guard = 0;
+                while (guard < 600) {
+                    guard++;
+                    var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/rollback', { reason: this.rollbackReason });
+                    if (!res.ok) {
+                        this.rollbackUsages = (res.data && res.data.data && res.data.data.usages) || [];
+                        this.importFail(res, 'تعذّر التراجع عن الدفعة.'); break;
+                    }
+                    this.batchDetail = Object.assign({}, this.batchDetail, res.data.data);
+                    if (res.data.data.status === 'rolled_back') { this.importOk(res.data.message); this.rollbackReason = ''; break; }
+                }
+                this.rollingBack = false;
+                await this.openBatch(this.batchDetail.id); await this.loadBatches();
+            },
+            async loadDiscrepancies() {
+                var res = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/discrepancies?per_page=100');
+                if (!res.ok) { this.importFail(res, 'تعذّر جلب الفروق.'); return; }
+                this.discrepancies = res.data.data.items; this.discrepancyTotal = res.data.data.total; this.discrepancyLoaded = true;
+            },
+            async reviewDiscrepancy(id, status) {
+                var note = (this.discrepancyNote[id] || '').trim();
+                if (note.length < 5) { this.importError = 'اكتب ملاحظة المراجعة (5 أحرف على الأقل).'; return; }
+                var res = await this.importReq('POST', '/discrepancies/' + id + '/review', { review_status: status, note: note });
+                if (!res.ok) { this.importFail(res, 'تعذّر حفظ قرار المراجعة.'); return; }
+                this.importOk(res.data.message); await this.loadDiscrepancies();
+            },
+            downloadDiscrepancies() { window.location.href = BASE + '/batches/' + this.batchDetail.id + '/discrepancies/report'; },
             async loadRows() {
                 if (!this.batchDetail) { return; }
                 var q = '?per_page=100';

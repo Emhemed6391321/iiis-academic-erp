@@ -115,7 +115,7 @@ class ReleaseVersionAndSopTest extends TestCase
         }
 
         $this->assertTrue($dates['2.5.9'] < $dates['2.5.10'] && $dates['2.5.10'] < $dates['2.5.11'] && $dates['2.5.11'] < $dates['2.6.0'], 'Releases are not ordered by deployed_at');
-        $this->assertSame('2.10.0', SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version);
+        $this->assertTrue(version_compare(SystemChangelog::where('is_published', true)->orderByDesc('deployed_at')->first()->version, '2.10.0', '>='), 'the latest published version is 2.10.0 or a later release (2.11.0 feature 006, 2.12.0 feature 007)');
     }
 
     public function test_safety_sop_codes_one_to_four_exist_exactly_once(): void
@@ -139,7 +139,7 @@ class ReleaseVersionAndSopTest extends TestCase
             $release->deployed_at,
             '2.7.0 must be deployed after 2.6.0'
         );
-        $this->assertSame('2.10.0', SystemChangelog::latestPublishedVersion());
+        $this->assertTrue(version_compare(SystemChangelog::latestPublishedVersion(), '2.10.0', '>='), 'the latest published version is 2.10.0 or a later release (2.11.0 feature 006, 2.12.0 feature 007)');
 
         // Every visible behaviour change of 002 is named in the administrator-facing text (T088).
         // R-2 (client decision, INTEGRATION.md section 12): the three-word term was replaced by «اسم الأم» (mandatory, no word count).
@@ -173,7 +173,7 @@ class ReleaseVersionAndSopTest extends TestCase
             $release->deployed_at,
             '2.8.0 must be deployed after 2.7.0'
         );
-        $this->assertSame('2.10.0', SystemChangelog::latestPublishedVersion());
+        $this->assertTrue(version_compare(SystemChangelog::latestPublishedVersion(), '2.10.0', '>='), 'the latest published version is 2.10.0 or a later release (2.11.0 feature 006, 2.12.0 feature 007)');
 
         foreach ([
             'الأعوام الدراسية', 'هجرية', 'مقترحة', 'التاريخية', 'كتالوج', 'عشر فترات', 'تمديد', 'إصدارات', 'مسودة',
@@ -209,7 +209,7 @@ class ReleaseVersionAndSopTest extends TestCase
             $release->deployed_at,
             '2.9.0 must be deployed after 2.8.0'
         );
-        $this->assertSame('2.10.0', SystemChangelog::latestPublishedVersion());
+        $this->assertTrue(version_compare(SystemChangelog::latestPublishedVersion(), '2.10.0', '>='), 'the latest published version is 2.10.0 or a later release (2.11.0 feature 006, 2.12.0 feature 007)');
 
         foreach ([
             'مغلقة افتراضياً', 'المدير العام', 'سبب مكتوب', 'كشوف الرصد', 'حماية من التعارض', 'بحسب المقرر', 'بحسب القسم', 'بحسب الطالب',
@@ -245,7 +245,7 @@ class ReleaseVersionAndSopTest extends TestCase
             $release->deployed_at,
             '2.10.0 must be deployed after 2.9.0'
         );
-        $this->assertSame('2.10.0', SystemChangelog::latestPublishedVersion());
+        $this->assertTrue(version_compare(SystemChangelog::latestPublishedVersion(), '2.10.0', '>='), 'the latest published version is 2.10.0 or a later release (2.11.0 feature 006, 2.12.0 feature 007)');
 
         foreach ([
             'مغلقة افتراضياً', 'المدير العام', 'سبب مكتوب', 'الدرجات المعتمدة فقط', 'M-13', 'مستبعداً', 'M-14', 'الإدارة العامة فقط',
@@ -266,5 +266,32 @@ class ReleaseVersionAndSopTest extends TestCase
         }
         $this->assertSame(0, preg_match("/code: 'SOP-RES-09'/", $sop), 'No SOP-RES-09 was specified for 005');
         $this->assertStringContainsString("id: 'results', name: 'النتائج والترفيع'", $sop);
+    }
+
+    public function test_release_2_12_0_historical_import_is_seeded_after_2_10_0_and_describes_the_safety_rules(): void
+    {
+        $this->artisan('db:seed', ['--class' => \Database\Seeders\SystemChangelogSeeder::class])->assertSuccessful();
+
+        $release = SystemChangelog::where('version', '2.12.0')->first();
+        $this->assertNotNull($release, 'Changelog 2.12.0 is missing');
+        $this->assertTrue((bool) $release->requires_migration, '2.12.0 adds the four 007 migrations');
+        $this->assertTrue((bool) $release->is_published);
+        $this->assertGreaterThan(SystemChangelog::where('version', '2.10.0')->value('deployed_at'), $release->deployed_at, '2.12.0 is deployed after 2.10.0');
+        foreach (SystemChangelog::whereIn('version', ['2.11.0'])->get() as $between) {
+            $this->assertLessThan($release->deployed_at, $between->deployed_at, 'feature 006 (2.11.0) is deployed before 2.12.0');
+        }
+        $this->assertTrue(version_compare((string) SystemChangelog::latestPublishedVersion(), '2.12.0', '>='), 'nothing older than 2.12.0 is the latest once 007 is seeded');
+
+        foreach (['مغلقة افتراضياً', 'المدير العام', 'التراجع', 'دون حذف', 'PREDEPLOY', 'import:run', 'import:rollback', 'import:verify', 'الحقول السبعة', 'جزء', 'الرقم الدراسي القديم', 'النتيجة الرسمية', 'ليلاً'] as $term) {
+            $this->assertStringContainsString($term, $release->description . ' ' . $release->title, "2.12.0 text must mention: {$term}");
+        }
+    }
+
+    public function test_import_sop_codes_exist_exactly_once(): void
+    {
+        $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (['SOP-IMP-01', 'SOP-IMP-02', 'SOP-IMP-03', 'SOP-IMP-04', 'SOP-IMP-05', 'SOP-IMP-06', 'SOP-IMP-07', 'SOP-IMP-08'] as $code) {
+            $this->assertSame(1, preg_match_all("/code: '" . $code . "'/", $sop), $code . ' must exist exactly once');
+        }
     }
 }

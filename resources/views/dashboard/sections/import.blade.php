@@ -192,6 +192,39 @@
                             </div>
                         </div>
 
+                        <div x-show="hasPermission('import.rollback') && ['executed','failed','rolling_back'].indexOf(batchDetail.status) !== -1" x-cloak data-import-rollback class="p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 space-y-2 text-xs">
+                            <h5 class="font-black">التراجع عن الدفعة</h5>
+                            <p class="font-bold">لا يُحذف أي سجل: تُبطَل السجلات المستوردة فتختفي من الشاشات، وتُستعاد الحقول التي استُبدلت في طلبة موجودين. يُمنع التراجع إن استُعملت السجلات في عملية لاحقة (تعديل درجة، وثيقة صادرة، ترحيل، اعتماد مركزي).</p>
+                            <ul class="list-disc pr-5" x-show="rollbackUsages.length"><template x-for="u in rollbackUsages" :key="u.code"><li class="font-bold text-rose-700"><span x-text="u.label"></span> (<span x-text="u.count"></span>)</li></template></ul>
+                            <div class="flex flex-wrap gap-2 items-center">
+                                <input type="text" x-model="rollbackReason" placeholder="سبب التراجع (إلزامي)" class="px-3 py-2 rounded-lg border text-xs w-72">
+                                <button type="button" x-show="!batchDetail.too_large_for_http" @click="rollbackBatch()" :disabled="rollingBack" data-import-rollback-btn class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold disabled:opacity-50">تراجع عن الدفعة</button>
+                                <code x-show="batchDetail.too_large_for_http" class="block p-2 rounded-lg bg-white text-[11px] break-all" dir="ltr">php artisan import:rollback <span x-text="batchDetail.id"></span> --reason="..."</code>
+                            </div>
+                        </div>
+
+                        <div x-show="hasPermission('import.discrepancies.review') && ['executed','rolled_back'].indexOf(batchDetail.status) !== -1" x-cloak data-import-discrepancies class="p-4 rounded-xl border bg-white space-y-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <h5 class="font-black">مقارنة النتائج الرسمية بالحساب الموازي</h5>
+                                <div class="flex gap-2">
+                                    <button type="button" @click="loadDiscrepancies()" data-import-discrepancies-load class="px-3 py-1 rounded-lg border font-bold">عرض الفروق</button>
+                                    <button type="button" @click="downloadDiscrepancies()" data-import-discrepancies-report class="px-3 py-1 rounded-lg border font-bold">تنزيل تقرير المقارنة</button>
+                                </div>
+                            </div>
+                            <p class="text-slate-500">النتيجة الرسمية القديمة تبقى كما صدرت؛ المراجعة هنا لا تغيّرها.</p>
+                            <p x-show="discrepancyTotal === 0 && discrepancyLoaded" class="font-bold text-emerald-700">لا فروق.</p>
+                            <table class="w-full" x-show="discrepancies.length">
+                                <thead><tr class="text-slate-500"><th class="text-right">الطالب</th><th class="text-right">العام</th><th class="text-right">نوع الفرق</th><th class="text-right">الرسمي</th><th class="text-right">المحسوب</th><th class="text-right">المراجعة</th><th></th></tr></thead>
+                                <tbody><template x-for="d in discrepancies" :key="d.id"><tr class="border-t">
+                                    <td x-text="d.student_name"></td><td x-text="d.year_name"></td><td><span x-text="d.kind_label"></span> <span x-text="d.subject_name || ''"></span></td>
+                                    <td x-text="d.official_value"></td><td x-text="d.computed_value"></td><td x-text="d.review_label"></td>
+                                    <td><input type="text" x-model="discrepancyNote[d.id]" placeholder="ملاحظة" class="px-2 py-1 border rounded w-32">
+                                        <button type="button" @click="reviewDiscrepancy(d.id, 'accepted_official')" class="px-2 py-1 rounded border font-bold">اعتماد الرسمي</button>
+                                        <button type="button" @click="reviewDiscrepancy(d.id, 'escalated')" class="px-2 py-1 rounded border font-bold">تصعيد</button></td>
+                                </tr></template></tbody>
+                            </table>
+                        </div>
+
                         <div class="space-y-2">
                             <div class="flex flex-wrap gap-2 items-end">
                                 <h5 class="font-black text-xs ml-auto">صفوف الملف (<span x-text="batchRowsTotal"></span>)</h5>
