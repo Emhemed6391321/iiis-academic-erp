@@ -97,6 +97,12 @@ class YearCloseService
             if ($target->lifecycle !== AcademicYear::LIFECYCLE_CLOSED) {
                 throw ResultsException::stateConflict('العام غير مغلق.');
             }
+            // M-15: a reopened year returns to ACTIVE; 003 allows one ACTIVE year, and the current one is never demoted silently
+            $other = AcademicYear::withoutGlobalScopes()->where('id', '!=', $target->id)
+                ->where(fn ($q) => $q->where('lifecycle', AcademicYear::LIFECYCLE_ACTIVE)->orWhere('is_current', true))->first();
+            if ($other !== null) {
+                throw new ResultsException("لا يُسمح إلا بعام دراسي نشط واحد؛ العام «{$other->name}» هو العام الحالي. أغلق العام الحالي أولاً ثم أعد فتح العام «{$target->name}».", 'another_year_active');
+            }
             $decision = $this->requests->issueDirectDecision(AdministrativeRequest::TYPE_RESULTS_APPROVAL, null, AdministrativeRequestService::OUTCOME_APPROVED, $actor, $reason, [
                 'subject_name' => 'إعادة فتح العام الدراسي ' . $target->name, 'justification' => $reason,
                 'payload' => ['kind' => 'YEAR_REOPEN', 'academic_year_id' => (int) $target->id],

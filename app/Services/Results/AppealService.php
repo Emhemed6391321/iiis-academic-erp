@@ -49,8 +49,8 @@ use Throwable;
  */
 class AppealService
 {
-    /** Rounds whose results can be appealed (spec US4). */
-    public const APPEALABLE_ROUNDS = [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND];
+    /** Rounds whose results can be appealed (spec US4; decision M-17 added SPECIAL and SUPPLEMENTARY). */
+    public const APPEALABLE_ROUNDS = [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL, EnrollmentResult::ROUND_SUPPLEMENTARY];
 
     private const ROUND_INDEX = [
         EnrollmentResult::ROUND_FIRST => 1, EnrollmentResult::ROUND_SECOND => 2,
@@ -81,7 +81,7 @@ class AppealService
             throw $this->invalid('reason', 'أسباب الطعن مطلوبة (5 أحرف على الأقل).');
         }
         if (! in_array($round, self::APPEALABLE_ROUNDS, true)) {
-            throw $this->invalid('round', 'الطعن متاح لنتائج الدور الأول والدور الثاني فقط.');
+            throw $this->invalid('round', 'الطعن متاح لنتائج الأدوار الأول والثاني والخاص والتكميلي فقط.');
         }
         $subjectIds = array_values(array_unique(array_map('intval', $subjectIds)));
         if ($subjectIds === []) {

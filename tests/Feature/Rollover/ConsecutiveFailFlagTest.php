@@ -107,6 +107,22 @@ class ConsecutiveFailFlagTest extends RolloverTestCase
         $this->actingAs($this->director())->postJson("/api/v1/rollover/items/{$incomplete->id}/exceptional", ['notes' => 'نتيجة غير مكتملة'])->assertStatus(409);
     }
 
+    public function test_a_discontinued_student_cannot_be_rolled_by_exceptional_decision(): void   // M-16
+    {
+        $dropout = $this->enrolled('PROMOTED');
+        DB::table('student_enrollments')->where('id', $dropout->id)->update(['annual_status' => 'DISCONTINUED']);
+        $this->release($this->branchA);
+        $run = $this->plan();
+        $item = $this->item($dropout);
+        $this->assertSame('BLOCKED', $item->outcome);
+        $this->assertSame('DROPOUT', $item->block_reason);
+
+        $this->actingAs($this->director())->postJson("/api/v1/rollover/items/{$item->id}/exceptional", ['notes' => 'محاولة ترحيل منقطع'])->assertStatus(409);
+
+        $this->assertSame('BLOCKED', $this->item($dropout)->outcome);
+        $this->assertSame(0, StudentEnrollment::withoutGlobalScopes()->where('previous_enrollment_id', $dropout->id)->count());
+    }
+
     public function test_a_replan_never_overrides_a_recorded_exceptional_decision(): void
     {
         [$first] = $this->twiceFailed(1);

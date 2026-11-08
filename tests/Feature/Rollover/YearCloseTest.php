@@ -129,6 +129,7 @@ class YearCloseTest extends RolloverTestCase
     {
         $this->rolledBranchA();
         $this->close()->assertCreated();
+        $this->stepCurrentYearAside();
         $closer = $this->userWithPermissions(['year.close'], null, 'GLOBAL_SCOPE');
         $branchHolder = $this->userWithPermissions(['year.close'], $this->branchA);
 
@@ -139,17 +140,49 @@ class YearCloseTest extends RolloverTestCase
 
         $this->actingAs($closer)->postJson("/api/v1/rollover/years/{$this->yearId}/reopen", ['reason' => 'تصحيح خطأ في نتيجة طالب'])->assertCreated()->assertJsonPath('data.action', 'REOPEN');
 
-        $this->assertSame('DRAFT', AcademicYear::findOrFail($this->yearId)->lifecycle);
+        $reopened = AcademicYear::findOrFail($this->yearId);   // M-15: back to ACTIVE (open for work), mirror flags synced
+        $this->assertSame('ACTIVE', $reopened->lifecycle);
+        $this->assertTrue((bool) $reopened->is_current);
+        $this->assertFalse((bool) $reopened->is_locked);
         $this->assertSame(['CLOSE', 'REOPEN'], YearClosingEvent::where('academic_year_id', $this->yearId)->orderBy('id')->pluck('action')->all());
         $this->assertNotNull(DB::table('system_audit_trails')->where('event_type', 'YEAR_REOPENED')->where('entity_id', $this->yearId)->first());
         $this->assertNotNull(DB::table('system_audit_trails')->where('event_type', 'ACADEMIC_YEAR_REOPENED')->where('entity_id', $this->yearId)->first());
         $this->assertSame(RuleSetVersion::query()->whereHas('ruleSet', fn ($q) => $q->where('academic_year_id', $this->yearId))->count(), RuleSetVersion::query()->whereHas('ruleSet', fn ($q) => $q->where('academic_year_id', $this->yearId))->where('status', 'FROZEN')->count(), 'frozen rules stay frozen');
     }
 
+    /** The fixture keeps a separate current ACTIVE year; M-15 needs it out of the way before a closed year may return to ACTIVE. */
+    private function stepCurrentYearAside(): void
+    {
+        DB::table('academic_years')->where('id', '!=', $this->yearId)->where('lifecycle', 'ACTIVE')->update(['lifecycle' => 'DRAFT', 'is_current' => 0, 'status' => 'DRAFT']);
+    }
+
+    public function test_reopening_is_refused_while_another_year_is_the_current_active_one(): void   // M-15: never silently demote the current year
+    {
+        $this->rolledBranchA();
+        $this->close()->assertCreated();
+        $current = AcademicYear::where('lifecycle', 'ACTIVE')->where('id', '!=', $this->yearId)->firstOrFail();
+        $eventsBefore = YearClosingEvent::count();
+
+        $this->actingAs($this->director())->postJson("/api/v1/rollover/years/{$this->yearId}/reopen", ['reason' => 'تصحيح خطأ في نتيجة طالب'])
+            ->assertStatus(422)->assertJsonPath('code', 'another_year_active')->assertJsonPath('message', fn ($m) => str_contains($m, 'عام دراسي نشط واحد') && str_contains($m, $current->name));
+
+        $this->assertSame('CLOSED', AcademicYear::findOrFail($this->yearId)->lifecycle);
+        $this->assertSame('ACTIVE', $current->fresh()->lifecycle, 'the current year is untouched');
+        $this->assertTrue((bool) $current->fresh()->is_current);
+        $this->assertSame($eventsBefore, YearClosingEvent::count(), 'nothing was recorded');
+        $this->assertSame(1, AcademicYear::where('lifecycle', 'ACTIVE')->count());
+
+        $this->stepCurrentYearAside();   // once the current year is no longer active, the reopen goes through
+        $this->actingAs($this->director())->postJson("/api/v1/rollover/years/{$this->yearId}/reopen", ['reason' => 'تصحيح خطأ في نتيجة طالب'])->assertCreated();
+        $this->assertSame('ACTIVE', AcademicYear::findOrFail($this->yearId)->lifecycle);
+        $this->assertSame(1, AcademicYear::where('lifecycle', 'ACTIVE')->count());
+    }
+
     public function test_close_can_follow_a_reopen_again(): void
     {
         $this->rolledBranchA();
         $this->close()->assertCreated();
+        $this->stepCurrentYearAside();
         $this->actingAs($this->director())->postJson("/api/v1/rollover/years/{$this->yearId}/reopen", ['reason' => 'تصحيح خطأ في نتيجة طالب'])->assertCreated();
 
         $this->close(['reason' => 'إغلاق ثانٍ بعد التصحيح'])->assertCreated();
