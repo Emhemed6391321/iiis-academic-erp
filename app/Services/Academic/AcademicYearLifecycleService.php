@@ -151,8 +151,9 @@ final class AcademicYearLifecycleService
     }
 
     /**
-     * CLOSED -> DRAFT (feature 005 US7; the caller records the numbered decision). The year is unlocked but NOT made the current
-     * year; activating it again stays the usual explicit step. Nothing is deleted or edited.
+     * CLOSED -> ACTIVE (feature 005 US7 + decision M-15; the caller records the numbered decision). The year is unlocked and becomes
+     * the current year again (mirror flags written here). Refused when another year is ACTIVE/current: the one-active-year rule of
+     * 003 holds and the current year is never demoted silently. Nothing is deleted or edited.
      */
     public function reopen(AcademicYear $year, string $reason): AcademicYear
     {
@@ -164,8 +165,14 @@ final class AcademicYearLifecycleService
                 throw new AcademicYearException('YEAR_NOT_CLOSED', "العام «{$target->name}» غير مغلق.");
             }
 
+            $other = AcademicYear::query()->where('id', '!=', $target->id)
+                ->where(fn ($q) => $q->where('lifecycle', YearLifecycleMapper::ACTIVE)->orWhere('is_current', true))->first();
+            if ($other !== null) {
+                throw new AcademicYearException('ANOTHER_YEAR_ACTIVE', "لا يُسمح إلا بعام دراسي نشط واحد؛ العام «{$other->name}» هو العام الحالي. أغلقه أولاً ثم أعد فتح العام «{$target->name}».");
+            }
+
             $old = $this->snapshot($target);
-            $this->writeLifecycle($target, YearLifecycleMapper::DRAFT, ['locked_by' => null, 'locked_at' => null]);
+            $this->writeLifecycle($target, YearLifecycleMapper::ACTIVE, ['locked_by' => null, 'locked_at' => null, 'activated_by' => $this->actorId(), 'activated_at' => now()]);
             $this->audit->record(new AcademicAuditEvent(
                 eventType: 'ACADEMIC_YEAR_REOPENED',
                 entityType: 'academic_year',

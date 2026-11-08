@@ -107,8 +107,59 @@ class AppealFilingTest extends ResultsTestCase
         $this->file($s['fail1'], [])->assertStatus(422);
         $this->file($s['fail1'], [999999])->assertStatus(422);
         $this->file($s['fail1'], [$subject], 'FINAL')->assertStatus(422);
-        $this->file($s['fail1'], [$subject], 'SPECIAL')->assertStatus(422);
         $this->file($s['fail1'], [$subject], 'FIRST', null, null)->assertStatus(422); // grounds are required
+        $this->assertSame(0, Appeal::withoutGlobalScopes()->count());
+    }
+
+    /** M-17: a SPECIAL / SUPPLEMENTARY round of the same enrollment, built from its FIRST rows, with its own release in the given state. */
+    private function lateRound(\App\Models\StudentEnrollment $e, string $round, string $state, ?Carbon $deadline = null): ResultRelease
+    {
+        $first = ResultRelease::withoutGlobalScopes()->where('branch_id', $this->branchA->id)->where('round', 'FIRST')->firstOrFail();
+        foreach (\App\Models\Results\SubjectResult::withoutGlobalScopes()->where('enrollment_id', $e->id)->where('round', 'FIRST')->get() as $row) {
+            $copy = $row->replicate();
+            $copy->round = $round;
+            $copy->save();
+        }
+        $attrs = $first->only(['appeal_max_subjects_snapshot', 'appeal_days_snapshot', 'rule_set_version_id']);
+
+        return ResultRelease::withoutGlobalScopes()->create(array_merge(array_filter($attrs, fn ($v) => $v !== null), [
+            'branch_id' => $this->branchA->id, 'academic_year_id' => $this->yearId, 'round' => $round, 'state' => $state,
+            'announced_at' => $state === 'ANNOUNCED' ? now() : null,
+            'appeal_deadline_at' => $state === 'ANNOUNCED' ? ($deadline ?? now()->addDays(3)) : null,
+        ]));
+    }
+
+    public static function lateRounds(): array
+    {
+        return [['SPECIAL'], ['SUPPLEMENTARY']];
+    }
+
+    /** @dataProvider lateRounds */
+    public function test_special_and_supplementary_rounds_can_be_appealed(string $round): void
+    {
+        $s = $this->announcedWorld();
+        $this->lateRound($s['fail1'], $round, 'ANNOUNCED');
+        $subject = $this->failedSubjects($s['fail1'], $round)[0];
+
+        $r = $this->file($s['fail1'], [$subject], $round)->assertStatus(201);
+
+        $this->assertSame($round, $this->appealRow((int) $r->json('data.id'))->round);
+        $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'APPEAL_FILED')->count());
+        $this->file($s['fail1'], [$subject], $round)->assertStatus(422)->assertJsonPath('code', 'appeal_exists');
+    }
+
+    /** @dataProvider lateRounds */
+    public function test_special_and_supplementary_rounds_obey_the_gate_and_their_own_deadline(string $round): void
+    {
+        $s = $this->announcedWorld();
+        $release = $this->lateRound($s['fail1'], $round, 'CENTRAL_APPROVED');
+        $subject = $this->failedSubjects($s['fail1'], $round)[0];
+
+        $this->file($s['fail1'], [$subject], $round)->assertStatus(422)->assertJsonPath('code', 'gate_denied');
+
+        $release->forceFill(['state' => 'ANNOUNCED', 'announced_at' => now(), 'appeal_deadline_at' => now()->addDay()])->save();
+        Carbon::setTestNow($release->appeal_deadline_at->copy()->addSecond());
+        $this->file($s['fail1'], [$subject], $round)->assertStatus(422)->assertJsonPath('code', 'deadline_passed');
         $this->assertSame(0, Appeal::withoutGlobalScopes()->count());
     }
 
