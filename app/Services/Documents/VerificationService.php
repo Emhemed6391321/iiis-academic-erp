@@ -45,7 +45,7 @@ class VerificationService
     }
 
     /** HMAC over the signed material, the stored snapshot hash and the archived file hash must all still agree. */
-    private function intact(IssuedDocument $document): bool
+    public function intact(IssuedDocument $document): bool
     {
         $key = (string) config('app.document_signature_key');
         $snapshot = IssuedDocumentSnapshot::query()->where('issued_document_id', $document->id)->first();

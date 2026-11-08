@@ -1,6 +1,7 @@
 {{-- 006 T037: issue an official document (pass forms first). Rendered only for a user holding a documents.issue_* permission while the module is open.
      Self-contained Alpine scope: logic lives in official_documents_script.blade.php (officialDocumentsScreen). --}}
 <div x-show="currentSection === 'official_documents'" x-cloak data-od-screen="issue" class="space-y-6" x-data="officialDocumentsScreen()">
+    @if(auth()->user()->hasPermission('documents.issue_branch|documents.issue_central'))
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الوثائق الرسمية</span>
@@ -62,4 +63,78 @@
 
         <div x-show="message" class="text-xs font-bold text-rose-700" data-od-message x-text="message"></div>
     </div>
+    @endif
+
+    @if(auth()->user()->hasPermission('documents.archive.view'))
+    <div class="p-6 md:p-8 rounded-[20px] border space-y-5" data-od-archive :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+        <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <h3 class="text-xl font-black tracking-tight" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">أرشيف الوثائق الصادرة</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">الوثيقة الصادرة لا تُعدَّل ولا تُحذف. إعادة الطباعة تخرج النسخة المؤرشفة نفسها، وإعادة الإصدار تنشئ رقماً جديداً، والإلغاء يتطلب سبباً.</p>
+        </div>
+
+        <div x-show="staleCount > 0" class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-xs font-bold" data-od-stale-banner>
+            <span x-text="staleCount"></span> وثيقة سارية تغيّرت نتائجها بعد إصدارها؛ يُنصح بإعادة إصدارها.
+            <button type="button" class="underline mr-2" @click="filters.stale = !filters.stale; loadArchive()" x-text="filters.stale ? 'عرض الكل' : 'عرض هذه الوثائق'"></button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <label class="text-xs font-bold space-y-1"><span>الرقم التسلسلي</span>
+                <input type="text" x-model="filters.serial" @keydown.enter.prevent="loadArchive()" data-od-filter-serial class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            <label class="text-xs font-bold space-y-1"><span>اسم الطالب</span>
+                <input type="text" x-model="filters.student" @keydown.enter.prevent="loadArchive()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            <label class="text-xs font-bold space-y-1"><span>الحالة</span>
+                <select x-model="filters.status" @change="loadArchive()" class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الحالات</option>
+                    <option value="VALID">سارية</option>
+                    <option value="PENDING_CENTRAL">بانتظار الاعتماد المركزي</option>
+                    <option value="REVOKED">ملغاة</option>
+                    <option value="REISSUED">أُعيد إصدارها</option>
+                </select></label>
+            <div class="flex items-end"><button type="button" data-od-action="archive-search" @click="loadArchive()" :disabled="archiveBusy" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">بحث</button></div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <table class="w-full text-xs text-right" data-od-archive-table>
+                <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'"><tr><th class="px-3 py-2.5 font-black">الرقم</th><th class="px-3 py-2.5 font-black">النوع</th><th class="px-3 py-2.5 font-black">الطالب</th><th class="px-3 py-2.5 font-black">الحالة</th><th class="px-3 py-2.5 font-black">الطباعة</th><th class="px-3 py-2.5 font-black"></th></tr></thead>
+                <tbody>
+                    <template x-for="d in archive" :key="d.id">
+                        <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                            <td class="px-3 py-2.5 font-mono" x-text="d.serial_label"></td>
+                            <td class="px-3 py-2.5" x-text="d.document_type_name"></td>
+                            <td class="px-3 py-2.5 font-bold" x-text="d.student_name"></td>
+                            <td class="px-3 py-2.5"><span x-text="statusLabel(d.status)"></span><span x-show="d.source_changed_at" class="mr-1 text-amber-700 font-black">(تغيّرت النتائج)</span></td>
+                            <td class="px-3 py-2.5" x-text="d.print_count"></td>
+                            <td class="px-3 py-2.5 space-x-reverse space-x-1.5 whitespace-nowrap">
+                                @if(auth()->user()->hasPermission('documents.reprint'))
+                                <a x-show="d.status === 'VALID'" :href="d.download_url" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg border text-[11px] font-bold">إعادة طباعة</a>
+                                @endif
+                                @if(auth()->user()->hasPermission('documents.approve_central'))
+                                <button type="button" x-show="d.status === 'PENDING_CENTRAL'" @click="approve(d)" class="px-2 py-1 rounded-lg border border-emerald-400 text-emerald-700 text-[11px] font-bold">اعتماد مركزي</button>
+                                @endif
+                                @if(auth()->user()->hasPermission('documents.reissue'))
+                                <button type="button" x-show="d.status === 'VALID'" @click="askReason(d, 'reissue')" class="px-2 py-1 rounded-lg border text-[11px] font-bold">إعادة إصدار</button>
+                                @endif
+                                @if(auth()->user()->hasPermission('documents.revoke'))
+                                <button type="button" x-show="d.status === 'VALID' || d.status === 'PENDING_CENTRAL'" @click="askReason(d, 'revoke')" class="px-2 py-1 rounded-lg border border-rose-400 text-rose-700 text-[11px] font-bold">إلغاء</button>
+                                @endif
+                            </td>
+                        </tr>
+                    </template>
+                    <tr x-show="!archive.length"><td colspan="6" class="px-3 py-4 text-center text-slate-500 font-bold">لا توجد وثائق مطابقة.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div x-show="action" class="rounded-xl border border-slate-300 p-4 space-y-3" data-od-reason-dialog>
+            <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : 'إعادة إصدار الوثيقة ') + action.doc.serial_label) : ''"></div>
+            <label class="text-xs font-bold space-y-1 block"><span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل، إلزامي)' : 'سبب إعادة الإصدار (إلزامي)'"></span>
+                <textarea x-model="action.reason" rows="2" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
+            <div class="flex gap-2">
+                <button type="button" data-od-action="confirm-reason" @click="confirmAction()" :disabled="archiveBusy" class="px-4 py-1.5 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">تأكيد</button>
+                <button type="button" @click="action = null" class="px-4 py-1.5 rounded-xl border text-xs font-bold">تراجع</button>
+            </div>
+        </div>
+        <div x-show="archiveMessage" class="text-xs font-bold text-rose-700" data-od-archive-message x-text="archiveMessage"></div>
+    </div>
+    @endif
 </div>
