@@ -21,7 +21,10 @@ class ImportBatch extends Model
         'failed', 'rejected', 'rolling_back', 'rolled_back',
     ];
 
-    public const PHASES = ['students', 'legacy', 'enrollments', 'marks', 'results', 'numbering', 'discrepancy', 'done'];
+    /** convert/parse/validate/completeness are the staging phases (no live write); the rest are the execution phases. */
+    public const STAGING_PHASES = ['convert', 'parse', 'validate', 'completeness'];
+
+    public const PHASES = ['convert', 'parse', 'validate', 'completeness', 'students', 'legacy', 'enrollments', 'marks', 'results', 'numbering', 'discrepancy', 'done'];
 
     public const TEMPLATE_TYPES = ['students', 'enrollments', 'marks'];
 

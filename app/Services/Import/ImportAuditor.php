@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Models\Import\ImportBatch;
+use App\Models\Import\ImportCodeMap;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 
@@ -29,6 +30,21 @@ class ImportAuditor
             approverId: $approverId,
             description: "{$event} {$batch->public_no}",
             payload: ['public_no' => $batch->public_no, 'template_type' => $batch->template_type] + $payload,
+        ), allowSystemActor: true);
+    }
+
+    /** A code-table line was added, edited or deactivated: old/new values and the mandatory reason (length enforced by the ledger). */
+    public function codeChanged(ImportCodeMap $map, ?array $old, array $new, string $reason): int
+    {
+        return $this->ledger->record(new AuditRecord(
+            eventType: 'IMPORT_CODE_CHANGED',
+            entityType: 'import_code_map',
+            entityId: $map->id,
+            old: $old,
+            new: $new,
+            reason: $reason,
+            description: "IMPORT_CODE_CHANGED {$map->map_type} {$map->external_code}",
+            payload: ['map_type' => $map->map_type, 'external_code' => $map->external_code, 'historical_name' => $map->historical_name],
         ), allowSystemActor: true);
     }
 

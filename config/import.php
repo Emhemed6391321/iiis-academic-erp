@@ -38,4 +38,31 @@ return [
 
     'template_types' => ['students', 'enrollments', 'marks'],
     'template_version' => 1,
+
+    // Accepted upload formats and the first year / last year a historical file may talk about (E_FUTURE_YEAR).
+    'upload_extensions' => ['xlsx', 'csv'],
+    'year_min' => 2015,
+    'year_max' => 2027,
+
+    // Marks file vocabulary. Term and round codes of the template -> this system's keys; the term decides which
+    // mark-sheet period keys count as "the same sheet" when looking for a live duplicate (empty prefix = any period).
+    'rounds' => ['1' => 'FIRST', '2' => 'SECOND', '3' => 'SPECIAL', '4' => 'SUPPLEMENTARY'],
+    'terms' => ['S1', 'S2', 'ANNUAL'],
+    'term_period_prefixes' => ['S1' => ['S1_'], 'S2' => ['S2_'], 'ANNUAL' => ['']],
+    'absence_flags' => ['0', 'A', 'B', 'C'],
+
+    // Identity rules.
+    'national_id_digits' => 12,
+    'libyan_nationalities' => ['ليبي', 'ليبية', 'ليبيا', 'libyan', 'LY'],
+    'legacy_number_lengths' => [9, 8],
+    'name_similarity_min' => 0.90,
+    'name_parts_min' => 3,
+
+    // Findings up to this many go into an xlsx report; more are streamed as CSV.
+    'report_xlsx_max' => 50000,
+
+    // Rows validated per transaction and the size of every live lookup (whereIn) batch.
+    'parse_chunk' => 1000,
+    'validate_chunk' => 500,
+    'lookup_batch' => 1000,
 ];

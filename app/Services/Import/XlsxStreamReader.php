@@ -43,6 +43,80 @@ class XlsxStreamReader
         return $result;
     }
 
+    /**
+     * A cheap upper estimate of the number of sheet rows BEFORE any conversion: the last row of the first sheet's
+     * <dimension> for an xlsx (no cell is read), the number of lines for a CSV. Null when it cannot be told.
+     */
+    public function estimateRows(string $source): ?int
+    {
+        if (! is_file($source)) {
+            return null;
+        }
+        if (strtolower(pathinfo($source, PATHINFO_EXTENSION)) === 'csv') {
+            $h = fopen($source, 'rb');
+            $lines = 0;
+            $last = "\n";
+            while (! feof($h)) {
+                $block = fread($h, 1048576);
+                if ($block === '' || $block === false) {
+                    break;
+                }
+                $lines += substr_count($block, "\n");
+                $last = substr($block, -1);
+            }
+            fclose($h);
+
+            return $lines + ($last === "\n" ? 0 : 1);
+        }
+        try {
+            $zip = new ZipArchive();
+            if ($zip->open($source) !== true) {
+                return null;
+            }
+            $names = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $names[$zip->getNameIndex($i)] = true;
+            }
+            $zip->close();
+            [$entry] = $this->locateFirstSheet($source, $names);
+            $x = $this->open($source, $entry);
+            $rows = null;
+            while ($x->read()) {
+                if ($x->nodeType === XMLReader::ELEMENT && $x->localName === 'dimension') {
+                    if (preg_match('/(\d+)$/', (string) $x->getAttribute('ref'), $m) === 1) {
+                        $rows = (int) $m[1];
+                    }
+                    break;
+                }
+                if ($x->nodeType === XMLReader::ELEMENT && $x->localName === 'sheetData') {
+                    break;
+                }
+            }
+            $x->close();
+            if ($rows === null) { // no <dimension> element: count the row tags, a plain scan with no XML parsing
+                $zip = new ZipArchive();
+                $zip->open($source);
+                $stream = $zip->getStream($entry);
+                $rows = 0;
+                $carry = '';
+                while ($stream !== false && ! feof($stream)) {
+                    $block = $carry . (string) fread($stream, 1048576);
+                    $rows += preg_match_all('/<row[\s>]/', $block);
+                    $carry = substr($block, -4); // shorter than the 5-char tag, so no tag is counted twice
+                    $block = null;
+                }
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+                $zip->close();
+            }
+
+            return $rows;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /** Normalisation shared by every cell of both formats. */
     public static function clean(string $value): string
     {

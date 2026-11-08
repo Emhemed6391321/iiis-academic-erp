@@ -25,9 +25,21 @@ class ImportRunner
 
     public function __construct(private readonly RunnerLock $lock, private readonly ImportAuditor $auditor) {}
 
-    public function registerPhase(string $phase, Closure $handler): void
+    /** @var string[] phases whose handler is NOT wrapped in the runner's transaction */
+    private array $plainPhases = [];
+
+    public function registerPhase(string $phase, Closure $handler, bool $transactional = true): void
     {
         $this->phases[$phase] = $handler;
+        $this->plainPhases = array_values(array_diff($this->plainPhases, [$phase]));
+        if (! $transactional) {
+            $this->plainPhases[] = $phase;
+        }
+    }
+
+    public function hasPhase(string $phase): bool
+    {
+        return isset($this->phases[$phase]);
     }
 
     public static function nextChunkSize(int $current, int $elapsedMs): int
@@ -66,18 +78,22 @@ class ImportRunner
 
             do {
                 $startedAt = microtime(true);
-                $outcome = DB::transaction(function () use ($batch, $handler, $chunk, $phase) {
+                $work = function () use ($batch, $handler, $chunk, $phase) {
                     $r = $handler($batch, $chunk);
                     $count = (int) ($r['processed'] ?? 0);
-                    if ($count > 0) {
+                    // Staging phases (convert/parse/validate) write no live record, so they return audit=false; the
+                    // batch-level events (uploaded, validated) are written by the phase itself.
+                    if ($count > 0 && ($r['audit'] ?? true)) {
                         $this->auditor->chunkCommitted($batch, $phase, (int) ($r['first_row_no'] ?? 0), (int) ($r['last_row_no'] ?? 0), array_values($r['ids'] ?? []));
+                        $batch->committed_count = (int) $batch->committed_count + $count;
                     }
-                    $batch->committed_count = (int) $batch->committed_count + $count;
                     $batch->cursor_row_id = $r['cursor'] ?? $batch->cursor_row_id;
                     $batch->save();
 
                     return $r;
-                });
+                };
+                // A plain phase manages its own transactions (a long file conversion must not hold the write lock).
+                $outcome = in_array($phase, $this->plainPhases, true) ? $work() : DB::transaction($work);
 
                 $processed += (int) ($outcome['processed'] ?? 0);
                 $chunks++;
