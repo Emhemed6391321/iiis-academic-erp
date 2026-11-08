@@ -129,10 +129,10 @@ description: "Task list for 006-official-documents (changelog 2.11.0)"
 **Goal**: Documents unit head / director issue diploma and grade-3 documents with their own signatories and counters.
 **Independent test**: issue `DIPLOMA_GENERAL_TRANSCRIPT` (minister + general director + exams director) and `DIPLOMA_PASS_STATEMENT`; branch user is refused.
 
-- [ ] T053 [P] [US4] Write `tests/Feature/Documents/CentralDocumentsTest.php`: five central types issue with the default signatories of FR-003, independent serial counters per type/year, branch user denied with permission reason, central type results gated by `ResultGate OFFICIAL_DOCUMENTS`, `DIPLOMA_PASS_STATEMENT` (text) and `DIPLOMA_PASS_FORM` (tabular) are separate types (Q-006a).
-- [ ] T054 [P] [US4] Create views `resources/views/documents/diploma_general_transcript.blade.php`, `diploma_pass_statement.blade.php` (textual: section, seat number, round, band, percentage, year, institute, city), `grade3_pass_statement.blade.php`, `grade3_transcript.blade.php` (tables only).
-- [ ] T055 [US4] Add payload mappers for these types in `app/Services/Documents/Payloads/` (central scope: issuer's institute line from template, not branch) and seed default signatory slots check; extend `IssuanceGate` scope rule (`SCOPE_FORBIDDEN` for branch users on CENTRAL types).
-- [ ] T056 [US4] Append central-type cases to `BranchIsolationTest` and verify `RolePermissionMatrixTest`/`BranchManagerPermissionsTest` counts updated for the 8 new permissions (update the expected counts in those existing tests).
+- [x] T053 [P] [US4] Write `tests/Feature/Documents/CentralDocumentsTest.php`: five central types issue with the default signatories of FR-003, independent serial counters per type/year, branch user denied with permission reason, central type results gated by `ResultGate OFFICIAL_DOCUMENTS`, `DIPLOMA_PASS_STATEMENT` (text) and `DIPLOMA_PASS_FORM` (tabular) are separate types (Q-006a).
+- [x] T054 [P] [US4] Create views `resources/views/documents/diploma_general_transcript.blade.php`, `diploma_pass_statement.blade.php` (textual: section, seat number, round, band, percentage, year, institute, city), `grade3_pass_statement.blade.php`, `grade3_transcript.blade.php` (tables only).
+- [x] T055 [US4] Add payload mappers for these types in `app/Services/Documents/Payloads/` (central scope: issuer's institute line from template, not branch) and seed default signatory slots check; extend `IssuanceGate` scope rule (`SCOPE_FORBIDDEN` for branch users on CENTRAL types).
+- [x] T056 [US4] Append central-type cases to `BranchIsolationTest` and verify `RolePermissionMatrixTest`/`BranchManagerPermissionsTest` counts updated for the 8 new permissions (update the expected counts in those existing tests).
 
 ---
 
@@ -141,11 +141,11 @@ description: "Task list for 006-official-documents (changelog 2.11.0)"
 **Goal**: Branch issues transfer-year general transcript (dual approval), transfer pass form, conduct certificate and student ID letter.
 **Independent test**: transfer general transcript stays `PENDING_CENTRAL` and not "valid" until the director approves.
 
-- [ ] T057 [P] [US5] Write `tests/Feature/Documents/DualApprovalTest.php`: `TRANSFER_GENERAL_TRANSCRIPT` -> `PENDING_CENTRAL`, public page shows `is_valid=false` and "pending"; `POST /documents/{id}/approve-central` only for `documents.approve_central` and only from `PENDING_CENTRAL` -> `VALID` (event + audit); dual approval applies to no other type (FR-028).
-- [ ] T058 [P] [US5] Write `tests/Feature/Documents/ActiveEnrollmentDocsTest.php`: `CONDUCT_CERTIFICATE` and `STUDENT_ID_LETTER` need an active `StudentEnrollment` (`annual_status='ENROLLED'`, not voided), not centrally approved results (R9); each gets serial + QR in the same registry.
-- [ ] T059 [P] [US5] Create views `resources/views/documents/transfer_general_transcript.blade.php`, `conduct_certificate.blade.php`, `student_id_letter.blade.php`.
-- [ ] T060 [US5] Implement `approveCentral` (service + `POST /documents/{id}/approve-central`) and the `PENDING_CENTRAL` branch in `DocumentIssuanceService::issue`; add UI "pending central approval" list for the director.
-- [ ] T061 [US5] Legacy route switch (R13): add flag `documents.use_new_issuance` handling in `StudentRegistryReportController` (`getEnrollmentCertificate`, `getGoodConductCertificate`) so that when true they delegate to the new service; default false; test in `tests/Feature/Documents/LegacyRoutesFlagTest.php` (old behaviour unchanged when false, old documents still verifiable).
+- [x] T057 [P] [US5] Write `tests/Feature/Documents/DualApprovalTest.php`: `TRANSFER_GENERAL_TRANSCRIPT` -> `PENDING_CENTRAL`, public page shows `is_valid=false` and "pending"; `POST /documents/{id}/approve-central` only for `documents.approve_central` and only from `PENDING_CENTRAL` -> `VALID` (event + audit); dual approval applies to no other type (FR-028).
+- [x] T058 [P] [US5] Write `tests/Feature/Documents/ActiveEnrollmentDocsTest.php`: `CONDUCT_CERTIFICATE` and `STUDENT_ID_LETTER` need an active `StudentEnrollment` (`annual_status='ENROLLED'`, not voided), not centrally approved results (R9); each gets serial + QR in the same registry.
+- [x] T059 [P] [US5] Create views `resources/views/documents/transfer_general_transcript.blade.php`, `conduct_certificate.blade.php`, `student_id_letter.blade.php`.
+- [x] T060 [US5] Implement `approveCentral` (service + `POST /documents/{id}/approve-central`) and the `PENDING_CENTRAL` branch in `DocumentIssuanceService::issue`; add UI "pending central approval" list for the director.
+- [x] T061 [US5] Legacy route switch (R13): add flag `documents.use_new_issuance` handling in `StudentRegistryReportController` (`getEnrollmentCertificate`, `getGoodConductCertificate`) so that when true they delegate to the new service; default false; test in `tests/Feature/Documents/LegacyRoutesFlagTest.php` (old behaviour unchanged when false, old documents still verifiable).
 
 ---
 

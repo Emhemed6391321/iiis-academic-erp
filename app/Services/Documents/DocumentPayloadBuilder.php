@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Services\AdminSettingsService;
 use App\Services\Documents\Payloads\PassFormPayload;
+use App\Services\Results\ResultLabels;
 use App\Support\Documents\HijriDate;
 use Carbon\CarbonInterface;
 
@@ -20,6 +21,15 @@ class DocumentPayloadBuilder
 {
     /** Document types whose result part is the pass-form family (US1). */
     public const PASS_FORM_TYPES = ['TRANSFER_PASS_FORM', 'DIPLOMA_PASS_FORM'];
+
+    /**
+     * Every document that prints an approved result (US1/US4/US5): the pass forms, the transcripts and the pass statements. They all
+     * read the same ResultsReadModel part; a statement just does not print the subject table.
+     */
+    public const RESULT_TYPES = [
+        'TRANSFER_PASS_FORM', 'DIPLOMA_PASS_FORM', 'TRANSFER_GENERAL_TRANSCRIPT',
+        'DIPLOMA_GENERAL_TRANSCRIPT', 'DIPLOMA_PASS_STATEMENT', 'GRADE3_PASS_STATEMENT', 'GRADE3_TRANSCRIPT',
+    ];
 
     public function __construct(private readonly PassFormPayload $passForms) {}
 
@@ -51,7 +61,7 @@ class DocumentPayloadBuilder
                 'gov' => (string) ($header['gov_line'] ?? ''),
                 'ministry' => (string) ($header['ministry_line'] ?? ''),
                 'department' => (string) ($header['department_line'] ?? ''),
-                'institute' => strtr((string) ($header['institute_line_template'] ?? ''), ['{branch_name}' => $branchName]),
+                'institute' => $this->instituteLine((string) ($header['institute_line_template'] ?? ''), $branchName, $type->scope === DocumentType::SCOPE_CENTRAL),
                 'city' => (string) ($branch?->city ?? ''),
                 'logos' => ['show' => (bool) ($header['show_logos'] ?? false)],
             ],
@@ -89,11 +99,21 @@ class DocumentPayloadBuilder
             'footer' => ['text' => (string) ($config['footer_text'] ?? '')],
         ];
 
-        if (in_array($type->code, self::PASS_FORM_TYPES, true) && $enrollment !== null) {
+        if (in_array($type->code, self::RESULT_TYPES, true) && $enrollment !== null) {
             $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
         }
 
         return $payload;
+    }
+
+    /** A central document is issued by the institute as a whole, so the branch part of the line is left out. */
+    private function instituteLine(string $template, string $branchName, bool $central): string
+    {
+        if (! $central) {
+            return strtr($template, ['{branch_name}' => $branchName]);
+        }
+
+        return trim(rtrim(trim(str_replace('{branch_name}', '', $template)), ' -'));
     }
 
     /** @param  array<string, mixed>  $payload */
@@ -105,6 +125,7 @@ class DocumentPayloadBuilder
         $payload['columns'] = $part['columns'];
         $payload['unit_word'] = (string) ($config['unit_word'] ?? '');
         $payload['doc']['round'] = $round;
+        $payload['doc']['round_label'] = ResultLabels::round($round);
         if ($enrollment->enrollment_type === 'INTISAB' && ! str_contains($payload['doc']['title'], 'انتساب')) {
             $payload['doc']['title'] .= ' - انتساب';
         }

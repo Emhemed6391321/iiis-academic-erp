@@ -77,6 +77,13 @@
             <button type="button" class="underline mr-2" @click="filters.stale = !filters.stale; loadArchive()" x-text="filters.stale ? 'عرض الكل' : 'عرض هذه الوثائق'"></button>
         </div>
 
+        @if(auth()->user()->hasPermission('documents.approve_central'))
+        <div class="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 p-3 text-xs font-bold flex flex-wrap items-center gap-3" data-od-pending-approval>
+            <span>وثائق بانتظار اعتمادك المركزي (كشف سنوات النقل وغيره مما يتطلب اعتماداً مركزياً).</span>
+            <button type="button" data-od-action="show-pending" @click="filters.status = 'PENDING_CENTRAL'; filters.stale = false; loadArchive()" class="px-3 py-1 rounded-lg border border-emerald-400 text-[11px] font-black">عرض القائمة</button>
+        </div>
+        @endif
+
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <label class="text-xs font-bold space-y-1"><span>الرقم التسلسلي</span>
                 <input type="text" x-model="filters.serial" @keydown.enter.prevent="loadArchive()" data-od-filter-serial class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>

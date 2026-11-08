@@ -7,6 +7,7 @@ use App\Exceptions\Results\GateDenied;
 use App\Models\AcademicYear;
 use App\Models\DocumentType;
 use App\Models\Student;
+use App\Models\StudentBehavior;
 use App\Models\StudentEnrollment;
 use App\Models\User;
 use App\Services\AdminSettingsService;
@@ -21,6 +22,10 @@ class IssuanceGate
 {
     /** Types that are lists of a whole class or branch rather than a document about one student's enrollment. */
     private const LIST_TYPES = ['SEAT_NUMBERS_LIST', 'MARK_SHEET'];
+
+    private const ACTIVE_ENROLLMENT_TYPES = ['CONDUCT_CERTIFICATE', 'STUDENT_ID_LETTER'];
+
+    private const SEVERE_LEVELS = ['LEVEL_3', 'LEVEL_4', 'EXPULSION'];
 
     public function __construct(private readonly ResultGate $resultGate, private readonly ResultsReadModel $results) {}
 
@@ -42,6 +47,7 @@ class IssuanceGate
         }
 
         $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
+        $this->assertCleanConductRecord($type, $student);
         $template = $type->publishedTemplate($enrollment?->academic_year_id ? (int) $enrollment->academic_year_id : null);
         if ($template === null) {
             throw new IssuanceBlocked('NO_TEMPLATE', 'لا يوجد قالب منشور لهذا النوع من الوثائق.');
@@ -71,8 +77,24 @@ class IssuanceGate
         if ($enrollment === null || (int) $enrollment->student_id !== (int) $student->id || $enrollment->voided_at !== null) {
             throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
         }
+        // R9: these two attest present enrollment, so the enrollment must still be ENROLLED (a result document may follow a closed year)
+        if (in_array($type->code, self::ACTIVE_ENROLLMENT_TYPES, true) && $enrollment->annual_status !== 'ENROLLED') {
+            throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
+        }
 
         return $enrollment;
+    }
+
+    /** The good-conduct certificate is never issued over a severe violation in the student's record (same rule as the legacy flow). */
+    private function assertCleanConductRecord(DocumentType $type, Student $student): void
+    {
+        if ($type->code !== 'CONDUCT_CERTIFICATE') {
+            return;
+        }
+        $severe = StudentBehavior::query()->where('student_id', $student->id)->whereIn('warning_level', self::SEVERE_LEVELS)->exists();
+        if ($severe) {
+            throw new IssuanceBlocked('CONDUCT_RECORD', 'لا يمكن إصدار شهادة حسن سيرة وسلوك: يوجد في سجل الطالب السلوكي مخالفة جسيمة مسجلة.');
+        }
     }
 
     private function assertResultsApproved(?StudentEnrollment $enrollment, string $round): void

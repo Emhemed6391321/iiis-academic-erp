@@ -29,6 +29,16 @@ abstract class PassFormTestCase extends DocumentsTestCase
         }
     }
 
+    /** Gives every signature slot of the given document codes a printed title and name (the client enters them in the settings screen). */
+    protected function fillSignatories(array $codes): void
+    {
+        foreach (DB::table('official_document_signatories')->whereIn('document_code', $codes)->get() as $row) {
+            DB::table('official_document_signatories')->where('id', $row->id)->update([
+                'custom_title_override' => $row->custom_title_override ?: 'مسمى', 'custom_name_override' => 'اسم ' . $row->slot_key,
+            ]);
+        }
+    }
+
     /** @return array<int, array<string, mixed>> twelve subject details, marks in hundredths */
     protected function twelve(): array
     {
