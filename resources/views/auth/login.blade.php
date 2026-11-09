@@ -66,7 +66,7 @@
                             }
                         },
                         fontFamily: {
-                            sans: ['Cairo', 'IBM Plex Sans Arabic', 'system-ui', 'sans-serif']
+                            sans: ['IBM Plex Sans Arabic', 'Cairo', 'system-ui', 'sans-serif']
                         },
                         boxShadow: {
                             'glow': '0 0 35px -5px rgba(43, 120, 165, 0.25)',
@@ -98,7 +98,7 @@
         svg.w-6 { width: 24px !important; height: 24px !important; max-width: 24px !important; max-height: 24px !important; }
         
         body {
-            font-family: 'Cairo', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }

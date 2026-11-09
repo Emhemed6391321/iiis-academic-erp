@@ -12,7 +12,7 @@
     <!-- Google Fonts: Cairo & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- TailwindCSS & Alpine.js -->
     <script src="{{ asset('js/tailwind.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com'"></script>
@@ -23,7 +23,7 @@
                 theme: {
                     extend: {
                         fontFamily: {
-                            sans: ['Cairo', 'Plus Jakarta Sans', 'sans-serif'],
+                            sans: ['IBM Plex Sans Arabic', 'Cairo', 'Plus Jakarta Sans', 'sans-serif'],
                             mono: ['Courier Prime', 'monospace']
                         },
                         colors: {
