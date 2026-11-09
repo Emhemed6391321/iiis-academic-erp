@@ -214,6 +214,7 @@ class AcademicSystemSeeder extends Seeder
 
         // Feature 005: the 17 results / appeals / enrollment-change / rollover / year-close permissions and the rollover_v2 setting (idempotent).
         (require database_path('migrations/2026_12_10_000007_seed_results_permissions_and_settings.php'))->up();
+        (require database_path('migrations/2026_12_12_000002_revoke_rollover_from_branch_manager.php'))->up();
 
         // 3. Branches
         $branchesData = [

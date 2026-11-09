@@ -50,8 +50,6 @@ class BranchManagerPermissionsTest extends TestCase
         'results.announce',
         'appeals.file',
         'enrollment_changes.request',
-        'rollover.plan',
-        'rollover.run',
         'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
     ];
 

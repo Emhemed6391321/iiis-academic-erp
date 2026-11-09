@@ -58,7 +58,7 @@ class ResultsSidebarNavigationTest extends MarksTestCase
     public function test_branch_exams_officer_links(): void
     {
         FeatureSwitch::set('results_rollover', true);
-        $this->assertLinks($this->html('branch_exams_officer', true), ['results', 'rounds', 'releases', 'appeals', 'enrollment-changes'], 'branch_exams_officer');
+        $this->assertLinks($this->html('branch_exams_officer', true), ['results', 'rounds', 'releases', 'appeals', 'rollover', 'enrollment-changes'], 'branch_exams_officer');
     }
 
     public function test_office_director_links(): void

@@ -123,7 +123,7 @@ Role abbreviations: DIR = `hq_studies_exams_office_director`, HQX = `hq_exams_di
 | `enrollment_changes.request` | 005 | BM, BEO |
 | `enrollment_changes.apply_suspension` | 005 | BEO |
 | `enrollment_changes.decide` | 005 | DIR (registry `decide_permission` of SUSPENSION / RESUME / WITHDRAWAL / NEXT_YEAR_TYPE_CHANGE; `EXCEPTIONAL_YEAR` keeps 002's `admin_requests.decide.exceptional_year`) |
-| `rollover.plan`, `rollover.run`, `rollover.override` (005's text `results.rollover_override` is a typo), `year.close`, `results.recompute_request`, `results.recompute_approve` | 005 | DIR (`rollover.plan/run` also BM for own branch) |
+| `rollover.plan`, `rollover.run`, `rollover.override` (005's text `results.rollover_override` is a typo), `year.close`, `results.recompute_request`, `results.recompute_approve` | 005 | DIR (client decision 2026-11-10: the rollover stays with the general administration; BM holds neither) |
 | `documents.issue_branch`, `documents.reprint` | 006 | BM, BEO |
 | `documents.issue_central`, `documents.reissue` | 006 | DOC |
 | `documents.approve_central`, `documents.revoke`, `documents.templates.manage`, `documents.archive.view` | 006 | DIR (`documents.archive.view` also DOC) |
