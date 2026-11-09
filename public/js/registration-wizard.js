@@ -442,7 +442,7 @@
                 }
                 w.saving = true;
                 try {
-                    var body = { payload: this.regDraftPayload(), current_step: Math.max(1, this.regTabIndex()) };
+                    var body = { payload: this.regDraftPayload(), current_step: Math.max(1, this.regTabIndex()), branch_id: this.regForm().branch_id || null };
                     var r;
                     if (!w.draftId) {
                         r = await api('/api/v1/registration-drafts', { method: 'POST', json: body });
