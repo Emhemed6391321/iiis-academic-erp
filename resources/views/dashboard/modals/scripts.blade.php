@@ -118,7 +118,7 @@
                 fontScale: 1.0,
 
                 fontOptions: [
-                    { key: 'ibm_plex', name: 'آي بي إم بلكس (IBM Plex Arabic)', family: "'IBM Plex Sans Arabic', sans-serif", desc: 'خط تقني رصين من كبرى شركات التقنية، دقيق جداً في الأرقام والمعدلات' }
+                    { key: 'ibm_plex', name: 'آي بي إم بلكس (IBM Plex Arabic)', family: "'IBM Plex Sans Arabic', sans-serif", desc: 'خط تقني رصين من كبرى شركات التقنية، دقيق جداً في الأرقام والمعدلات' },
                     { key: 'cairo', name: 'خط القاهرة (Cairo)', family: "'Cairo', sans-serif", desc: 'متزن ومثالي للشاشات والمعاملات الإدارية' },
                     { key: 'readex', name: 'ريدكس برو (Readex Pro)', family: "'Readex Pro', sans-serif", desc: 'خط عصري وهندسي انسيابي فائق الوضوح مخصص للتطبيقات الإدارية الحديثة' },
                     { key: 'almarai', name: 'المراعي (Almarai)', family: "'Almarai', sans-serif", desc: 'خط رسمي متوازن يجمع بين الاحترافية الإدارية والراحة البصرية العالية' },
