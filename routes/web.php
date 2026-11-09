@@ -23,6 +23,11 @@ Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])
 // ============================================================
 Route::middleware('auth')->group(function () {
 
+    // Temporary acceptance password for the new studies-and-exams screens (config/test_gate.php).
+    Route::get('/studies-test-access', [\App\Http\Controllers\TestGateController::class, 'show'])->name('test-gate.show');
+    Route::post('/studies-test-access', [\App\Http\Controllers\TestGateController::class, 'unlock'])->name('test-gate.unlock');
+    Route::post('/studies-test-access/end', [\App\Http\Controllers\TestGateController::class, 'lock'])->name('test-gate.lock');
+
     Route::get('/password/change', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'showChangeForm'])->name('password.change');
     Route::post('/password/update', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'updatePassword'])->name('password.update');
 });
