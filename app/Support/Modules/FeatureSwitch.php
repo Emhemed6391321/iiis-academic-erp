@@ -34,7 +34,12 @@ final class FeatureSwitch
             return false;
         }
 
-        return ! (self::readMap()[$module] ?? false);
+        if (self::readMap()[$module] ?? false) {
+            return false;
+        }
+
+        // A tester who entered the temporary password sees the module open in their own session only; the stored state is untouched.
+        return ! TestGate::unlocked();
     }
 
     public static function isOpen(string $module): bool

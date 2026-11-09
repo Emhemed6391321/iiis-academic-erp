@@ -115,6 +115,29 @@ class StudiesTestGateTest extends AcademicTestCase
         $this->years()->assertStatus(423);
     }
 
+    public function test_a_closed_module_opens_only_for_the_session_that_unlocked(): void
+    {
+        $this->closeGate();
+        $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertStatus(423);
+
+        $this->unlock()->assertRedirect('/');
+
+        $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertOk();
+        $this->assertFalse(\App\Support\Modules\FeatureSwitch::state()['marks_entry']);
+        $this->actingAs($this->superAdmin(), 'web')->get('/marks/sheets')->assertStatus(423);
+    }
+
+    public function test_opening_a_module_while_unlocked_audits_its_stored_state(): void
+    {
+        $this->closeGate();
+        $this->unlock()->assertRedirect('/');
+
+        $this->actingAs($this->admin(), 'web')->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => true, 'reason' => 'بعد القبول'])->assertOk();
+
+        $row = DB::table('system_audit_trails')->orderByDesc('id')->first();
+        $this->assertStringContainsString('"open":false', stripslashes((string) json_encode($row)));
+    }
+
     public function test_the_sidebar_group_appears_only_after_unlocking(): void
     {
         $this->closeGate();
