@@ -11,7 +11,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Cairo', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        sans: ['IBM Plex Sans Arabic', 'Cairo', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
         mono: ['Courier Prime', 'monospace'],
       },
       colors: {

@@ -110,20 +110,20 @@
                 // =========================================================================
                 themeMode: localStorage.getItem('institute_theme_mode') || 'light',
                 darkMode: false,
-                selectedFont: localStorage.getItem('institute_font') || 'cairo',
-                currentFontFamily: "'Cairo', sans-serif",
+                selectedFont: localStorage.getItem('institute_font') || 'ibm_plex',
+                currentFontFamily: "'IBM Plex Sans Arabic', sans-serif",
                 selectedThemeColor: localStorage.getItem('institute_theme_color') || 'ocean',
                 currentTheme: localStorage.getItem('institute_theme_color') || 'ocean',
                 uiDensity: localStorage.getItem('institute_ui_density') || 'standard',
                 fontScale: 1.0,
 
                 fontOptions: [
-                    { key: 'cairo', name: 'خط القاهرة (Cairo)', family: "'Cairo', sans-serif", desc: 'الخط الرسمي الافتراضي المعتمد للمنظومة، متزن ومثالي للشاشات والمعاملات الإدارية' },
+                    { key: 'ibm_plex', name: 'آي بي إم بلكس (IBM Plex Arabic)', family: "'IBM Plex Sans Arabic', sans-serif", desc: 'خط تقني رصين من كبرى شركات التقنية، دقيق جداً في الأرقام والمعدلات' }
+                    { key: 'cairo', name: 'خط القاهرة (Cairo)', family: "'Cairo', sans-serif", desc: 'متزن ومثالي للشاشات والمعاملات الإدارية' },
                     { key: 'readex', name: 'ريدكس برو (Readex Pro)', family: "'Readex Pro', sans-serif", desc: 'خط عصري وهندسي انسيابي فائق الوضوح مخصص للتطبيقات الإدارية الحديثة' },
                     { key: 'almarai', name: 'المراعي (Almarai)', family: "'Almarai', sans-serif", desc: 'خط رسمي متوازن يجمع بين الاحترافية الإدارية والراحة البصرية العالية' },
                     { key: 'tajawal', name: 'تجوال (Tajawal)', family: "'Tajawal', sans-serif", desc: 'خط حديث ذو مساحات مفتوحة يسهل قراءة الجداول والتقارير الأكاديمية الطويلة' },
                     { key: 'amiri', name: 'الخط الأميري (Amiri)', family: "'Amiri', serif", desc: 'خط نسخي كلاسيكي أصيل، فخم جداً ومثالي للشهادات والإفادات القرآنية والشرعية' },
-                    { key: 'ibm_plex', name: 'آي بي إم بلكس (IBM Plex Arabic)', family: "'IBM Plex Sans Arabic', sans-serif", desc: 'خط تقني رصين من كبرى شركات التقنية، دقيق جداً في الأرقام والمعدلات' }
                 ],
 
                 colorThemes: [
@@ -3856,7 +3856,7 @@ async initApp() {
                         const marker = L.marker([lat, lng], { icon: customIcon }).addTo(this.leafletMap);
 
                         const popupContent = `
-                            <div style="font-family: 'Cairo', sans-serif; direction: rtl; min-width: 220px; padding: 4px;">
+                            <div style="font-family: var(--app-font-family); direction: rtl; min-width: 220px; padding: 4px;">
                                 <div style="font-weight: 800; font-size: 13px; color: #1e293b; margin-bottom: 2px;">${b.name}</div>
                                 <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">📍 ${b.city || 'ليبيا'} • كود: ${b.code || 'BR'}</div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 6px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #e2e8f0;">
@@ -7653,7 +7653,7 @@ async loadBranchOperations() {
                     }
 
                     // 2. Font Family
-                    const savedFont = localStorage.getItem('institute_font') || 'cairo';
+                    const savedFont = localStorage.getItem('institute_font') || 'ibm_plex';
                     this.selectedFont = savedFont;
                     const fontObj = this.fontOptions.find(f => f.key === savedFont) || this.fontOptions[0];
                     this.currentFontFamily = fontObj.family;
