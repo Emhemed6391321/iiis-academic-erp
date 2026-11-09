@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'academic.year.active'  => EnsureActiveAcademicYear::class,
             'force.password_change' => \App\Http\Middleware\ForcePasswordChangeMiddleware::class,
             'security.headers'      => \App\Http\Middleware\SecurityHeadersMiddleware::class,
+            'test.gate'             => \App\Http\Middleware\RequireTestGate::class,
             'permission'            => \App\Http\Middleware\CheckPermission::class,
             'module.closed'         => \App\Http\Middleware\ModuleClosedMiddleware::class,
         ]);

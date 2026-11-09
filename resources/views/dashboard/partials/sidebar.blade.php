@@ -201,7 +201,7 @@
         {{-- 003 US10: «الهيكل الأكاديمي والقواعد». Rendered only for users holding one of the academic permissions (hq_it_office holds none,
              so nothing is rendered for it). Deliberately a separate group: nothing here lives under the locked study_and_exams «قريباً» block. --}}
         @php($acSidebarUser = auth()->user())
-        @if($acSidebarUser && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
+        @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الهيكل الأكاديمي والقواعد</span>
