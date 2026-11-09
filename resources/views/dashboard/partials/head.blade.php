@@ -158,7 +158,7 @@
     
     <style>
         :root {
-            --app-font-family: 'Cairo', sans-serif;
+            --app-font-family: 'IBM Plex Sans Arabic', sans-serif;
             --white: #ffffff;
             --bg-body: #f6f7fb;
             --bg-card: #ffffff;
@@ -305,7 +305,7 @@
             color: #0f172a;
             border-radius: 16px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--app-font-family);
             direction: rtl;
             text-align: right;
             border: 1px solid #e2e8f0;
@@ -446,7 +446,7 @@
                 }
 
                 // 2. Font Family
-                const savedFont = localStorage.getItem('institute_font') || 'cairo';
+                const savedFont = localStorage.getItem('institute_font') || 'ibm_plex';
                 const fontMap = {
                     'cairo': "'Cairo', sans-serif",
                     'readex': "'Readex Pro', sans-serif",
@@ -455,7 +455,7 @@
                     'amiri': "'Amiri', serif",
                     'ibm_plex': "'IBM Plex Sans Arabic', sans-serif"
                 };
-                const activeFamily = fontMap[savedFont] || "'Cairo', sans-serif";
+                const activeFamily = fontMap[savedFont] || "'IBM Plex Sans Arabic', sans-serif";
                 document.documentElement.style.setProperty('--app-font-family', activeFamily);
 
                 // 3. Theme Color
