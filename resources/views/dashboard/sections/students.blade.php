@@ -608,12 +608,13 @@
                             </div>
                             <div>
                                 <h4 class="font-extrabold text-xs text-slate-900 dark:text-white">توليد رقم القيد تلقائياً عند الحفظ</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">الصيغة: رقم الجنس (1 ذكر / 2 أنثى) + كود العام (26) + رقم تسلسلي (4 خانات) مثل: <strong class="text-[#2b78a5] font-mono">1260001</strong></p>
+                                @php($acNoYear = app(\App\Services\AcademicNumberGeneratorService::class)->yearCode(\App\Models\AcademicYear::where('is_current', true)->first()))
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">الصيغة: رقم الجنس (1 ذكر / 2 أنثى) + كود العام ({{ $acNoYear }}) + رقم تسلسلي (4 خانات) مثل: <strong class="text-[#2b78a5] font-mono">1{{ $acNoYear }}0001</strong></p>
                             </div>
                         </div>
                         <div class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 shadow-sm">
                             <span class="text-[10px] text-slate-400 block">معاينة البادئة:</span>
-                            <span class="font-mono font-black text-sm text-[#2b78a5] dark:text-sky-400" x-text="(createStudentModal.form.gender === 'FEMALE' ? '2' : '1') + '26XXXX'"></span>
+                            <span class="font-mono font-black text-sm text-[#2b78a5] dark:text-sky-400" x-text="(createStudentModal.form.gender === 'FEMALE' ? '2' : '1') + '{{ $acNoYear }}XXXX'"></span>
                         </div>
                     </div>
 
