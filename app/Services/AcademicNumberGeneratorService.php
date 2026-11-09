@@ -19,6 +19,21 @@ class AcademicNumberGeneratorService
      * [Gender: 1=Male, 2=Female][Year Code: 2-digits, e.g. 26][4-digit Sequence: 0001-9999]
      * Example: 1260001
      */
+    /** The two digits of the academic number that come from the year; the registration form previews the same value. */
+    public function yearCode(?AcademicYear $academicYear): string
+    {
+        if ($academicYear) {
+            if (preg_match('/(?:20)?(\d{2})/', $academicYear->code ?? '', $m)) {
+                return $m[1];
+            }
+            if (preg_match('/(\d{2})/', $academicYear->name ?? '', $m)) {
+                return $m[1];
+            }
+        }
+
+        return Carbon::now()->format('y');
+    }
+
     public function generate(Student $student): string
     {
         return DB::transaction(function () use ($student) {
@@ -26,16 +41,7 @@ class AcademicNumberGeneratorService
             $genderDigit = ($student->gender === 'FEMALE' || $student->gender === '2') ? '2' : '1';
 
             // 2. كود العام الدراسي (خانتبن) مثل: 26
-            $yearCode = Carbon::now()->format('y'); // 2-digit year e.g. '26'
-            
-            $academicYear = $student->enrolledAcademicYear ?? AcademicYear::where('is_current', true)->first();
-            if ($academicYear) {
-                if (preg_match('/(?:20)?(\d{2})/', $academicYear->code ?? '', $m)) {
-                    $yearCode = $m[1];
-                } elseif (preg_match('/(\d{2})/', $academicYear->name ?? '', $m)) {
-                    $yearCode = $m[1];
-                }
-            }
+            $yearCode = $this->yearCode($student->enrolledAcademicYear ?? AcademicYear::where('is_current', true)->first());
 
             // 3. البادئة: رقم الجنس + كود العام الدراسي (مثلاً: 126 أو 226)
             $prefix = "{$genderDigit}{$yearCode}";
