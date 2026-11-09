@@ -62,6 +62,7 @@ return [
     ],
 
     'events' => [
+        'TEST_GATE_UNLOCKED',
         // 001 safety foundation
         'DELETION_BLOCKED',
         'STUDENT_DELETED_PERMANENTLY',

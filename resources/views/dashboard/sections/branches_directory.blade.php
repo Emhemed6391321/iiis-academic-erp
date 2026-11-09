@@ -422,7 +422,7 @@
             <!-- 16. CENTRAL ADMINISTRATIVE SETTINGS HUB (الإعدادات الإدارية المركزية) -->
             <!-- ================================================================= -->
 
-@if(auth()->user() && auth()->user()->hasPermission('branch_exam_codes.manage'))
+@if(auth()->user() && \App\Support\Modules\TestGate::allows() && auth()->user()->hasPermission('branch_exam_codes.manage'))
 {{-- 003 T118: branch exam center codes 201..320 entry. Logic: public/js/academic-structure.js (acLoadExamCodes / acSaveExamCode). --}}
 <div x-show="currentSection === 'branches_directory'" x-cloak data-ac-write="branch-exam-codes" data-ac-screen="branch-exam-codes" class="mt-6 p-6 rounded-[20px] border space-y-4"
      :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">

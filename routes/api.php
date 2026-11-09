@@ -349,7 +349,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     // Feature 003 (academic structure): years, subject catalogue, sections, review items. Not behind a module
     // switch (FR-074): no module.closed and no ShieldedFeatureMiddleware. Every route names its permission.
     // =========================================================================
-    Route::prefix('academic')->group(function () {
+    Route::prefix('academic')->middleware('test.gate')->group(function () {
         $years = \App\Http\Controllers\Api\Academic\AcademicYearController::class;
         $catalog = \App\Http\Controllers\Api\Academic\SubjectCatalogController::class;
         Route::get('/years', [$years, 'index'])->middleware('permission:windows.view|academic_years.manage|rules.view|enrollments.view|catalog.manage|periods.manage');
