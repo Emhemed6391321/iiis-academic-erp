@@ -448,6 +448,9 @@ class StudentController extends Controller
                         description: 'قيد طالب مباشرة من الفرع (رقم القيد ' . $created->academic_number . ')',
                         payload: ['student_id' => $created->id, 'route' => 'DIRECT'],
                     ));
+
+                    // A direct enrolment gets the same follow-up as an approved file: computer exemption and the yearly ledger row.
+                    app(\App\Services\Registration\RegistrationEnrollmentService::class)->afterEnrollment($created->fresh(), $user, null);
                 }
 
                 if ($pending) {
