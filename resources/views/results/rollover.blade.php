@@ -46,11 +46,12 @@
 <body>
 <div class="page">
     <div class="bar">
-        <h1>الترحيل السنوي</h1>
+        <h1>{{ $canPlan ? 'الترحيل السنوي' : 'تجديد قيد المنتسبين' }}</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
     <div id="msg" role="status"></div>
 
+    @if($canPlan)
     <form method="get" action="/rollover" class="card" id="rollover-filters">
         <div class="filters">
             <label>من العام
@@ -179,6 +180,7 @@
                 </tbody>
             </table>
         </div>
+    @endif
     @endif
 
     <div class="card wrap" id="intisab-renewals">

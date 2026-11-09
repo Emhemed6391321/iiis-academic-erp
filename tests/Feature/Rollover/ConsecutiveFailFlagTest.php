@@ -73,7 +73,7 @@ class ConsecutiveFailFlagTest extends RolloverTestCase
         $this->assertSame(RolloverRun::STATUS_COMPLETED, $run->status);
         $item = $this->item($first);
 
-        $this->actingAs($this->resultsUser('branch_manager', $this->branchA))->postJson("/api/v1/rollover/items/{$item->id}/exceptional", ['notes' => 'قرار استثنائي'])->assertForbidden();
+        $this->actingAs($this->userWithPermissions(['rollover.plan', 'rollover.run'], $this->branchA))->postJson("/api/v1/rollover/items/{$item->id}/exceptional", ['notes' => 'قرار استثنائي'])->assertForbidden();
         $this->actingAs($this->director())->postJson("/api/v1/rollover/items/{$item->id}/exceptional", ['notes' => ''])->assertStatus(422)->assertJsonValidationErrors('notes');
         $this->actingAs($this->director())->postJson("/api/v1/rollover/items/{$item->id}/exceptional", ['notes' => 'سنة استثنائية بتوصية لجنة الدراسات'])
             ->assertOk()->assertJsonPath('data.outcome', 'EXCEPTIONAL')->assertJsonPath('data.status', 'PENDING');
