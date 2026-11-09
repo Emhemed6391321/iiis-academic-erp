@@ -51,7 +51,7 @@ class FeatureSwitchController extends Controller
         $open = (bool) $validated['open'];
 
         DB::transaction(function () use ($key, $open, $user, $validated): void {
-            $was = ! FeatureSwitch::isClosed($key);
+            $was = FeatureSwitch::state()[$key] ?? false;
             FeatureSwitch::set($key, $open, $user->id);
             app(AuditLedger::class)->record(new AuditRecord(
                 eventType: 'FEATURE_SWITCH_CHANGED',
