@@ -265,7 +265,7 @@ class RolePermissionMatrixTest extends TestCase
 
         $held = fn (string $role) => Role::where('name', $role)->firstOrFail()->permissions()->whereIn('code', $codes)->pluck('code')->sort()->values()->all();
         $this->assertSame(
-            ['appeals.file', 'enrollment_changes.request', 'results.announce', 'results.request_release', 'results.view', 'rollover.plan', 'rollover.run'],
+            ['appeals.file', 'enrollment_changes.request', 'results.announce', 'results.request_release', 'results.view'],
             $held('branch_manager'),
         );
         $this->assertSame(

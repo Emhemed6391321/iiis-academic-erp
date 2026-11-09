@@ -56,7 +56,8 @@ class RolloverPageController extends Controller
         $rows = [];
         $progress = null;
         $report = null;
-        if ($valid && $branchId !== null) {
+        // Client decision 2026-11-10: the rollover is general administration only; other holders of this page get the renewals list alone.
+        if ($user->hasPermission('rollover.plan') && $valid && $branchId !== null) {
             $run = RolloverRun::query()->where(['branch_id' => $branchId, 'from_year_id' => $from, 'to_year_id' => $to])->first();
             try {
                 if ($run !== null && ! in_array($run->status, [RolloverRun::STATUS_PLANNED, RolloverRun::STATUS_CANCELLED, RolloverRun::STATUS_REVERTED], true)) {

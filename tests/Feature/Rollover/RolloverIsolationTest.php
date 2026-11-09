@@ -31,7 +31,7 @@ class RolloverIsolationTest extends RolloverTestCase
 
     private function manager()
     {
-        return $this->resultsUser('branch_manager', $this->branchA);
+        return $this->userWithPermissions(['rollover.plan', 'rollover.run'], $this->branchA);
     }
 
     public function test_every_rollover_route_sits_in_the_module_group_with_a_specific_permission(): void

@@ -55,7 +55,7 @@ class ResultsPermissionMatrixTest extends AcademicTestCase
     public function test_branch_manager_defaults(): void
     {
         $this->assertSame($this->sorted([
-            'results.view', 'results.request_release', 'results.announce', 'appeals.file', 'enrollment_changes.request', 'rollover.plan', 'rollover.run',
+            'results.view', 'results.request_release', 'results.announce', 'appeals.file', 'enrollment_changes.request',
         ]), $this->held('branch_manager'));
     }
 
