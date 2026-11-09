@@ -125,11 +125,15 @@ if [ "__REFRESH__" = "1" ] || [ ! -f "$S/shared/database.sqlite" ]; then
   [ -n "$LIVE_DB" ] || LIVE_DB="$L/database/database.sqlite"
   case "$LIVE_DB" in /*) ;; *) LIVE_DB="$L/$LIVE_DB" ;; esac
   [ -f "$LIVE_DB" ] || { echo "live database not found: $LIVE_DB"; exit 3; }
+  [ "$(stat -c %s "$LIVE_DB")" -gt 1048576 ] || { echo "refusing: $LIVE_DB is empty or too small to be the live database"; exit 3; }
+  echo "source: $LIVE_DB ($(du -h "$LIVE_DB" | cut -f1))"
   rm -f "$S/shared/database.sqlite" "$S/shared/database.sqlite-wal" "$S/shared/database.sqlite-shm"
   cat > "$S/shared/snapshot.php" <<'PHP_EOF'
-<?php $p = new PDO('sqlite:' . $argv[1], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec('VACUUM INTO ' . $p->quote($argv[2]));
+<?php $p = new PDO('sqlite:' . $argv[1], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec('VACUUM INTO ' . $p->quote($argv[2])); $c = new PDO('sqlite:' . $argv[2]); echo 'students in copy: ', $c->query('SELECT COUNT(*) FROM students')->fetchColumn(), "\n";
 PHP_EOF
-  $PHP "$S/shared/snapshot.php" "$LIVE_DB" "$S/shared/database.sqlite"
+  SNAP_OUT=$($PHP "$S/shared/snapshot.php" "$LIVE_DB" "$S/shared/database.sqlite")
+  echo "$SNAP_OUT"
+  case "$SNAP_OUT" in *"students in copy: "[1-9]*) ;; *) echo "refusing: the copy has no students"; rm -f "$S/shared/snapshot.php" "$S/shared/database.sqlite"; exit 3 ;; esac
   rm -f "$S/shared/snapshot.php"
   [ -s "$S/shared/database.sqlite" ] || { echo "copy of the live database failed"; exit 3; }
   chmod 600 "$S/shared/database.sqlite"
@@ -187,6 +191,7 @@ if ($Ref -eq "") {
     exit 1
 }
 
+Set-Location (Resolve-Path "C:\Users\user\.gemini\antigravity-ide\scratch\*\academic_system" | Select-Object -First 1).Path
 $commit = (git rev-parse --verify "$Ref^{commit}")
 if ($LASTEXITCODE -ne 0) { exit 1 }
 $tar = Join-Path $env:TEMP "iiis-staging-$($commit.Substring(0, 8)).tar"
