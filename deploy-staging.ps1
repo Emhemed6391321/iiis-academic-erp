@@ -1,0 +1,187 @@
+<#
+  Separate test site on the production VPS. It never writes to the live site:
+  - live app dir and live database are only READ (read-only VACUUM INTO; APP_KEY read from .env);
+  - the live service, its web config and cron are not touched;
+  - code comes from a local git ref (scp), so nothing is pushed to GitHub;
+  - .env is built from a whitelist, so no live path or secret other than APP_KEY reaches the test site;
+  - no cron, mail goes to the log, backups go to the test site's own folder.
+
+  .\deploy-staging.ps1 -Preflight                 read-only report, changes nothing
+  .\deploy-staging.ps1 -Ref gate-003 -RefreshDb   first run: code + fresh copy of the live data
+  .\deploy-staging.ps1 -Ref gate-004              next release on the same data
+#>
+param (
+    [string]$Ref = "",
+    [switch]$Preflight,
+    [switch]$RefreshDb,
+    [int]$Port = 8081
+)
+
+$OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$server     = "root@102.203.201.67"
+$liveDir    = "/var/www/iiis_erp"
+$stagingDir = "/var/www/iiis_staging"
+$php        = "/usr/local/bin/frankenphp php-cli"
+
+function Invoke-Remote([string]$script) {
+    $script = $script.Replace("__LIVE__", $liveDir).Replace("__STAGING__", $stagingDir).Replace("__PHP__", $php)
+    $script = $script.Replace("__PORT__", "$Port").Replace("__REF__", $Ref).Replace("__REFRESH__", $(if ($RefreshDb) { "1" } else { "0" }))
+    $script = $script -replace "`r", ""
+    $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($script))
+    ssh -n $server "echo $encoded | base64 -d | bash"
+    return $LASTEXITCODE
+}
+
+$preflightScript = @'
+set -u
+PHP="__PHP__"
+cd __LIVE__
+echo "== system";  lsb_release -ds 2>/dev/null; free -m | sed -n 1,2p; df -h /var/www | tail -n1; nproc
+echo "== live";    git rev-parse --short HEAD; grep -E '^(APP_ENV|APP_URL|DB_CONNECTION)=' .env; ls -lh database/database.sqlite
+echo "== service"; systemctl cat iiis-erp.service | grep -E 'ExecStart|WorkingDirectory|Environment'; $PHP -v | head -n1
+echo "== port";    ss -ltn | grep -E ':(__PORT__|2019|80|443) ' || true
+echo "== firewall"; ufw status 2>/dev/null | head -n 12
+echo "== php ext (gd is needed from release 006)"; $PHP -m | grep -i -E '^(mbstring|gd|zlib|intl|pdo_sqlite)$'
+echo "== tools";   command -v composer || echo "composer: MISSING"
+echo "== test site"; ls -d __STAGING__ 2>/dev/null || echo "not created yet"
+'@
+
+$applyScript = @'
+set -e
+set -o pipefail
+S=__STAGING__
+L=__LIVE__
+PHP="__PHP__"
+export COMPOSER_ALLOW_SUPERUSER=1
+
+[ "$S" = "/var/www/iiis_staging" ] || { echo "refusing: unexpected test site path $S"; exit 2; }
+[ "$S" != "$L" ] || { echo "refusing: test site path equals live path"; exit 2; }
+
+mkdir -p "$S/shared/backups" "$S/shared/storage/app/public" "$S/shared/storage/logs" \
+         "$S/shared/storage/framework/cache/data" "$S/shared/storage/framework/sessions" "$S/shared/storage/framework/views"
+
+systemctl stop iiis-staging.service 2>/dev/null || true
+
+echo "== code: __REF__"
+rm -rf "$S/app.new"
+mkdir "$S/app.new"
+tar -xf "$S/incoming.tar" -C "$S/app.new"
+rm -f "$S/incoming.tar"
+rm -rf "$S/app.new/storage"
+ln -s "$S/shared/storage" "$S/app.new/storage"
+mkdir -p "$S/app.new/bootstrap/cache"
+
+echo "== settings"
+ENVF="$S/shared/.env"
+if [ ! -f "$ENVF" ]; then
+  KEY=$(grep -E '^APP_KEY=' "$L/.env" | tail -n1 | cut -d= -f2- | tr -d "\"'[:cntrl:]")
+  [ -n "$KEY" ] || { echo "APP_KEY not found"; exit 3; }
+  PASS=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-16)
+  HASH=$($PHP -r 'echo password_hash($argv[1], PASSWORD_BCRYPT);' "$PASS")
+  IP=$(echo "$SSH_CONNECTION" | awk '{print $3}')
+  umask 077
+  cat > "$ENVF" <<EOF
+APP_NAME="IIIS Test Site"
+APP_ENV=staging
+APP_KEY=$KEY
+APP_DEBUG=false
+APP_URL=http://$IP:__PORT__
+LOG_CHANNEL=single
+DB_CONNECTION=sqlite
+DB_DATABASE=$S/shared/database.sqlite
+SESSION_DRIVER=file
+SESSION_COOKIE=iiis_test_site_session
+SESSION_SECURE_COOKIE=false
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+MAIL_MAILER=log
+BACKUP_PREDEPLOY_DIR=$S/shared/backups
+STUDIES_TEST_GATE=true
+STUDIES_TEST_PASSWORD_HASH='$HASH'
+EOF
+  echo "################################################"
+  echo "TEST PASSWORD (shown once): $PASS"
+  echo "################################################"
+fi
+ln -sf "$ENVF" "$S/app.new/.env"
+grep -qx "DB_DATABASE=$S/shared/database.sqlite" "$ENVF" || { echo "refusing: .env does not point at the test database"; exit 2; }
+
+if [ "__REFRESH__" = "1" ] || [ ! -f "$S/shared/database.sqlite" ]; then
+  echo "== data: read-only copy of the live database"
+  LIVE_DB=$(grep -E '^DB_DATABASE=' "$L/.env" | tail -n1 | cut -d= -f2- | tr -d "\"'[:cntrl:]") || LIVE_DB=""
+  [ -n "$LIVE_DB" ] || LIVE_DB="$L/database/database.sqlite"
+  case "$LIVE_DB" in /*) ;; *) LIVE_DB="$L/$LIVE_DB" ;; esac
+  [ -f "$LIVE_DB" ] || { echo "live database not found: $LIVE_DB"; exit 3; }
+  rm -f "$S/shared/database.sqlite" "$S/shared/database.sqlite-wal" "$S/shared/database.sqlite-shm"
+  $PHP -r '$p = new PDO("sqlite:" . $argv[1], null, null, [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec("VACUUM INTO " . $p->quote($argv[2]));' "$LIVE_DB" "$S/shared/database.sqlite"
+  chmod 600 "$S/shared/database.sqlite"
+fi
+
+echo "== dependencies"
+cd "$S/app.new"
+command -v composer >/dev/null 2>&1 || { echo "composer not found"; exit 4; }
+composer install --no-dev --no-interaction --no-scripts --optimize-autoloader
+export DB_DATABASE="$S/shared/database.sqlite"
+$PHP artisan package:discover --ansi
+
+echo "== migrate (test database only)"
+$PHP artisan migrate --force
+$PHP artisan db:seed --class=SystemChangelogSeeder --force
+$PHP artisan db:seed --class=OfficialSignatoriesSeeder --force
+
+echo "== switch"
+rm -rf "$S/app"
+mv "$S/app.new" "$S/app"
+cd "$S/app"
+$PHP artisan storage:link --force 2>/dev/null || true
+$PHP artisan optimize:clear
+
+cat > /etc/systemd/system/iiis-staging.service <<EOF
+[Unit]
+Description=IIIS test site (separate from iiis-erp)
+After=network.target
+
+[Service]
+WorkingDirectory=$S/app
+ExecStart=/usr/local/bin/frankenphp php-server --root $S/app/public --listen :__PORT__
+Restart=on-failure
+MemoryMax=768M
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now iiis-staging.service
+sleep 2
+systemctl is-active iiis-staging.service
+curl -s -o /dev/null -w "test site /login: HTTP %{http_code}\n" "http://127.0.0.1:__PORT__/login"
+curl -s -o /dev/null -w "live site /login: HTTP %{http_code}\n" "http://127.0.0.1/login" || true
+echo "Test site OK: __REF__ on port __PORT__"
+'@
+
+if ($Preflight) {
+    exit (Invoke-Remote $preflightScript)
+}
+
+if ($Ref -eq "") {
+    Write-Host "Give -Ref <branch> or -Preflight." -ForegroundColor Red
+    exit 1
+}
+
+$commit = (git rev-parse --verify "$Ref^{commit}")
+if ($LASTEXITCODE -ne 0) { exit 1 }
+$tar = Join-Path $env:TEMP "iiis-staging-$($commit.Substring(0, 8)).tar"
+git archive --format=tar -o $tar $commit
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+ssh -n $server "mkdir -p $stagingDir"
+if ($LASTEXITCODE -ne 0) { Remove-Item $tar -Force; exit 1 }
+scp -q $tar "${server}:$stagingDir/incoming.tar"
+$scpCode = $LASTEXITCODE
+Remove-Item $tar -Force
+if ($scpCode -ne 0) { exit 1 }
+
+exit (Invoke-Remote $applyScript)
