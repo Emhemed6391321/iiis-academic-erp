@@ -1,4 +1,4 @@
-<#
+﻿<#
   Separate test site on the production VPS. It never writes to the live site:
   - live app dir and live database are only READ (read-only VACUUM INTO; APP_KEY read from .env);
   - the live service, its web config and cron are not touched;
@@ -30,7 +30,7 @@ function Invoke-Remote([string]$script) {
     $script = $script.Replace("__PORT__", "$Port").Replace("__REF__", $Ref).Replace("__REFRESH__", $(if ($RefreshDb) { "1" } else { "0" }))
     $script = $script -replace "`r", ""
     $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($script))
-    ssh -n $server "echo $encoded | base64 -d | bash"
+    ssh -n $server "echo $encoded | base64 -d | bash" | Out-Host
     return $LASTEXITCODE
 }
 
@@ -40,10 +40,16 @@ PHP="__PHP__"
 cd __LIVE__
 echo "== system";  lsb_release -ds 2>/dev/null; free -m | sed -n 1,2p; df -h /var/www | tail -n1; nproc
 echo "== live";    git rev-parse --short HEAD; grep -E '^(APP_ENV|APP_URL|DB_CONNECTION)=' .env; ls -lh database/database.sqlite
-echo "== service"; systemctl cat iiis-erp.service | grep -E 'ExecStart|WorkingDirectory|Environment'; $PHP -v | head -n1
+echo "== service"; systemctl cat iiis-erp.service | grep -E 'ExecStart|WorkingDirectory'
 echo "== port";    ss -ltn | grep -E ':(__PORT__|2019|80|443) ' || true
 echo "== firewall"; ufw status 2>/dev/null | head -n 12
-echo "== php ext (gd is needed from release 006)"; $PHP -m | grep -i -E '^(mbstring|gd|zlib|intl|pdo_sqlite)$'
+echo "== php version and extensions (gd is needed from release 006)"
+T=$(mktemp --suffix=.php)
+cat > "$T" <<'PHP_EOF'
+<?php echo PHP_VERSION, "\n"; foreach (['mbstring', 'gd', 'zlib', 'intl', 'pdo_sqlite'] as $e) { echo $e, ': ', extension_loaded($e) ? 'yes' : 'NO', "\n"; }
+PHP_EOF
+$PHP "$T"
+rm -f "$T"
 echo "== tools";   command -v composer || echo "composer: MISSING"
 echo "== test site"; ls -d __STAGING__ 2>/dev/null || echo "not created yet"
 '@
@@ -79,7 +85,12 @@ if [ ! -f "$ENVF" ]; then
   KEY=$(grep -E '^APP_KEY=' "$L/.env" | tail -n1 | cut -d= -f2- | tr -d "\"'[:cntrl:]")
   [ -n "$KEY" ] || { echo "APP_KEY not found"; exit 3; }
   PASS=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-16)
-  HASH=$($PHP -r 'echo password_hash($argv[1], PASSWORD_BCRYPT);' "$PASS")
+  cat > "$S/shared/hash.php" <<'PHP_EOF'
+<?php echo password_hash($argv[1], PASSWORD_BCRYPT);
+PHP_EOF
+  HASH=$($PHP "$S/shared/hash.php" "$PASS")
+  rm -f "$S/shared/hash.php"
+  case "$HASH" in '$2y$'*) ;; *) echo "password hash failed"; exit 3 ;; esac
   IP=$(echo "$SSH_CONNECTION" | awk '{print $3}')
   umask 077
   cat > "$ENVF" <<EOF
@@ -115,7 +126,12 @@ if [ "__REFRESH__" = "1" ] || [ ! -f "$S/shared/database.sqlite" ]; then
   case "$LIVE_DB" in /*) ;; *) LIVE_DB="$L/$LIVE_DB" ;; esac
   [ -f "$LIVE_DB" ] || { echo "live database not found: $LIVE_DB"; exit 3; }
   rm -f "$S/shared/database.sqlite" "$S/shared/database.sqlite-wal" "$S/shared/database.sqlite-shm"
-  $PHP -r '$p = new PDO("sqlite:" . $argv[1], null, null, [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec("VACUUM INTO " . $p->quote($argv[2]));' "$LIVE_DB" "$S/shared/database.sqlite"
+  cat > "$S/shared/snapshot.php" <<'PHP_EOF'
+<?php $p = new PDO('sqlite:' . $argv[1], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]); $p->exec('VACUUM INTO ' . $p->quote($argv[2]));
+PHP_EOF
+  $PHP "$S/shared/snapshot.php" "$LIVE_DB" "$S/shared/database.sqlite"
+  rm -f "$S/shared/snapshot.php"
+  [ -s "$S/shared/database.sqlite" ] || { echo "copy of the live database failed"; exit 3; }
   chmod 600 "$S/shared/database.sqlite"
 fi
 
