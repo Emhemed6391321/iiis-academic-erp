@@ -11,6 +11,7 @@ use App\Services\StudentDocumentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Registration\Concerns\BuildsRegistrationPayload;
 use Tests\Feature\Registration\RegistrationTestCase;
 use Tests\Support\BuildsEnrollmentFixtures;
 
@@ -18,6 +19,7 @@ use Tests\Support\BuildsEnrollmentFixtures;
 class CreateForRegistrationHookTest extends RegistrationTestCase
 {
     use BuildsEnrollmentFixtures;
+    use BuildsRegistrationPayload;
 
     private function pending(string $nid, array $overrides = []): Student
     {
@@ -36,6 +38,16 @@ class CreateForRegistrationHookTest extends RegistrationTestCase
         }
 
         return Student::withoutGlobalScopes()->find($s->id);
+    }
+
+    /** Staging QA 2026-11-09: the ordinary (direct) registration path skipped the ledger row. */
+    public function test_a_direct_registration_creates_its_ledger_row(): void
+    {
+        $id = $this->actingAs($this->managerA)->postJson('/api/v1/students', $this->registrationPayload([], $this->branchA->id))
+            ->assertCreated()->json('student.id');
+
+        $row = StudentEnrollment::withoutGlobalScopes()->where('student_id', $id)->sole();
+        $this->assertSame('REGISTRATION', $row->source);
     }
 
     public function test_enroll_creates_exactly_one_registration_row(): void
