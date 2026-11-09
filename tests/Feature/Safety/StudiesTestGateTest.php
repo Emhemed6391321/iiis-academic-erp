@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature\Safety;
+
+use App\Support\Modules\TestGate;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Tests\Support\AcademicTestCase;
+
+class StudiesTestGateTest extends AcademicTestCase
+{
+    private const PASSWORD = 'correct-horse-battery';
+
+    private ?\App\Models\User $admin = null;
+
+    /** superAdmin() builds a new user on every call; the gate is per user, so a test needs one stable account. */
+    private function admin(): \App\Models\User
+    {
+        return $this->admin ??= $this->superAdmin();
+    }
+
+    private function closeGate(string $password = self::PASSWORD): void
+    {
+        config(['test_gate.enabled' => true, 'test_gate.password_hash' => $password === '' ? '' : password_hash($password, PASSWORD_BCRYPT)]);
+        RateLimiter::clear('studies-test-gate:' . $this->admin()->id . ':127.0.0.1');
+    }
+
+    private function unlock(string $password = self::PASSWORD)
+    {
+        return $this->actingAs($this->admin(), 'web')->post('/studies-test-access', ['password' => $password]);
+    }
+
+    private function years()
+    {
+        return $this->actingAs($this->admin(), 'web')->getJson('/api/v1/academic/years');
+    }
+
+    public function test_with_the_gate_off_the_screens_answer_and_the_page_does_not_exist(): void
+    {
+        config(['test_gate.enabled' => false]);
+
+        $this->years()->assertOk();
+        $this->actingAs($this->admin(), 'web')->get('/studies-test-access')->assertNotFound();
+    }
+
+    public function test_a_locked_session_gets_423_even_as_super_admin(): void
+    {
+        $this->closeGate();
+
+        $this->years()->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+    }
+
+    public function test_the_wrong_password_keeps_it_closed(): void
+    {
+        $this->closeGate();
+
+        $this->unlock('wrong-password-here')->assertSessionHasErrors('password');
+        $this->years()->assertStatus(423);
+    }
+
+    public function test_the_right_password_opens_it_for_this_session_and_is_audited(): void
+    {
+        $this->closeGate();
+        $before = DB::table('system_audit_trails')->count();
+
+        $this->unlock()->assertRedirect('/');
+
+        $this->years()->assertOk();
+        $this->assertSame($before + 1, DB::table('system_audit_trails')->count());
+    }
+
+    public function test_an_unset_password_can_never_unlock(): void
+    {
+        $this->closeGate('');
+
+        $this->unlock('')->assertSessionHasErrors('password');
+        $this->years()->assertStatus(423);
+    }
+
+    public function test_the_unlock_belongs_to_the_user_who_entered_the_password(): void
+    {
+        $this->closeGate();
+        $this->unlock()->assertRedirect('/');
+        $this->years()->assertOk();
+
+        $this->actingAs($this->superAdmin(), 'web')->getJson('/api/v1/academic/years')->assertStatus(423);
+    }
+
+    public function test_the_unlock_expires(): void
+    {
+        $this->closeGate();
+        config(['test_gate.ttl_hours' => 8]);
+
+        $this->withSession([TestGate::SESSION_KEY => ['user_id' => $this->admin()->id, 'at' => time() - 8 * 3600 - 1]]);
+        $this->years()->assertStatus(423);
+    }
+
+    public function test_repeated_wrong_passwords_block_even_the_right_one(): void
+    {
+        $this->closeGate();
+        for ($i = 0; $i < 5; $i++) {
+            $this->unlock('wrong-password-here');
+        }
+
+        $this->unlock()->assertSessionHasErrors('password');
+        $this->years()->assertStatus(423);
+    }
+
+    public function test_ending_the_test_closes_it_again(): void
+    {
+        $this->closeGate();
+        $this->unlock();
+
+        $this->actingAs($this->admin(), 'web')->post('/studies-test-access/end')->assertRedirect('/');
+        $this->years()->assertStatus(423);
+    }
+
+    public function test_the_sidebar_group_appears_only_after_unlocking(): void
+    {
+        $this->closeGate();
+
+        $this->actingAs($this->admin(), 'web')->get('/')->assertDontSee('data-ac-sidebar-group', false);
+        $this->unlock();
+        $this->actingAs($this->admin(), 'web')->get('/')->assertSee('data-ac-sidebar-group', false);
+    }
+}
