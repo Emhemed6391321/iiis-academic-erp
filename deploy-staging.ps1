@@ -9,10 +9,12 @@
   .\deploy-staging.ps1 -Preflight                 read-only report, changes nothing
   .\deploy-staging.ps1 -Ref gate-003 -RefreshDb   first run: code + fresh copy of the live data
   .\deploy-staging.ps1 -Ref gate-004              next release on the same data
+  .\deploy-staging.ps1 -SetTestPassword           choose the test password (test site only)
 #>
 param (
     [string]$Ref = "",
     [switch]$Preflight,
+    [switch]$SetTestPassword,
     [switch]$RefreshDb,
     [int]$Port = 8081
 )
@@ -24,9 +26,10 @@ $server     = "root@102.203.201.67"
 $liveDir    = "/var/www/iiis_erp"
 $stagingDir = "/var/www/iiis_staging"
 $php        = "/usr/local/bin/frankenphp php-cli"
+$testHash   = ""
 
 function Invoke-Remote([string]$script) {
-    $script = $script.Replace("__LIVE__", $liveDir).Replace("__STAGING__", $stagingDir).Replace("__PHP__", $php)
+    $script = $script.Replace("__LIVE__", $liveDir).Replace("__STAGING__", $stagingDir).Replace("__PHP__", $php).Replace("__HASH__", $testHash)
     $script = $script.Replace("__PORT__", "$Port").Replace("__REF__", $Ref).Replace("__REFRESH__", $(if ($RefreshDb) { "1" } else { "0" }))
     $script = $script -replace "`r", ""
     $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($script))
@@ -181,6 +184,40 @@ curl -s -o /dev/null -w "test site /login: HTTP %{http_code}\n" "http://127.0.0.
 curl -s -o /dev/null -w "live site /login: HTTP %{http_code}\n" "http://127.0.0.1/login" || true
 echo "Test site OK: __REF__ on port __PORT__"
 '@
+
+$setPasswordScript = @'
+set -e
+S=__STAGING__
+[ "$S" = "/var/www/iiis_staging" ] || { echo "refusing: unexpected test site path $S"; exit 2; }
+ENVF="$S/shared/.env"
+[ -f "$ENVF" ] || { echo "test site not created yet"; exit 3; }
+HASH='__HASH__'
+case "$HASH" in '$2y$'*) ;; *) echo "bad hash"; exit 3 ;; esac
+umask 077
+grep -v '^STUDIES_TEST_PASSWORD_HASH=' "$ENVF" > "$ENVF.new"
+printf "STUDIES_TEST_PASSWORD_HASH='%s'\n" "$HASH" >> "$ENVF.new"
+mv "$ENVF.new" "$ENVF"
+cd "$S/app"
+__PHP__ artisan cache:clear
+systemctl restart iiis-staging.service
+sleep 1
+systemctl is-active iiis-staging.service
+echo "Test password updated on the test site."
+'@
+
+if ($SetTestPassword) {
+    $first  = Read-Host "New test password (12 characters or more, English letters and numbers)" -AsSecureString
+    $second = Read-Host "Repeat it" -AsSecureString
+    $plain  = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($first))
+    $again  = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($second))
+    if ($plain -cne $again) { Write-Host "The two entries differ." -ForegroundColor Red; exit 1 }
+    if ($plain.Length -lt 12) { Write-Host "Too short: 12 characters or more." -ForegroundColor Red; exit 1 }
+    $env:IIIS_TP = $plain
+    $testHash = (& "C:\xampp\php\php.exe" -r "echo password_hash(getenv('IIIS_TP'), PASSWORD_BCRYPT);")
+    Remove-Item Env:\IIIS_TP
+    if ($testHash -notlike '$2y$*') { Write-Host "Could not hash the password." -ForegroundColor Red; exit 1 }
+    exit (Invoke-Remote $setPasswordScript)
+}
 
 if ($Preflight) {
     exit (Invoke-Remote $preflightScript)
