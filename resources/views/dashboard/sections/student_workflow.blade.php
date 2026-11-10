@@ -136,12 +136,12 @@
 
         <!-- Scope Switcher (Pending vs Completed) -->
         <div class="flex items-center space-x-1 space-x-reverse bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-            <button @click="studentWorkflow.filters.scope = 'pending'; loadWorkflowData()"
+            <button @click="studentWorkflow.filters.scope = 'pending'; reloadWorkflowFirstPage()"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
                     :class="studentWorkflow.filters.scope === 'pending' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
                 الطلبات المعلقة
             </button>
-            <button @click="studentWorkflow.filters.scope = 'completed'; loadWorkflowData()"
+            <button @click="studentWorkflow.filters.scope = 'completed'; reloadWorkflowFirstPage()"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
                     :class="studentWorkflow.filters.scope === 'completed' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
                 الطلبات المنتهية
@@ -189,7 +189,7 @@
     <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center gap-3">
         <!-- Branch Selector -->
         <div class="w-full md:w-48">
-            <select x-model="studentWorkflow.filters.branch_id" @change="loadWorkflowData()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="studentWorkflow.filters.branch_id" @change="reloadWorkflowFirstPage()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
                 <option value="all">كافة الفروع</option>
                 <template x-for="b in branches" :key="b.id">
                     <option :value="b.id" x-text="b.name"></option>
@@ -199,7 +199,7 @@
 
         <!-- Multi-Column Sorting -->
         <div class="w-full md:w-44">
-            <select x-model="studentWorkflow.filters.sort_by" @change="loadWorkflowData()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="studentWorkflow.filters.sort_by" @change="reloadWorkflowFirstPage()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
                 <option value="newest">الترتيب: الأحدث أولاً</option>
                 <option value="oldest">الترتيب: الأقدم أولاً</option>
                 <option value="youngest">الترتيب: الأصغر سناً</option>
@@ -210,7 +210,7 @@
 
         <!-- Per page -->
         <div class="w-full md:w-32">
-            <select x-model="studentWorkflow.filters.per_page" @change="loadWorkflowData()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="studentWorkflow.filters.per_page" @change="reloadWorkflowFirstPage()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
                 <option value="10">10 طلبات</option>
                 <option value="25">25 طلباً</option>
                 <option value="50">50 طلباً</option>
@@ -222,12 +222,20 @@
         <div class="flex-1 w-full relative">
             <input type="text"
                    x-model="studentWorkflow.filters.search"
-                   @input.debounce.400ms="loadWorkflowData()"
+                   @input.debounce.400ms="reloadWorkflowFirstPage()"
                    placeholder="بحث بالاسم، رقم القيد، أو مبررات الطلب..."
                    class="w-full pl-4 pr-10 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500">
             <svg class="w-4 h-4 text-slate-400 absolute right-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
+        </div>
+    </div>
+
+        <div data-wf-pagination x-show="['status','system','transfer'].includes(studentWorkflow.activeTab) && studentWorkflow.pagination.total > 0" x-cloak class="flex flex-wrap items-center justify-between gap-3 px-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+        <span x-text="'عدد الطلبات: ' + studentWorkflow.pagination.total + ' — الصفحة ' + studentWorkflow.pagination.current_page + ' من ' + studentWorkflow.pagination.last_page"></span>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="goWorkflowPage(studentWorkflow.pagination.current_page - 1)" :disabled="studentWorkflow.pagination.current_page <= 1 || studentWorkflow.loading" class="px-3 py-1.5 rounded-lg border disabled:opacity-40">السابق</button>
+            <button type="button" @click="goWorkflowPage(studentWorkflow.pagination.current_page + 1)" :disabled="studentWorkflow.pagination.current_page >= studentWorkflow.pagination.last_page || studentWorkflow.loading" class="px-3 py-1.5 rounded-lg border disabled:opacity-40">التالي</button>
         </div>
     </div>
 
@@ -268,24 +276,26 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-black"
-                                          :class="req.type === 'PAUSE'
+                                          :class="req.request_type === 'PAUSE'
                                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
                                               : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900'"
-                                          x-text="req.type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد'"></span>
+                                          x-text="req.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد'"></span>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch?.name || 'الفرع الرئيسي'"></p>
-                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year?.name || ''"></p>
+                                    <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch_name || '—'"></p>
+                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <div class="flex flex-col items-center">
-                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student_age ? `${req.student_age} سنة` : '-'"></span>
-                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.absent_count || 0} يوم`"></span>
+                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student?.age ? `${req.student.age} سنة` : '-'"></span>
+                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 max-w-xs">
                                     <p class="text-slate-700 dark:text-slate-300 truncate" :title="req.reason" x-text="req.reason || 'لم يتم تدوين مبرر'"></p>
-                                    <p class="text-[10px] text-slate-400 mt-0.5" x-text="req.request_date"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5" x-text="req.created_at"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
@@ -358,23 +368,25 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[11px]">
-                                        <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300" x-text="req.current_study_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
+                                        <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300" x-text="req.old_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
                                         <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
-                                        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-black" x-text="req.requested_study_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-black" x-text="req.new_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch?.name || 'الفرع الرئيسي'"></p>
-                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year?.name || ''"></p>
+                                    <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch_name || '—'"></p>
+                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <div class="flex flex-col items-center">
-                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student_age ? `${req.student_age} سنة` : '-'"></span>
-                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.absent_count || 0} يوم`"></span>
+                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student?.age ? `${req.student.age} سنة` : '-'"></span>
+                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 max-w-xs">
                                     <p class="text-slate-700 dark:text-slate-300 truncate" :title="req.reason" x-text="req.reason || 'لم يحدد سبب'"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
@@ -446,11 +458,13 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[11px]">
-                                        <span class="text-slate-700 dark:text-slate-300" x-text="req.from_branch?.name || 'فرع الأصل'"></span>
+                                        <span class="text-slate-700 dark:text-slate-300" x-text="req.from_branch_name || '—'"></span>
                                         <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
-                                        <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="req.to_branch?.name || 'الفرع المستقبل'"></span>
+                                        <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="req.to_branch_name || '—'"></span>
                                     </div>
                                     <p class="text-[10px] text-slate-400 truncate max-w-xs mt-0.5" :title="req.reason" x-text="`المبرر: ${req.reason || '-'}`"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
                                 </td>
                                 <td class="py-3 px-4">
                                     <template x-if="req.central_affairs_statement">
@@ -859,10 +873,10 @@
             <div class="p-6 space-y-4 text-xs">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1">
                     <p class="font-bold text-slate-700 dark:text-slate-200">
-                        الطالب: <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="studentWorkflow.decisionModal.requestData?.student?.first_name + ' ' + studentWorkflow.decisionModal.requestData?.student?.family_name"></span>
+                        الطالب: <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="studentWorkflow.decisionModal.requestData?.student?.full_name || '—'"></span>
                     </p>
                     <p class="text-slate-500">
-                        الطلب: <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.type === 'status' ? (studentWorkflow.decisionModal.requestData?.type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد') : 'تغيير صفة القيد'"></span>
+                        الطلب: <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.type === 'status' ? (studentWorkflow.decisionModal.requestData?.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد') : 'تغيير صفة القيد'"></span>
                     </p>
                     <p class="text-slate-500">
                         المبرر: <span class="text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.requestData?.reason || '-'"></span>
@@ -939,10 +953,10 @@
             <div class="p-6 space-y-4 text-xs">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1">
                     <p class="font-bold text-slate-700 dark:text-slate-200">
-                        الطالب: <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="studentWorkflow.transferModal.requestData?.student?.first_name + ' ' + studentWorkflow.transferModal.requestData?.student?.family_name"></span>
+                        الطالب: <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="studentWorkflow.transferModal.requestData?.student?.full_name || '—'"></span>
                     </p>
                     <p class="text-slate-500">
-                        مسار النقل: من <span class="font-bold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.transferModal.requestData?.from_branch?.name"></span> إلى <span class="font-bold text-indigo-600" x-text="studentWorkflow.transferModal.requestData?.to_branch?.name"></span>
+                        مسار النقل: من <span class="font-bold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.transferModal.requestData?.from_branch_name"></span> إلى <span class="font-bold text-indigo-600" x-text="studentWorkflow.transferModal.requestData?.to_branch_name"></span>
                     </p>
                 </div>
 
