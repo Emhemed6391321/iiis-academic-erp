@@ -70,6 +70,16 @@
     <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4"
          @click="if (window.innerWidth < 1024 && $event.target.closest('button')) closeMobileSidebar()">
         
+        {{-- Recently visited screens of this user (public/js/nav-tools.js). --}}
+        <div data-nav-recent data-user="{{ auth()->id() }}" x-show="!sidebarCollapsed && $store.nav && $store.nav.visible().length" x-cloak>
+            <div class="px-3 text-[11px] font-extrabold mb-2"><span>زرتها مؤخراً</span></div>
+            <div class="grid grid-cols-2 gap-1.5">
+                <template x-for="r in ($store.nav ? $store.nav.visible() : [])" :key="r.key">
+                    <button type="button" @click="$store.nav.open(r)" :title="r.label" class="px-2.5 py-2 text-[11px] font-bold text-right leading-tight"><span class="block truncate" x-text="r.label"></span></button>
+                </template>
+            </div>
+        </div>
+
         <!-- 1. الرئيسية والقيادة -->
         <div>
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2">

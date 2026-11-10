@@ -5,6 +5,13 @@
             
             <!-- Brand & Sidebar Toggle -->
             <div class="flex items-center space-x-3 space-x-reverse flex-shrink-0">
+                {{-- Back to the previous screen (public/js/nav-tools.js). --}}
+                <button type="button" data-nav-back x-show="$store.nav && $store.nav.history.length" x-cloak @click.stop="$store.nav.back()"
+                        title="رجوع إلى الشاشة السابقة" aria-label="رجوع"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d] shadow-md hover:opacity-90 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    <span class="hidden sm:inline">رجوع</span>
+                </button>
                 <button @click.stop="toggleSidebar()" 
                         type="button"
                         :aria-expanded="(isDesktopView() ? !sidebarCollapsed : mobileSidebarOpen).toString()"
