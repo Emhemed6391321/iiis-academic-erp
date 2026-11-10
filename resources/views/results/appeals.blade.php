@@ -38,6 +38,9 @@
         #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
         a { color: #14268d; }
+        .sl-list { display: flex; flex-direction: column; gap: 2px; }
+        .sl-item { text-align: right; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; font-family: inherit; font-size: 13px; cursor: pointer; }
+        .sl-item:hover { background: #e2e8f0; }
     </style>
     @include('partials.service-page')
 </head>
@@ -85,8 +88,13 @@
         <div class="card" id="file-card">
             <h2>تقديم طعن جديد</h2>
             <div class="form">
-                <label>رقم قيد الطالب
-                    <input type="number" id="f-enrollment" min="1" placeholder="رقم القيد">
+                <label>الطالب
+                    <div class="student-lookup" data-year="{{ $yearId ?? $years->firstWhere('is_current', true)?->id }}" style="min-width:280px">
+                        <input type="text" class="sl-input" placeholder="الاسم أو الرقم الأكاديمي" autocomplete="off">
+                        <input type="hidden" class="sl-value" id="f-enrollment">
+                        <div class="sl-list"></div>
+                        <div class="small sl-note"></div>
+                    </div>
                 </label>
                 <label>الدور
                     <select id="f-round">
@@ -216,6 +224,7 @@
     </div>
 </div>
 
+<script src="/js/student-lookup.js"></script>
 <script>
 (function () {
     const msg = document.getElementById('msg');
@@ -248,7 +257,7 @@
         load.addEventListener('click', async function () {
             const enrollment = document.getElementById('f-enrollment').value;
             const round = document.getElementById('f-round').value;
-            if (!enrollment) { show(false, 'أدخل رقم قيد الطالب.'); return; }
+            if (!enrollment) { show(false, 'اختر الطالب أولاً.'); return; }
             const r = await get('/api/v1/appeals/eligible-subjects?enrollment_id=' + encodeURIComponent(enrollment) + '&round=' + encodeURIComponent(round));
             if (!r.ok) { show(false, problems(r.json)); return; }
             const d = r.json.data;

@@ -33,6 +33,9 @@
         #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
         a { color: #14268d; }
+        .sl-list { display: flex; flex-direction: column; gap: 2px; }
+        .sl-item { text-align: right; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; font-family: inherit; font-size: 13px; cursor: pointer; }
+        .sl-item:hover { background: #e2e8f0; }
     </style>
     @include('partials.service-page')
 </head>
@@ -87,8 +90,13 @@
                         @endforeach
                     </select>
                 </label>
-                <label>رقم قيد الطالب
-                    <input type="number" id="n-enrollment" min="1" placeholder="رقم القيد">
+                <label>الطالب
+                    <div class="student-lookup" data-year="{{ $years->firstWhere('is_current', true)?->id }}" style="min-width:280px">
+                        <input type="text" class="sl-input" placeholder="الاسم أو الرقم الأكاديمي" autocomplete="off">
+                        <input type="hidden" class="sl-value" id="n-enrollment">
+                        <div class="sl-list"></div>
+                        <div class="small sl-note"></div>
+                    </div>
                 </label>
                 <label>العام المستهدف (اختياري)
                     <select id="n-year">
@@ -167,6 +175,7 @@
     </div>
 </div>
 
+<script src="/js/student-lookup.js"></script>
 <script>
 (function () {
     const msg = document.getElementById('msg');
@@ -191,7 +200,7 @@
     const submit = document.getElementById('n-submit');
     if (submit) {
         submit.addEventListener('click', function () {
-            if (!val('n-enrollment')) { show(false, 'أدخل رقم قيد الطالب.'); return; }
+            if (!val('n-enrollment')) { show(false, 'اختر الطالب أولاً.'); return; }
             const body = { type: val('n-type'), enrollment_id: parseInt(val('n-enrollment'), 10), reason: val('n-reason') };
             if (val('n-year')) body.target_year_id = parseInt(val('n-year'), 10);
             if (val('n-target')) body.target_type = val('n-target');
