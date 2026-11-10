@@ -285,11 +285,68 @@ class StudentFileController extends Controller
             'review_notes' => 'nullable|string|max:500',
         ]);
 
-        $excuse->update([
-            'status'       => $request->status,
-            'reviewed_by'  => Auth::id() ?? 1,
-            'review_notes' => $request->review_notes,
-        ]);
+        $user = Auth::user();
+        $student = Student::withoutGlobalScopes()->find($excuse->student_id);
+        if (!$user || !$student || (!$user->hasGlobalAccessScope() && (int) $user->branch_id !== (int) $student->branch_id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا تملك صلاحية البت في عذر طالب من فرع آخر.',
+            ], 403);
+        }
+
+        if ($excuse->status !== 'PENDING') {
+            return response()->json([
+                'success' => false,
+                'message' => 'تم البت في هذا العذر مسبقاً.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($request, $excuse, $student, $user) {
+            // Only a PENDING excuse can be decided; the guarded update stops a double decision.
+            $updated = ExcuseRequest::where('id', $excuse->id)->where('status', 'PENDING')->update([
+                'status'       => $request->status,
+                'reviewed_by'  => $user->id,
+                'review_notes' => $request->review_notes,
+            ]);
+            if (!$updated) {
+                return;
+            }
+
+            if ($request->status === 'APPROVED') {
+                // Unexcused absence inside the excuse dates becomes excused absence. PRESENT and LATE rows stay as they are.
+                $rows = StudentAttendance::withoutGlobalScopes()
+                    ->where('student_id', $excuse->student_id)
+                    ->whereBetween('record_date', [
+                        $excuse->start_date->toDateString(),
+                        ($excuse->end_date ?? $excuse->start_date)->toDateString(),
+                    ])
+                    ->whereIn('status', ['ABSENT', 'ABSENT_UNEXCUSED'])
+                    ->get(['id', 'record_date', 'status']);
+
+                if ($rows->isNotEmpty()) {
+                    StudentAttendance::withoutGlobalScopes()
+                        ->whereIn('id', $rows->pluck('id'))
+                        ->update(['status' => 'EXCUSED', 'updated_by' => $user->id]);
+                }
+
+                SystemAuditTrail::log(
+                    eventType: 'EXCUSE_APPROVED',
+                    description: "اعتماد عذر الطالب {$student->full_name} وتحويل {$rows->count()} يوم غياب إلى غياب بعذر.",
+                    payload: [
+                        'excuse_id'      => $excuse->id,
+                        'student_id'     => $student->id,
+                        'attendance_ids' => $rows->pluck('id')->all(),
+                        'dates'          => $rows->pluck('record_date')->map(fn ($d) => (string) $d)->all(),
+                    ],
+                    userId: $user->id,
+                    branchId: $student->branch_id,
+                    modelType: ExcuseRequest::class,
+                    modelId: $excuse->id,
+                );
+            }
+        });
+
+        $excuse->refresh();
 
         return response()->json([
             'success' => true,

@@ -196,7 +196,6 @@
                         <button @click="toggleFieldCategory('account')" class="text-[11px] text-purple-700 dark:text-purple-400 hover:underline">تبديل الفئة</button>
                     </div>
                     <div class="grid grid-cols-1 gap-2 text-xs">
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="username" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">اسم المستخدم المعتمد</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="email" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">البريد الإلكتروني الجامعي</span></label>
                     </div>
                 </div>
@@ -217,7 +216,6 @@
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="guardian_relationship" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">صلة القرابة</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="guardian_phone" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">هاتف ولي الأمر</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="emergency_contact" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">جهة اتصال الطوارئ البديلة</span></label>
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="bus_route" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">خط الحافلة / النقل</span></label>
                     </div>
                 </div>
 
@@ -236,7 +234,6 @@
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="current_study_year_id" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">المرحلة / السنة الدراسية</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="department_id" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">القسم والشعبة التخصصية</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="study_type" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">صفة القيد (نظامي / انتساب)</span></label>
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="registration_type" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">نوع التسجيل (مستجد / منقول)</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="previous_school" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">المؤسسة التعليمية السابقة</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="previous_level" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">المستوى الدراسي السابق</span></label>
                     </div>
@@ -256,7 +253,6 @@
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="blood_type" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">فصيلة الدم</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="chronic_diseases" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">بيان الأمراض المزمنة</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="allergies" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">الحساسيات الدوائية والغذائية</span></label>
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="skills" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">المهارات والمواهب المعتمدة</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="is_special_needs" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">تحديد ذوي الاحتياجات الخاصة</span></label>
                     </div>
                 </div>
@@ -275,7 +271,7 @@
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="national_id_doc" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">صورة إثبات الهوية / الرقم الوطني</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="birth_certificate_doc" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300 font-semibold">شهادة الميلاد الإلكترونية</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="education_form_doc" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">استمارة التعليم والثانوية</span></label>
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="equivalency_doc" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">وثيقة المعادلة والمستندات</span></label>
+                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="equivalency_doc" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">صحيفة المعادلة</span><span class="text-[10px] text-slate-400 mr-1">لمن سُجّل مباشرة في السنة الثانية أو الثالثة</span></label>
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer"><input type="checkbox" value="medical_report_path" x-model="dataQuality.selectedFields" class="rounded text-teal-600 focus:ring-teal-500"><span class="text-slate-700 dark:text-slate-300">التقرير الطبي / الكشف الصحي</span></label>
                     </div>
                 </div>

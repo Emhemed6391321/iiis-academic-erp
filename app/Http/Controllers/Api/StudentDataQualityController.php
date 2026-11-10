@@ -32,7 +32,6 @@ class StudentDataQualityController extends Controller
         'passport_number' => ['label' => 'رقم الجواز', 'category' => 'personal', 'type' => 'string'],
 
         // 2. بيانات الحساب والنظام
-        'username' => ['label' => 'اسم المستخدم المعتمد', 'category' => 'account', 'type' => 'string'],
         'email' => ['label' => 'البريد الإلكتروني الجامعي', 'category' => 'account', 'type' => 'string'],
 
         // 3. بيانات الاتصال والأسرة
@@ -42,7 +41,6 @@ class StudentDataQualityController extends Controller
         'guardian_relationship' => ['label' => 'صلة القرابة', 'category' => 'contact', 'type' => 'string'],
         'guardian_phone' => ['label' => 'هاتف ولي الأمر', 'category' => 'contact', 'type' => 'string'],
         'emergency_contact' => ['label' => 'جهة اتصال الطوارئ البديلة', 'category' => 'contact', 'type' => 'string'],
-        'bus_route' => ['label' => 'خط الحافلة / النقل', 'category' => 'contact', 'type' => 'string'],
 
         // 4. البيانات الأكاديمية
         'branch_id' => ['label' => 'الفرع الأكاديمي', 'category' => 'academic', 'type' => 'id'],
@@ -50,7 +48,6 @@ class StudentDataQualityController extends Controller
         'current_study_year_id' => ['label' => 'المرحلة / السنة الدراسية', 'category' => 'academic', 'type' => 'id'],
         'department_id' => ['label' => 'القسم والشعبة التخصصية', 'category' => 'academic', 'type' => 'id'],
         'study_type' => ['label' => 'صفة القيد (نظامي / انتساب)', 'category' => 'academic', 'type' => 'string'],
-        'registration_type' => ['label' => 'نوع التسجيل (مستجد / منقول)', 'category' => 'academic', 'type' => 'string'],
         'previous_school' => ['label' => 'المؤسسة التعليمية السابقة', 'category' => 'academic', 'type' => 'string'],
         'previous_level' => ['label' => 'المستوى الدراسي السابق', 'category' => 'academic', 'type' => 'string'],
 
@@ -59,7 +56,6 @@ class StudentDataQualityController extends Controller
         'blood_type' => ['label' => 'فصيلة الدم', 'category' => 'health', 'type' => 'string'],
         'chronic_diseases' => ['label' => 'بيان الأمراض المزمنة', 'category' => 'health', 'type' => 'string'],
         'allergies' => ['label' => 'الحساسيات الدوائية والغذائية', 'category' => 'health', 'type' => 'string'],
-        'skills' => ['label' => 'المهارات والمواهب المعتمدة', 'category' => 'health', 'type' => 'string'],
         'is_special_needs' => ['label' => 'تحديد ذوي الاحتياجات الخاصة', 'category' => 'health', 'type' => 'boolean_special'],
 
         // 6. المستندات والملفات المرفوعة
@@ -67,8 +63,20 @@ class StudentDataQualityController extends Controller
         'national_id_doc' => ['label' => 'صورة إثبات الهوية / الرقم الوطني', 'category' => 'documents', 'type' => 'file'],
         'birth_certificate_doc' => ['label' => 'شهادة الميلاد الإلكترونية', 'category' => 'documents', 'type' => 'file'],
         'education_form_doc' => ['label' => 'استمارة التعليم والثانوية', 'category' => 'documents', 'type' => 'file'],
-        'equivalency_doc' => ['label' => 'وثيقة المعادلة والمستندات', 'category' => 'documents', 'type' => 'file'],
+        'equivalency_doc' => ['label' => 'صحيفة المعادلة', 'category' => 'documents', 'type' => 'file'],
         'medical_report_path' => ['label' => 'التقرير الطبي / الكشف الصحي', 'category' => 'documents', 'type' => 'file'],
+    ];
+
+    /**
+     * Document checks read the student documents table (the file tabs store uploads there).
+     */
+    protected array $directEntrants = [];
+
+    protected array $documentTypesByField = [
+        'national_id_doc' => ['NATIONAL_ID_CARD', 'PASSPORT_COPY'],
+        'birth_certificate_doc' => ['BIRTH_CERT', 'FOREIGN_BIRTH_CERT'],
+        'education_form_doc' => ['BASIC_EDUCATION_CERT'],
+        'equivalency_doc' => ['EQUIVALENCY_CERT'],
     ];
 
     /**
@@ -77,6 +85,8 @@ class StudentDataQualityController extends Controller
     public function auditDeficiencies(Request $request): JsonResponse
     {
         $selectedFields = $request->input('fields', array_keys($this->fieldsCatalog));
+        // Keys that are no longer in the catalog (removed fields) are ignored.
+        $selectedFields = array_values(array_filter((array) $selectedFields, fn ($k) => is_string($k) && isset($this->fieldsCatalog[$k])));
         $branchId = $request->input('branch_id', 'all');
         $user = Auth::user();
         if ($user && !$user->hasGlobalAccessScope() && !empty($user->branch_id)) {
@@ -90,7 +100,7 @@ class StudentDataQualityController extends Controller
 
         // Query active students only
         $query = Student::where('academic_status', 'ENROLLED_ACTIVE')
-            ->with(['branch', 'studyYear', 'department']);
+            ->with(['branch', 'studyYear', 'department', 'documents:id,student_id,document_type']);
 
         if ($branchId !== 'all' && !empty($branchId)) {
             $query->where('branch_id', (int)$branchId);
@@ -114,6 +124,7 @@ class StudentDataQualityController extends Controller
         }
 
         $students = $query->get();
+        $this->directEntrants = in_array('equivalency_doc', $selectedFields, true) ? $this->directEntrantIds($students) : [];
         $totalStudents = $students->count();
 
         $deficientStudents = [];
@@ -155,6 +166,7 @@ class StudentDataQualityController extends Controller
                 $deficientStudents[] = [
                     'id' => $student->id,
                     'academic_number' => $student->academic_number,
+                    'national_id' => $student->national_id,
                     'full_name' => $student->first_name . ' ' . $student->father_name . ' ' . $student->grandfather_name . ' ' . $student->family_name,
                     'branch_id' => $student->branch_id,
                     'branch_name' => $student->branch?->name ?? 'الفرع الرئيسي',
@@ -226,6 +238,33 @@ class StudentDataQualityController extends Controller
     /**
      * Check if a specific field is considered deficient.
      */
+    /**
+     * Student ids that entered directly at level 2 or higher: a live enrollment row of the entry year at level 2+,
+     * or an approved grade-level enrollment request. Only these need the equivalency document.
+     */
+    protected function directEntrantIds(\Illuminate\Support\Collection $students): array
+    {
+        $ids = $students->pluck('id')->all();
+        if (empty($ids)) {
+            return [];
+        }
+        $fromEnrollments = \Illuminate\Support\Facades\DB::table('student_enrollments as e')
+            ->join('study_years as y', 'y.id', '=', 'e.study_year_id')
+            ->join('students as s', 's.id', '=', 'e.student_id')
+            ->whereIn('e.student_id', $ids)
+            ->whereNull('e.voided_at')
+            ->whereColumn('e.academic_year_id', 's.enrolled_academic_year_id')
+            ->where('y.level_order', '>=', 2)
+            ->pluck('e.student_id')->all();
+        $fromRequests = \Illuminate\Support\Facades\DB::table('administrative_requests')
+            ->whereIn('student_id', $ids)
+            ->where('request_type', \App\Models\AdministrativeRequest::TYPE_GRADE_LEVEL)
+            ->where('status', \App\Models\AdministrativeRequest::STATUS_APPROVED)
+            ->pluck('student_id')->all();
+
+        return array_flip(array_merge($fromEnrollments, $fromRequests));
+    }
+
     protected function checkFieldDeficiency(Student $student, string $fieldKey, string $type): bool
     {
         switch ($type) {
@@ -257,6 +296,14 @@ class StudentDataQualityController extends Controller
                 return false;
 
             case 'file':
+                if ($fieldKey === 'equivalency_doc' && !isset($this->directEntrants[$student->id])) {
+                    return false;
+                }
+                if (isset($this->documentTypesByField[$fieldKey])) {
+                    return !$student->documents->contains(
+                        fn ($d) => in_array($d->document_type, $this->documentTypesByField[$fieldKey], true)
+                    );
+                }
                 $val = $student->$fieldKey;
                 // Double check: DB path must exist, and actual file must exist on disk
                 if (empty($val)) {
