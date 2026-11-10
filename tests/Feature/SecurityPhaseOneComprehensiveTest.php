@@ -251,7 +251,7 @@ class SecurityPhaseOneComprehensiveTest extends TestCase
         $webRes = $this->get('/verify/' . $doc->document_uuid);
         $webRes->assertOk()
             ->assertSee('وثيقة أصلية ومعتمدة رسمياً')
-            ->assertSee('HMAC-SHA256')
+            ->assertDontSee($doc->hash_signature)
             ->assertDontSee($this->studentBranch1->national_id)
             ->assertDontSee($this->studentBranch1->phone);
 
