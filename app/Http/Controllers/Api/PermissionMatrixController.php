@@ -58,6 +58,21 @@ class PermissionMatrixController extends Controller
 
         $isEnabled = $request->has('enabled') ? $request->boolean('enabled') : $request->boolean('assigned');
 
+        if (!$currentUser->isSuperAdmin()) {
+            if ((int) $currentUser->role_id === (int) $role->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'لا يمكنك تعديل صلاحيات دورك الوظيفي.',
+                ], 403);
+            }
+            if ($isEnabled && !$currentUser->hasPermission($permission->code)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'لا يمكنك منح صلاحية لا تملكها.',
+                ], 403);
+            }
+        }
+
         if ($isEnabled) {
             $role->permissions()->syncWithoutDetaching([$request->permission_id]);
         } else {
@@ -100,6 +115,13 @@ class PermissionMatrixController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح: تعديل مسمى الدور يتطلب صلاحية إدارة الأدوار.',
+            ], 403);
+        }
+
+        if ($role->name === 'super_admin' && !$currentUser->isSuperAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكن تعديل دور المدير العام.',
             ], 403);
         }
 

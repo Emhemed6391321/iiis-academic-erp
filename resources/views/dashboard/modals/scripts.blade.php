@@ -290,9 +290,9 @@
                         'audit': 'audit.view',
                         'admin_settings': 'admin_settings.view|admin_settings.manage',
                         'settings': 'windows.view|windows.manage',
-                        'bug-reports': 'system.monitor',
-                        'error_monitoring': 'system.monitor'
+                        'bug-reports': 'system.monitor'
                     };
+                    if (section === 'error_monitoring') return !!this.isSuperAdmin;
                     const required = sectionPermMap[section];
                     return required ? this.hasPermission(required) : true;
                 },
@@ -1174,7 +1174,9 @@
                 userPermissionsOverrides: {},
                 userPermissionsSubmitting: false,
                 gradeLogsList: [],
+                gradeLogsMeta: { current_page: 1, last_page: 1, total: 0 },
                 systemAuditTrailsList: [],
+                systemAuditMeta: { current_page: 1, last_page: 1, total: 0 },
                 liveAlertsList: [],
                 liveAlertsUnreadCount: 0,
                 
@@ -4815,8 +4817,8 @@ async loadBranchOperations() {
                         alert('يرجى ملء الحقول الإلزامية: الاسم الكامل، البريد الإلكتروني، والدور الوظيفي.');
                         return;
                     }
-                    if (this.userModalMode === 'create' && (!this.userForm.password || this.userForm.password.length < 6)) {
-                        alert('كلمة المرور مطلوبة ويجب ألا تقل عن 6 خانات.');
+                    if (this.userModalMode === 'create' && (!this.userForm.password || this.userForm.password.length < 8)) {
+                        alert('كلمة المرور مطلوبة ويجب ألا تقل عن 8 خانات.');
                         return;
                     }
 
@@ -4920,8 +4922,8 @@ async loadBranchOperations() {
 
                 async submitResetPassword() {
                     if (!this.resetPasswordTarget) return;
-                    if (this.resetPasswordForm.password.length < 6) {
-                        alert('يجب ألا تقل كلمة المرور عن 6 أحرف أو أرقام');
+                    if (this.resetPasswordForm.password.length < 8) {
+                        alert('يجب ألا تقل كلمة المرور عن 8 خانات');
                         return;
                     }
                     if (this.resetPasswordForm.password !== this.resetPasswordForm.password_confirmation) {
@@ -4966,6 +4968,9 @@ async loadBranchOperations() {
                                     this.userPermissionsOverrides[perm.id] = perm.override_type || 'none';
                                 }
                             }
+                        } else {
+                            this.showUserPermissionsModal = false;
+                            alert(data.message || 'تعذر عرض صلاحيات المستخدم');
                         }
                     } catch (e) {
                         console.error('Error fetching user permissions:', e);
@@ -5071,24 +5076,26 @@ async loadBranchOperations() {
                     }
                 },
 
-                async loadSystemAuditTrails() {
+                async loadSystemAuditTrails(page = 1) {
                     try {
-                        const res = await fetch('/api/v1/audit/system-trails', { headers: { 'Accept': 'application/json' } });
+                        const res = await fetch('/api/v1/audit/system-trails?page=' + page, { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
                         if (data.success) {
                             this.systemAuditTrailsList = data.trails || [];
+                            this.systemAuditMeta = data.meta || { current_page: 1, last_page: 1, total: this.systemAuditTrailsList.length };
                         }
                     } catch (e) {
                         console.error('Error loading system audit trails:', e);
                     }
                 },
 
-                async loadAuditLogs() {
+                async loadAuditLogs(page = 1) {
                     try {
-                        const res = await fetch('/api/v1/audit/grade-logs', { headers: { 'Accept': 'application/json' } });
+                        const res = await fetch('/api/v1/audit/grade-logs?page=' + page, { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
                         if (data.success) {
                             this.gradeLogsList = data.logs || data.data || [];
+                            this.gradeLogsMeta = data.meta || { current_page: 1, last_page: 1, total: this.gradeLogsList.length };
                         }
                     } catch (e) {
                         console.error('Error loading audit logs:', e);
@@ -5396,7 +5403,7 @@ async loadBranchOperations() {
                     }
                 },
 
-                async toggleMatrixPermission(roleId, permId, assigned) {
+                async toggleMatrixPermission(roleId, permId, assigned, el) {
                     try {
                         const res = await fetch('/api/v1/permissions/toggle', {
                             method: 'POST',
@@ -5406,9 +5413,16 @@ async loadBranchOperations() {
                         const data = await res.json();
                         if (data.success) {
                             this.showToast('تم تحديث مصفوفة الصلاحيات فورياً للمستخدمين');
+                        } else {
+                            if (el) el.checked = !assigned;
+                            alert(data.message || 'تعذر تحديث الصلاحية');
+                            await this.loadMatrix();
                         }
                     } catch (e) {
                         console.error(e);
+                        if (el) el.checked = !assigned;
+                        alert('تعذر الاتصال بالخادم');
+                        await this.loadMatrix();
                     }
                 },
 

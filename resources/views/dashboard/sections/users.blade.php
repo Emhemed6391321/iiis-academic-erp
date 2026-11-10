@@ -243,7 +243,7 @@
                                                 @endif
 
                                                 <!-- مصفوفة الصلاحيات المخصصة -->
-                                                <button type="button" @click="openUserPermissionsModal(u)" 
+                                                <button type="button" x-show="hasPermission('MANAGE_USER_PERMISSIONS')" @click="openUserPermissionsModal(u)" 
                                                         class="p-1.5 rounded-lg border text-slate-600 dark:text-slate-300 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-slate-800 transition-colors" 
                                                         title="الصلاحيات والاستثناءات الخاصة">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -427,14 +427,14 @@
                                     <span>🎲 توليد كلمة مرور قوية</span>
                                 </button>
                             </div>
-                            <input type="text" x-model="resetPasswordForm.password" required minlength="6" placeholder="••••••••••••"
+                            <input type="text" x-model="resetPasswordForm.password" required minlength="8" placeholder="••••••••••••"
                                    class="w-full p-2.5 rounded-xl border text-xs font-mono outline-none"
                                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900'">
                         </div>
 
                         <div>
                             <label class="block font-black text-slate-700 dark:text-slate-300 mb-1.5">تأكيد كلمة المرور الجديدة *</label>
-                            <input type="text" x-model="resetPasswordForm.password_confirmation" required minlength="6" placeholder="••••••••••••"
+                            <input type="text" x-model="resetPasswordForm.password_confirmation" required minlength="8" placeholder="••••••••••••"
                                    class="w-full p-2.5 rounded-xl border text-xs font-mono outline-none"
                                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900'">
                         </div>
