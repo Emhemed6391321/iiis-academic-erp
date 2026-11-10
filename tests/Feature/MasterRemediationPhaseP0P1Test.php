@@ -125,8 +125,8 @@ class MasterRemediationPhaseP0P1Test extends TestCase
     {
         $branch = Branch::first();
         $user = User::factory()->create([
-            'branch_id' => $branch ? $branch->id : 1,
-            'role_id' => Role::where('name', 'branch_registrar')->value('id'),
+            'branch_id' => null,
+            'role_id' => Role::where('name', 'super_admin')->value('id'),
             'must_change_password' => false,
         ]);
 
@@ -142,6 +142,9 @@ class MasterRemediationPhaseP0P1Test extends TestCase
                 'national_id' => $dupNationalId,
                 'birth_date' => '2009-04-12',
                 'gender' => 'ذكر',
+                'birth_place' => 'طرابلس',
+                'phone' => '0911112233',
+                'guardian_phone' => '0922223344',
             ],
             [
                 'first_name' => 'خالد',
@@ -152,12 +155,18 @@ class MasterRemediationPhaseP0P1Test extends TestCase
                 'national_id' => $dupNationalId,
                 'birth_date' => '2010-08-20',
                 'gender' => 'ذكر',
+                'birth_place' => 'طرابلس',
+                'phone' => '0911112233',
+                'guardian_phone' => '0922223344',
             ],
         ];
 
         $response = $this->actingAs($user, 'web')
             ->postJson('/api/v1/students/import-batch', [
                 'students' => $students,
+                'default_branch_id' => $branch->id,
+                'default_department_id' => Department::value('id'),
+                'default_study_year_id' => StudyYear::value('id'),
             ]);
 
         $response->assertStatus(200);

@@ -85,13 +85,17 @@
                                                   x-text="excuse.status === 'APPROVED' ? 'معتمد' : (excuse.status === 'REJECTED' ? 'مرفوض' : 'قيد المراجعة')"></span>
                                         </td>
                                         <td class="p-3 text-center">
-                                            <div class="flex items-center justify-center gap-1" x-show="excuse.status === 'PENDING'">
-                                                <button @click="reviewCentralExcuse(excuse.id, 'APPROVED')" class="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                                            <div class="flex flex-col items-center justify-center gap-1" x-show="excuse.status === 'PENDING' && (hasPermission('APPROVE_STUDENT_DATA') || hasPermission('students.approve_hq'))">
+                                                <input type="text" x-model="excuse.review_notes_input" maxlength="500" placeholder="ملاحظات القرار (اختياري)"
+                                                       class="w-40 px-2 py-1 rounded-[8px] border text-[11px]" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200'">
+                                                <div class="flex items-center justify-center gap-1">
+                                                <button @click="reviewCentralExcuse(excuse.id, 'APPROVED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
                                                     اعتماد
                                                 </button>
-                                                <button @click="reviewCentralExcuse(excuse.id, 'REJECTED')" class="px-2.5 py-1 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]">
+                                                <button @click="reviewCentralExcuse(excuse.id, 'REJECTED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]">
                                                     رفض
                                                 </button>
+                                                </div>
                                             </div>
                                             <span x-show="excuse.status !== 'PENDING'" class="text-slate-400 text-[11px]">تم البت</span>
                                         </td>

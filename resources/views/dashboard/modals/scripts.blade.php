@@ -5017,20 +5017,23 @@ async loadBranchOperations() {
                     }
                 },
 
-                async reviewCentralExcuse(id, status) {
+                async reviewCentralExcuse(id, status, notes) {
                     try {
                         const res = await fetch(`/api/v1/excuses/${id}/review`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                            body: JSON.stringify({ status: status })
+                            body: JSON.stringify({ status: status, review_notes: notes || null })
                         });
                         const data = await res.json();
+                        await this.loadCentralExcuses();
                         if (data.success) {
-                            await this.loadCentralExcuses();
                             this.showToast(data.message || 'تم تحديث حالة العذر بنجاح');
+                        } else {
+                            this.showToast(data.message || 'تعذر حفظ القرار. حاول مرة أخرى.');
                         }
                     } catch (e) {
                         console.error('Error reviewing excuse:', e);
+                        this.showToast('تعذر حفظ القرار. حاول مرة أخرى.');
                     }
                 },
 
@@ -6245,7 +6248,9 @@ async loadBranchOperations() {
                         academic_year_id: this.dataQuality.filters.academic_year_id,
                         study_year_id: this.dataQuality.filters.study_year_id,
                         gender: this.dataQuality.filters.gender,
+                        search: this.dataQuality.filters.search || '',
                     });
+                    (this.dataQuality.selectedFields || []).forEach(f => query.append('fields[]', f));
                     window.open(`/api/v1/students/data-quality/export?${query.toString()}`, '_blank');
                 },
 

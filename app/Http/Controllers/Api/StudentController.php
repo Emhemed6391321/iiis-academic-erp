@@ -819,6 +819,12 @@ class StudentController extends Controller
             $request->validate(['file' => 'nullable|file|mimes:xlsx,xls,csv,txt|max:5120']);
 
             $user = Auth::user();
+            if (!$user || !$user->hasGlobalAccessScope()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'استيراد الطلاب بالدفعة متاح للإدارة العامة فقط.',
+                ], 403);
+            }
             $currentYear = AcademicYear::where('is_current', true)->first() ?? AcademicYear::selectable()->latest('id')->first();
             $yearId = $currentYear ? $currentYear->id : 1;
 
@@ -966,9 +972,9 @@ class StudentController extends Controller
             ], 422);
         }
 
-        $defaultBranchId = $request->input('default_branch_id', $user?->branch_id ?? 1);
-        $defaultDeptId = $request->input('default_department_id', 1);
-        $defaultStudyYearId = $request->input('default_study_year_id', 1);
+        $defaultBranchId = $request->input('default_branch_id');
+        $defaultDeptId = $request->input('default_department_id');
+        $defaultStudyYearId = $request->input('default_study_year_id');
         $defaultStudyType = $request->input('default_study_type', 'REGULAR');
 
         $imported = [];
@@ -992,35 +998,52 @@ class StudentController extends Controller
             $familyName = trim((string)($row['family_name'] ?? ''));
             $motherName = trim((string)($row['mother_name'] ?? ''));
             $rawBirthDate = trim((string)($row['birth_date'] ?? ''));
-            $birthPlace = trim((string)($row['birth_place'] ?? 'طرابلس'));
-            $phone = trim((string)($row['phone'] ?? '091-0000000'));
-            $guardianPhone = trim((string)($row['guardian_phone'] ?? $phone));
-            $guardianName = trim((string)($row['guardian_name'] ?? ($fatherName ? "{$fatherName} {$familyName}" : '')));
-            $guardianRel = trim((string)($row['guardian_relationship'] ?? 'أب'));
-            $emergencyContact = trim((string)($row['emergency_contact'] ?? $guardianPhone));
+            $birthPlace = trim((string)($row['birth_place'] ?? ''));
+            $phone = trim((string)($row['phone'] ?? ''));
+            $guardianPhone = trim((string)($row['guardian_phone'] ?? ''));
+            $guardianName = trim((string)($row['guardian_name'] ?? ''));
+            $guardianRel = trim((string)($row['guardian_relationship'] ?? ''));
+            $emergencyContact = trim((string)($row['emergency_contact'] ?? ''));
             $address = trim((string)($row['address'] ?? ''));
-            $bloodType = trim((string)($row['blood_type'] ?? 'O+'));
+            $bloodType = trim((string)($row['blood_type'] ?? ''));
             $ministryId = trim((string)($row['ministry_student_id'] ?? ''));
-            $nationality = trim((string)($row['nationality'] ?? 'ليبي'));
-            $religion = trim((string)($row['religion'] ?? 'مسلم'));
+            $nationality = trim((string)($row['nationality'] ?? ''));
+            if ($nationality === '' && strlen($nationalId) === 12) {
+                $nationality = 'ليبي';
+            }
+            $religion = trim((string)($row['religion'] ?? ''));
             $notes = trim((string)($row['notes'] ?? ''));
 
-            // 2. Gender Clean & Map
-            $rawGender = strtoupper(trim((string)($row['gender'] ?? 'MALE')));
+            $rowError = function (string $message) use (&$errors, $rowNum, $nationalId, $firstName, $familyName) {
+                $errors[] = [
+                    'row' => $rowNum,
+                    'national_id' => $nationalId,
+                    'name' => "{$firstName} {$familyName}",
+                    'error' => $message,
+                ];
+            };
+
+            // 2. Gender Clean & Map (a blank or unknown value rejects the row)
+            $rawGender = strtoupper(trim((string)($row['gender'] ?? '')));
+            $gender = null;
             if (in_array($rawGender, ['ذكر', 'MALE', '1', 'M', 'BOY'])) {
                 $gender = 'MALE';
             } elseif (in_array($rawGender, ['أنثى', 'انثى', 'FEMALE', '2', 'F', 'GIRL'])) {
                 $gender = 'FEMALE';
-            } else {
-                $gender = 'MALE';
             }
 
             // 3. Study Type Clean & Map
-            $rawStudyType = strtoupper(trim((string)($row['study_type'] ?? $defaultStudyType)));
+            $rawStudyType = strtoupper(trim((string)($row['study_type'] ?? '')));
+            if ($rawStudyType === '') {
+                $rawStudyType = strtoupper(trim((string)$defaultStudyType));
+            }
             if (in_array($rawStudyType, ['انتساب', 'INTISAB', 'EXTERNAL', 'منتسب'])) {
                 $studyType = 'INTISAB';
-            } else {
+            } elseif (in_array($rawStudyType, ['نظامي', 'REGULAR'])) {
                 $studyType = 'REGULAR';
+            } else {
+                $rowError('نظام القيد غير معروف. اكتب نظامي أو انتساب.');
+                continue;
             }
 
             // 4. Resolve Branch (From Directory of Branches or Auto-Create via Excel)
@@ -1049,43 +1072,21 @@ class StudentController extends Controller
                         if ($found) $branchId = $found->id;
                     }
 
-                    // If branch specified in Excel does not exist yet -> Auto-create branch in Directory!
-                    if (!$branchId && mb_strlen($rawBranch) >= 2) {
-                        try {
-                            $detCity = $this->detectLibyanCity($rawBranch);
-                            $newCode = 'BR-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $detCity), 0, 3) ?: 'GEN') . '-' . str_pad((string)(Branch::count() + 1), 2, '0', STR_PAD_LEFT);
-                            $newBranch = Branch::create([
-                                'name' => $rawBranch,
-                                'code' => $newCode,
-                                'city' => $detCity,
-                                'branch_status' => 'ACTIVE',
-                                'is_active' => true,
-                                'branch_type' => 'فرعي',
-                                'building_type' => 'state',
-                                'notes' => 'تم إنشاء الفرع تلقائياً عبر ملف استيراد الطلاب المعتمد (Excel Import)',
-                            ]);
-                            $existingBranches->push($newBranch);
-                            $branchId = $newBranch->id;
-                            $createdBranches[] = $newBranch->name;
-
-                            SystemAuditTrail::log(
-                                'BRANCH_CREATED',
-                                "إنشاء فرع جديد تلقائياً عبر استيراد إكسل: «{$newBranch->name}» (رمز: {$newBranch->code})",
-                                $newBranch->toArray(),
-                                $user?->id,
-                                $newBranch->id
-                            );
-                        } catch (\Exception $be) {
-                            $branchId = $defaultBranchId;
-                        }
+                    if (!$branchId) {
+                        $rowError("الفرع «{$rawBranch}» غير موجود في دليل الفروع. صحّح اسم الفرع في الملف.");
+                        continue;
                     }
                 }
+                if (!$branchId && $defaultBranchId) {
+                    $branchId = $existingBranches->firstWhere('id', (int)$defaultBranchId)?->id;
+                }
                 if (!$branchId) {
-                    $branchId = $defaultBranchId;
+                    $rowError('الفرع غير محدد. اكتب الفرع في الملف أو اختر فرعاً افتراضياً.');
+                    continue;
                 }
             } else {
-                // If user is restricted to a branch, force user's branch
-                $branchId = $user->branch_id ?? 1;
+                $rowError('استيراد الطلاب بالدفعة متاح للإدارة العامة فقط.');
+                continue;
             }
 
             // 5. Resolve Department
@@ -1103,8 +1104,12 @@ class StudentController extends Controller
                     if ($foundDept) $departmentId = $foundDept->id;
                 }
             }
+            if (!$departmentId && empty($rawDept) && $defaultDeptId) {
+                $departmentId = $existingDepts->firstWhere('id', (int)$defaultDeptId)?->id;
+            }
             if (!$departmentId) {
-                $departmentId = $defaultDeptId;
+                $rowError(empty($rawDept) ? 'القسم غير محدد. اكتب القسم في الملف أو اختر قسماً افتراضياً.' : "القسم «{$rawDept}» غير موجود. صحّح اسم القسم في الملف.");
+                continue;
             }
 
             // 6. Resolve Study Year
@@ -1115,17 +1120,25 @@ class StudentController extends Controller
                     $foundYear = $existingYears->firstWhere('id', intval($rawStudyYear)) ?? $existingYears->firstWhere('year_number', intval($rawStudyYear));
                     if ($foundYear) $studyYearId = $foundYear->id;
                 } else {
-                    if (str_contains($rawStudyYear, 'أولى') || str_contains($rawStudyYear, 'تمهيدي') || str_contains($rawStudyYear, '1')) {
-                        $studyYearId = 1;
-                    } elseif (str_contains($rawStudyYear, 'ثانية') || str_contains($rawStudyYear, 'متوسط') || str_contains($rawStudyYear, '2')) {
-                        $studyYearId = 2;
-                    } elseif (str_contains($rawStudyYear, 'ثالثة') || str_contains($rawStudyYear, 'تخصص') || str_contains($rawStudyYear, 'عالي') || str_contains($rawStudyYear, '3')) {
-                        $studyYearId = 3;
+                    $ordinals = ['أولى' => 1, 'اولى' => 1, 'ثانية' => 2, 'ثالثة' => 3, 'رابعة' => 4];
+                    $foundYear = $existingYears->first(fn($y) => trim((string)$y->name) === $rawStudyYear);
+                    if (!$foundYear) {
+                        foreach ($ordinals as $word => $num) {
+                            if (mb_strpos($rawStudyYear, $word) !== false) {
+                                $foundYear = $existingYears->firstWhere('year_number', $num);
+                                break;
+                            }
+                        }
                     }
+                    if ($foundYear) $studyYearId = $foundYear->id;
                 }
             }
+            if (!$studyYearId && empty($rawStudyYear) && $defaultStudyYearId) {
+                $studyYearId = $existingYears->firstWhere('id', (int)$defaultStudyYearId)?->id;
+            }
             if (!$studyYearId) {
-                $studyYearId = $defaultStudyYearId;
+                $rowError(empty($rawStudyYear) ? 'السنة الدراسية غير محددة. اكتبها في الملف أو اختر سنة افتراضية.' : "السنة الدراسية «{$rawStudyYear}» غير معروفة. صحّح الملف.");
+                continue;
             }
 
             // 7. Parse & Normalize Birth Date (handle Excel serial numbers & string formats)
@@ -1158,7 +1171,7 @@ class StudentController extends Controller
             $seenNationalIdsInFile[$nationalId] = $rowNum;
 
             // Check duplicate national ID in DB
-            if (Student::where('national_id', $nationalId)->exists()) {
+            if (Student::withoutGlobalScopes()->where('national_id', $nationalId)->exists()) {
                 $errors[] = [
                     'row' => $rowNum,
                     'national_id' => $nationalId,
@@ -1175,6 +1188,16 @@ class StudentController extends Controller
                     'name' => "{$firstName} {$familyName}",
                     'error' => "الاسم الرباعي واسم الأم بالكامل حقول إلزامية لا يمكن تركها فارغة.",
                 ];
+                continue;
+            }
+
+            $missing = [];
+            if ($gender === null) $missing[] = 'الجنس';
+            if ($birthPlace === '') $missing[] = 'مكان الميلاد';
+            if ($phone === '') $missing[] = 'رقم الهاتف';
+            if ($guardianPhone === '') $missing[] = 'هاتف ولي الأمر';
+            if ($missing) {
+                $rowError('بيانات ناقصة في هذا السطر: ' . implode('، ', $missing) . '.');
                 continue;
             }
 
@@ -1211,7 +1234,7 @@ class StudentController extends Controller
             // Health & Disability mapping
             $hasDisability = !empty($row['has_disability']) && in_array(mb_strtolower($row['has_disability']), ['1', 'true', 'نعم', 'yes']);
             $disabilityType = trim((string)($row['disability_type'] ?? ''));
-            $healthStatus = trim((string)($row['health_status'] ?? 'سليم'));
+            $healthStatus = trim((string)($row['health_status'] ?? ''));
             $chronicDiseases = trim((string)($row['chronic_diseases'] ?? ''));
 
             // A row without a 12-digit national ID is a non-Libyan file: it is saved as a draft and goes through central approval.
@@ -1229,15 +1252,15 @@ class StudentController extends Controller
                     'birth_date' => $birthDate,
                     'birth_place' => $birthPlace,
                     'nationality' => $nationality,
-                    'religion' => $religion,
+                    'religion' => $religion ?: null,
                     'phone' => $phone,
                     'guardian_phone' => $guardianPhone,
-                    'guardian_name' => $guardianName,
-                    'guardian_relationship' => $guardianRel,
-                    'emergency_contact' => $emergencyContact,
-                    'address' => $address,
-                    'blood_type' => $bloodType,
-                    'ministry_student_id' => $ministryId,
+                    'guardian_name' => $guardianName ?: null,
+                    'guardian_relationship' => $guardianRel ?: null,
+                    'emergency_contact' => $emergencyContact ?: null,
+                    'address' => $address ?: null,
+                    'blood_type' => $bloodType ?: null,
+                    'ministry_student_id' => $ministryId ?: null,
                     'branch_id' => $branchId,
                     'department_id' => $departmentId,
                     'current_study_year_id' => $studyYearId,
@@ -1246,9 +1269,9 @@ class StudentController extends Controller
                     'academic_status' => $nonLibyan ? 'NEW_DRAFT' : 'ENROLLED_ACTIVE',
                     'has_disability' => $hasDisability,
                     'disability_type' => $disabilityType ?: null,
-                    'health_status' => $healthStatus,
+                    'health_status' => $healthStatus ?: null,
                     'chronic_diseases' => $chronicDiseases ?: null,
-                    'email' => trim((string)($row['email'] ?? '')),
+                    'email' => trim((string)($row['email'] ?? '')) ?: null,
                     // Empty identifiers are stored as NULL so the unique indexes accept many rows without one.
                     'nationality_category' => strlen($nationalId) === 12 ? 'LIBYAN' : 'OTHER',
                     'passport_number' => ($passportNumber = strtoupper(trim((string)($row['passport_number'] ?? '')))) !== '' ? $passportNumber : null,
@@ -1299,11 +1322,12 @@ class StudentController extends Controller
                 ];
 
             } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Batch import row failed: ' . $e->getMessage(), ['row' => $rowNum]);
                 $errors[] = [
                     'row' => $rowNum,
                     'national_id' => $nationalId,
                     'name' => "{$firstName} {$familyName}",
-                    'error' => "خطأ أثناء حفظ السجل: " . $e->getMessage(),
+                    'error' => 'تعذر حفظ هذا السطر. راجع بياناته وأعد المحاولة.',
                 ];
             }
         }

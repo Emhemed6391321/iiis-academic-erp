@@ -127,7 +127,7 @@ class BatchStudentImportTest extends TestCase
         $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 
-    public function test_can_import_students_via_xlsx_file_and_auto_create_branches()
+    public function test_xlsx_import_rejects_unknown_branches_and_does_not_create_them()
     {
         $adminRole = Role::firstOrCreate(['name' => 'super_admin'], ['display_name' => 'مدير عام', 'scope_type' => 'GLOBAL_SCOPE']);
         $admin = User::factory()->create(['role_id' => $adminRole->id, 'branch_id' => null]);
@@ -177,36 +177,13 @@ class BatchStudentImportTest extends TestCase
             unlink($tempPath);
         }
 
-        $response->assertStatus(200);
-        $response->assertJsonPath('success', true);
-        $response->assertJsonPath('imported_count', 2);
-        $response->assertJsonPath('failed_count', 0);
+        $response->assertStatus(422);
+        $response->assertJsonPath('imported_count', 0);
+        $response->assertJsonPath('failed_count', 2);
 
-        // Verify that students were created with official academic numbers
-        $student1 = Student::where('national_id', '120050077777')->first();
-        $this->assertNotNull($student1);
-        $this->assertNotEmpty($student1->academic_number);
-        $this->assertEquals('MALE', $student1->gender);
-        $this->assertEquals('1', substr($student1->academic_number, 0, 1)); // Starts with 1 for male
-
-        $student2 = Student::where('national_id', '220060088888')->first();
-        $this->assertNotNull($student2);
-        $this->assertNotEmpty($student2->academic_number);
-        $this->assertEquals('FEMALE', $student2->gender);
-        $this->assertEquals('2', substr($student2->academic_number, 0, 1)); // Starts with 2 for female
-
-        // Verify that the new branches were automatically created in branches directory!
-        $this->assertDatabaseHas('branches', [
-            'name' => 'فرع زليتن الجديد',
-            'city' => 'زليتن',
-            'is_active' => true,
-        ]);
-
-        $this->assertDatabaseHas('branches', [
-            'name' => 'فرع غريان الجبل',
-            'city' => 'غريان',
-            'is_active' => true,
-        ]);
+        $this->assertDatabaseMissing('branches', ['name' => 'فرع زليتن الجديد']);
+        $this->assertDatabaseMissing('branches', ['name' => 'فرع غريان الجبل']);
+        $this->assertDatabaseMissing('students', ['national_id' => '120050077777']);
     }
 
     public function test_can_download_branches_sample_and_import_branches_excel()

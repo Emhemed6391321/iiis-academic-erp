@@ -72,6 +72,16 @@ class StudentDataQualityController extends Controller
     ];
 
     /**
+     * Document checks read the student documents table (the file tabs store uploads there).
+     */
+    protected array $documentTypesByField = [
+        'national_id_doc' => ['NATIONAL_ID_CARD', 'PASSPORT_COPY'],
+        'birth_certificate_doc' => ['BIRTH_CERT', 'FOREIGN_BIRTH_CERT'],
+        'education_form_doc' => ['BASIC_EDUCATION_CERT'],
+        'equivalency_doc' => ['EQUIVALENCY_CERT'],
+    ];
+
+    /**
      * Audit students and compute real-time deficiency statistics and branch cards.
      */
     public function auditDeficiencies(Request $request): JsonResponse
@@ -90,7 +100,7 @@ class StudentDataQualityController extends Controller
 
         // Query active students only
         $query = Student::where('academic_status', 'ENROLLED_ACTIVE')
-            ->with(['branch', 'studyYear', 'department']);
+            ->with(['branch', 'studyYear', 'department', 'documents:id,student_id,document_type']);
 
         if ($branchId !== 'all' && !empty($branchId)) {
             $query->where('branch_id', (int)$branchId);
@@ -155,6 +165,7 @@ class StudentDataQualityController extends Controller
                 $deficientStudents[] = [
                     'id' => $student->id,
                     'academic_number' => $student->academic_number,
+                    'national_id' => $student->national_id,
                     'full_name' => $student->first_name . ' ' . $student->father_name . ' ' . $student->grandfather_name . ' ' . $student->family_name,
                     'branch_id' => $student->branch_id,
                     'branch_name' => $student->branch?->name ?? 'الفرع الرئيسي',
@@ -257,6 +268,11 @@ class StudentDataQualityController extends Controller
                 return false;
 
             case 'file':
+                if (isset($this->documentTypesByField[$fieldKey])) {
+                    return !$student->documents->contains(
+                        fn ($d) => in_array($d->document_type, $this->documentTypesByField[$fieldKey], true)
+                    );
+                }
                 $val = $student->$fieldKey;
                 // Double check: DB path must exist, and actual file must exist on disk
                 if (empty($val)) {
