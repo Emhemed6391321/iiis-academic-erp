@@ -14,7 +14,7 @@
                                 <span class="text-xs font-bold text-slate-400 font-mono" x-text="attendance.filters.date"></span>
                             </div>
                             <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                                <span>حضور وانصراف الطلاب</span>
+                                <span>الحضور والغياب</span>
                                 <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" x-text="attendance.sheet.meta?.day_of_week || 'اليوم'"></span>
                             </h1>
                             <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -617,7 +617,7 @@
                     <!-- جدول مقارنة الفروع -->
                     <div class="p-5 rounded-[20px] border transition-all space-y-4"
                          :class="darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
-                        <h3 class="text-sm font-black text-slate-900 dark:text-white">مقارنة نسبة الحضور والانضباط بين فروع المعهد</h3>
+                        <h3 class="text-sm font-black text-slate-900 dark:text-white">مقارنة الحضور بين الفروع</h3>
                         <div class="w-full overflow-x-auto scrollbar-thin">
                             <table class="w-full text-right text-xs min-w-[500px]">
                                 <thead>

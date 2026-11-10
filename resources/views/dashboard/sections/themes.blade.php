@@ -12,7 +12,7 @@
                             </div>
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <h2 class="text-xl font-black">مركز التحكم في المظهر والخطوط والهوية البصرية</h2>
+                                    <h2 class="text-xl font-black">المظهر والخطوط</h2>
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black border flex items-center gap-1.5"
                                           :class="darkMode ? 'bg-sky-500/10 text-sky-300 border-sky-500/20' : 'bg-blue-50 text-[#2b78a5] border-blue-200'">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>

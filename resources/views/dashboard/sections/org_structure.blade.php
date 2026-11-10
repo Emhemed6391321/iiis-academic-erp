@@ -11,7 +11,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h2 class="text-xl font-extrabold tracking-tight">الهيكل التنظيمي المعتمد للمعهد التخصصي</h2>
+                                    <h2 class="text-xl font-extrabold tracking-tight">الهيكل التنظيمي</h2>
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">رسمي معتمد v2.0</span>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-1">مخطط الحوكمة الأكاديمية والقيادية، اللجان العلمية العليا، وشبكة الفروع والمقرات الـ 20 بليبيا</p>
@@ -74,7 +74,7 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">🎓</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">إدارة التعليم وشؤون الطلاب</h4>
+                                    <h4 class="text-xs font-bold text-[#2b78a5]">إدارة شؤون الطلاب</h4>
                                 </div>
                                 <p class="text-[11px] text-slate-400">القبول والتسجيل، ملفات الطلاب الشاملة، سجلات الحضور، ومعالجة طلبات الأعذار الطبية.</p>
                                 <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
