@@ -374,6 +374,8 @@
                             </button>
                         </div>
 
+                        @include('dashboard.partials.deadline_alerts_form')
+
                         <!-- شبكة كروت النوافذ التشغيلية -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <template x-for="win in (operationalWindowsList || [])" :key="win.id">

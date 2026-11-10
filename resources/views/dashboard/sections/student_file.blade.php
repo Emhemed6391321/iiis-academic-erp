@@ -104,6 +104,45 @@
                                                   x-text="studentFile.student.study_type_label"></span>
                                             <span x-show="studentFile.student.is_special_needs" class="px-2.5 py-0.5 rounded-[10px] text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">ذوي الاحتياجات الخاصة</span>
                                         </div>
+                                        <div x-show="studentFile.student.academic_status === 'REJECTED_REVISION' && !studentFile.student.academic_number && hasPermission('students.create')"
+                                             x-data="{ open: false, busy: false, justification: '', error: '',
+                                                 async send() {
+                                                     this.error = '';
+                                                     if (this.justification.trim().length < 10) { this.error = 'اكتب سبب إعادة الرفع (10 أحرف على الأقل).'; return; }
+                                                     this.busy = true;
+                                                     try {
+                                                         const fd = new FormData();
+                                                         fd.append('justification', this.justification.trim());
+                                                         const f = this.$refs.guardian && this.$refs.guardian.files[0];
+                                                         if (f) fd.append('guardian_request', f);
+                                                         const token = document.querySelector('meta[name=csrf-token]')?.content || '';
+                                                         const res = await fetch('/api/v1/students/' + studentFile.student.id + '/resubmit-exceptional', { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token }, body: fd });
+                                                         const j = await res.json().catch(() => ({}));
+                                                         if (!res.ok || j.success === false) {
+                                                             const first = j.errors ? Object.values(j.errors)[0] : null;
+                                                             this.error = (first && first[0]) || j.message || 'تعذر إعادة رفع الطلب';
+                                                             return;
+                                                         }
+                                                         showToast(j.message || 'أُعيد رفع الطلب');
+                                                         this.open = false; this.justification = '';
+                                                         await openStudentFile(studentFile.student.id);
+                                                         if (typeof loadStudents === 'function') loadStudents();
+                                                     } catch (e) { this.error = 'تعذر إعادة رفع الطلب'; } finally { this.busy = false; }
+                                                 } }"
+                                             class="mb-3 p-3 rounded-xl border border-rose-500/25 bg-rose-500/5 text-xs space-y-2">
+                                            <div class="flex items-center gap-3">
+                                                <span class="font-bold text-rose-700 dark:text-rose-400">الطلب مرفوض</span>
+                                                <button type="button" @click="open = !open" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-[#14268d] text-white">إعادة رفع الطلب</button>
+                                            </div>
+                                            <div x-show="open" x-cloak class="space-y-2">
+                                                <label class="block font-bold">سبب إعادة الرفع
+                                                    <textarea x-model="justification" rows="2" class="w-full mt-1 px-3 py-2 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"></textarea></label>
+                                                <label class="block font-bold">طلب ولي الأمر (اختياري إن كان مرفوعًا سابقًا)
+                                                    <input type="file" x-ref="guardian" accept=".pdf,.jpg,.jpeg,.png" class="block mt-1 text-xs"></label>
+                                                <p x-show="error" x-text="error" class="font-bold text-rose-700"></p>
+                                                <button type="button" @click="send()" :disabled="busy" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white disabled:opacity-50">إرسال</button>
+                                            </div>
+                                        </div>
                                         <div class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-3 text-xs break-words">
                                             <div>
                                                 <div class="text-slate-400">رقم القيد</div>
