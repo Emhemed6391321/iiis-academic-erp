@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class SettingsController extends Controller
@@ -389,7 +390,7 @@ class SettingsController extends Controller
         }
 
         return DB::transaction(function () use ($request, $targetYear): JsonResponse {
-            $sourceCourses = Course::where('academic_year_id', $request->source_year_id)->get();
+            $sourceCourses = Course::forAcademicYear((int) $request->source_year_id)->get();
 
             if ($sourceCourses->isEmpty()) {
                 return response()->json([
@@ -417,7 +418,7 @@ class SettingsController extends Controller
                     continue;
                 }
 
-                Course::create([
+                $copy = Course::create([
                     'academic_year_id'     => $targetYear->id,
                     'study_year_id'        => $course->study_year_id,
                     'department_id'        => $course->department_id,
@@ -431,12 +432,22 @@ class SettingsController extends Controller
                     'max_midterm_grade'    => $course->max_midterm_grade,
                     'max_final_grade'      => $course->max_final_grade,
                     'pass_grade'           => $course->pass_grade,
+                    'min_final_exam_score' => $course->min_final_exam_score,
                     'max_score'            => $course->max_score,
                     'pass_min_score'       => $course->pass_min_score,
                     'second_round_max'     => $course->second_round_max,
                     'subject_id'            => $course->subject_id,
                     'is_active'            => true,
                 ]);
+                // The new year starts with the same book; replacing it later changes that year only.
+                if (Schema::hasTable('course_books')) {
+                    $book = DB::table('course_books')->where('course_id', $course->id)->first();
+                    if ($book) {
+                        $row = (array) $book;
+                        unset($row['id']);
+                        DB::table('course_books')->insert(['course_id' => $copy->id, 'created_at' => now(), 'updated_at' => now()] + $row);
+                    }
+                }
                 $copied++;
             }
 
