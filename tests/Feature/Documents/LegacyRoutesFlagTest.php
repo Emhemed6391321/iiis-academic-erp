@@ -103,4 +103,48 @@ class LegacyRoutesFlagTest extends ArchiveTestCase
         $this->assertSame('المدير', $slots['approved_by']->custom_title_override);
         $this->assertSame(2, DB::table('official_document_signatories')->where('document_code', 'enrollment_cert')->count());
     }
+
+    public function test_a_second_request_shows_the_valid_document_again_and_a_printed_one_needs_a_reason(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment();
+        $user = $this->userWithRole('super_admin');
+
+        $first = $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/conduct")->assertOk();
+        $this->assertFalse($first->json('data.existing'));
+        $second = $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/conduct")->assertOk();
+        $this->assertTrue($second->json('data.existing'));
+        $this->assertSame($first->json('data.serial_label'), $second->json('data.serial_label'));
+        $this->assertSame(0, $second->json('data.print_count'));
+        $this->assertSame(1, IssuedDocument::withoutGlobalScopes()->count(), 'no second serial');
+
+        $url = $second->json('data.download_url');
+        $this->actingAs($user)->get($url)->assertOk();
+        $third = $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/conduct")->assertOk();
+        $this->assertSame(1, $third->json('data.print_count'));
+        $this->actingAs($user)->getJson($url)->assertStatus(422);
+        $this->actingAs($user)->get($url . '?reason=' . urlencode('نسخة بدل تالف'))->assertOk();
+
+        // a document whose source data changed is not shown again: a new one is issued
+        IssuedDocument::withoutGlobalScopes()->update(['source_changed_at' => now()]);
+        $fresh = $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/conduct")->assertOk();
+        $this->assertFalse($fresh->json('data.existing'));
+        $this->assertSame(2, IssuedDocument::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_slot_with_the_name_switched_off_prints_the_title_alone_and_does_not_block_the_letter(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment();
+        $user = $this->userWithRole('super_admin');
+        DB::table('official_document_signatories')->where('document_code', 'student_id_letter')
+            ->update(['user_id' => null, 'job_position_id' => null, 'custom_name_override' => null, 'custom_title_override' => 'مسجل شؤون الطلاب', 'show_name' => true]);
+        $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/enrollment")
+            ->assertStatus(422)->assertJson(['gate' => 'SIGNATORY_MISSING']);
+
+        DB::table('official_document_signatories')->where('document_code', 'student_id_letter')->update(['show_name' => false]);
+        $issued = $this->actingAs($user)->getJson("/api/v1/students/{$e->student_id}/certificates/enrollment")->assertOk();
+        $html = $this->actingAs($user)->get($issued->json('data.download_url'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('مسجل شؤون الطلاب', $html);
+    }
 }

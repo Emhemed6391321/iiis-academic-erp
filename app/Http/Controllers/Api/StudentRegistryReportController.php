@@ -53,8 +53,20 @@ class StudentRegistryReportController extends Controller
             ], 422);
         }
 
+        // The student's valid document of this type for the current year is shown again; a new serial is issued only when there is
+        // none, or when the student's data changed after it was issued.
+        $existing = null;
+        $typeId = \App\Models\DocumentType::query()->where('code', $documentType)->value('id');
+        $yearId = AcademicYear::current()?->id;
+        if ($typeId !== null && $yearId !== null) {
+            $existing = \App\Models\IssuedDocument::withoutGlobalScopes()
+                ->where('student_id', $student->id)->where('document_type_id', $typeId)->where('academic_year_id', $yearId)
+                ->where('status', \App\Models\IssuedDocument::STATUS_VALID)->whereNull('source_changed_at')
+                ->orderByDesc('id')->first();
+        }
+
         try {
-            $document = app(\App\Services\Documents\DocumentIssuanceService::class)
+            $document = $existing ?? app(\App\Services\Documents\DocumentIssuanceService::class)
                 ->issue(new \App\Services\Documents\IssueRequest($documentType, (int) $student->id), Auth::user());
         } catch (\App\Services\Documents\Exceptions\IssuanceBlocked $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage(), 'gate' => $e->errorCode, 'code' => $e->errorCode], 422);
@@ -63,6 +75,8 @@ class StudentRegistryReportController extends Controller
         $data = [
             'new_issuance' => true, 'id' => $document->id, 'serial_label' => $document->serial_label, 'status' => $document->status,
             'download_url' => url('/api/v1/documents/' . $document->id . '/file'),
+            'existing' => $existing !== null, 'print_count' => (int) $document->print_count,
+            'issued_at' => $document->issued_at ? \Illuminate\Support\Carbon::parse($document->issued_at)->format('Y-m-d') : null,
         ];
 
         return response()->json(['success' => true, 'new_issuance' => true, 'data' => $data, 'certificate' => null]);

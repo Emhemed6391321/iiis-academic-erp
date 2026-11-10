@@ -1111,7 +1111,7 @@
                     loading: false
                 },
                 // result of issuing a document through the documents service: shown until the user closes it
-                docIssue: { open: false, ok: false, title: '', message: '', serial: '', url: '', signatories: false },
+                docIssue: { open: false, ok: false, title: '', message: '', serial: '', url: '', signatories: false, existing: false, printed: false, issuedAt: '', reason: '' },
                 confidentialReportModal: {
                     open: false,
                     report: null,
@@ -3025,15 +3025,27 @@
                 // because a window opened after waiting for the server is blocked by the browser.
                 showDocIssueResult(res, data, title) {
                     if (data && data.new_issuance && data.data) {
-                        this.docIssue = { open: true, ok: true, title: title, message: '', serial: data.data.serial_label || '', url: data.data.download_url || '', signatories: false };
+                        this.docIssue = {
+                            open: true, ok: true, title: title, message: '', serial: data.data.serial_label || '', url: data.data.download_url || '', signatories: false,
+                            existing: !!data.data.existing, printed: Number(data.data.print_count || 0) > 0, issuedAt: data.data.issued_at || '', reason: ''
+                        };
                         return true;
                     }
                     const code = data && (data.gate || data.code);
                     if (!res.ok && code) {
-                        this.docIssue = { open: true, ok: false, title: title, message: data.message || 'تعذر الإصدار.', serial: '', url: '', signatories: code === 'SIGNATORY_MISSING' };
+                        this.docIssue = { open: true, ok: false, title: title, message: data.message || 'تعذر الإصدار.', serial: '', url: '', signatories: code === 'SIGNATORY_MISSING', existing: false, printed: false, issuedAt: '', reason: '' };
                         return true;
                     }
                     return false;
+                },
+
+                // A document printed before opens again only with a written reason (5 characters or more), sent with the link.
+                docIssueReady() {
+                    return !this.docIssue.printed || (this.docIssue.reason || '').trim().length >= 5;
+                },
+                docIssueLink() {
+                    if (!this.docIssue.printed) return this.docIssue.url;
+                    return this.docIssue.url + '?reason=' + encodeURIComponent((this.docIssue.reason || '').trim());
                 },
 
                 openSignatorySettings() {

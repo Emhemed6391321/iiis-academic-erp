@@ -2938,9 +2938,16 @@
     <div class="w-full max-w-md rounded-2xl border p-6 space-y-4 text-right" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'" @click.outside="docIssue.open = false">
         <h3 class="text-base font-black" x-text="docIssue.title"></h3>
         <div x-show="docIssue.ok" class="space-y-3">
-            <p class="text-sm">صدرت الوثيقة برقم <b dir="ltr" x-text="docIssue.serial"></b> وحُفظت في أرشيف الوثائق.</p>
-            <a :href="docIssue.url" target="_blank" rel="noopener" data-doc-issue-open @click="docIssue.open = false"
-               class="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">فتح الوثيقة للطباعة</a>
+            <p class="text-sm" x-show="!docIssue.existing">صدرت الوثيقة برقم <b dir="ltr" x-text="docIssue.serial"></b> وحُفظت في أرشيف الوثائق.</p>
+            <p class="text-sm" x-show="docIssue.existing" data-doc-issue-existing>لهذا الطالب وثيقة سارية برقم <b dir="ltr" x-text="docIssue.serial"></b><span x-show="docIssue.issuedAt"> صدرت بتاريخ <b dir="ltr" x-text="docIssue.issuedAt"></b></span>. لم يصدر رقم جديد.</p>
+            <label class="block text-xs font-bold space-y-1" x-show="docIssue.printed">
+                <span>سبب إعادة الطباعة (5 أحرف على الأقل)</span>
+                <input type="text" x-model="docIssue.reason" maxlength="255" data-doc-issue-reason class="w-full px-3 py-2 rounded-lg border text-sm" :class="darkMode ? 'bg-slate-950 border-slate-700' : 'bg-white border-slate-300'">
+            </label>
+            <a :href="docIssueReady() ? docIssueLink() : null" target="_blank" rel="noopener" data-doc-issue-open
+               @click="if (!docIssueReady()) { $event.preventDefault(); return; } docIssue.open = false"
+               :class="docIssueReady() ? 'bg-emerald-600' : 'bg-slate-400 cursor-not-allowed'"
+               class="inline-block px-5 py-2.5 rounded-xl text-white text-sm font-bold">فتح الوثيقة للطباعة</a>
         </div>
         <div x-show="!docIssue.ok" class="space-y-3">
             <p class="text-sm font-bold text-rose-600" data-doc-issue-error x-text="docIssue.message"></p>
