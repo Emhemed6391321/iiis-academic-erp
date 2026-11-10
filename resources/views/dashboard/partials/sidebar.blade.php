@@ -388,12 +388,12 @@
             if ($rsUser && \App\Support\Modules\FeatureSwitch::isOpen('results_rollover')) {
                 foreach ([
                     ['key' => 'results', 'href' => '/results', 'perm' => 'results.view', 'label' => 'النتائج', 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
-                    ['key' => 'rounds', 'href' => '/rounds', 'perm' => 'results.compute', 'label' => 'الدور الثاني والاستثنائي', 'icon' => 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
+                    ['key' => 'rounds', 'href' => '/rounds', 'perm' => 'results.compute', 'label' => 'الدور الثاني', 'icon' => 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
                     ['key' => 'releases', 'href' => '/releases', 'perm' => 'results.view', 'label' => 'إعلان النتائج', 'icon' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z'],
                     ['key' => 'central-board', 'href' => '/releases/central-board', 'perm' => 'results.approve_release', 'label' => 'الاعتماد المركزي للنتائج', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
                     ['key' => 'appeals', 'href' => '/appeals', 'perm' => 'appeals.file|appeals.review|appeals.decide', 'label' => 'التظلمات', 'icon' => 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3'],
                     ['key' => 'rollover', 'href' => '/rollover', 'perm' => 'rollover.plan|enrollment_changes.request', 'label' => $rsUser->hasPermission('rollover.plan') ? 'الترفيع السنوي وتجديد الانتساب' : 'تجديد الانتساب', 'icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'],
-                    ['key' => 'enrollment-changes', 'href' => '/enrollment-changes', 'perm' => 'enrollment_changes.request|enrollment_changes.decide|enrollment_changes.apply_suspension|admin_requests.decide.exceptional_year', 'label' => 'تغييرات القيد', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+                    ['key' => 'enrollment-changes', 'href' => '/enrollment-changes', 'perm' => 'enrollment_changes.request|enrollment_changes.decide|enrollment_changes.apply_suspension|admin_requests.decide.exceptional_year', 'label' => 'تغيير القيد', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
                 ] as $rsItem) {
                     if ($rsUser->hasPermission($rsItem['perm'])) {
                         $rsLinks[] = $rsItem;
@@ -424,7 +424,7 @@
         </div>
         @endif
 
-        <!-- 4. إدارة الفروع والوكالات -->
+        <!-- 4. الفروع -->
         <div x-show="hasPermission('branches.view')">
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الفروع</span>

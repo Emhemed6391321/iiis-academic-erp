@@ -28,7 +28,7 @@ class EnrollmentChangesPageRenderTest extends EnrollmentChangeTestCase
         $this->seeded();
         $page = $this->actingAs($this->manager())->get('/enrollment-changes')->assertOk()->getContent();
 
-        $this->assertStringContainsString('طلبات تغيير القيد', $page);
+        $this->assertStringContainsString('تغيير القيد', $page);
         $this->assertStringContainsString('تقديم طلب جديد', $page);
         $this->assertStringContainsString('class="btn alt cancel"', $page);
         $this->assertStringNotContainsString('class="btn decide"', $page);

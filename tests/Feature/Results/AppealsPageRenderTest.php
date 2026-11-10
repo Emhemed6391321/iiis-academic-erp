@@ -27,7 +27,7 @@ class AppealsPageRenderTest extends ResultsTestCase
         $this->seeded();
 
         $page = $this->actingAs($this->reviewer())->get('/appeals')->assertOk()->getContent();
-        $this->assertStringContainsString('الطعون على النتائج', $page);
+        $this->assertStringContainsString('التظلمات', $page);
         $this->assertStringContainsString('مراجعة الفرع', $page);
         $this->assertStringContainsString('class="btn alt save-review"', $page);
         $this->assertStringNotContainsString('class="d-decision"', $page);

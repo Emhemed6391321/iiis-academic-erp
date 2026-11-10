@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>طلبات تغيير القيد</title>
+    <title>تغيير القيد</title>
     <style>
         * { box-sizing: border-box; }
         body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
@@ -39,7 +39,7 @@
 <body>
 <div class="page">
     <div class="bar">
-        <h1>طلبات تغيير القيد</h1>
+        <h1>تغيير القيد</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
     <div id="msg" role="status"></div>
