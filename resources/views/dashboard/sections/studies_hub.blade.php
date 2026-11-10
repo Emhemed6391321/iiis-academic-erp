@@ -33,10 +33,9 @@
         var from = '';
         try { from = new URL(document.referrer).pathname; } catch (e) {}
         var cameFromService = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|rollover)(\/|$)/.test(from);
+        // The dashboard reads its starting page from the address, so the return is a plain redirect.
         if (cameFromService && location.search.indexOf('section=') === -1) {
-            document.addEventListener('alpine:initialized', function () {
-                setTimeout(function () { window.Alpine.$data(document.documentElement).currentSection = 'studies_hub'; }, 0);
-            });
+            location.replace('/?section=studies_hub');
         }
     })();
 </script>
