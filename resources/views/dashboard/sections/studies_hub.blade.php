@@ -6,6 +6,12 @@
         <h2 class="text-xl font-black text-slate-900 dark:text-white">قسم الدراسة والامتحانات</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">اختر الخدمة المطلوبة. تظهر لك الخدمات التي تملك صلاحيتها فقط.</p>
     </div>
+    @if(\App\Support\Modules\TestGate::enabled() && ! \App\Support\Modules\TestGate::unlocked())
+    <div data-studies-hub-locked class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200">
+        <span class="text-xs font-bold">بعض خدمات القسم مقفلة للاختبار؛ أدخل كلمة سر الاختبار لعرضها.</span>
+        <a href="{{ route('test-gate.show') }}" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d]">إدخال كلمة سر الاختبار</a>
+    </div>
+    @endif
     <div data-studies-hub-body></div>
 </div>
 <style>
