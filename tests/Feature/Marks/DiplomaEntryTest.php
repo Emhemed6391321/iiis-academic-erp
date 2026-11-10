@@ -83,7 +83,7 @@ class DiplomaEntryTest extends MarksTestCase
         $html = $this->actingAs($this->hqDirector())->get('/marks/diploma')->assertOk()->assertSee('diplomaPage()', false)->getContent();
 
         $this->assertStringContainsString('dir="rtl"', $html);
-        foreach (['رصد درجات الدبلوم مركزياً', 'فتح كشف دبلوم جديد', 'فتح الكشف', 'الفرع', 'المقرر'] as $text) {
+        foreach (['درجات الدبلوم', 'فتح كشف دبلوم جديد', 'فتح الكشف', 'الفرع', 'المقرر'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         foreach (['diploma-filters', 'diploma-open', 'diploma-sheets', 'open-branch', 'open-subject'] as $id) {

@@ -11,7 +11,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h2 class="text-xl font-black">سجل الرقابة والتدقيق الجنائي للأحداث</h2>
+                                    <h2 class="text-xl font-black">سجل التدقيق</h2>
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">غير قابل للتعديل (Immutable Audit Log)</span>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-0.5">التتبع الجنائي الدقيق لكافة عمليات إدخال وتعديل الدرجات والأنشطة الإدارية والأكاديمية بالثواني وعناوين IP</p>
@@ -130,5 +130,5 @@
 
 
             <!-- ========================================================= -->
-            <!-- 9. تخصيص المظهر والخطوط والألوان (THEMES & TYPOGRAPHY) -->
+            <!-- 9. المظهر والخطوط والألوان (THEMES & TYPOGRAPHY) -->
             <!-- ========================================================= -->

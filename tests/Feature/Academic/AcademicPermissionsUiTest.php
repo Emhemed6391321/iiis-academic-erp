@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\File;
 use Tests\Support\AcademicTestCase;
 
 /**
- * T116 / US10: the dashboard shows the «الهيكل الأكاديمي والقواعد» group and its write controls by permission only.
+ * T116 / US10: the dashboard shows the «الأعوام والقواعد» group and its write controls by permission only.
  * Controls are absent from the markup (not merely hidden) when the permission is missing; the endpoints still enforce the
  * same permissions. Nothing of this group may live under the locked study_and_exams «قريباً» block.
  */
@@ -49,7 +49,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
         $html = $this->html('super_admin');
 
         $this->assertStringContainsString(self::GROUP, $html);
-        $this->assertStringContainsString('الهيكل الأكاديمي والقواعد', $html);
+        $this->assertStringContainsString('الأعوام والقواعد', $html);
         foreach (self::ALL_NAV as $nav) {
             $this->assertStringContainsString('data-ac-nav="' . $nav . '"', $html);
         }

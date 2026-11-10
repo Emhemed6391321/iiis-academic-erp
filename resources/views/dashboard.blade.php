@@ -23,7 +23,7 @@
         <!-- مساحة العمل المركزية (Main Workspace) -->
         <main class="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-            {{-- 1. الرئيسية والقيادة --}}
+            {{-- 1. الرئيسية --}}
             @include('dashboard.sections.dashboard')
             @include('dashboard.sections.procedures')
             @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
@@ -45,7 +45,7 @@
             @include('dashboard.sections.academic_structure')
             @include('dashboard.sections.curriculum')
 
-            {{-- 4. إدارة الفروع والوكالات --}}
+            {{-- 4. الفروع --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')
             @include('dashboard.sections.branch_contracts')

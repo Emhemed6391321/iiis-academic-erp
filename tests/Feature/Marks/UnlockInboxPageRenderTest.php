@@ -27,7 +27,7 @@ class UnlockInboxPageRenderTest extends MarksTestCase
 
         $this->assertStringContainsString('dir="rtl"', $html);
         $this->assertStringContainsString('lang="ar"', $html);
-        foreach (['طلبات فك اعتماد الدرجات', 'رقم الطلب', 'الطالب', 'المقرر', 'الدرجة الحالية', 'الدرجة المطلوبة', 'السبب', 'الحالة', 'موافقة', 'رفض', 'سبب الرفض'] as $text) {
+        foreach (['طلبات فك الاعتماد', 'رقم الطلب', 'الطالب', 'المقرر', 'الدرجة الحالية', 'الدرجة المطلوبة', 'السبب', 'الحالة', 'موافقة', 'رفض', 'سبب الرفض'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         foreach (['unlock-filters', 'unlock-requests', 'filter-status', 'reject-notes'] as $id) {

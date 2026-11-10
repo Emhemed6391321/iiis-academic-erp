@@ -31,7 +31,7 @@
                     </svg>
                 </span>
                 <div>
-                    <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">مراقبة جودة بيانات القيد والتنسيب والشخصية للطلاب</h2>
+                    <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">نواقص بيانات الطلاب</h2>
                     <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">فحص نواقص السجلات والملفات المرفوعة لجميع الفروع وتصدير كشوفات رسمية قابلة للطباعة</p>
                 </div>
             </div>
@@ -399,7 +399,7 @@
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div class="flex items-center space-x-3 space-x-reverse">
-                <h3 class="text-sm font-black text-slate-900 dark:text-white">كشف الطلاب ذوي الحقول غير المكتملة والنواقص</h3>
+                <h3 class="text-sm font-black text-slate-900 dark:text-white">الطلاب ذوو البيانات الناقصة</h3>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
                     <span x-text="filteredQualityStudents().length"></span> طالب بحاجة للاستكمال
                 </span>
