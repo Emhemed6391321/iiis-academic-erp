@@ -317,7 +317,7 @@
                 </button>
 
                 <!-- الشهادات والوثائق والتحقق -->
-                <button @click="currentSection = 'transcripts'"
+                <button @click="currentSection = 'transcripts'" data-studies-legacy-nav
                                                 :aria-disabled="isModuleLocked('transcripts') ? 'true' : 'false'"
                         :title="isModuleLocked('transcripts') ? 'الشهادات والوثائق - قريباً ومقفل حالياً' : 'الشهادات والوثائق'"
                         x-show="hasPermission('reports.print_official')"
@@ -336,7 +336,7 @@
                 </button>
 
                 <!-- الطباعة الرسمية والتصدير -->
-                <button @click="currentSection = 'batch_print'"
+                <button @click="currentSection = 'batch_print'" data-studies-legacy-nav
                                                 :aria-disabled="isModuleLocked('batch_print') ? 'true' : 'false'"
                         :title="isModuleLocked('batch_print') ? 'الطباعة والتصدير - قريباً ومقفل حالياً' : 'الطباعة والتصدير'"
                         x-show="hasPermission('reports.print_official')"
