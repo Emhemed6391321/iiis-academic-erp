@@ -495,6 +495,9 @@
 
                 // Curriculum & Regulations Management State (Aligned with Grading Control)
                 courseStudyYearTab: 1,
+                curriculumYearId: null,
+                curriculumYears: [],
+                courseCopy: { open: false, source: '', busy: false },
                 coursesList: [],
                 courseSearchFilter: '',
                 courseDeptFilter: '',
@@ -5891,9 +5894,33 @@ async loadBranchOperations() {
                     }
                 },
 
+                curriculumYear() { return (this.curriculumYears || []).find(y => Number(y.id) === Number(this.curriculumYearId)) || null; },
+                curriculumLocked() { const y = this.curriculumYear(); return !!(y && y.is_locked); },
+                curriculumYearLabel(y) { return y ? (y.label_gregorian || y.code || y.name) : ''; },
+
+                async runCourseCopy() {
+                    const c = this.courseCopy;
+                    if (!c.source || !this.curriculumYearId) { this.showToast('اختر العام الذي تريد النسخ منه.'); return; }
+                    c.busy = true;
+                    try {
+                        const res = await fetch('/api/v1/settings/duplicate-courses', {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ source_year_id: c.source, target_year_id: this.curriculumYearId })
+                        });
+                        const d = await res.json();
+                        this.showToast(d.message || (res.ok ? 'تم النسخ.' : 'تعذر نسخ المقررات.'));
+                        if (res.ok) { c.open = false; c.source = ''; await this.loadCourses(); }
+                    } catch (e) {
+                        this.showToast('تعذر الاتصال بالخادم لنسخ المقررات.');
+                    } finally {
+                        c.busy = false;
+                    }
+                },
+
                 async loadCourses() {
                     try {
-                        const res = await fetch('/api/v1/courses', {
+                        const res = await fetch('/api/v1/courses' + (this.curriculumYearId ? ('?academic_year_id=' + this.curriculumYearId) : ''), {
                             headers: { 'Accept': 'application/json' }
                         });
                         const resJson = await res.json();
@@ -5903,6 +5930,12 @@ async loadBranchOperations() {
                             this.courseDepartments = d.departments || [];
                             this.courseStudyYears = d.study_years || [];
                             if (d.stats) this.curriculumStats = d.stats;
+                            this.curriculumYears = d.academic_years || [];
+                            if (!this.curriculumYearId && this.curriculumYears.length) {
+                                const current = this.curriculumYears.find(y => y.is_current) || this.curriculumYears[0];
+                                this.curriculumYearId = current.id;
+                                return this.loadCourses();
+                            }
                         }
                     } catch (e) {
                         console.error('Error loading courses:', e);
@@ -5912,6 +5945,7 @@ async loadBranchOperations() {
                 openAddCourseModal() {
                     const defaultYear = (this.courseStudyYearTab !== 'ALL') ? this.courseStudyYearTab : 1;
                     this.newCourseForm = {
+                        academic_year_id: this.curriculumYearId,
                         name: '',
                         code: '',
                         department_id: (this.courseDepartments && this.courseDepartments[0]) ? this.courseDepartments[0].id : 1,
