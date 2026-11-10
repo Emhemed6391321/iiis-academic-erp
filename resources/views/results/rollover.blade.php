@@ -153,6 +153,9 @@
 
         <div class="card wrap">
             <h2>قيود الفرع</h2>
+            @if(($plan['source_total'] ?? 0) > count($rows))
+                <p class="small">المعروض {{ count($rows) }} من {{ $plan['source_total'] }} قيد (الأخطاء والمحجوبة أولاً).</p>
+            @endif
             <table>
                 <thead><tr><th>الطالب</th><th>الرقم الأكاديمي</th><th>المستوى</th><th>الصفة</th><th>القرار</th><th>سبب الحجب</th><th>الحالة</th><th>إجراء</th></tr></thead>
                 <tbody>
@@ -169,7 +172,7 @@
                             @if(($r['status'] ?? null) === 'ERROR' && $canRun && ! empty($r['item_id']))
                                 <button class="btn alt retry" type="button" data-id="{{ $r['item_id'] }}">إعادة المعالجة</button>
                             @endif
-                            @if($canClose && ($r['block_reason'] ?? null) === 'TWO_CONSECUTIVE_FAILS' && ! empty($r['item_id']))
+                            @if($canRun && ($r['block_reason'] ?? null) === 'TWO_CONSECUTIVE_FAILS' && ! empty($r['item_id']))
                                 <input type="text" class="exc-notes" placeholder="ملاحظات القرار الاستثنائي" aria-label="ملاحظات القرار الاستثنائي">
                                 <button class="btn alt exceptional" type="button" data-id="{{ $r['item_id'] }}">سنة استثنائية بقرار</button>
                             @endif

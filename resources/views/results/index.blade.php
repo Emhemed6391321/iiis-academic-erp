@@ -49,6 +49,13 @@
                     @endforeach
                 </select>
             </label>
+            <label>الدور
+                <select name="round">
+                    @foreach($rounds as $code => $label)
+                        <option value="{{ $code }}" @selected($round === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
             <label>المستوى
                 <select name="level">
                     <option value="">كل المستويات</option>
@@ -116,7 +123,13 @@
                 @endforeach
                 </tbody>
             </table>
-            <p class="small">عدد القيود: {{ $total }}@if($total > count($rows)) (المعروض أول {{ count($rows) }} قيد، ضيّق البحث بالمستوى أو القرار)@endif</p>
+            <p class="small">عدد القيود: {{ $total }}. المعروض من {{ ($page - 1) * $perPage + 1 }} إلى {{ ($page - 1) * $perPage + count($rows) }}.</p>
+            @if($page > 1 || $total > $page * $perPage)
+                <p class="small">
+                    @if($page > 1)<a href="{{ request()->fullUrlWithQuery(['page' => $page - 1]) }}">الصفحة السابقة</a>@endif
+                    @if($total > $page * $perPage)<a href="{{ request()->fullUrlWithQuery(['page' => $page + 1]) }}">الصفحة التالية</a>@endif
+                </p>
+            @endif
         @endif
     </div>
 </div>

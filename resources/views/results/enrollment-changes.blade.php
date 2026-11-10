@@ -163,6 +163,7 @@
             @endforelse
             </tbody>
         </table>
+        @if(count($rows) >= 500)<p class="small">المعروض أحدث 500 طلب فقط. ضيّق البحث بالنوع أو الحالة أو الفرع.</p>@endif
     </div>
 </div>
 

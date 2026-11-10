@@ -212,6 +212,7 @@
             @endforelse
             </tbody>
         </table>
+        @if(count($rows) >= 500)<p class="small">المعروض أحدث 500 طعن فقط. ضيّق البحث بالعام أو الحالة أو الفرع.</p>@endif
     </div>
 </div>
 

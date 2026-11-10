@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Results;
 use App\Http\Controllers\Api\Results\ResultController;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\Results\EnrollmentResult;
 use App\Models\StudyYear;
 use App\Services\Academic\NoEffectiveRuleSet;
 use App\Services\Academic\RuleSetResolver;
@@ -26,8 +27,11 @@ class ResultsPageController extends Controller
         $yearId = (int) ($request->query('year') ?: ($years->firstWhere('is_current', true)?->id ?? $years->first()?->id ?? 0));
         $rows = [];
         $total = 0;
+        $perPage = 100;
+        $round = in_array($request->query('round'), EnrollmentResult::ROUNDS, true) ? $request->query('round') : EnrollmentResult::ROUND_FIRST;
+        $page = max(1, (int) $request->query('page', 1));
         if ($yearId > 0 && $years->contains('id', $yearId)) {
-            $request->merge(['year' => $yearId, 'round' => 'FIRST', 'per_page' => 200]);
+            $request->merge(['year' => $yearId, 'round' => $round, 'per_page' => $perPage, 'page' => $page]);
             $data = $this->api->index($request)->getData(true)['data'];
             $rows = $data['rows'];
             $total = $data['total'];
@@ -41,6 +45,8 @@ class ResultsPageController extends Controller
             'outcomeFilter' => $request->query('outcome'),
             'rows' => $rows,
             'total' => $total,
+            'round' => $round, 'rounds' => collect(EnrollmentResult::ROUNDS)->mapWithKeys(fn ($r) => [$r => \App\Services\Results\ResultLabels::round($r)])->all(),
+            'page' => $page, 'perPage' => $perPage,
             'bands' => $this->bandLabels($yearId),
         ]);
     }
