@@ -46,6 +46,13 @@ class StudentRegistryReportController extends Controller
             return null;
         }
 
+        if ((string) config('app.document_signature_key') === '') {
+            return response()->json([
+                'success' => false, 'gate' => 'SIGNING_KEY_MISSING', 'code' => 'SIGNING_KEY_MISSING',
+                'message' => 'تعذر الإصدار: مفتاح توقيع الوثائق غير مضبوط على الخادم. أبلغ مسؤول النظام.',
+            ], 422);
+        }
+
         try {
             $document = app(\App\Services\Documents\DocumentIssuanceService::class)
                 ->issue(new \App\Services\Documents\IssueRequest($documentType, (int) $student->id), Auth::user());

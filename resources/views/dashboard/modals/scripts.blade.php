@@ -1110,6 +1110,8 @@
                     cert: null,
                     loading: false
                 },
+                // result of issuing a document through the documents service: shown until the user closes it
+                docIssue: { open: false, ok: false, title: '', message: '', serial: '', url: '', signatories: false },
                 confidentialReportModal: {
                     open: false,
                     report: null,
@@ -3001,16 +3003,8 @@
                             headers: { 'Accept': 'application/json' }
                         });
                         const data = await res.json();
-                        if (data.new_issuance && data.data) {
-                            // documents.use_new_issuance: the certificate was issued and archived by the official-documents service
+                        if (this.showDocIssueResult(res, data, 'تعريف طالب')) {
                             this.enrollmentCertModal.open = false;
-                            window.open(data.data.download_url, '_blank');
-                            this.showToast('صدر التعريف برقم ' + data.data.serial_label);
-                            return;
-                        }
-                        if (!res.ok && data.gate) {
-                            this.enrollmentCertModal.open = false;
-                            this.showToast(data.message || 'تعذر إصدار التعريف');
                             return;
                         }
                         const cert = data.data || data.certificate;
@@ -3025,6 +3019,27 @@
                     } finally {
                         this.enrollmentCertModal.loading = false;
                     }
+                },
+
+                // A document issued (or refused) by the documents service. The file opens from a link the user clicks,
+                // because a window opened after waiting for the server is blocked by the browser.
+                showDocIssueResult(res, data, title) {
+                    if (data && data.new_issuance && data.data) {
+                        this.docIssue = { open: true, ok: true, title: title, message: '', serial: data.data.serial_label || '', url: data.data.download_url || '', signatories: false };
+                        return true;
+                    }
+                    const code = data && (data.gate || data.code);
+                    if (!res.ok && code) {
+                        this.docIssue = { open: true, ok: false, title: title, message: data.message || 'تعذر الإصدار.', serial: '', url: '', signatories: code === 'SIGNATORY_MISSING' };
+                        return true;
+                    }
+                    return false;
+                },
+
+                openSignatorySettings() {
+                    this.docIssue.open = false;
+                    this.currentSection = 'admin_settings';
+                    if (this.adminSettings) this.adminSettings.activeTab = 'signatories';
                 },
 
                 printEnrollmentCertDoc() {
@@ -3050,10 +3065,8 @@
                             headers: { 'Accept': 'application/json' }
                         });
                         const data = await res.json();
-                        if (data.new_issuance && data.data) {
+                        if (this.showDocIssueResult(res, data, 'شهادة حسن السيرة والسلوك')) {
                             this.goodConductCertModal.open = false;
-                            window.open(data.data.download_url, '_blank');
-                            this.showToast('صدرت الشهادة برقم ' + data.data.serial_label);
                             return;
                         }
                         const cert = data.data || data.certificate;

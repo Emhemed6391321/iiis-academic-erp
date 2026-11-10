@@ -66,4 +66,41 @@ class LegacyRoutesFlagTest extends ArchiveTestCase
         $this->openModule();
         $this->getJson('/api/v1/verify/' . $old)->assertOk();
     }
+
+    public function test_a_missing_signing_key_is_explained_in_arabic_and_nothing_is_issued(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment();
+        config(['app.document_signature_key' => '']);
+
+        $this->actingAs($this->userWithRole('super_admin'))->getJson("/api/v1/students/{$e->student_id}/certificates/conduct")
+            ->assertStatus(422)->assertJson(['success' => false, 'gate' => 'SIGNING_KEY_MISSING'])
+            ->assertJsonPath('message', 'تعذر الإصدار: مفتاح توقيع الوثائق غير مضبوط على الخادم. أبلغ مسؤول النظام.');
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+    }
+
+    public function test_an_unfilled_letter_slot_takes_the_signatory_the_office_chose_for_the_old_letter(): void
+    {
+        $position = (int) DB::table('job_positions')->value('id');
+        $base = ['is_active' => true, 'created_at' => now(), 'updated_at' => now()];
+        DB::table('official_document_signatories')->whereIn('document_code', ['student_id_letter', 'enrollment_cert'])->delete();
+        DB::table('official_document_signatories')->insert([
+            $base + ['document_code' => 'enrollment_cert', 'slot_key' => 'prepared_by', 'slot_label' => 'أعدّه', 'job_position_id' => $position, 'user_id' => null, 'custom_title_override' => 'رئيس قسم التسجيل', 'custom_name_override' => 'سالم علي'],
+            $base + ['document_code' => 'enrollment_cert', 'slot_key' => 'approved_by', 'slot_label' => 'اعتمده', 'job_position_id' => $position, 'user_id' => null, 'custom_title_override' => 'مدير المعهد', 'custom_name_override' => 'محمد عمر'],
+            $base + ['document_code' => 'student_id_letter', 'slot_key' => 'prepared_by', 'slot_label' => 'أعدّه', 'job_position_id' => null, 'user_id' => null, 'custom_title_override' => 'مسجل شؤون الطلاب', 'custom_name_override' => null],
+            $base + ['document_code' => 'student_id_letter', 'slot_key' => 'approved_by', 'slot_label' => 'اعتمده', 'job_position_id' => null, 'user_id' => null, 'custom_title_override' => 'المدير', 'custom_name_override' => 'اسم اختاره المكتب'],
+        ]);
+
+        $migration = require database_path('migrations/2027_01_21_000001_fill_student_id_letter_signatories_from_enrollment_cert.php');
+        $migration->up();
+        $migration->up();
+
+        $slots = DB::table('official_document_signatories')->where('document_code', 'student_id_letter')->get()->keyBy('slot_key');
+        $this->assertSame('سالم علي', $slots['prepared_by']->custom_name_override);
+        $this->assertSame('رئيس قسم التسجيل', $slots['prepared_by']->custom_title_override);
+        $this->assertSame($position, (int) $slots['prepared_by']->job_position_id);
+        $this->assertSame('اسم اختاره المكتب', $slots['approved_by']->custom_name_override, 'a slot the office filled is left alone');
+        $this->assertSame('المدير', $slots['approved_by']->custom_title_override);
+        $this->assertSame(2, DB::table('official_document_signatories')->where('document_code', 'enrollment_cert')->count());
+    }
 }

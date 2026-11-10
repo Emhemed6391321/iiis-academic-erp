@@ -2932,4 +2932,24 @@
 </div>
 
 
+
+<!-- نتيجة إصدار وثيقة -->
+<div x-show="docIssue.open" x-cloak data-doc-issue class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60" @keydown.escape.window="docIssue.open = false">
+    <div class="w-full max-w-md rounded-2xl border p-6 space-y-4 text-right" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'" @click.outside="docIssue.open = false">
+        <h3 class="text-base font-black" x-text="docIssue.title"></h3>
+        <div x-show="docIssue.ok" class="space-y-3">
+            <p class="text-sm">صدرت الوثيقة برقم <b dir="ltr" x-text="docIssue.serial"></b> وحُفظت في أرشيف الوثائق.</p>
+            <a :href="docIssue.url" target="_blank" rel="noopener" data-doc-issue-open @click="docIssue.open = false"
+               class="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">فتح الوثيقة للطباعة</a>
+        </div>
+        <div x-show="!docIssue.ok" class="space-y-3">
+            <p class="text-sm font-bold text-rose-600" data-doc-issue-error x-text="docIssue.message"></p>
+            <p class="text-xs" x-show="docIssue.signatories">يُعرَّف الموقّع من «الإعدادات الإدارية»، تبويب الموقّعين: اختر له صفة وظيفية أو اكتب اسمه.</p>
+            <button type="button" x-show="docIssue.signatories && canAccessSection('admin_settings')" @click="openSignatorySettings()"
+                    class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">فتح إعدادات الموقّعين</button>
+        </div>
+        <div class="text-left"><button type="button" @click="docIssue.open = false" class="px-4 py-2 rounded-xl border text-xs font-bold">إغلاق</button></div>
+    </div>
+</div>
+
 <!-- JAVASCRIPT APP STATE & LOGIC ENGINE -->
