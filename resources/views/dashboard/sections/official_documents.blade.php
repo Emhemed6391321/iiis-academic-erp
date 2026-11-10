@@ -39,9 +39,15 @@
                         <template x-for="t in types" :key="t.code"><option :value="t.code" x-text="t.name"></option></template>
                     </select></label>
                 <label class="text-xs font-bold space-y-1"><span>الدور</span>
-                    <select x-model="round" @change="preflight()" class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <select x-model="round" @change="preflight()" data-od-round class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                         <option value="FIRST">الدور الأول</option>
                         <option value="SECOND">الدور الثاني</option>
+                        <option value="SPECIAL">الامتحان الخاص</option>
+                        <option value="SUPPLEMENTARY">امتحان الملحق</option>
+                    </select></label>
+                <label class="text-xs font-bold space-y-1" x-show="enrollments.length"><span>القيد</span>
+                    <select x-model="enrollmentId" @change="preflight()" data-od-enrollment class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <template x-for="e in enrollments" :key="e.id"><option :value="String(e.id)" x-text="enrollmentLabel(e)"></option></template>
                     </select></label>
             </div>
 
