@@ -16,7 +16,7 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <button @click="openNewRequestModal(1)" class="px-4 py-2 rounded-[12px] bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-1.5">
+                            <button @click="openNewRequestModal()" class="px-4 py-2 rounded-[12px] bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-1.5">
                                 <span>+ فتح تذكرة جديدة</span>
                             </button>
                         </div>
@@ -75,11 +75,11 @@
                                         <td class="p-3 font-mono text-slate-400" x-text="req.created_at ? req.created_at.substring(0, 10) : '2026-09-14'"></td>
                                         <td class="p-3">
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-                                                  :class="req.status === 'completed' ? 'bg-emerald-500/10 text-emerald-500' : (req.status === 'in_progress' ? 'bg-blue-500/10 text-blue-500' : 'bg-amber-500/10 text-amber-500')"
-                                                  x-text="req.status === 'completed' ? 'مكتمل' : (req.status === 'in_progress' ? 'قيد التنفيذ' : 'معلق')"></span>
+                                                  :class="req.status === 'completed' ? 'bg-emerald-500/10 text-emerald-500' : (req.status === 'in_progress' ? 'bg-blue-500/10 text-blue-500' : (req.status === 'rejected' ? 'bg-rose-500/10 text-rose-500' : 'bg-amber-500/10 text-amber-500'))"
+                                                  x-text="({ completed: 'مكتمل', in_progress: 'قيد التنفيذ', pending: 'معلق', under_review: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' })[req.status] || req.status"></span>
                                         </td>
                                         <td class="p-3 text-center">
-                                            <div class="flex items-center justify-center gap-1.5" x-show="req.status !== 'completed'">
+                                            <div class="flex items-center justify-center gap-1.5" x-show="req.status !== 'completed' && req.status !== 'rejected'">
                                                 <button @click="updateBranchRequestStatus(req.id, 'in_progress')" x-show="hasPermission('branches.manage') && req.status === 'pending'" class="px-2.5 py-1 rounded-[8px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px]">
                                                     بدء العمل
                                                 </button>
@@ -87,7 +87,7 @@
                                                     إغلاق التذكرة
                                                 </button>
                                             </div>
-                                            <span x-show="req.status === 'completed'" class="text-slate-400 text-[11px]">مغلقة</span>
+                                            <span x-show="req.status === 'completed' || req.status === 'rejected'" class="text-slate-400 text-[11px]">مغلقة</span>
                                         </td>
                                     </tr>
                                 </template>

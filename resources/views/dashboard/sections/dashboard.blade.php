@@ -498,8 +498,8 @@
                                         <div class="text-[11px] text-slate-400" x-text="(b.city || 'ليبيا') + ' • كود: ' + b.code"></div>
                                     </div>
                                     <div class="text-left">
-                                        <div class="font-mono font-bold text-xs text-[#2b78a5] dark:text-blue-400" x-text="(b.students_count || 18) + ' طالب'"></div>
-                                        <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">نشط</div>
+                                        <div class="font-mono font-bold text-xs text-[#2b78a5] dark:text-blue-400" x-text="(b.total_students_count ?? b.students_count ?? 0) + ' طالب'"></div>
+                                        <div class="text-[10px] font-semibold" :class="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'" x-text="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'غير نشط' : 'نشط'"></div>
                                     </div>
                                 </div>
                             </template>
@@ -509,7 +509,7 @@
                             <button @click="currentSection = 'branch_requests'; if (branchRequestsList.length === 0) loadBranchOperations();" class="w-full py-2.5 rounded-[12px] text-xs font-bold border flex items-center justify-center gap-2 hover:bg-[#f6f7fb] dark:hover:bg-slate-800/60 transition-colors"
                                     :class="darkMode ? 'border-slate-700 text-slate-300' : 'border-[#e8ebf2] text-slate-700'">
                                 <span>صندوق تذاكر الدعم والصيانة المركزية</span>
-                                <span class="px-2 py-0.5 rounded-[8px] bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold" x-text="branchOverview.pending_requests + ' طلب'"></span>
+                                <span class="px-2 py-0.5 rounded-[8px] bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold" x-show="branchOverview.pending_requests !== undefined" x-text="(branchOverview.pending_requests ?? 0) + ' طلب'"></span>
                             </button>
                         </div>
                 </div>

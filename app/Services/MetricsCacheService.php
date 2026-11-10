@@ -96,11 +96,11 @@ class MetricsCacheService
 
             // Attendance & Document Verification KPIs
             $todayAttendance     = (clone $attendanceQuery)->count();
-            $deprivationAlerts   = (clone $branchRequestQuery)->where('request_type', 'ACADEMIC')
+            $deprivationAlerts   = (clone $branchRequestQuery)
                 ->where('title', 'like', '%تجاوز نسبة الغياب%')
                 ->count();
             $verifiedDocuments   = (clone $verificationQuery)->count();
-            $pendingRequests     = (clone $branchRequestQuery)->where('status', 'PENDING')->count();
+            $pendingRequests     = (clone $branchRequestQuery)->whereIn('status', ['pending', 'under_review'])->count();
 
             // Branches statistics (Active operational branches only)
             $branchesQuery = Branch::where('is_active', true)->where('branch_status', 'ACTIVE');

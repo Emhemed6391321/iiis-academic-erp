@@ -235,7 +235,7 @@
                                                 </div>
                                                 <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-black font-mono"
                                                       :class="b.latest_score >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : (b.latest_score >= 75 ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400')"
-                                                      x-text="b.latest_score ? b.latest_score + '% ' + (b.latest_rating || 'A') : '85% A'">
+                                                      x-text="b.latest_score ? b.latest_score + '%' + (b.latest_rating ? ' ' + b.latest_rating : '') : 'لم يُقيَّم'">
                                                 </span>
                                             </div>
 
@@ -278,7 +278,7 @@
                                     </div>
                                     <span class="px-2.5 py-1 rounded-[8px] text-[11px] font-black font-mono"
                                           :class="b.latest_score >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : (b.latest_score >= 75 ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30')"
-                                          x-text="(b.latest_score || 88) + '% (' + (b.latest_rating || 'A') + ')'">
+                                          x-text="b.latest_score ? (b.latest_score + '%' + (b.latest_rating ? ' (' + b.latest_rating + ')' : '')) : 'لم يُقيَّم'">
                                     </span>
                                 </div>
 
@@ -309,7 +309,7 @@
                                     </div>
                                     <div class="flex items-center justify-between">
                                         <span>نوع الحيازة:</span>
-                                        <span class="font-semibold" x-text="b.building_type === 'owned' ? 'مبنى مملوك للمعهد' : 'مستأجر بعقد رسمي'"></span>
+                                        <span class="font-semibold" x-text="b.building_type === 'owned' ? 'مبنى مملوك للمعهد' : (b.building_type === 'state' ? 'مبنى حكومي' : 'مستأجر بعقد رسمي')"></span>
                                     </div>
                                 </div>
 
@@ -368,7 +368,7 @@
                                         <td class="p-3.5">
                                             <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-bold"
                                                   :class="b.building_type === 'owned' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'"
-                                                  x-text="b.building_type === 'owned' ? 'مملوك' : 'مستأجر'">
+                                                  x-text="b.building_type === 'owned' ? 'مملوك' : (b.building_type === 'state' ? 'حكومي' : 'مستأجر')">
                                             </span>
                                         </td>
                                         <td class="p-3.5 text-center font-mono font-bold text-slate-700 dark:text-slate-300" x-text="b.total_staff || ((parseInt(b.academic_staff) || 0) + (parseInt(b.admin_staff) || 0)) || 0"></td>
@@ -378,12 +378,12 @@
                                                 <div class="w-16 bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                                                     <div class="h-full rounded-full"
                                                          :class="b.latest_score >= 85 ? 'bg-emerald-500' : (b.latest_score >= 75 ? 'bg-blue-500' : 'bg-amber-500')"
-                                                         :style="'width: ' + (b.latest_score || 85) + '%'"></div>
+                                                         :style="'width: ' + (b.latest_score || 0) + '%'"></div>
                                                 </div>
                                                 <span class="font-mono font-black text-xs"
                                                       :class="b.latest_score >= 85 ? 'text-emerald-600 dark:text-emerald-400' : (b.latest_score >= 75 ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400')"
-                                                      x-text="(b.latest_score || 88) + '%'"></span>
-                                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono" x-text="b.latest_rating || 'A'"></span>
+                                                      x-text="b.latest_score ? b.latest_score + '%' : 'لم يُقيَّم'"></span>
+                                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono" x-text="b.latest_rating || '-'"></span>
                                             </div>
                                         </td>
                                         <td class="p-3.5 text-left">

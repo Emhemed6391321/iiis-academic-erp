@@ -260,6 +260,7 @@ class PropertyContractController extends Controller
             'contract_type' => 'required|string|max:100',
             'branch_id' => 'required|exists:branches,id',
             'property_id' => 'nullable|exists:properties,id',
+            'contract_number' => 'nullable|string|max:100|unique:branch_contracts,contract_number',
             'contractor_name' => 'required|string|max:200',
             'contractor_phone' => 'nullable|string|max:50',
             'lessor_name' => 'nullable|string|max:200',
@@ -284,6 +285,7 @@ class PropertyContractController extends Controller
             'start_date.required' => 'تاريخ بدء السريان مطلوب.',
             'end_date.required' => 'تاريخ انتهاء السريان مطلوب.',
             'total_value.required' => 'قيمة العقد الإجمالية مطلوبة.',
+            'contract_number.unique' => 'رقم العقد مستخدم من قبل.',
         ]);
 
         $user = Auth::user();
@@ -294,12 +296,16 @@ class PropertyContractController extends Controller
         $validated['created_by_id'] = $user?->id;
         // New contracts start as DRAFT and only become ACTIVE through the approval step
         $validated['status'] = 'DRAFT';
-        $validated['paid_value'] = (float)($request->paid_value ?? 0);
+        // المبلغ المدفوع يزيد فقط بتسجيل دفعة، ولا يُقبل من النموذج
+        $validated['paid_value'] = 0;
 
-        if (!empty($request->contract_number)) {
-            $validated['contract_number'] = $request->contract_number;
-        } else {
-            $validated['contract_number'] = 'CNT-' . date('Y') . '-' . str_pad((string)(BranchContract::count() + 1), 4, '0', STR_PAD_LEFT);
+        if (empty($validated['contract_number'])) {
+            $seq = BranchContract::count() + 1;
+            do {
+                $candidate = 'CNT-' . date('Y') . '-' . str_pad((string)$seq, 4, '0', STR_PAD_LEFT);
+                $seq++;
+            } while (BranchContract::where('contract_number', $candidate)->exists());
+            $validated['contract_number'] = $candidate;
         }
 
         // Auto create associated Property if property_name supplied without property_id
@@ -375,6 +381,9 @@ class PropertyContractController extends Controller
         if (in_array(strtoupper($contract->status), ['ACTIVE', 'APPROVED'])) {
             return response()->json(['status' => 'error', 'message' => 'العقد معتمد بالفعل.'], 422);
         }
+        if (strtoupper($contract->status) !== 'DRAFT') {
+            return response()->json(['status' => 'error', 'message' => 'يُعتمد العقد وهو مسودة فقط.'], 422);
+        }
 
         $oldStatus = $contract->status;
         $contract->update([
@@ -414,6 +423,10 @@ class PropertyContractController extends Controller
         $user = Auth::user();
 
         $this->authorizeContractAccess($contract, $user);
+
+        if (strtoupper($contract->status) !== 'ACTIVE') {
+            return response()->json(['status' => 'error', 'message' => 'يُوقف العقد وهو ساري فقط.'], 422);
+        }
 
         $oldStatus = $contract->status;
         $contract->update([
@@ -499,6 +512,10 @@ class PropertyContractController extends Controller
 
         $this->authorizeContractAccess($contract, $user);
 
+        if (!in_array(strtoupper($contract->status), ['ACTIVE', 'SUSPENDED'])) {
+            return response()->json(['status' => 'error', 'message' => 'يُنهى العقد وهو ساري أو موقوف فقط.'], 422);
+        }
+
         $oldStatus = $contract->status;
         $contract->update([
             'status' => 'TERMINATED',
@@ -548,6 +565,15 @@ class PropertyContractController extends Controller
 
         $this->authorizeContractAccess($contract, $user);
 
+        $hasPayments = (float) $contract->paid_value > 0
+            || $contract->installments()->where('paid_amount', '>', 0)->exists();
+        if (strtoupper($contract->status) !== 'DRAFT' || $hasPayments) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'لا يُحذف إلا عقد مسودة بدون دفعات. أوقف العقد أو أنهه بدلاً من حذفه.',
+            ], 422);
+        }
+
         SystemAuditTrail::log(
             'CONTRACT_DELETED',
             "حذف العقد «{$contract->title}» (رقم: {$contract->contract_number})",
@@ -594,6 +620,19 @@ class PropertyContractController extends Controller
         ]);
 
         $amount = (float)$request->amount;
+
+        if ($request->installment_id) {
+            $target = ContractInstallment::find($request->installment_id);
+            if (!$target || (int) $target->contract_id !== (int) $contract->id) {
+                return response()->json(['status' => 'error', 'message' => 'هذه الدفعة لا تتبع هذا العقد.'], 422);
+            }
+            if ($target->payment_status === 'PAID' || (float) $target->paid_amount >= (float) $target->amount) {
+                return response()->json(['status' => 'error', 'message' => 'هذه الدفعة مسددة بالكامل.'], 422);
+            }
+            if ($amount > (float) $target->amount - (float) $target->paid_amount + 0.005) {
+                return response()->json(['status' => 'error', 'message' => 'المبلغ أكبر من المتبقي على هذه الدفعة.'], 422);
+            }
+        }
 
         DB::transaction(function () use ($contract, $request, $amount, $user) {
             // Update contract paid_value
