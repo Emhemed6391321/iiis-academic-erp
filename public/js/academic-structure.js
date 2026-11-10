@@ -262,6 +262,10 @@
 
             // ---------- generic helpers ----------
             acPeriodLabel: function (key) { return PERIOD_LABELS[key] || key; },
+            acReasonLabel: function (code) {
+                var map = { OPEN: 'مفتوحة', OPEN_BY_EXTENSION: 'مفتوحة بتمديد للفرع', NOT_CONFIGURED: 'لم تُضبط الفترة', DISABLED: 'الفترة غير مفعّلة', LEVEL_NOT_IN_SCOPE: 'المستوى خارج نطاق الفترة', NOT_STARTED: 'لم تبدأ بعد', CLOSED: 'انتهت مدتها' };
+                return map[code] || code;
+            },
             acPeriodKeys: function () { return Object.keys(PERIOD_LABELS); },
             acLevelScopes: function () { return Object.keys(LEVEL_SCOPES).map(function (k) { return { value: k, label: LEVEL_SCOPES[k] }; }); },
             acScopeLabel: function (key) { return LEVEL_SCOPES[key] || key || '—'; },
@@ -865,8 +869,13 @@
                 ed.versionId = null; ed.summary = null; ed.policy = null; ed.rows = [];
                 if (versions.length) await this.acLoadEditor((versions.filter(function (v) { return v.status === 'DRAFT'; })[0] || versions[0]).id);
             },
+            // A closed year is read-only: its rules, periods and subject names cannot be changed.
+            acYearClosed: function (id) {
+                var y = (this.ac.years || []).filter(function (x) { return String(x.id) === String(id); })[0];
+                return !!y && (y.lifecycle === 'CLOSED' || !!y.is_locked);
+            },
             acEditable: function () {
-                return this.ac.ed.summary && this.ac.ed.summary.status === 'DRAFT' && this.hasPermission('rules.edit');
+                return this.ac.ed.summary && this.ac.ed.summary.status === 'DRAFT' && this.hasPermission('rules.edit') && !this.acYearClosed(this.ac.ed.summary.academic_year_id);
             },
             acLoadEditor: async function (versionId) {
                 if (!versionId) return;

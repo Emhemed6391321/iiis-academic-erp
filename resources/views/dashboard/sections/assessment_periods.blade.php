@@ -29,7 +29,7 @@
                             <template x-if="ac.periodDraft[p.period_key]">
                                 <td class="px-3 py-2.5">
                                     @if($canManagePeriods)
-                                    <input type="datetime-local" x-model="ac.periodDraft[p.period_key].start_at" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                    <input type="datetime-local" :disabled="acYearClosed(ac.periodsYearId)" x-model="ac.periodDraft[p.period_key].start_at" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                                     @else
                                     <span x-text="ac.periodDraft[p.period_key].start_at ? ac.periodDraft[p.period_key].start_at.replace('T', ' ') : '—'"></span>
                                     @endif
@@ -38,7 +38,7 @@
                             <template x-if="ac.periodDraft[p.period_key]">
                                 <td class="px-3 py-2.5">
                                     @if($canManagePeriods)
-                                    <input type="datetime-local" x-model="ac.periodDraft[p.period_key].end_at" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                    <input type="datetime-local" :disabled="acYearClosed(ac.periodsYearId)" x-model="ac.periodDraft[p.period_key].end_at" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                                     @else
                                     <span x-text="ac.periodDraft[p.period_key].end_at ? ac.periodDraft[p.period_key].end_at.replace('T', ' ') : '—'"></span>
                                     @endif
@@ -47,7 +47,7 @@
                             <template x-if="ac.periodDraft[p.period_key]">
                                 <td class="px-3 py-2.5">
                                     @if($canManagePeriods)
-                                    <select x-model="ac.periodDraft[p.period_key].level_scope" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                    <select :disabled="acYearClosed(ac.periodsYearId)" x-model="ac.periodDraft[p.period_key].level_scope" class="px-2 py-1 rounded border text-[11px]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                                         <template x-for="s in acLevelScopes()" :key="s.value"><option :value="s.value" x-text="s.label"></option></template>
                                     </select>
                                     @else
@@ -58,7 +58,7 @@
                             <template x-if="ac.periodDraft[p.period_key]">
                                 <td class="px-3 py-2.5">
                                     @if($canManagePeriods)
-                                    <input type="checkbox" x-model="ac.periodDraft[p.period_key].is_active" class="rounded">
+                                    <input type="checkbox" :disabled="acYearClosed(ac.periodsYearId)" x-model="ac.periodDraft[p.period_key].is_active" class="rounded">
                                     @else
                                     <span x-text="p.is_active ? 'نعم' : 'لا'"></span>
                                     @endif
@@ -70,7 +70,7 @@
                                         <div class="font-bold" x-text="acBranchName(e.branch_id) + ' — حتى ' + String(e.extended_until).slice(0, 16).replace('T', ' ')"></div>
                                         <div class="text-slate-500" x-text="e.reason"></div>
                                         @if($canExtend)
-                                        <button type="button" data-ac-write="extension-revoke" @click="acStartRevoke(e)" class="mt-1 px-2 py-0.5 rounded border text-[10px] font-bold text-rose-700">سحب التمديد</button>
+                                        <button type="button" data-ac-write="extension-revoke" x-show="!acYearClosed(ac.periodsYearId)" @click="acStartRevoke(e)" class="mt-1 px-2 py-0.5 rounded border text-[10px] font-bold text-rose-700">سحب التمديد</button>
                                         @endif
                                     </div>
                                 </template>
@@ -79,10 +79,10 @@
                             <td class="px-3 py-2.5">
                                 <div class="flex flex-col gap-1.5">
                                     @if($canManagePeriods)
-                                    <button type="button" data-ac-write="period-save" @click="acSavePeriod(p)" :disabled="ac.busy.periods" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold disabled:opacity-50">حفظ الفترة</button>
+                                    <button type="button" data-ac-write="period-save" x-show="!acYearClosed(ac.periodsYearId)" @click="acSavePeriod(p)" :disabled="ac.busy.periods" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold disabled:opacity-50">حفظ الفترة</button>
                                     @endif
                                     @if($canExtend)
-                                    <button type="button" data-ac-write="extension-create" @click="acStartExtension(p)" :disabled="!p.id" :title="p.id ? '' : 'احفظ الفترة أولاً'" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold disabled:opacity-40">تمديد لفرع</button>
+                                    <button type="button" data-ac-write="extension-create" x-show="!acYearClosed(ac.periodsYearId)" @click="acStartExtension(p)" :disabled="!p.id" :title="p.id ? '' : 'احفظ الفترة أولاً'" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold disabled:opacity-40">تمديد لفرع</button>
                                     @endif
                                 </div>
                             </td>
@@ -118,7 +118,7 @@
         @endif
 
         @if($canManagePeriods)
-        <div data-ac-form="periods-copy" class="p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3 items-end" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
+        <div data-ac-form="periods-copy" x-show="!acYearClosed(ac.periodsYearId)" class="p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3 items-end" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
             <label class="text-xs font-bold space-y-1"><span>نسخ التواريخ من عام</span>
                 <select x-model="ac.copyForm.source_year_id" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">— اختر —</option>
@@ -140,11 +140,11 @@
                     <option value="">— الفرع الحالي / المركز —</option>
                     <template x-for="b in ac.branches" :key="b.id"><option :value="b.id" x-text="b.name"></option></template>
                 </select></label>
-            <label class="text-xs font-bold space-y-1"><span>المستوى</span><input type="number" min="1" max="3" x-model="ac.availability.level" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            <label class="text-xs font-bold space-y-1"><span>المستوى</span><input type="number" min="1" max="{{ max(1, (int) \App\Models\StudyYear::max('level_order')) }}" x-model="ac.availability.level" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="text-xs font-bold space-y-1"><span>في وقت</span><input type="datetime-local" x-model="ac.availability.at" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <button type="button" @click="acCheckAvailability()" :disabled="ac.busy.periods || !ac.periodsYearId" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">فحص</button>
             <p x-show="ac.availability.result" class="md:col-span-5 text-xs font-bold" :class="ac.availability.result && ac.availability.result.open ? 'text-emerald-700' : 'text-rose-700'"
-               x-text="ac.availability.result ? (ac.availability.result.open ? 'الفترة مفتوحة' : 'الفترة مغلقة') + (ac.availability.result.reason_code ? ' — السبب: ' + ac.availability.result.reason_code : '') : ''"></p>
+               x-text="ac.availability.result ? (ac.availability.result.open ? 'الفترة مفتوحة' : 'الفترة مغلقة') + (ac.availability.result.reason_code ? ' — السبب: ' + acReasonLabel(ac.availability.result.reason_code) : '') : ''"></p>
         </div>
     </div>
 </div>

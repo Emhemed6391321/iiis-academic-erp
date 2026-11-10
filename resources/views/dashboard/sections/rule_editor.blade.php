@@ -202,7 +202,7 @@
                     <div class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'border-slate-700' : 'border-slate-200'" data-ac-expected-totals>
                         <h4 class="text-sm font-black">الإجمالي المتوقع لكبريات كل مستوى (اتركه فارغاً لعدم الفحص)</h4>
                         <div class="flex flex-wrap gap-3">
-                            <template x-for="lv in [1, 2, 3]" :key="lv"><label class="text-xs font-bold space-y-1"><span x-text="'المستوى ' + lv"></span>
+                            <template x-for="lv in @json(\App\Models\StudyYear::orderBy('level_order')->pluck('level_order')->values())" :key="lv"><label class="text-xs font-bold space-y-1"><span x-text="'المستوى ' + lv"></span>
                                 <input type="number" min="1" :value="acExpectedTotal(lv)" @input="acSetExpectedTotal(lv, $event.target.value)" dir="ltr" class="block w-28 px-2 py-1 rounded border text-[11px] font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label></template>
                         </div>
                     </div>

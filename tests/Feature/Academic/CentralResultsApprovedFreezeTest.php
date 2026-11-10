@@ -17,6 +17,13 @@ use Tests\Support\BuildsRuleSets;
 /** T067 / contracts/audit-and-events.md 2: the central approval freezes the effective PUBLISHED version. */
 class CentralResultsApprovedFreezeTest extends AcademicTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Historical years are closed; these tests edit rules, so they work on open years.
+        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
+    }
+
     use BuildsRuleSets;
 
     private function event(int $yearId, string $ref = 'APR-2027-0007'): CentralResultsApproved

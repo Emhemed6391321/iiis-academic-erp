@@ -52,14 +52,17 @@ class AcademicStructureController extends Controller
 
         // 1. المراحل والسنوات الدراسية مع إحصائيات الطلاب والمقررات
         $studyYears = StudyYear::orderBy('level_order', 'asc')->get()->map(function ($sy) use ($academicYear, $isGlobal, $userBranchId) {
-            $studentsQuery = Student::where('current_study_year_id', $sy->id);
+            // Students of the chosen year come from the enrollment ledger; without a year the current placement is used.
+            $studentsQuery = $academicYear
+                ? \App\Models\StudentEnrollment::whereNull('voided_at')->where('academic_year_id', $academicYear->id)->where('study_year_id', $sy->id)
+                : Student::where('current_study_year_id', $sy->id);
             if (!$isGlobal && $userBranchId) {
                 $studentsQuery->where('branch_id', $userBranchId);
             }
             $studentsCount = $studentsQuery->count();
             $coursesCount = Course::where('study_year_id', $sy->id)
                 ->when($academicYear, function ($q) use ($academicYear) {
-                    $q->where('academic_year_id', $academicYear->id);
+                    $q->forAcademicYear((int) $academicYear->id);
                 })
                 ->count();
 
@@ -76,14 +79,16 @@ class AcademicStructureController extends Controller
 
         // 2. الأقسام والشُعب التخصصية مع إحصائيات المقررات والطلاب
         $departments = Department::orderBy('id', 'asc')->get()->map(function ($dept) use ($academicYear, $isGlobal, $userBranchId) {
-            $studentsQuery = Student::where('department_id', $dept->id);
+            $studentsQuery = $academicYear
+                ? \App\Models\StudentEnrollment::whereNull('voided_at')->where('academic_year_id', $academicYear->id)->where('department_id', $dept->id)
+                : Student::where('department_id', $dept->id);
             if (!$isGlobal && $userBranchId) {
                 $studentsQuery->where('branch_id', $userBranchId);
             }
             $studentsCount = $studentsQuery->count();
             $coursesCount = Course::where('department_id', $dept->id)
                 ->when($academicYear, function ($q) use ($academicYear) {
-                    $q->where('academic_year_id', $academicYear->id);
+                    $q->forAcademicYear((int) $academicYear->id);
                 })
                 ->count();
 

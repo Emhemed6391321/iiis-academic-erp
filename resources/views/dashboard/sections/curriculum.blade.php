@@ -350,7 +350,7 @@
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
-                                    <button type="button" @click="setWeeklyHoursPreset(newCourseForm, 1)"
+                                    <button type="button" @click="setWeeklyHoursPreset(newCourseForm, 1, {{ $rulesMoved ? 'true' : 'false' }})"
                                             class="p-3 rounded-[12px] border text-right transition flex items-center justify-between"
                                             :class="newCourseForm.weekly_hours == 1 ? 'border-[#2b78a5] bg-[#2b78a5]/10 text-[#2b78a5]' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
@@ -360,7 +360,7 @@
                                         <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">40 د</span>
                                     </button>
 
-                                    <button type="button" @click="setWeeklyHoursPreset(newCourseForm, 2)"
+                                    <button type="button" @click="setWeeklyHoursPreset(newCourseForm, 2, {{ $rulesMoved ? 'true' : 'false' }})"
                                             class="p-3 rounded-[12px] border text-right transition flex items-center justify-between"
                                             :class="newCourseForm.weekly_hours == 2 ? 'border-[#14268d] bg-[#14268d]/10 text-[#14268d] dark:text-indigo-300' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
@@ -521,7 +521,7 @@
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
-                                    <button type="button" @click="setWeeklyHoursPreset(editingCourse, 1)"
+                                    <button type="button" @click="setWeeklyHoursPreset(editingCourse, 1, {{ $rulesMoved ? 'true' : 'false' }})"
                                             class="p-3 rounded-[12px] border text-right transition flex items-center justify-between"
                                             :class="editingCourse.weekly_hours == 1 ? 'border-[#2b78a5] bg-[#2b78a5]/10 text-[#2b78a5]' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
@@ -531,7 +531,7 @@
                                         <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">40 د</span>
                                     </button>
 
-                                    <button type="button" @click="setWeeklyHoursPreset(editingCourse, 2)"
+                                    <button type="button" @click="setWeeklyHoursPreset(editingCourse, 2, {{ $rulesMoved ? 'true' : 'false' }})"
                                             class="p-3 rounded-[12px] border text-right transition flex items-center justify-between"
                                             :class="editingCourse.weekly_hours == 2 ? 'border-[#14268d] bg-[#14268d]/10 text-[#14268d] dark:text-indigo-300' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>

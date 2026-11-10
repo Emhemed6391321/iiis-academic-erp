@@ -31,6 +31,8 @@ class Course extends Model
         'min_final_exam_score',
         'is_active',
         'subject_id',
+        'course_type',
+        'difficulty_level',
     ];
 
     protected $casts = [

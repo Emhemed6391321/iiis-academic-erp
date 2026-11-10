@@ -38,7 +38,7 @@ class StudyAndExamsController extends Controller
         $academicYearId = $activeYear ? $activeYear->id : 1;
 
         // Base query for courses
-        $coursesQuery = Course::with(['studyYear', 'department']);
+        $coursesQuery = Course::with(['studyYear', 'department'])->forAcademicYear((int) $academicYearId);
         if ($studyYearId !== 'all' && !empty($studyYearId)) {
             $coursesQuery->where('study_year_id', (int)$studyYearId);
         }

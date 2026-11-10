@@ -95,6 +95,9 @@ class SubjectCatalogController extends Controller
         }
 
         return $this->guarded(function () use ($request, $id, $yearId): JsonResponse {
+            if (\App\Services\Academic\ClosedYearGuard::isClosed($yearId)) {
+                throw new AcademicYearException(\App\Services\Academic\ClosedYearGuard::CODE, \App\Services\Academic\ClosedYearGuard::MESSAGE);
+            }
             $subject = Subject::findOrFail($id);
             // One transaction: when the audit write fails the name change must not survive (FR-070).
             DB::transaction(function () use ($request, $subject, $yearId): void {

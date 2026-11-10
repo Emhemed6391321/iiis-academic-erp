@@ -58,6 +58,7 @@ final class RuleSetVersionService
             throw new RuleSetException('SOURCE_REQUIRED', 'اختر الإصدار المراد النسخ منه.');
         }
         $yearId = $year instanceof AcademicYear ? $year->id : $year;
+        $this->assertYearOpen($yearId);
 
         return DB::transaction(function () use ($yearId, $mode, $source, $reason): RuleSetVersion {
             $set = RuleSet::firstOrCreate(['academic_year_id' => $yearId]);
@@ -322,6 +323,7 @@ final class RuleSetVersionService
     {
         return DB::transaction(function () use ($version): RuleSetVersion {
             $current = RuleSetVersion::findOrFail($version->id);
+            $this->assertVersionYearOpen($current);
             if ($current->status === RuleSetVersion::FROZEN) {
                 throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي.');
             }
@@ -366,6 +368,7 @@ final class RuleSetVersionService
 
         return DB::transaction(function () use ($version, $reason): RuleSetVersion {
             $current = RuleSetVersion::findOrFail($version->id);
+            $this->assertVersionYearOpen($current);
             if ($current->status === RuleSetVersion::FROZEN) {
                 throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يُسحب.');
             }
@@ -458,9 +461,22 @@ final class RuleSetVersionService
         });
     }
 
+    private function assertYearOpen(int $yearId): void
+    {
+        if (ClosedYearGuard::isClosed($yearId)) {
+            throw new RuleSetException(ClosedYearGuard::CODE, ClosedYearGuard::MESSAGE);
+        }
+    }
+
+    private function assertVersionYearOpen(RuleSetVersion $version): void
+    {
+        $this->assertYearOpen((int) $version->ruleSet()->value('academic_year_id'));
+    }
+
     private function editable(RuleSetVersion $version): RuleSetVersion
     {
         $current = RuleSetVersion::findOrFail($version->id);
+        $this->assertVersionYearOpen($current);
         if ($current->status === RuleSetVersion::FROZEN) {
             throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يقبل أي تعديل.');
         }

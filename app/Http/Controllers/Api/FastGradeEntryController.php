@@ -50,9 +50,9 @@ class FastGradeEntryController extends Controller
                 $departmentId = $course->department_id;
             }
         } elseif ($studyYearId) {
-            $course = Course::where('study_year_id', $studyYearId)->first();
+            $course = Course::forAcademicYear($academicYearId)->where('study_year_id', $studyYearId)->first();
         } else {
-            $course = Course::first();
+            $course = Course::forAcademicYear($academicYearId)->first();
             if ($course) {
                 $studyYearId = $course->study_year_id;
                 $departmentId = $course->department_id;
@@ -129,7 +129,7 @@ class FastGradeEntryController extends Controller
             ->get();
 
         // List of courses for this study year
-        $availableCourses = Course::where('study_year_id', $studyYearId)
+        $availableCourses = Course::forAcademicYear($academicYearId)->where('study_year_id', $studyYearId)
             ->where('is_active', true)
             ->orderBy('id')
             ->get();

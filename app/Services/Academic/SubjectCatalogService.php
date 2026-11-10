@@ -185,6 +185,18 @@ final class SubjectCatalogService
 
     public function linkCourseManually(int $courseId, int $subjectId, string $reason): int
     {
+        $course = DB::table('courses')->where('id', $courseId)->first(['id', 'study_year_id']);
+        if ($course === null) {
+            throw new AcademicYearException('COURSE_NOT_FOUND', 'المقرر غير موجود.');
+        }
+        $subject = DB::table('subjects')->where('id', $subjectId)->first(['id', 'study_year_id']);
+        if ($subject === null) {
+            throw new AcademicYearException('SUBJECT_NOT_FOUND', 'المقرر المختار غير موجود في الكتالوج.');
+        }
+        if ((int) $subject->study_year_id !== (int) $course->study_year_id) {
+            throw new AcademicYearException('LEVEL_MISMATCH', 'مستوى المقرر المختار لا يطابق مستوى هذا المقرر.');
+        }
+
         return DB::transaction(function () use ($courseId, $subjectId, $reason): int {
             $old = DB::table('courses')->where('id', $courseId)->value('subject_id');
             DB::table('courses')->where('id', $courseId)->update(['subject_id' => $subjectId]);
