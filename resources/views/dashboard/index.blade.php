@@ -74,7 +74,7 @@
                 @include('dashboard.sections.official_documents_script')
             @endif
 
-            {{-- 4. إدارة الفروع والوكالات --}}
+            {{-- 4. الفروع --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')
             @include('dashboard.sections.branch_contracts')
