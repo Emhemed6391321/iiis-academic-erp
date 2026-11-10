@@ -120,6 +120,39 @@
     </script>
 
     <!-- 003 academic structure & rules screens (years, catalogue, periods, rule sets, rule editor), mixed into the dashboard by scripts.blade.php. Fail-closed stub if the file is missing. -->
+    <script src="{{ asset('js/nav-tools.js') }}?v={{ @filemtime(public_path('js/nav-tools.js')) ?: '1' }}"></script>
+    <style>
+        /* Sidebar appearance (client request 2026-11-10): same colours and identity, clearer groups and items. */
+        aside .custom-scrollbar > div > div[class*="tracking-wider"],
+        aside .custom-scrollbar > div[data-nav-recent] > div:first-child,
+        [data-studies-hub-body] > div > div:first-child {
+            position: relative; padding-inline-start: 14px; color: #2b78a5; letter-spacing: 0; font-size: 11.5px;
+        }
+        aside .custom-scrollbar > div > div[class*="tracking-wider"]::before,
+        aside .custom-scrollbar > div[data-nav-recent] > div:first-child::before,
+        [data-studies-hub-body] > div > div:first-child::before {
+            content: ''; position: absolute; inset-inline-start: 2px; top: 2px; bottom: 2px; width: 3px; border-radius: 3px;
+            background: linear-gradient(180deg, #2b78a5, #14268d);
+        }
+        .dark aside .custom-scrollbar > div > div[class*="tracking-wider"],
+        .dark aside .custom-scrollbar > div[data-nav-recent] > div:first-child,
+        .dark [data-studies-hub-body] > div > div:first-child { color: #7cc0e6; }
+        aside .custom-scrollbar > div + div { padding-top: 14px; border-top: 1px dashed rgba(148, 163, 184, .28); }
+        aside .custom-scrollbar button, [data-studies-hub-body] button, [data-studies-hub-body] a {
+            border-radius: 12px; transition: background-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+        }
+        aside .custom-scrollbar button:not([disabled]):hover, [data-studies-hub-body] button:hover, [data-studies-hub-body] a:hover { transform: translateX(-2px); }
+        aside .custom-scrollbar button > svg, aside .custom-scrollbar button > div > svg,
+        [data-studies-hub-body] button > svg, [data-studies-hub-body] a > svg {
+            width: 26px; height: 26px; padding: 4.5px; border-radius: 9px; color: #2b78a5; background: rgba(43, 120, 165, .11); flex-shrink: 0;
+        }
+        .dark aside .custom-scrollbar button > svg, .dark aside .custom-scrollbar button > div > svg,
+        .dark [data-studies-hub-body] button > svg, .dark [data-studies-hub-body] a > svg { color: #7cc0e6; background: rgba(124, 192, 230, .12); }
+        aside .custom-scrollbar button[class*="from-"] > svg, [data-studies-hub-body] button[class*="from-"] > svg { color: #fff; background: rgba(255, 255, 255, .2); }
+        [data-nav-recent] button { background: rgba(43, 120, 165, .08); color: #14268d; }
+        [data-nav-recent] button:hover { background: rgba(43, 120, 165, .17); }
+        .dark [data-nav-recent] button { background: rgba(124, 192, 230, .1); color: #cfe7f5; }
+    </style>
     <script src="{{ asset('js/academic-structure.js') }}?v={{ @filemtime(public_path('js/academic-structure.js')) ?: '1' }}"></script>
     <script>
         window.academicStructureMixin = window.academicStructureMixin || function () {
