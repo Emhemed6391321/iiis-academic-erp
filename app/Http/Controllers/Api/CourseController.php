@@ -11,15 +11,45 @@ use App\Models\AcademicYear;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
+    private function currentYearId(): ?int
+    {
+        $id = AcademicYear::where('is_current', true)->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /** The course code repeats from year to year but stays unique inside one year. */
+    private function codeRule(?int $yearId, ?int $ignoreId = null)
+    {
+        $rule = Rule::unique('courses', 'code')->where(fn ($q) => $q->where('academic_year_id', $yearId)->orWhereNull('academic_year_id'));
+
+        return $ignoreId !== null ? $rule->ignore($ignoreId) : $rule;
+    }
+
+    /** A closed year is read-only: its courses, regulations and books stay as they were. */
+    private function closedYearResponse(?int $yearId): ?\Illuminate\Http\JsonResponse
+    {
+        if ($yearId !== null && AcademicYear::whereKey($yearId)->where('is_locked', true)->exists()) {
+            return response()->json(['status' => 'error', 'code' => 'YEAR_CLOSED', 'message' => 'هذا العام الدراسي مغلق؛ مقرراته ولوائحه للعرض فقط.'], 422);
+        }
+
+        return null;
+    }
+
     /**
      * Get list of courses with relations and statistics
      */
     public function index(Request $request)
     {
         $query = Course::with(['department', 'studyYear']);
+
+        if ($request->filled('academic_year_id')) {
+            $query->forAcademicYear((int) $request->academic_year_id);
+        }
 
         if ($request->has('department_id') && $request->department_id) {
             $query->where('department_id', $request->department_id);
@@ -48,7 +78,7 @@ class CourseController extends Controller
 
         $departments = Department::select('id', 'name', 'code')->get();
         $studyYears = StudyYear::select('id', 'name', 'level_order')->orderBy('level_order')->get();
-        $academicYears = AcademicYear::selectable()->select('id', 'name', 'code', 'is_current')->orderBy('id', 'desc')->get();
+        $academicYears = AcademicYear::selectable()->select('id', 'name', 'code', 'is_current', 'is_locked', 'label_gregorian')->orderBy('id', 'desc')->get();
 
         // Calculate statistics based on official grading rules
         $totalCourses = $courses->count();
@@ -111,9 +141,14 @@ class CourseController extends Controller
             ], 403);
         }
 
+        $yearId = $request->filled('academic_year_id') ? (int) $request->academic_year_id : $this->currentYearId();
+        if ($closed = $this->closedYearResponse($yearId)) {
+            return $closed;
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:150',
-            'code' => 'required|string|max:20|unique:courses,code',
+            'code' => ['required', 'string', 'max:20', $this->codeRule($yearId)],
             'department_id' => 'required|exists:departments,id',
             'study_year_id' => 'required|exists:study_years,id',
             'weekly_hours' => 'required|integer|in:1,2,3,4',
@@ -169,6 +204,7 @@ class CourseController extends Controller
         $maxFinal = $request->filled('max_final_grade') ? floatval($request->max_final_grade) : ($maxScore * 0.5);
 
         $course = new Course();
+        $course->academic_year_id = $yearId;
         $course->name = $request->name;
         $course->code = strtoupper(trim($request->code));
         $course->department_id = (int) $request->department_id;
@@ -221,10 +257,13 @@ class CourseController extends Controller
         }
 
         $course = Course::findOrFail($id);
+        if ($closed = $this->closedYearResponse($course->academic_year_id !== null ? (int) $course->academic_year_id : null)) {
+            return $closed;
+        }
 
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:150',
-            'code' => 'required|string|max:20|unique:courses,code,' . $id,
+            'code' => ['required', 'string', 'max:20', $this->codeRule($course->academic_year_id !== null ? (int) $course->academic_year_id : $this->currentYearId(), (int) $id)],
             'department_id' => 'required|exists:departments,id',
             'study_year_id' => 'required|exists:study_years,id',
             'weekly_hours' => 'required|integer|in:1,2,3,4',
@@ -316,6 +355,9 @@ class CourseController extends Controller
         }
 
         $course = Course::findOrFail($id);
+        if ($closed = $this->closedYearResponse($course->academic_year_id !== null ? (int) $course->academic_year_id : null)) {
+            return $closed;
+        }
 
         // The guard decides (grades or grade logs): a course with academic records is never hard-deleted.
         $deletable = app(DeletionGuard::class)->check('courses', $course->id)->allowed;

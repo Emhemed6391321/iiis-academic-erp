@@ -47,6 +47,22 @@ class Course extends Model
         'is_active'            => 'boolean',
     ];
 
+    /**
+     * Client decision 2026-11-10: every academic year has its own courses and properties.
+     * Courses saved before the year was recorded on them (no year) count as courses of the current year.
+     */
+    public function scopeForAcademicYear($query, int $yearId)
+    {
+        $isCurrent = AcademicYear::whereKey($yearId)->where('is_current', true)->exists();
+
+        return $query->where(function ($w) use ($yearId, $isCurrent) {
+            $w->where('academic_year_id', $yearId);
+            if ($isCurrent) {
+                $w->orWhereNull('academic_year_id');
+            }
+        });
+    }
+
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
