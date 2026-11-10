@@ -229,9 +229,9 @@ final class AcademicYearLifecycleService
      *
      * @param  array<string, mixed>  $attributes
      */
-    public function updateDetails(AcademicYear $year, array $attributes): AcademicYear
+    public function updateDetails(AcademicYear $year, array $attributes, ?string $reason = null): AcademicYear
     {
-        return DB::transaction(function () use ($year, $attributes): AcademicYear {
+        return DB::transaction(function () use ($year, $attributes, $reason): AcademicYear {
             $target = $year->fresh();
             $old = $this->snapshot($target);
             $target->forceFill(array_intersect_key($attributes, array_flip(['code', 'name', 'start_date', 'end_date', 'notes'])))->save();
@@ -242,6 +242,7 @@ final class AcademicYearLifecycleService
                 entityId: $target->id,
                 old: $old,
                 new: $this->snapshot($target->fresh()),
+                reason: $reason,
             ));
 
             return $target->fresh();

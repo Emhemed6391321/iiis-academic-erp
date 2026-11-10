@@ -612,7 +612,7 @@
                 </button>
 
                 <!-- الإعدادات والتقويم الدراسي -->
-                <button @click="currentSection = 'settings'; settingsTab = 'years'; loadSettingsData()"
+                <button @click="currentSection = 'settings'; settingsTab = '{{ (\App\Support\Modules\TestGate::allows() && auth()->user()?->hasPermission('academic_years.manage')) ? 'calendar' : 'years' }}'; loadSettingsData()"
                         x-show="hasPermission('windows.view|windows.manage')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[

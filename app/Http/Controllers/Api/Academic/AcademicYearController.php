@@ -51,6 +51,41 @@ class AcademicYearController extends Controller
         });
     }
 
+    /** Client decision 2026-11-10: the years are managed from this screen, including code, name, dates and notes. A closed year is not edited. */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $year = AcademicYear::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'code' => 'required|string|max:20|unique:academic_years,code,' . $year->id,
+            'name' => 'required|string|max:100',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'notes' => 'nullable|string|max:500',
+            'reason' => 'required|string|min:5|max:500',
+        ], [
+            'code.required' => 'رمز العام مطلوب.',
+            'code.unique' => 'هذا الرمز مستخدم لعام آخر.',
+            'name.required' => 'اسم العام مطلوب.',
+            'start_date.required' => 'تاريخ البداية مطلوب.',
+            'end_date.required' => 'تاريخ النهاية مطلوب.',
+            'end_date.after' => 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية.',
+            'reason.required' => 'يجب إدخال سبب التعديل لتوثيقه في سجل التدقيق.',
+            'reason.min' => 'سبب التعديل يجب ألا يقل عن 5 أحرف.',
+        ]);
+        if ($validator->fails()) {
+            return $this->error($validator->errors()->first(), 422);
+        }
+        if ($year->is_locked) {
+            return $this->error("لا يمكن تعديل العام «{$year->name}» لأنه مغلق.", 422, 'YEAR_CLOSED');
+        }
+
+        return $this->guarded(function () use ($request, $year): JsonResponse {
+            $updated = $this->years->updateDetails($year, $request->only(['code', 'name', 'start_date', 'end_date', 'notes']), (string) $request->input('reason'));
+
+            return response()->json(['status' => 'success', 'message' => "تم تحديث بيانات العام «{$updated->name}».", 'data' => $this->present($updated)]);
+        });
+    }
+
     public function labels(Request $request, int $id): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -129,6 +164,7 @@ class AcademicYearController extends Controller
             'name' => $y->name,
             'start_date' => optional($y->start_date)->toDateString(),
             'end_date' => optional($y->end_date)->toDateString(),
+            'notes' => $y->notes,
             'lifecycle' => $y->lifecycle,
             'label_gregorian' => $y->label_gregorian,
             'label_hijri' => $y->label_hijri,

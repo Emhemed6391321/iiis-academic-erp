@@ -208,6 +208,7 @@
                 years: [], includeHistorical: false, yearId: null, yearsLoaded: false,
                 newYear: { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' },
                 relabel: { id: null, label_gregorian: '', label_hijri: '', label_hijri_is_proposed: false, reason: '' },
+                editYear: { id: null, code: '', name: '', start_date: '', end_date: '', notes: '', reason: '', original_code: '', is_current: false },
                 closing: { id: null, reason: '' },
                 activating: { id: null },
                 deleting: { id: null, blockers: [] },
@@ -427,6 +428,25 @@
                 if (!res.ok) { this.acFail('years', res, 'تعذر إنشاء العام.'); return; }
                 this.acDone('years', res, 'تم إنشاء العام كمسودة.');
                 this.ac.newYear = { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' };
+                await this.acLoadYears();
+            },
+            acActiveYear: function () { return (this.ac.years || []).find(function (y) { return y.lifecycle === 'ACTIVE'; }) || null; },
+            acYearCount: function (lifecycle) { return (this.ac.years || []).filter(function (y) { return y.lifecycle === lifecycle; }).length; },
+            acYearTitle: function (y) { return y ? (y.label_gregorian || y.code || y.name) : ''; },
+            acNumberDigits: function (code) { var m = /(?:20)?(\d{2})/.exec(code || ''); return m ? m[1] : ''; },
+            acStartEditYear: function (y) {
+                this.ac.relabel.id = null;
+                this.ac.editYear = { id: y.id, code: y.code || '', name: y.name || '', start_date: y.start_date || '', end_date: y.end_date || '', notes: y.notes || '', reason: '', original_code: y.code || '', is_current: !!y.is_current };
+            },
+            acSaveEditYear: async function () {
+                var f = this.ac.editYear;
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.years = 'اكتب سبب التعديل (5 أحرف على الأقل) لتوثيقه في سجل التدقيق.'; return; }
+                this.acBegin('years');
+                var res = await this.acReq('PATCH', '/years/' + f.id, { code: f.code, name: f.name, start_date: f.start_date, end_date: f.end_date, notes: f.notes || null, reason: f.reason });
+                this.acEnd('years');
+                if (!res.ok) { this.acFail('years', res, 'تعذر تعديل بيانات العام.'); return; }
+                this.acDone('years', res, 'تم تحديث بيانات العام.');
+                this.ac.editYear.id = null;
                 await this.acLoadYears();
             },
             acStartRelabel: function (y) {
