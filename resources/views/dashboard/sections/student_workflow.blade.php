@@ -29,7 +29,7 @@
             </button>
 
             <!-- Submit Branch Request Button -->
-            <button @click="openBranchRequestModal = true"
+            <button x-show="hasPermission('students.requests.submit|CHANGE_STUDENT_STATUS')" data-wf-submit @click="openBranchRequestModal = true"
                     class="px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center space-x-2 space-x-reverse bg-gradient-to-r from-indigo-600 to-violet-700 hover:brightness-110 text-white shadow-md shadow-indigo-600/25 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>رفع طلب جديد من مدير الفرع 📝</span>

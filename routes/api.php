@@ -312,7 +312,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/student-workflow/requests/{type}/{id}/comments', [\App\Http\Controllers\Api\StudentWorkflowController::class, 'getComments'])->middleware('permission:students.view');
     Route::post('/student-workflow/requests/{type}/{id}/comments', [\App\Http\Controllers\Api\StudentWorkflowController::class, 'addComment'])->middleware('permission:students.view');
     Route::get('/student-workflow/transfers/export', [\App\Http\Controllers\Api\StudentWorkflowController::class, 'exportTransferFollowup'])->middleware('permission:students.view');
-    Route::post('/student-workflow/submit', [\App\Http\Controllers\Api\StudentWorkflowController::class, 'submitBranchRequest'])->middleware('permission:students.view');
+    Route::post('/student-workflow/submit', [\App\Http\Controllers\Api\StudentWorkflowController::class, 'submitBranchRequest'])->middleware('permission:students.requests.submit|CHANGE_STUDENT_STATUS');
 
     // 16. Central Administrative Settings & Org Structure Engine (الإعدادات الإدارية المركزية والهيكل التنظيمي)
     Route::prefix('admin/settings')->group(function () {

@@ -127,6 +127,60 @@ class StudentWorkflowReviewTest extends RegistrationTestCase
         $this->assertNotEmpty($row['document_url']);
     }
 
+    public function test_a_renewal_is_for_a_suspended_student_only(): void
+    {
+        $this->submit(['request_type' => 'RENEWAL'])->assertStatus(422);
+
+        DB::table('students')->where('id', $this->studentA->id)->update(['academic_status' => 'SUSPENDED']);
+        $this->submit(['request_type' => 'RENEWAL'])->assertOk();
+    }
+
+    public function test_an_approval_is_refused_when_the_student_is_no_longer_in_the_state_the_request_needs(): void
+    {
+        DB::table('students')->where('id', $this->studentA->id)->update(['academic_status' => 'SUSPENDED']);
+        $this->submit(['request_type' => 'RENEWAL'])->assertOk();
+        $r = EnrollmentStatusRequest::query()->latest('id')->firstOrFail();
+        DB::table('students')->where('id', $this->studentA->id)->update(['academic_status' => 'WITHDRAWN']);
+
+        $this->decide($r, ['action' => 'APPROVE'])->assertStatus(422);
+
+        $this->assertSame('WITHDRAWN', $this->studentA->fresh()->academic_status);
+        $this->assertSame('PENDING', $r->fresh()->final_status);
+    }
+
+    public function test_filing_a_request_needs_its_own_permission(): void
+    {
+        $viewer = $this->cloneManager('viewer', $this->branchA);
+        $viewer->forceFill(['role_id' => \App\Models\Role::where('name', 'branch_registrar')->value('id')])->save();
+        $this->grant($viewer, 'students.view');
+
+        $this->submit([], $viewer->fresh())->assertForbidden();
+        $this->submit()->assertOk();
+    }
+
+    public function test_old_public_attachments_move_to_the_vault_and_nothing_is_lost(): void
+    {
+        Storage::fake('public');
+        $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
+        Storage::disk('public')->put('requests/status/1/old.pdf', $pdf);
+        Storage::disk('public')->put('requests/status/1/bad.php', '<?php echo 1;');
+        $good = EnrollmentStatusRequest::create(['student_id' => $this->studentA->id, 'request_type' => 'PAUSE', 'reason' => 'قديم', 'document_path' => 'requests/status/1/old.pdf', 'branch_status' => 'APPROVED', 'hq_status' => 'APPROVED', 'final_status' => 'APPROVED']);
+        $bad = EnrollmentStatusRequest::create(['student_id' => $this->studentA->id, 'request_type' => 'PAUSE', 'reason' => 'قديم', 'document_path' => 'requests/status/1/bad.php', 'branch_status' => 'APPROVED', 'hq_status' => 'REJECTED', 'final_status' => 'REJECTED']);
+
+        $this->artisan('workflow:secure-attachments', ['--dry-run' => true])->assertSuccessful();
+        $this->assertSame('requests/status/1/old.pdf', $good->fresh()->document_path, 'a dry run changes nothing');
+
+        $this->artisan('workflow:secure-attachments')->assertSuccessful();
+
+        $this->assertStringStartsWith('secure_vault/', (string) $good->fresh()->document_path);
+        $this->assertSame($pdf, app(\App\Services\SecureFileVaultService::class)->retrieveDecrypted($good->fresh()->document_path));
+        $this->assertSame([], Storage::disk('public')->allFiles(), 'nothing stays public');
+        $this->assertSame($pdf, Storage::disk('local')->get('legacy_public_attachments/requests/status/1/old.pdf'), 'the original is kept privately');
+        $this->assertTrue(Storage::disk('local')->exists('legacy_public_attachments/requests/status/1/bad.php'), 'a refused file is kept for review, not deleted');
+        $this->assertSame('requests/status/1/bad.php', $bad->fresh()->document_path);
+        $this->artisan('workflow:secure-attachments')->assertSuccessful();
+    }
+
     public function test_the_list_tells_the_screen_what_it_shows(): void
     {
         $this->statusRequest();
