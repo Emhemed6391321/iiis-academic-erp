@@ -58,7 +58,7 @@
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'years' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                            <span>1. دورة حياة الأعوام الدراسية</span>
+                            <span>دورة حياة الأعوام الدراسية</span>
                         </button>
                         @endunless
 
@@ -69,7 +69,7 @@
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'windows' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>2. النوافذ التشغيلية واستثناءات الفروع</span>
+                            <span>النوافذ التشغيلية واستثناءات الفروع</span>
                         </button>
                         @endunless
 
@@ -77,49 +77,49 @@
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'progression' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-                            <span>3. ترحيل بيانات الطلاب وترفيع الطلاب</span>
+                            <span>ترحيل بيانات الطلاب وترفيع الطلاب</span>
                         </button>
 
                         <button @click="settingsTab = 'calendar'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'calendar' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                            <span>4. التقويم وإحصائيات أيام الدراسة</span>
+                            <span>التقويم وإحصائيات أيام الدراسة</span>
                         </button>
 
                         <button @click="settingsTab = 'schedules'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'schedules' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                            <span>5. جدولة الدراسة والامتحانات</span>
+                            <span>جدولة الدراسة والامتحانات</span>
                         </button>
 
                         <button @click="settingsTab = 'services'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'services' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                            <span>6. الخدمات الطلابية والتسجيل</span>
+                            <span>الخدمات الطلابية والتسجيل</span>
                         </button>
 
                         <button @click="settingsTab = 'admin_periods'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'admin_periods' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>7. الفترات الإدارية والطعون</span>
+                            <span>الفترات الإدارية والطعون</span>
                         </button>
 
                         <button @click="settingsTab = 'results_gateways'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'results_gateways' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                            <span>8. بوابات إعلان النتائج</span>
+                            <span>بوابات إعلان النتائج</span>
                         </button>
 
                         <button @click="settingsTab = 'positions'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'positions' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                            <span>9. الهيكل التنظيمي والمناصب</span>
+                            <span>الهيكل التنظيمي والمناصب</span>
                         </button>
                     </div>
 
