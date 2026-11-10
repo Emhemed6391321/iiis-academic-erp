@@ -62,19 +62,27 @@
                         </button>
                         @endunless
 
+                        {{-- Client decision 2026-11-10: the windows are managed as «فترات التقييم» in the studies-and-exams department. --}}
+                        @php($windowsMoved = \App\Support\Modules\TestGate::allows() && auth()->user()?->hasPermission('periods.manage'))
+                        @unless($windowsMoved)
                         <button @click="settingsTab = 'windows'; loadOperationalWindows();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'windows' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>2. النوافذ التشغيلية واستثناءات الفروع</span>
                         </button>
+                        @endunless
 
+                        {{-- Client decision 2026-11-10: once the new rollover is usable, this legacy tab is gone (LegacyRolloverGuard answers 410 from then on anyway). --}}
+                        @php($rolloverMoved = \App\Support\Modules\FeatureSwitch::isOpen('results_rollover') && auth()->user()?->hasPermission('rollover.plan'))
+                        @unless($rolloverMoved)
                         <button @click="settingsTab = 'progression'; loadProgressionLogs();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'progression' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                             <span>3. ترحيل بيانات الطلاب وترفيع الطلاب</span>
                         </button>
+                        @endunless
 
                         <button @click="settingsTab = 'calendar'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
@@ -350,7 +358,7 @@
                     </div>
 
                     <!-- [الوحدة 2]: النوافذ التشغيلية المؤتمتة واستثناءات الفروع -->
-                    <div x-show="settingsTab === 'windows'" class="space-y-6">
+                    <div x-show="settingsTab === 'windows' && {{ $windowsMoved ? 'false' : 'true' }}" class="space-y-6">
                         
                         <div class="flex items-center justify-between pb-2 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                             <div>
@@ -438,7 +446,7 @@
                     </div>
 
                     <!-- [الوحدة 3]: محرك ترحيل بيانات الطلاب وترفيع الطلاب السنوي (Rollover Engine) -->
-                    <div x-show="settingsTab === 'progression'" class="space-y-6">
+                    <div x-show="settingsTab === 'progression' && {{ $rolloverMoved ? 'false' : 'true' }}" class="space-y-6">
                         
                         <!-- بطاقة تعريفية بمحرك الترحيل -->
                         <div class="p-5 rounded-[20px] bg-gradient-to-r from-[#14268d] via-[#1d5273] to-[#2b78a5] text-white space-y-4 shadow-md">
