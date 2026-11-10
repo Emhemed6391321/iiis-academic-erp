@@ -2881,7 +2881,7 @@
                 class="p-3 rounded-xl border text-center bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300">
                 <span class="text-[10px] block">نسبة الحضور 📈</span>
                 <span class="text-base font-black font-mono"
-                    x-text="(attendance.studentHistory.stats?.attendance_rate || 100) + '%'"></span>
+                    x-text="attendance.studentHistory.stats?.attendance_rate == null ? '—' : attendance.studentHistory.stats.attendance_rate + '%'"></span>
             </div>
         </div>
 

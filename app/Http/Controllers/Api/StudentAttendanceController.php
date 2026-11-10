@@ -34,11 +34,29 @@ class StudentAttendanceController extends Controller
     ];
 
     /**
+     * Libya local time: lateness cut-off, scan times and "today" follow it, not the app timezone (UTC).
+     */
+    private const LOCAL_TZ = 'Africa/Tripoli';
+
+    /** NOT_SET = not recorded yet; such rows are never written. */
+    private const BATCH_STATUSES = ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'NOT_SET'];
+
+    private function localNow(): Carbon
+    {
+        return Carbon::now(self::LOCAL_TZ);
+    }
+
+    private function localToday(): string
+    {
+        return $this->localNow()->format('Y-m-d');
+    }
+
+    /**
      * 1. شبكة رصد الحضور اليومي السريع لفرع ومرحلة وشعبة وتاريخ
      */
     public function getDailySheet(Request $request): JsonResponse
     {
-        $dateStr = $request->get('date', Carbon::today()->format('Y-m-d'));
+        $dateStr = $request->get('date', $this->localToday());
         $recordDate = Carbon::parse($dateStr);
         $dayOfWeek = $this->arabicDays[$recordDate->dayOfWeek] ?? 'اليوم';
 
@@ -130,7 +148,7 @@ class StudentAttendanceController extends Controller
                 'is_recorded'       => !is_null($rec),
                 'late_minutes'      => $rec?->late_minutes ?? 0,
                 'departure_status'  => $rec?->departure_status ?? 'NOT_DEPARTED',
-                'check_in_time'     => $rec?->check_in_time ?? '08:00',
+                'check_in_time'     => $rec?->check_in_time,
                 'check_out_time'    => $rec?->check_out_time,
                 'departure_reason'  => $rec?->departure_reason ?? '',
                 'absence_reason'    => $rec?->absence_reason ?? '',
@@ -187,7 +205,10 @@ class StudentAttendanceController extends Controller
             'date'    => 'required|date',
             'records' => 'required|array',
             'records.*.student_id' => 'required|exists:students,id',
-            'records.*.status'     => 'required|string',
+            'records.*.status'     => 'required|string|in:' . implode(',', self::BATCH_STATUSES),
+            'records.*.departure_status' => 'nullable|string|in:NOT_DEPARTED,DEPARTED,EARLY_DEPARTURE',
+        ], [
+            'records.*.status.in' => 'حالة الحضور غير معروفة. اختر حالة من القائمة.',
         ]);
 
         $user = Auth::user();
@@ -215,9 +236,10 @@ class StudentAttendanceController extends Controller
                 }
 
                 $status = $item['status'] ?? 'PRESENT';
+                if ($status === 'NOT_SET') continue;
                 $lateMinutes = (int)($item['late_minutes'] ?? 0);
                 $departureStatus = $item['departure_status'] ?? 'NOT_DEPARTED';
-                $checkInTime = $item['check_in_time'] ?? ($status === 'PRESENT' || $status === 'LATE' ? '08:00:00' : null);
+                $checkInTime = $item['check_in_time'] ?? null;
                 $checkOutTime = $item['check_out_time'] ?? null;
                 $departureReason = $item['departure_reason'] ?? null;
                 $absenceReason = $item['absence_reason'] ?? null;
@@ -305,7 +327,10 @@ class StudentAttendanceController extends Controller
     {
         $request->validate([
             'record_date' => 'required|date',
-            'status'      => 'required|string',
+            'status'      => 'required|string|in:' . implode(',', array_diff(self::BATCH_STATUSES, ['NOT_SET'])),
+            'departure_status' => 'nullable|string|in:NOT_DEPARTED,DEPARTED,EARLY_DEPARTURE',
+        ], [
+            'status.in' => 'حالة الحضور غير معروفة. اختر حالة من القائمة.',
         ]);
 
         $user = Auth::user();
@@ -381,7 +406,7 @@ class StudentAttendanceController extends Controller
 
         $user = Auth::user();
         $dateStr = $request->input('date');
-        $currentTime = Carbon::now()->format('H:i:s');
+        $currentTime = $this->localNow()->format('H:i:s');
         $records = $request->input('records');
         $updatedCount = 0;
 
@@ -454,7 +479,7 @@ class StudentAttendanceController extends Controller
         $absentExcused = $allRecords->whereIn('status', ['EXCUSED', 'ABSENT_EXCUSED'])->count();
         $earlyDepartures = $allRecords->whereIn('departure_status', ['EARLY_DEPARTURE'])->count();
 
-        $attendanceRate = $totalDays > 0 ? round((($presentDays + $lateDays) / $totalDays) * 100, 1) : 100.0;
+        $attendanceRate = $totalDays > 0 ? round((($presentDays + $lateDays) / $totalDays) * 100, 1) : null;
         $absenceRate = $totalDays > 0 ? round((($absentUnexcused + $absentExcused) / $totalDays) * 100, 1) : 0.0;
 
         // إشعارات الغياب الصادرة
@@ -510,7 +535,7 @@ class StudentAttendanceController extends Controller
      */
     public function getDashboardStats(Request $request): JsonResponse
     {
-        $dateStr = $request->get('date', Carbon::today()->format('Y-m-d'));
+        $dateStr = $request->get('date', $this->localToday());
         $branchId = $request->get('branch_id');
         $user = Auth::user();
         if ($user && !$user->hasGlobalAccessScope() && !empty($user->branch_id)) {
@@ -554,8 +579,12 @@ class StudentAttendanceController extends Controller
         $branches = $branchesQuery->get();
         $branchStats = [];
         foreach ($branches as $b) {
-            $bStudentsCount = Student::where('branch_id', $b->id)->where('status', 'ACTIVE')->count();
-            $bRecords = StudentAttendance::where('branch_id', $b->id)->where('record_date', $dateStr)->get();
+            $bStudentsCount = Student::where('branch_id', $b->id)->where(function($q) {
+                $q->where('academic_status', 'ENROLLED_ACTIVE')
+                  ->orWhere('academic_status', 'ACTIVE')
+                  ->orWhereNull('academic_status');
+            })->count();
+            $bRecords = StudentAttendance::where('branch_id', $b->id)->whereDate('record_date', $dateStr)->get();
             $bPresent = $bRecords->whereIn('status', ['PRESENT', 'LATE'])->count();
             $bAbsent = $bRecords->whereIn('status', ['ABSENT', 'ABSENT_UNEXCUSED', 'EXCUSED', 'ABSENT_EXCUSED'])->count();
             $bRate = $bStudentsCount > 0 ? round(($bPresent / $bStudentsCount) * 100, 1) : 0;
@@ -750,7 +779,7 @@ class StudentAttendanceController extends Controller
     {
         $request->validate([
             'warning_level'   => 'required|in:FIRST_WARNING,SECOND_WARNING,FINAL_WARNING,EXPULSION_NOTICE',
-            'unexcused_days'  => 'required|integer',
+            'unexcused_days'  => 'nullable|integer',
         ]);
 
         $user = Auth::user();
@@ -760,10 +789,23 @@ class StudentAttendanceController extends Controller
         $academicYearName = $student->enrolledAcademicYear?->name ?? ($currentYear?->name ?? '2026/2027');
 
         $level = $request->input('warning_level');
-        $unexcusedDays = (int)$request->input('unexcused_days');
-        $totalAbsence = (int)$request->input('total_absence', $unexcusedDays);
 
         $metrics = $absenceEngine->evaluateStudentAbsence($student, $student->enrolled_academic_year_id ?: $currentYear?->id);
+        // Day counts come from the attendance records, never from the request.
+        $unexcusedDays = (int) $metrics['unexcused_days'];
+        $totalAbsence = $unexcusedDays + (int) $metrics['excused_days'];
+
+        $noticeYearId = $student->enrolled_academic_year_id ?: $currentYear?->id;
+        $alreadyIssued = AttendanceWarningNotice::where('student_id', $student->id)
+            ->where('warning_level', $level)
+            ->when($noticeYearId, fn ($q) => $q->where('academic_year_id', $noticeYearId))
+            ->exists();
+        if ($alreadyIssued) {
+            return response()->json([
+                'success' => false,
+                'message' => 'صدر لهذا الطالب إنذار بنفس المستوى من قبل. اختر مستوى آخر.',
+            ], 422);
+        }
         $totalSemesterDays = $metrics['total_semester_days'];
         $absencePercentage = $metrics['absence_percentage'];
 
@@ -882,9 +924,11 @@ class StudentAttendanceController extends Controller
     public function getOfficialAttendanceReport(Request $request): JsonResponse
     {
         $reportType = $request->get('report_type', 'DAILY_SHEET'); // DAILY_SHEET, PERIOD_ABSENCE, LATE_SHEET, CHRONIC_ABSENCE
-        $dateStr = $request->get('date', Carbon::today()->format('Y-m-d'));
-        $fromDate = $request->get('from_date', $dateStr);
-        $toDate = $request->get('to_date', $dateStr);
+        $dateStr = $request->get('date', $this->localToday());
+        // Daily and late sheets cover the one chosen day; the chronic list is not tied to a date range.
+        $singleDay = in_array($reportType, ['DAILY_SHEET', 'LATE_SHEET'], true);
+        $fromDate = $singleDay ? $dateStr : null;
+        $toDate = $singleDay ? $dateStr : null;
         $branchId = $request->get('branch_id');
         $studyYearId = $request->get('study_year_id');
         $departmentId = $request->get('department_id');
@@ -959,14 +1003,14 @@ class StudentAttendanceController extends Controller
             'report_title'      => $reportTitle,
             'report_type'       => $reportType,
             'ref_number'        => 'تقرير-حضور-' . date('Ymd-His'),
-            'printed_at'        => Carbon::now()->format('Y/m/d H:i'),
+            'printed_at'        => $this->localNow()->format('Y/m/d H:i'),
             'printed_by'        => $user?->name ?? 'مسؤول النظام الأكاديمي',
             'academic_year'     => $currentYear?->name ?? '2026/2027',
             'branch_name'       => $branch?->name ?? 'جميع الفروع',
             'stage_name'        => $studyYear?->name ?? 'جميع المراحل',
             'section_name'      => $department?->name ?? 'جميع الشعب',
             'date_info'         => [
-                'target_date'   => $dateStr,
+                'target_date'   => $singleDay ? $dateStr : null,
                 'from_date'     => $fromDate,
                 'to_date'       => $toDate,
             ],
@@ -1039,8 +1083,9 @@ class StudentAttendanceController extends Controller
             ], 404);
         }
 
-        $todayStr = Carbon::today()->format('Y-m-d');
-        $nowTime = Carbon::now()->format('H:i');
+        $localNow = $this->localNow();
+        $todayStr = $localNow->format('Y-m-d');
+        $nowTime = $localNow->format('H:i');
         $currentYear = AcademicYear::where('is_current', true)->first();
         $academicYearId = $currentYear?->id ?? 1;
 
@@ -1061,11 +1106,11 @@ class StudentAttendanceController extends Controller
             $alreadyIn = ($attendance && in_array($attendance->status, ['PRESENT', 'LATE']));
 
             // احتساب التأخير إذا كان الدخول بعد 08:15 صباحاً
-            $officialStart = Carbon::today()->setTime(8, 15);
+            $officialStart = $localNow->copy()->setTime(8, 15, 0);
             $lateMinutes = 0;
             $status = 'PRESENT';
-            if (Carbon::now()->greaterThan($officialStart)) {
-                $lateMinutes = Carbon::now()->diffInMinutes($officialStart);
+            if ($localNow->greaterThan($officialStart)) {
+                $lateMinutes = (int) $officialStart->diffInMinutes($localNow);
                 if ($lateMinutes > 5) {
                     $status = 'LATE';
                 }
@@ -1079,7 +1124,7 @@ class StudentAttendanceController extends Controller
                 $attendance->study_year_id = $student->current_study_year_id;
                 $attendance->department_id = $student->department_id;
                 $attendance->record_date = $todayStr;
-                $attendance->day_of_week = $this->arabicDays[Carbon::today()->dayOfWeek] ?? 'اليوم';
+                $attendance->day_of_week = $this->arabicDays[$localNow->dayOfWeek] ?? 'اليوم';
                 $attendance->recorded_by = Auth::id() ?? 1;
             }
 
@@ -1137,7 +1182,7 @@ class StudentAttendanceController extends Controller
                     'departure_status' => $attendance->departure_status,
                     'late_minutes' => $attendance->late_minutes,
                     'verification_method' => $attendance->verification_method,
-                    'timestamp' => Carbon::now()->format('Y-m-d H:i:s'),
+                    'timestamp' => $localNow->format('Y-m-d H:i:s'),
                 ]
             ]);
         } else {
@@ -1150,9 +1195,8 @@ class StudentAttendanceController extends Controller
                 $attendance->study_year_id = $student->current_study_year_id;
                 $attendance->department_id = $student->department_id;
                 $attendance->record_date = $todayStr;
-                $attendance->day_of_week = $this->arabicDays[Carbon::today()->dayOfWeek] ?? 'اليوم';
+                $attendance->day_of_week = $this->arabicDays[$localNow->dayOfWeek] ?? 'اليوم';
                 $attendance->status = 'PRESENT';
-                $attendance->check_in_time = '08:00';
                 $attendance->recorded_by = Auth::id() ?? 1;
             }
 
@@ -1196,7 +1240,7 @@ class StudentAttendanceController extends Controller
                     'check_out_time' => $attendance->check_out_time,
                     'departure_status' => $attendance->departure_status,
                     'verification_method' => $attendance->verification_method,
-                    'timestamp' => Carbon::now()->format('Y-m-d H:i:s'),
+                    'timestamp' => $localNow->format('Y-m-d H:i:s'),
                 ]
             ]);
         }
@@ -1217,8 +1261,8 @@ class StudentAttendanceController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $dateStr = Carbon::parse($validated['date'] ?? Carbon::today())->format('Y-m-d');
-        $exitTime = $validated['exit_time'] ?? Carbon::now()->format('H:i');
+        $dateStr = Carbon::parse($validated['date'] ?? $this->localToday())->format('Y-m-d');
+        $exitTime = $validated['exit_time'] ?? $this->localNow()->format('H:i');
         $currentYear = AcademicYear::where('is_current', true)->first();
         $academicYearId = $currentYear?->id ?? 1;
 
@@ -1236,7 +1280,6 @@ class StudentAttendanceController extends Controller
             $attendance->record_date = $dateStr;
             $attendance->day_of_week = $this->arabicDays[Carbon::parse($dateStr)->dayOfWeek] ?? 'اليوم';
             $attendance->status = 'PRESENT';
-            $attendance->check_in_time = '08:00';
             $attendance->recorded_by = Auth::id() ?? 1;
         }
 
@@ -1339,7 +1382,10 @@ class StudentAttendanceController extends Controller
             'logs.*.timestamp' => 'required|string',
             'logs.*.type' => 'nullable|string|in:IN,OUT,AUTO',
             'logs.*.log_id' => 'nullable|string',
+            'dry_run' => 'nullable|boolean',
         ]);
+
+        $dryRun = $request->boolean('dry_run');
 
         $deviceId = $request->input('device_id');
         $logs = $request->input('logs');
@@ -1348,6 +1394,7 @@ class StudentAttendanceController extends Controller
 
         $processed = 0;
         $errors = [];
+        $matched = [];
 
         foreach ($logs as $item) {
             $userCode = trim($item['user_code']);
@@ -1361,7 +1408,21 @@ class StudentAttendanceController extends Controller
                 continue;
             }
 
-            $logTime = Carbon::parse($item['timestamp']);
+            try {
+                // A stamp without a zone is device local time (Libya); one with a zone is converted to it.
+                $logTime = Carbon::parse($item['timestamp'], self::LOCAL_TZ)->setTimezone(self::LOCAL_TZ);
+            } catch (\Throwable $e) {
+                $errors[] = "وقت الحركة غير صالح للمعرف $userCode";
+                continue;
+            }
+
+            if ($dryRun) {
+                // Test mode: only report who the code belongs to; nothing is written.
+                $matched[] = $student->full_name;
+                $processed++;
+                continue;
+            }
+
             $recordDate = $logTime->format('Y-m-d');
             $timeStr = $logTime->format('H:i');
             $logType = $item['type'] ?? 'AUTO';
@@ -1413,6 +1474,19 @@ class StudentAttendanceController extends Controller
                 }
             }
             $processed++;
+        }
+
+        if ($dryRun) {
+            return response()->json([
+                'success' => $processed > 0,
+                'dry_run' => true,
+                'message' => $processed > 0
+                    ? 'تجربة فقط، لم يُسجل أي حضور. الرمز يخص: ' . implode('، ', $matched)
+                    : ($errors[0] ?? 'لم يتم التعرف على الرمز.'),
+                'processed_count' => 0,
+                'matched_count' => $processed,
+                'errors' => $errors,
+            ]);
         }
 
         return response()->json([
