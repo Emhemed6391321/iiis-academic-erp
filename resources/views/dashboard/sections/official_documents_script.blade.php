@@ -12,7 +12,7 @@
         };
 
         return {
-            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST',
+            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
@@ -180,7 +180,23 @@
                 this.students = rows.map((s) => ({ id: s.id, full_name: s.full_name || [s.first_name, s.father_name, s.family_name].filter(Boolean).join(' '), academic_number: s.academic_number }));
                 if (!this.students.length) this.message = 'لا توجد نتائج مطابقة.';
             },
-            pick(s) { this.student = s; this.students = []; this.issued = null; this.issuedPrinted = false; this.reasons = []; this.checked = false; this.documentType = ''; },
+            enrollmentLabel(e) {
+                const st = { ENROLLED: 'مقيد', PROVISIONAL: 'قيد مؤقت', SUSPENDED: 'موقوف', DISCONTINUED: 'منقطع', TRANSFERRED: 'منقول', PROMOTED: 'منقول للمستوى التالي', HELD_BACK: 'معاد', FAILED: 'راسب', GRADUATED: 'متخرج' };
+                return (e.academic_year || '') + ' - المستوى ' + (e.level || '') + ' - ' + (st[e.annual_status] || '');
+            },
+            async loadEnrollments() {
+                this.enrollments = []; this.enrollmentId = '';
+                @if(auth()->user()->hasPermission('enrollments.view'))
+                const r = await call('GET', '/api/v1/academic/students/' + this.student.id + '/enrollments');
+                if (!r.ok) { this.message = r.data.message || 'تعذّر تحميل قيود الطالب.'; return; }
+                const rows = (r.data.data || []).filter((e) => !e.voided);
+                this.enrollments = rows;
+                // default: the active enrollment (what the server picks without enrollment_id), else the latest one
+                const active = rows.filter((e) => e.annual_status === 'ENROLLED').pop() || rows[rows.length - 1];
+                if (active) this.enrollmentId = String(active.id);
+                @endif
+            },
+            pick(s) { this.student = s; this.students = []; this.issued = null; this.issuedPrinted = false; this.reasons = []; this.checked = false; this.documentType = ''; this.loadEnrollments(); },
             async printIssued() {
                 if (!this.issued) return;
                 this.message = ''; this.busy = true;
@@ -198,7 +214,7 @@
                 this.issuedPrinted = true;
                 await this.loadArchive();
             },
-            body() { return { document_type: this.documentType, student_id: this.student.id, round: this.round }; },
+            body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
             async preflight() {
                 this.issued = null; this.checked = false; this.reasons = [];
                 if (!this.student || !this.documentType) return;

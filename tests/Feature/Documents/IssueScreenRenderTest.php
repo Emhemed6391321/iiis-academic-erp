@@ -6,7 +6,7 @@ use DOMDocument;
 use DOMElement;
 
 /** T037: the issue screen renders for an issuer while the module is open, is absent otherwise, and sits in no hidden container. */
-class IssueScreenRenderTest extends DocumentsTestCase
+class IssueScreenRenderTest extends PassFormTestCase
 {
     private function home(\App\Models\User $user): string
     {
@@ -41,5 +41,31 @@ class IssueScreenRenderTest extends DocumentsTestCase
 
         $this->openModule();
         $this->assertStringNotContainsString('data-od-screen', $this->home($this->userWithRole('hq_it_office')));
+    }
+
+    public function test_the_screen_offers_an_enrollment_choice_and_every_round(): void
+    {
+        $this->openModule();
+        $html = $this->home($this->userWithRole('branch_exams_officer', $this->branchA));
+
+        foreach (['data-od-enrollment', 'data-od-round', 'الامتحان الخاص', 'امتحان الملحق', "/enrollments'", 'enrollment_id'] as $needle) {
+            $this->assertStringContainsString($needle, $html, $needle);
+        }
+    }
+
+    public function test_the_enrollment_list_of_another_branch_student_is_not_found_for_a_branch_user(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment($this->branchB);
+
+        $this->actingAs($this->userWithRole('branch_exams_officer', $this->branchA))->getJson("/api/v1/academic/students/{$e->student_id}/enrollments")->assertStatus(404);
+    }
+
+    public function test_a_branch_user_lists_the_enrollments_of_an_own_branch_student(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment($this->branchA);
+
+        $this->actingAs($this->userWithRole('branch_exams_officer', $this->branchA))->getJson("/api/v1/academic/students/{$e->student_id}/enrollments")->assertOk()->assertJsonPath('data.0.id', $e->id);
     }
 }
