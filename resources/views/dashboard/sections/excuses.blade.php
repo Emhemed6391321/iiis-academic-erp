@@ -10,7 +10,7 @@
                                 📤
                             </div>
                             <div>
-                                <h2 class="text-lg font-extrabold">إدارة الأعذار والانقطاع الرسمي</h2>
+                                <h2 class="text-lg font-extrabold">الأعذار</h2>
                                 <p class="text-xs text-slate-400">المراجعة والبت في طلبات الأعذار الطبية والقهرية للطلاب على مستوى كافة الفروع</p>
                             </div>
                         </div>

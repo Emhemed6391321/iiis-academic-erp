@@ -13,7 +13,7 @@
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-2xl font-black tracking-tight"
-                            :class="darkMode ? 'text-amber-300' : 'text-amber-900'">الإعدادات الإدارية المركزية والحوكمة
+                            :class="darkMode ? 'text-amber-300' : 'text-amber-900'">الإعدادات الإدارية
                         </h1>
                         <span
                             class="px-3 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-500 border border-amber-500/30">المصدر
@@ -149,7 +149,7 @@
                             <span class="text-xl">🏢</span>
                             <div>
                                 <h3 class="font-bold text-sm" :class="darkMode ? 'text-white' : 'text-slate-800'">
-                                    البيانات والمسميات الرسمية للمعهد</h3>
+                                    بيانات المعهد</h3>
                                 <p class="text-[11px] text-slate-400">تظهر هذه البيانات المركزية في ترويسات وكليشيهات
                                     كافة الوثائق والشهادات والكشوف</p>
                             </div>

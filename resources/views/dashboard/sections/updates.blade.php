@@ -48,7 +48,7 @@
                             <div>
                                 <div class="flex items-center gap-3">
                                     <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                                        تحديثات المنظومة وسجل الإصدارات (System Changelog)
+                                        سجل التحديثات
                                     </h2>
                                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-sky-500/20 text-sky-400 border border-sky-500/30">
                                         Release Feed
@@ -255,5 +255,5 @@
 
 
             <!-- ========================================================================= -->
-            <!-- 13. قسم إدارة بلاغات الأخطاء (BUG REPORTS MANAGEMENT)                   -->
+            <!-- 13. قسم بلاغات الأخطاء (BUG REPORTS MANAGEMENT)                   -->
             <!-- ========================================================================= -->

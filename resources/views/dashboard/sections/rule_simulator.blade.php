@@ -8,7 +8,7 @@
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <div>
-                <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الهيكل الأكاديمي والقواعد</span>
+                <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الأعوام والقواعد</span>
                 <h3 class="text-xl md:text-2xl font-black tracking-tight mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">محاكاة القواعد</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">جرّب درجات طالب على أي إصدار من القواعد (مسودة أو منشور) لمعرفة النتيجة. المحاكاة لا تحفظ شيئاً ولا تمسّ أي نتيجة حقيقية.</p>
             </div>

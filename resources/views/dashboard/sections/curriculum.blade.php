@@ -1,4 +1,4 @@
-            {{-- Client decision 2026-11-10: a course is added here; its rules and grade distribution are edited in «محرر القواعد وسياسة العام». --}}
+            {{-- Client decision 2026-11-10: a course is added here; its rules and grade distribution are edited in «تعديل القواعد». --}}
 @php($rulesMoved = \App\Support\Modules\TestGate::allows() && auth()->user()?->hasPermission('rules.edit'))
 <div x-show="currentSection === 'curriculum'" class="space-y-6" x-init="$watch('currentSection', val => { if (val === 'curriculum') loadCourses(); })">
                 
@@ -16,7 +16,7 @@
                                 <div class="flex items-center gap-2">
                                     <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الأصل المعتمد للائحة الكنترول ورصد الدرجات</span>
                                 </div>
-                                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">قسم إدارة المناهج واللوائح الدراسية وتوصيف المقررات</h2>
+                                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">المناهج والمقررات</h2>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">التحكم المركزي في مواصفات المقررات، توزيع الدرجات المعتمد (40 / 80 درجة)، ضوابط شرط الـ 40% الحتمي، والمناهج الرقمية</p>
                             </div>
                         </div>
@@ -58,7 +58,7 @@
                             @else
                             <div class="px-3.5 py-1.5 rounded-xl border border-blue-500/20 bg-blue-500/5 text-blue-600 dark:text-blue-400 text-xs font-bold flex items-center gap-1.5">
                                 <span>🔒</span>
-                                <span>صلاحية الاطلاع على المناهج واللوائح الدراسية</span>
+                                <span>صلاحية الاطلاع على المناهج والمقررات</span>
                             </div>
                             @endif
                         </div>
@@ -399,7 +399,7 @@
                                     </div>
                                 </div>
                             <div {{ $rulesMoved ? "" : "hidden" }} data-curriculum-rules-moved class="p-3 rounded-xl text-[11px] font-bold border border-sky-200 bg-sky-50 text-sky-900 dark:bg-sky-950/30 dark:border-sky-900 dark:text-sky-200 flex items-center justify-between gap-3">
-                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «محرر القواعد وسياسة العام».</span>
+                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «تعديل القواعد».</span>
                                 <button type="button" @click="showAddCourseModal = false; showEditCourseModal = false; acOpen('editor')" class="px-3 py-1.5 rounded-lg bg-[#2b78a5] text-white whitespace-nowrap">فتح محرر القواعد</button>
                             </div>
                             </div>
@@ -570,7 +570,7 @@
                                     </div>
                                 </div>
                             <div {{ $rulesMoved ? "" : "hidden" }} data-curriculum-rules-moved class="p-3 rounded-xl text-[11px] font-bold border border-sky-200 bg-sky-50 text-sky-900 dark:bg-sky-950/30 dark:border-sky-900 dark:text-sky-200 flex items-center justify-between gap-3">
-                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «محرر القواعد وسياسة العام».</span>
+                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «تعديل القواعد».</span>
                                 <button type="button" @click="showAddCourseModal = false; showEditCourseModal = false; acOpen('editor')" class="px-3 py-1.5 rounded-lg bg-[#2b78a5] text-white whitespace-nowrap">فتح محرر القواعد</button>
                             </div>
                             </div>
