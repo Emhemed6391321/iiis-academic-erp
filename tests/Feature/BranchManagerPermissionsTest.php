@@ -29,6 +29,7 @@ class BranchManagerPermissionsTest extends TestCase
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)
         'students.submit_hq',
         'students.transfer',
+        'students.requests.submit', // client decision 2026-11-10: filing student requests has its own permission
         'attendance.view',
         'attendance.record',
         'attendance.reports',
