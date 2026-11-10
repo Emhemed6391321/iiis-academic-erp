@@ -21,7 +21,6 @@ class CentralResultsApprovedFreezeTest extends AcademicTestCase
     {
         parent::setUp();
         // Historical years are closed; these tests edit rules, so they work on open years.
-        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
     }
 
     use BuildsRuleSets;

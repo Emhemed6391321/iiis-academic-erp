@@ -13,6 +13,7 @@ final class ClosedYearGuard
 
     public static function isClosed(int $yearId): bool
     {
-        return AcademicYear::whereKey($yearId)->where('is_locked', true)->exists();
+        // A historical year (before the system) stays open: the office still enters and publishes its rules.
+        return AcademicYear::whereKey($yearId)->where('is_locked', true)->where('is_historical', false)->exists();
     }
 }

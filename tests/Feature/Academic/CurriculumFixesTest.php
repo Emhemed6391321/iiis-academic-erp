@@ -50,7 +50,7 @@ class CurriculumFixesTest extends AcademicTestCase
 
     private function close(AcademicYear $year): void
     {
-        DB::table('academic_years')->where('id', $year->id)->update(['is_locked' => true]);
+        DB::table('academic_years')->where('id', $year->id)->update(['is_locked' => true, 'is_historical' => false]);
     }
 
     // D1

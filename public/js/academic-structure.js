@@ -872,7 +872,7 @@
             // A closed year is read-only: its rules, periods and subject names cannot be changed.
             acYearClosed: function (id) {
                 var y = (this.ac.years || []).filter(function (x) { return String(x.id) === String(id); })[0];
-                return !!y && (y.lifecycle === 'CLOSED' || !!y.is_locked);
+                return !!y && !y.is_historical && (y.lifecycle === 'CLOSED' || !!y.is_locked);
             },
             acEditable: function () {
                 return this.ac.ed.summary && this.ac.ed.summary.status === 'DRAFT' && this.hasPermission('rules.edit') && !this.acYearClosed(this.ac.ed.summary.academic_year_id);
