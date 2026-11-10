@@ -2,22 +2,22 @@
 <script>
 window.reportsScreen = function (boot) {
     var USES = {
-        'comparison.branches': ['year', 'level', 'round', 'prelim'],
-        'comparison.years': ['range', 'level', 'round', 'prelim'],
-        'comparison.subjects': ['year', 'level', 'round', 'prelim'],
-        'gender': ['year', 'branch', 'level', 'round', 'gender'],
-        'subjects': ['year', 'branch', 'level', 'round', 'gender', 'byBranch'],
-        'lists.passed': ['year', 'branch', 'level', 'round'],
-        'lists.failed': ['year', 'branch', 'level', 'round'],
-        'lists.general-result': ['year', 'branch', 'level', 'round'],
-        'grade-bands': ['year', 'branch'],
-        'top-students': ['year', 'branch'],
-        'admin.absence': ['year', 'branch', 'level', 'round', 'names'],
-        'admin.zeros': ['year', 'branch', 'level', 'round'],
-        'admin.completion': ['year', 'branch', 'level'],
-        'admin.outliers': ['year', 'branch', 'level', 'round'],
-        'admin.student-counts': ['year', 'branch', 'level'],
-        'admin.struggling': ['year', 'branch', 'level', 'round'],
+        'comparison.branches': ['year', 'level', 'round', 'type', 'prelim'],
+        'comparison.years': ['range', 'level', 'round', 'type', 'prelim'],
+        'comparison.subjects': ['year', 'level', 'round', 'subject', 'type', 'prelim'],
+        'gender': ['year', 'branch', 'level', 'round', 'gender', 'type', 'prelim'],
+        'subjects': ['year', 'branch', 'level', 'round', 'gender', 'subject', 'type', 'prelim', 'byBranch'],
+        'lists.passed': ['year', 'branch', 'level', 'round', 'type'],
+        'lists.failed': ['year', 'branch', 'level', 'round', 'type'],
+        'lists.general-result': ['year', 'branch', 'level', 'round', 'type'],
+        'grade-bands': ['year', 'branch', 'type', 'prelim'],
+        'top-students': ['year', 'branch', 'type'],
+        'admin.absence': ['year', 'branch', 'level', 'round', 'subject', 'names'],
+        'admin.zeros': ['year', 'branch', 'level', 'round', 'subject'],
+        'admin.completion': ['year', 'branch', 'level', 'subject'],
+        'admin.outliers': ['year', 'branch', 'level', 'round', 'subject'],
+        'admin.student-counts': ['year', 'branch', 'level', 'type'],
+        'admin.struggling': ['year', 'branch', 'level', 'round', 'type'],
         'reconciliation.post-promotion': ['year', 'branch'],
         'periodic': ['year', 'branch']
     };
@@ -31,10 +31,10 @@ window.reportsScreen = function (boot) {
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
 
     return {
-        years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary, canSubmit: boot.canSubmit, canSettings: boot.canSettings, settings: { outlier_threshold: '', export_row_cap: '', periodic_due_days: '' }, settingsMsg: '', periodicMsg: '',
-        pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '' },
+        years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary, canSubmit: boot.canSubmit, canSettings: boot.canSettings, subjects: boot.subjects, settings: { outlier_threshold: '', export_row_cap: '', periodic_due_days: '' }, settingsMsg: '', periodicMsg: '',
+        pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '', classes: {} },
         catalog: [], code: '', busy: false, error: '', result: null,
-        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
+        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
 
         reportsInit: function () {
             var self = this;
@@ -76,7 +76,7 @@ window.reportsScreen = function (boot) {
             this.busy = true; this.error = '';
             var params = {
                 academic_year_id: this.uses('year') ? this.f.academic_year_id : '', year_from: this.uses('range') ? this.f.year_from : '', year_to: this.uses('range') ? this.f.year_to : '',
-                branch_id: this.uses('branch') ? this.f.branch_id : '', study_level_id: this.uses('level') ? this.f.study_level_id : '',
+                branch_id: this.uses('branch') ? this.f.branch_id : '', study_level_id: this.uses('level') ? this.f.study_level_id : '', subject_id: this.uses('subject') ? this.f.subject_id : '', enrollment_type: this.uses('type') ? this.f.enrollment_type : '',
                 gender: this.uses('gender') ? this.f.gender : '', round: this.uses('round') ? this.f.round : '',
                 include_preliminary: this.uses('prelim') && this.canPreliminary ? this.f.include_preliminary : false,
                 group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', with_names: this.uses('names') && this.f.names ? true : '', page: page || 1
@@ -91,7 +91,7 @@ window.reportsScreen = function (boot) {
         formats: function () { var e = this.entry(); return e ? e.formats : []; },
         reportsExport: function (format) {
             var q = new URLSearchParams(); var f = this.f;
-            var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', year_from: this.uses('range') ? f.year_from : '', year_to: this.uses('range') ? f.year_to : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '',
+            var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', year_from: this.uses('range') ? f.year_from : '', year_to: this.uses('range') ? f.year_to : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '', subject_id: this.uses('subject') ? f.subject_id : '', enrollment_type: this.uses('type') ? f.enrollment_type : '',
                 round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', with_names: this.uses('names') && f.names ? '1' : '',
                 include_preliminary: this.uses('prelim') && this.canPreliminary && f.include_preliminary ? '1' : '', group_by: this.uses('byBranch') && f.byBranch ? 'branch' : '' };
             Object.keys(map).forEach(function (k) { if (map[k] !== '' && map[k] !== null && map[k] !== undefined) q.set(k, map[k]); });
@@ -120,6 +120,14 @@ window.reportsScreen = function (boot) {
             var body = { academic_year_id: Number(this.f.academic_year_id), partial_exams: { partial_held: !!this.pf.partial_held, semester_held: !!this.pf.semester_held } };
             if (this.pf.actual_start_date) body.actual_start_date = this.pf.actual_start_date;
             if (this.pf.final_exam_entrants !== '') body.final_exam_entrants = Number(this.pf.final_exam_entrants);
+            var classes = {}; var any = false;
+            for (var i = 0; i < this.levels.length; i++) {
+                var v = this.pf.classes[this.levels[i].id];
+                if (v === '' || v === null || v === undefined) continue;
+                if (!(Number(v) >= 0) || Math.floor(Number(v)) !== Number(v)) { this.periodicMsg = 'عدد الفصول رقم صحيح في ' + this.levels[i].name + '.'; return; }
+                classes[this.levels[i].id] = Number(v); any = true;
+            }
+            if (any) body.classes_per_stage = classes;
             var res = await this.send('POST', 'periodic', body);
             this.periodicMsg = res.ok ? 'سُجّل التقرير الدوري.' : this.message(res);
             if (res.ok) this.reportsRun(1);

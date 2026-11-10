@@ -35,6 +35,9 @@ class StudentCountReport implements ReportQuery
         if (($filters['study_level_id'] ?? null) !== null) {
             $q->where('student_enrollments.study_year_id', (int) $filters['study_level_id']);
         }
+        if (($filters['enrollment_type'] ?? null) !== null) {
+            $q->where('student_enrollments.enrollment_type', $filters['enrollment_type']);
+        }
         $raw = $q->selectRaw('student_enrollments.study_year_id as level_id, ' . ($byBranch ? 'student_enrollments.branch_id as branch_id, ' : '')
             . "sum(case when students.gender = 'MALE' then 1 else 0 end) as males, sum(case when students.gender = 'FEMALE' then 1 else 0 end) as females, count(*) as total")
             ->groupBy('student_enrollments.study_year_id')->when($byBranch, fn ($g) => $g->groupBy('student_enrollments.branch_id'))->get();
