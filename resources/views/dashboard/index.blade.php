@@ -25,6 +25,7 @@
 
             {{-- 1. الرئيسية والقيادة --}}
             @include('dashboard.sections.dashboard')
+            @include('dashboard.sections.studies_hub')
             @include('dashboard.sections.procedures')
             @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
                 @include('dashboard.sections.matrix')
