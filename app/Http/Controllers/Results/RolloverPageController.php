@@ -88,7 +88,7 @@ class RolloverPageController extends Controller
             'labels' => ReconciliationReporter::LABELS, 'outcomes' => RolloverLabels::outcomes(),
             'canRun' => $user->hasPermission('rollover.run'), 'canPlan' => $user->hasPermission('rollover.plan'),
             'renewals' => $this->renewals->pending(), 'canConfirmRenewal' => $user->hasPermission('enrollment_changes.request|enrollment_changes.decide'),
-            'canRevert' => $user->hasPermission('rollover.override'), 'canClose' => $hq && $user->hasPermission('year.close'),
+            'canRevert' => $user->hasPermission('rollover.override'), 'canMovementException' => $hq && $user->hasPermission('rollover.override'), 'canClose' => $hq && $user->hasPermission('year.close'),
             'overdue' => $hq ? $this->runs->overdue()->map(fn (RolloverRun $r) => [
                 'branch' => Branch::withoutGlobalScopes()->whereKey($r->branch_id)->value('name'), 'status' => RolloverLabels::runStatus($r->status),
                 'deadline' => $r->deadline_at?->format('Y-m-d'), 'days' => (int) $r->deadline_at->diffInDays(now()),

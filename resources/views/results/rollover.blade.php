@@ -214,6 +214,18 @@
         @endif
     </div>
 
+    @if($canMovementException)
+        <div class="card" id="movement-exception">
+            <h2>استثناء حركة طالب</h2>
+            <p class="small">يسمح بنقل طالب أو تعديل قيده أثناء الترحيل، بقرار مرقم من الإدارة العامة.</p>
+            <div class="actions">
+                <input type="text" id="mx-number" placeholder="الرقم الأكاديمي للطالب" aria-label="الرقم الأكاديمي للطالب">
+                <input type="text" id="mx-reason" placeholder="سبب الاستثناء (إلزامي)" aria-label="سبب الاستثناء">
+                <button class="btn alt" id="btn-movement-exception" type="button">تسجيل الاستثناء</button>
+            </div>
+        </div>
+    @endif
+
     @if(count($overdue) > 0)
         <div class="card wrap" id="overdue-board">
             <h2>فروع متأخرة في الترحيل</h2>
@@ -324,6 +336,23 @@
             const notes = need(b.closest('td').querySelector('.exc-notes'), 'ملاحظات القرار الاستثنائي');
             if (notes) call('POST', '/api/v1/rollover/items/' + b.dataset.id + '/exceptional', { notes: notes }, b);
         });
+    });
+    bind('btn-movement-exception', async function (b) {
+        const number = document.getElementById('mx-number').value.trim();
+        if (!number) { show(false, 'الرقم الأكاديمي مطلوب.'); return; }
+        const reason = need(document.getElementById('mx-reason'), 'سبب الاستثناء');
+        if (!reason) return;
+        const found = await call('GET', '/api/v1/students?search=' + encodeURIComponent(number), null, b, false);
+        if (!found) return;
+        const list = (found.data && found.data.data) || [];
+        const student = list.find(function (x) { return String(x.academic_number) === number; });
+        if (!student) { show(false, 'لا يوجد طالب بهذا الرقم الأكاديمي.'); b.disabled = false; return; }
+        if (!confirm('تسجيل استثناء حركة للطالب ' + (student.full_name || number) + '؟')) { b.disabled = false; return; }
+        const done = await call('POST', '/api/v1/rollover/students/' + student.id + '/movement-exception', { reason: reason }, b, false);
+        if (done) {
+            show(true, (done.message || 'سُجّل الاستثناء.') + (done.data && done.data.decision_number ? ' رقم القرار: ' + done.data.decision_number : ''));
+            document.getElementById('mx-number').value = ''; document.getElementById('mx-reason').value = ''; b.disabled = false;
+        }
     });
     bind('btn-close-year', function (b) {
         const reason = need(document.getElementById('year-reason'), 'سبب الإغلاق');
