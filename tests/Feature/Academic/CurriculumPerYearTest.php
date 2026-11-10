@@ -113,6 +113,10 @@ class CurriculumPerYearTest extends AcademicTestCase
 
         $this->assertStringContainsString('data-curriculum-year', $html);
         $this->assertStringContainsString('data-curriculum-copy', $html);
+        // the grade distribution is edited in the rule editor; the form only points there
+        $this->assertStringContainsString('data-curriculum-rules-moved', $html);
+        $this->assertStringContainsString('2. الوعاء الزمني (عدد الحصص الأسبوعية)', $html);
+        $this->assertStringNotContainsString('2. لائحة تقييم وتوزيع درجات المقرر', $html);
         $this->assertStringNotContainsString("settingsTab = 'windows'; loadOperationalWindows();", $html);
     }
 }

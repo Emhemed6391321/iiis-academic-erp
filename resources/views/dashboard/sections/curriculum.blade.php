@@ -1,4 +1,6 @@
-            <div x-show="currentSection === 'curriculum'" class="space-y-6" x-init="$watch('currentSection', val => { if (val === 'curriculum') loadCourses(); })">
+            {{-- Client decision 2026-11-10: a course is added here; its rules and grade distribution are edited in «محرر القواعد وسياسة العام». --}}
+@php($rulesMoved = \App\Support\Modules\TestGate::allows() && auth()->user()?->hasPermission('rules.edit'))
+<div x-show="currentSection === 'curriculum'" class="space-y-6" x-init="$watch('currentSection', val => { if (val === 'curriculum') loadCourses(); })">
                 
                 <!-- الترويسة الرئيسية وقسم التحكم -->
                 <div class="p-6 md:p-8 rounded-[20px] border space-y-6 transition-all duration-300"
@@ -12,9 +14,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                        الأصل المعتمد للائحة الكنترول ورصد الدرجات
-                                    </span>
+                                    <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الأصل المعتمد للائحة الكنترول ورصد الدرجات</span>
                                 </div>
                                 <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">قسم إدارة المناهج واللوائح الدراسية وتوصيف المقررات</h2>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">التحكم المركزي في مواصفات المقررات، توزيع الدرجات المعتمد (40 / 80 درجة)، ضوابط شرط الـ 40% الحتمي، والمناهج الرقمية</p>
@@ -345,8 +345,8 @@
                             <div class="p-4 rounded-[16px] border space-y-3"
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-800' : 'bg-blue-50/40 border-blue-100'">
                                 <div class="flex items-center justify-between">
-                                    <h4 class="text-xs font-black text-[#14268d] dark:text-blue-300">2. الوعاء الزمني ولائحة رصد الدرجات المعتمدة</h4>
-                                    <span class="text-[10px] text-slate-400">انقر للضبط التلقائي الفوري</span>
+                                    <h4 class="text-xs font-black text-[#14268d] dark:text-blue-300">{{ $rulesMoved ? '2. الوعاء الزمني (عدد الحصص الأسبوعية)' : '2. الوعاء الزمني ولائحة رصد الدرجات المعتمدة' }}</h4>
+                                    <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] text-slate-400">انقر للضبط التلقائي الفوري</span>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
@@ -355,9 +355,9 @@
                                             :class="newCourseForm.weekly_hours == 1 ? 'border-[#2b78a5] bg-[#2b78a5]/10 text-[#2b78a5]' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
                                             <strong class="block text-xs font-bold">حصة واحدة أسبوعياً</strong>
-                                            <span class="text-[10px] opacity-75">نهاية كبرى 40 درجة • نجاح 20</span>
+                                            <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] opacity-75">نهاية كبرى 40 درجة • نجاح 20</span>
                                         </div>
-                                        <span class="font-mono text-sm font-black">40 د</span>
+                                        <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">40 د</span>
                                     </button>
 
                                     <button type="button" @click="setWeeklyHoursPreset(newCourseForm, 2)"
@@ -365,39 +365,43 @@
                                             :class="newCourseForm.weekly_hours == 2 ? 'border-[#14268d] bg-[#14268d]/10 text-[#14268d] dark:text-indigo-300' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
                                             <strong class="block text-xs font-bold">حصتان أسبوعياً</strong>
-                                            <span class="text-[10px] opacity-75">نهاية كبرى 80 درجة • نجاح 40</span>
+                                            <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] opacity-75">نهاية كبرى 80 درجة • نجاح 40</span>
                                         </div>
-                                        <span class="font-mono text-sm font-black">80 د</span>
+                                        <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">80 د</span>
                                     </button>
                                 </div>
 
                                 <!-- الحقول العددية التلقائية مع إمكانية التعديل والتخصيص الحر -->
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                                <div x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">النهاية الكبرى للمادة</label>
-                                        <input type="number" x-model.number="newCourseForm.max_score" required min="10"
+                                        <input type="number" x-model.number="newCourseForm.max_score" {{ $rulesMoved ? '' : 'required' }} min="10"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-600'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">درجة النجاح الدنيا (50%)</label>
-                                        <input type="number" x-model.number="newCourseForm.pass_min_score" required min="5"
+                                        <input type="number" x-model.number="newCourseForm.pass_min_score" {{ $rulesMoved ? '' : 'required' }} min="5"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-emerald-400' : 'bg-white border-slate-200 text-emerald-600'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">شرط الـ 40% الحتمي</label>
-                                        <input type="number" step="0.1" x-model.number="newCourseForm.min_final_exam_score" required min="0"
+                                        <input type="number" step="0.1" x-model.number="newCourseForm.min_final_exam_score" {{ $rulesMoved ? '' : 'required' }} min="0"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-sky-400' : 'bg-white border-slate-200 text-[#14268d]'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">امتحان الدور الثاني</label>
-                                        <input type="number" x-model.number="newCourseForm.second_round_max" required min="5"
+                                        <input type="number" x-model.number="newCourseForm.second_round_max" {{ $rulesMoved ? '' : 'required' }} min="5"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-rose-400' : 'bg-white border-slate-200 text-rose-600'">
                                     </div>
                                 </div>
+                            <div {{ $rulesMoved ? "" : "hidden" }} data-curriculum-rules-moved class="p-3 rounded-xl text-[11px] font-bold border border-sky-200 bg-sky-50 text-sky-900 dark:bg-sky-950/30 dark:border-sky-900 dark:text-sky-200 flex items-center justify-between gap-3">
+                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «محرر القواعد وسياسة العام».</span>
+                                <button type="button" @click="showAddCourseModal = false; showEditCourseModal = false; acOpen('editor')" class="px-3 py-1.5 rounded-lg bg-[#2b78a5] text-white whitespace-nowrap">فتح محرر القواعد</button>
+                            </div>
                             </div>
 
                             <!-- 3. المنهج والكتاب الرقمي المرفق (اختياري) -->
@@ -512,8 +516,8 @@
                             <div class="p-4 rounded-[16px] border space-y-3"
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-800' : 'bg-blue-50/40 border-blue-100'">
                                 <div class="flex items-center justify-between">
-                                    <h4 class="text-xs font-black text-[#14268d] dark:text-blue-300">2. لائحة تقييم وتوزيع درجات المقرر (الأصل المعتمد في رصد الدرجات)</h4>
-                                    <span class="text-[10px] text-slate-400">إمكانية التخصيص الحر لكافة القيم</span>
+                                    <h4 class="text-xs font-black text-[#14268d] dark:text-blue-300">{{ $rulesMoved ? '2. الوعاء الزمني (عدد الحصص الأسبوعية)' : '2. لائحة تقييم وتوزيع درجات المقرر (الأصل المعتمد في رصد الدرجات)' }}</h4>
+                                    <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] text-slate-400">إمكانية التخصيص الحر لكافة القيم</span>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
@@ -522,9 +526,9 @@
                                             :class="editingCourse.weekly_hours == 1 ? 'border-[#2b78a5] bg-[#2b78a5]/10 text-[#2b78a5]' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
                                             <strong class="block text-xs font-bold">حصة واحدة أسبوعياً</strong>
-                                            <span class="text-[10px] opacity-75">40 درجة كبرى • نجاح 20</span>
+                                            <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] opacity-75">40 درجة كبرى • نجاح 20</span>
                                         </div>
-                                        <span class="font-mono text-sm font-black">40 د</span>
+                                        <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">40 د</span>
                                     </button>
 
                                     <button type="button" @click="setWeeklyHoursPreset(editingCourse, 2)"
@@ -532,39 +536,43 @@
                                             :class="editingCourse.weekly_hours == 2 ? 'border-[#14268d] bg-[#14268d]/10 text-[#14268d] dark:text-indigo-300' : (darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-slate-200 bg-white text-slate-700')">
                                         <div>
                                             <strong class="block text-xs font-bold">حصتان أسبوعياً</strong>
-                                            <span class="text-[10px] opacity-75">80 درجة كبرى • نجاح 40</span>
+                                            <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="text-[10px] opacity-75">80 درجة كبرى • نجاح 40</span>
                                         </div>
-                                        <span class="font-mono text-sm font-black">80 د</span>
+                                        <span x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="font-mono text-sm font-black">80 د</span>
                                     </button>
                                 </div>
 
                                 <!-- حقول اللائحة التفصيلية -->
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                                <div x-show="{{ $rulesMoved ? 'false' : 'true' }}" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">النهاية الكبرى للمادة *</label>
-                                        <input type="number" x-model.number="editingCourse.max_score" required min="10"
+                                        <input type="number" x-model.number="editingCourse.max_score" {{ $rulesMoved ? '' : 'required' }} min="10"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-600'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">درجة النجاح الصغرى *</label>
-                                        <input type="number" x-model.number="editingCourse.pass_min_score" required min="5"
+                                        <input type="number" x-model.number="editingCourse.pass_min_score" {{ $rulesMoved ? '' : 'required' }} min="5"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-emerald-400' : 'bg-white border-slate-200 text-emerald-600'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">شرط الـ 40% الحتمي *</label>
-                                        <input type="number" step="0.1" x-model.number="editingCourse.min_final_exam_score" required min="0"
+                                        <input type="number" step="0.1" x-model.number="editingCourse.min_final_exam_score" {{ $rulesMoved ? '' : 'required' }} min="0"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-sky-400' : 'bg-white border-slate-200 text-[#14268d]'">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 mb-1">سقف الدور الثاني *</label>
-                                        <input type="number" x-model.number="editingCourse.second_round_max" required min="5"
+                                        <input type="number" x-model.number="editingCourse.second_round_max" {{ $rulesMoved ? '' : 'required' }} min="5"
                                                class="w-full text-xs font-mono font-black text-center py-2 rounded-lg border outline-none"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-rose-400' : 'bg-white border-slate-200 text-rose-600'">
                                     </div>
                                 </div>
+                            <div {{ $rulesMoved ? "" : "hidden" }} data-curriculum-rules-moved class="p-3 rounded-xl text-[11px] font-bold border border-sky-200 bg-sky-50 text-sky-900 dark:bg-sky-950/30 dark:border-sky-900 dark:text-sky-200 flex items-center justify-between gap-3">
+                                <span>توزيع الدرجات وقواعد المقرر تُدار لكل عام من «محرر القواعد وسياسة العام».</span>
+                                <button type="button" @click="showAddCourseModal = false; showEditCourseModal = false; acOpen('editor')" class="px-3 py-1.5 rounded-lg bg-[#2b78a5] text-white whitespace-nowrap">فتح محرر القواعد</button>
+                            </div>
                             </div>
 
                             <!-- أزرار الحفظ والإلغاء -->
