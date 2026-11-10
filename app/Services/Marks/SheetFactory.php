@@ -214,7 +214,7 @@ class SheetFactory
         $now = now();
         $rows = [];
         foreach ($only ?? $this->roster->enrollmentsFor($key) as $enrollment) {
-            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component));
+            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component), in_array($sheet->period_key, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true));
             $rule = $snapshot->rule($levelOrder, $key->subjectId, $enrollment->enrollment_type);
             $exempt = $rule !== null && $rule->isExemptible && (bool) ($enrollment->student?->computer_exempt);
 

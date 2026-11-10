@@ -80,16 +80,18 @@ final class SubjectEvaluator
             $total = $rounded;
         }
 
-        $examMin = $this->examMinimum($rule, $trace);
+        // Second-round criteria apply only to a subject the student actually re-sat; an empty value keeps the first-round one.
+        $minMark = $marks->secondRoundResit && $rule->secondRoundMinMark !== null ? $rule->secondRoundMinMark : $rule->minMark;
+        $examMin = $marks->secondRoundResit && $rule->secondRoundExamMin !== null ? $rule->secondRoundExamMin : $this->examMinimum($rule, $trace);
         $examRequired = $rule->requireExamMin && $examMin !== null;
-        $totalOk = ! $rule->requireTotalMin || $total >= $rule->minMark;
+        $totalOk = ! $rule->requireTotalMin || $total >= $minMark;
         $examOk = ! $examRequired ? true : ($exam === null ? null : $exam >= $examMin);
         $pass = $totalOk && $examOk !== false;
 
         $raised = false;
         $raiseDetail = null;
         if (! $pass) {
-            [$pass, $total, $exam, $raised, $raiseDetail] = $this->raise($rule, $ctx, $total, $exam, $examMin, $totalOk, $examOk, $trace, $reasons);
+            [$pass, $total, $exam, $raised, $raiseDetail] = $this->raise($rule, $ctx, $total, $exam, $examMin, $minMark, $totalOk, $examOk, $trace, $reasons);
             if ($raised) {
                 $totalOk = true;
                 $examOk = $examRequired ? true : null;
@@ -225,12 +227,12 @@ final class SubjectEvaluator
      * @param  Reason[]  $reasons  appended with RAISE_* codes (by reference)
      * @return array{0: bool, 1: int, 2: ?int, 3: bool, 4: ?array<string, mixed>}
      */
-    private function raise(SubjectRuleSnapshot $rule, EvaluationContext $ctx, int $total, ?int $exam, ?int $examMin, bool $totalOk, ?bool $examOk, Trace $trace, array &$reasons): array
+    private function raise(SubjectRuleSnapshot $rule, EvaluationContext $ctx, int $total, ?int $exam, ?int $examMin, int $minMark, bool $totalOk, ?bool $examOk, Trace $trace, array &$reasons): array
     {
         $key = $rule->subjectId;
         $points = $rule->raisePoints;
         $unchanged = [false, $total, $exam, false, null];
-        $totalDeficit = $totalOk ? null : $rule->minMark - $total;
+        $totalDeficit = $totalOk ? null : $minMark - $total;
         $examDeficit = $examOk === false ? $examMin - $exam : null;
 
         if ($points === null || $points <= 0 || $rule->raiseScope === 'NONE' || ($totalDeficit === null && $examDeficit === null)) {
@@ -259,7 +261,7 @@ final class SubjectEvaluator
 
         $newTotal = $total + $points;
         $newExam = $examDeficit === null ? $exam : $exam + $points;
-        $pass = (! $rule->requireTotalMin || $newTotal >= $rule->minMark)
+        $pass = (! $rule->requireTotalMin || $newTotal >= $minMark)
             && ($examDeficit === null || $newExam >= $examMin);
         if (! $pass) {
             return $unchanged;
