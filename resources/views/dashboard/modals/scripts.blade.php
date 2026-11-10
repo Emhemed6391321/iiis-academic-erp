@@ -1321,12 +1321,12 @@
 
                 // Forms
                 requestForm: {
-                    branch_id: 1,
+                    branch_id: null,
                     category: 'صيانة',
-                    priority: 'high',
-                    title: 'صيانة وحدات تكييف قاعة الكنترول',
-                    description: 'عطل مفاجئ في وحدة التكييف الرئيسية بقاعة الكنترول مع اقتراب فترة الامتحانات',
-                    estimated_cost: 350
+                    priority: 'medium',
+                    title: '',
+                    description: '',
+                    estimated_cost: ''
                 },
 
                 // Student File Module State
@@ -3965,10 +3965,10 @@ async initApp() {
                 },
 
                 getAssessmentGrade(score) {
-                    if (score >= 90) return 'A+ ممتاز مرتفع';
-                    if (score >= 80) return 'A ممتاز';
-                    if (score >= 70) return 'B جيد جداً';
-                    if (score >= 60) return 'C جيد / يحتاج متابعة';
+                    if (score >= 95) return 'A+ ممتاز مرتفع';
+                    if (score >= 85) return 'A ممتاز';
+                    if (score >= 75) return 'B جيد جداً';
+                    if (score >= 65) return 'C جيد / يحتاج متابعة';
                     return 'D غير مستوفٍ للمعايير';
                 },
 
@@ -5050,9 +5050,12 @@ async loadBranchOperations() {
                                 this.branchRequestsList = reqData.data;
                             }
                             this.showToast(data.message || 'تم تحديث حالة التذكرة بنجاح');
+                        } else {
+                            this.showToast(data.message || 'تعذر تحديث حالة التذكرة');
                         }
                     } catch (e) {
                         console.error('Error updating request status:', e);
+                        this.showToast('تعذر الاتصال بالخادم');
                     }
                 },
 
@@ -5241,7 +5244,7 @@ async loadBranchOperations() {
                 },
 
                 openNewRequestModal(branchId) {
-                    this.requestForm.branch_id = branchId;
+                    this.requestForm = { branch_id: branchId || null, category: 'صيانة', priority: 'medium', title: '', description: '', estimated_cost: '' };
                     this.showNewRequestModal = true;
                 },
 
@@ -5277,9 +5280,12 @@ async loadBranchOperations() {
                         if (data.status === 'success') {
                             this.showToast(data.message);
                             await this.loadBranchOperations();
+                        } else {
+                            this.showToast(data.message || 'تعذر تحديث حالة التذكرة');
                         }
                     } catch (e) {
                         console.error(e);
+                        this.showToast('تعذر الاتصال بالخادم');
                     }
                 },
 

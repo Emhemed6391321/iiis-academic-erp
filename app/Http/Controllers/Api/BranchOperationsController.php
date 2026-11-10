@@ -237,6 +237,23 @@ class BranchOperationsController extends Controller
         $branchRequest = BranchRequest::findOrFail($id);
         $oldStatus = $branchRequest->status;
 
+        $statusLabels = [
+            'pending' => 'معلق', 'under_review' => 'قيد المراجعة', 'approved' => 'معتمد',
+            'in_progress' => 'قيد التنفيذ', 'completed' => 'مكتمل', 'rejected' => 'مرفوض',
+        ];
+        if (in_array($oldStatus, ['completed', 'rejected'], true)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'الطلب ' . ($statusLabels[$oldStatus] ?? '') . ' ولا تتغير حالته.',
+            ], 422);
+        }
+        if ($oldStatus === $validated['status']) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'الطلب في هذه الحالة بالفعل.',
+            ], 422);
+        }
+
         $branchRequest->status = $validated['status'];
         if (!empty($validated['assigned_to'])) {
             $branchRequest->assigned_to = $validated['assigned_to'];
@@ -249,7 +266,7 @@ class BranchOperationsController extends Controller
         BranchRequestTracking::create([
             'request_id' => $branchRequest->id,
             'user_id' => Auth::id() ?? 1,
-            'action' => 'تحديث الحالة إلى ' . $validated['status'],
+            'action' => 'تحديث الحالة إلى ' . ($statusLabels[$validated['status']] ?? $validated['status']),
             'from_status' => $oldStatus,
             'to_status' => $validated['status'],
             'notes' => $validated['notes'] ?? 'تم تحديث حالة التذكرة من الإدارة المركزية للفروع',
@@ -257,7 +274,7 @@ class BranchOperationsController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تحديث حالة الطلب إلى (' . $validated['status'] . ') بنجاح',
+            'message' => 'تم تحديث حالة الطلب إلى ' . ($statusLabels[$validated['status']] ?? $validated['status']) . '.',
             'data' => $branchRequest
         ]);
     }
@@ -314,7 +331,10 @@ class BranchOperationsController extends Controller
         $totalRemaining = max(0, $totalContractValue - $totalPaidValue);
 
         $activeCount = (clone $contractsCountQuery)->whereIn('status', ['ACTIVE', 'active', 'near_expiry'])->count();
-        $expiringCount = (clone $contractsCountQuery)->where('status', 'near_expiry')->count();
+        // الحالة near_expiry لا تُكتب في أي مكان، فالقرب من الانتهاء يُحسب من تاريخ النهاية
+        $expiringCount = (clone $contractsCountQuery)->whereIn('status', ['ACTIVE', 'active'])
+            ->whereBetween('end_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()])
+            ->count();
         $complianceRate = $totalContractValue > 0 ? round(($totalPaidValue / $totalContractValue) * 100, 1) : 100.0;
 
         $kpis = [
@@ -373,7 +393,7 @@ class BranchOperationsController extends Controller
                 'start_date' => $c->start_date ? Carbon::parse($c->start_date)->format('Y-m-d') : null,
                 'end_date' => $c->end_date ? Carbon::parse($c->end_date)->format('Y-m-d') : null,
                 'status' => $c->status,
-                'status_label' => in_array($c->status, ['near_expiry', 'EXPIRING_SOON']) ? 'يوشك على الانتهاء' : (in_array($c->status, ['ACTIVE', 'active']) ? 'ساري ونشط' : 'مكتمل ومسدد'),
+                'status_label' => $this->contractStatusLabel($c),
                 'progress_percentage' => (float)$c->progress_percentage,
                 'notes' => $c->notes,
             ];
@@ -384,6 +404,29 @@ class BranchOperationsController extends Controller
             'data' => $enrichedData,
             'kpis' => $kpis,
         ]);
+    }
+
+    private function contractStatusLabel(BranchContract $c): string
+    {
+        $status = strtoupper((string) $c->status);
+        if (in_array($status, ['NEAR_EXPIRY', 'EXPIRING_SOON'])) {
+            return 'يوشك على الانتهاء';
+        }
+        if ($status === 'ACTIVE') {
+            $end = $c->end_date ? Carbon::parse($c->end_date) : null;
+            if ($end && $end->betweenIncluded(Carbon::today(), Carbon::today()->addDays(30))) {
+                return 'يوشك على الانتهاء';
+            }
+            return 'ساري ونشط';
+        }
+        return match ($status) {
+            'DRAFT' => 'مسودة',
+            'APPROVED' => 'معتمد',
+            'SUSPENDED' => 'موقوف',
+            'TERMINATED' => 'منتهٍ',
+            'EXPIRED' => 'منتهي المدة',
+            default => (string) $c->status,
+        };
     }
 
     /**

@@ -300,6 +300,7 @@
                     <select x-model="requestForm.branch_id"
                         class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
+                        <option value="">اختر الفرع</option>
                         <template x-for="b in branches" :key="b.id">
                             <option :value="b.id" x-text="b.name"></option>
                         </template>
@@ -651,7 +652,7 @@
                         <div>
                             <span class="text-slate-400 block text-[10px]">نوع الحيازة والملكية</span>
                             <span class="font-bold text-xs"
-                                x-text="branchDetailsData.branch.building_type === 'owned' ? 'مبنى حكومي مملوك للمعهد' : 'مقر مستأجر بعقد'"></span>
+                                x-text="branchDetailsData.branch.building_type === 'owned' ? 'مبنى حكومي مملوك للمعهد' : (branchDetailsData.branch.building_type === 'state' ? 'مبنى حكومي' : 'مقر مستأجر بعقد')"></span>
                             <span class="text-[10px] text-slate-500 block"
                                 x-text="'حالة المبنى: ' + (branchDetailsData.branch.building_condition === 'excellent' ? 'ممتاز' : 'جيد')"></span>
                         </div>
@@ -1278,6 +1279,7 @@
                             class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                             <option value="owned">مبنى حكومي مملوك للمعهد</option>
+                            <option value="state">مبنى حكومي</option>
                             <option value="rented">مقر مستأجر بعقد رسمي</option>
                         </select>
                     </div>
