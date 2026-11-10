@@ -129,6 +129,8 @@
         </div>
         @endif
 
+        @include('dashboard.partials.deadline_alerts_form')
+
         <div data-ac-form="availability" class="p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-5 gap-3 items-end" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
             <label class="text-xs font-bold space-y-1"><span>فحص إتاحة فترة</span>
                 <select x-model="ac.availability.period_key" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
