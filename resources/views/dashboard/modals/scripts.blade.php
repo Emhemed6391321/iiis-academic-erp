@@ -5953,9 +5953,17 @@ async loadBranchOperations() {
                     });
                 },
 
-                setWeeklyHoursPreset(formObj, hours) {
+                setWeeklyHoursPreset(formObj, hours, gradesHidden = false) {
                     formObj.weekly_hours = hours;
                     formObj.credit_hours = hours;
+                    if (gradesHidden) {
+                        // The grade fields are edited only in the rule editor: an existing course keeps them as they are;
+                        // a new course sends none, so the server derives its defaults from the hours.
+                        if (!formObj.id) {
+                            ['max_score', 'pass_min_score', 'second_round_max', 'min_final_exam_score', 'max_coursework_grade', 'max_midterm_grade', 'max_final_grade'].forEach(k => { formObj[k] = ''; });
+                        }
+                        return;
+                    }
                     if (hours === 1) {
                         formObj.max_score = 40;
                         formObj.pass_min_score = 20;
@@ -6189,7 +6197,7 @@ async loadBranchOperations() {
                         }
 
                         // Use POST /api/v1/courses/{id} for multipart
-                        const res = await fetch(`/api/v1/courses/${this.activeBookCourse.id}`, {
+                        const res = await fetch(`/api/v1/courses/${this.activeBookCourse.id}/book`, {
                             method: 'POST',
                             headers: { 'Accept': 'application/json' },
                             body: formData
@@ -8296,6 +8304,8 @@ async loadBranchOperations() {
                         if (res.ok) {
                             this.showToast(resJson.message || 'تم تغيير حالة القسم');
                             await this.loadAcademicStructureData(this.academicStructureYearId);
+                        } else {
+                            this.showToast(resJson.message || 'تعذر تغيير حالة القسم');
                         }
                     } catch (e) {
                         this.showToast('تعذر تغيير حالة القسم');

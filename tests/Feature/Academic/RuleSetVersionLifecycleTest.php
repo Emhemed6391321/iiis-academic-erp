@@ -22,6 +22,8 @@ class RuleSetVersionLifecycleTest extends AcademicTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Historical years are closed; these tests edit rules and names, so they work on open years.
+        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
         $this->actingAs($this->superAdmin());
         $this->service = app(RuleSetVersionService::class);
     }

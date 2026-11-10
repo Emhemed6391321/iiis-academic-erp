@@ -43,7 +43,15 @@ class AcademicLookupController extends Controller
             ->orderBy('c.id')
             ->select('c.id', 'c.code', 'c.name', 'y.level_order as level', 'c.subject_id', 'c.academic_year_id');
         if ($request->filled('year_id')) {
-            $query->where('c.academic_year_id', (int) $request->input('year_id'));
+            // A course saved without a year counts as a course of the current year.
+            $yearId = (int) $request->input('year_id');
+            $isCurrent = DB::table('academic_years')->where('id', $yearId)->where('is_current', true)->exists();
+            $query->where(function ($w) use ($yearId, $isCurrent) {
+                $w->where('c.academic_year_id', $yearId);
+                if ($isCurrent) {
+                    $w->orWhereNull('c.academic_year_id');
+                }
+            });
         }
         $rows = $query->get()->map(fn ($c) => [
             'id' => (int) $c->id, 'code' => $c->code, 'name' => $c->name,

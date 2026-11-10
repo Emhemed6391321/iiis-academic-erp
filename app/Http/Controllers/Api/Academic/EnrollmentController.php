@@ -52,7 +52,7 @@ class EnrollmentController extends Controller
         // Student carries the BranchScope: a student of another branch is simply not found.
         $found = Student::query()->findOrFail($student);
         $rows = StudentEnrollment::query()
-            ->with(['studyYear:id,name,level_order', 'academicYear:id,name,code'])
+            ->with(['student:id,first_name,father_name,grandfather_name,family_name,academic_number', 'studyYear:id,name,level_order', 'academicYear:id,name,code'])
             ->where('student_id', $found->id)
             ->orderBy('academic_year_id')->orderBy('id')
             ->get();

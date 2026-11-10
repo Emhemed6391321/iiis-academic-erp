@@ -96,6 +96,10 @@ final class AcademicYearLifecycleService
                 ->where(fn ($q) => $q->where('lifecycle', YearLifecycleMapper::ACTIVE)->orWhere('is_current', true))
                 ->get();
             foreach ($others as $previous) {
+                // Same guard as a manual close: a year with unfinished work is never closed silently by activating the next one.
+                if ($previous->lifecycle !== YearLifecycleMapper::CLOSED) {
+                    $this->closeGuard->assertCanClose($previous);
+                }
                 $old = $this->snapshot($previous);
                 $this->writeLifecycle($previous, YearLifecycleMapper::CLOSED, ['locked_by' => $this->actorId(), 'locked_at' => now()]);
                 $this->audit->record(new AcademicAuditEvent(

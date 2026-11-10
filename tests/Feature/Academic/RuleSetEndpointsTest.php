@@ -12,6 +12,13 @@ use Tests\Support\BuildsRuleSets;
 /** T069 / contracts/api.md "حزم القواعد": permission matrix, 404, compare, print, rules:verify. */
 class RuleSetEndpointsTest extends AcademicTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Historical years are closed; these tests edit rules and names, so they work on open years.
+        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
+    }
+
     use BuildsRuleSets;
 
     private const BASE = '/api/v1/academic';

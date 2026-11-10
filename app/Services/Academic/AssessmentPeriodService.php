@@ -36,6 +36,8 @@ final class AssessmentPeriodService
      */
     public function update(AcademicYear $year, string $periodKey, array $attributes): OperationalWindow
     {
+        $this->assertYearOpen($year->id);
+
         return DB::transaction(function () use ($year, $periodKey, $attributes): OperationalWindow {
             $window = $this->windowOf($year->id, $periodKey);
             $old = $this->snapshot($window);
@@ -88,6 +90,8 @@ final class AssessmentPeriodService
             throw new AcademicYearException('COPY_SAME_YEAR', 'لا يمكن نسخ الفترات من العام نفسه.');
         }
 
+        $this->assertYearOpen($target->id);
+
         return DB::transaction(function () use ($target, $source, $shiftYears): int {
             OperationalWindow::provisionPeriodsForYear($target->id, Auth::id());
             $changed = 0;
@@ -124,6 +128,7 @@ final class AssessmentPeriodService
     /** Extends a closed (or closing) period for ONE branch. The reason is mandatory and audited (FR-010). */
     public function extend(OperationalWindow $window, int $branchId, string $until, string $reason): OperationalWindowException
     {
+        $this->assertYearOpen((int) $window->academic_year_id);
         $reason = $this->reason($reason, 'سبب التمديد');
         $extendedUntil = Carbon::parse($until);
         if (! Branch::whereKey($branchId)->exists()) {
@@ -175,6 +180,13 @@ final class AssessmentPeriodService
     }
 
     /** The keyed window of a period, provisioning (and adopting legacy rows) first when the year has none yet. */
+    private function assertYearOpen(int $yearId): void
+    {
+        if (ClosedYearGuard::isClosed($yearId)) {
+            throw new AcademicYearException(ClosedYearGuard::CODE, ClosedYearGuard::MESSAGE);
+        }
+    }
+
     private function windowOf(int $yearId, string $periodKey): OperationalWindow
     {
         if (! in_array($periodKey, OperationalWindow::PERIOD_KEYS, true)) {

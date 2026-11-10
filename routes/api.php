@@ -255,6 +255,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/courses/{id}', [\App\Http\Controllers\Api\CourseController::class, 'show'])->middleware('permission:curriculum.view');
     Route::post('/courses/{id}', [\App\Http\Controllers\Api\CourseController::class, 'update'])->middleware(['academic.year.active', 'permission:curriculum.manage']);
     Route::put('/courses/{id}', [\App\Http\Controllers\Api\CourseController::class, 'update'])->middleware(['academic.year.active', 'permission:curriculum.manage']);
+    Route::post('/courses/{id}/book', [\App\Http\Controllers\Api\CourseController::class, 'uploadBook'])->middleware(['academic.year.active', 'permission:curriculum.manage']);
     Route::delete('/courses/{id}', [\App\Http\Controllers\Api\CourseController::class, 'destroy'])->middleware(['academic.year.active', 'permission:curriculum.manage']);
 
     // 12. Central Settings & Academic Calendar

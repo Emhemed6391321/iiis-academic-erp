@@ -26,6 +26,8 @@ class RuleImpactPreviewTest extends AcademicTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Historical years are closed; these tests edit rules, so they work on open years.
+        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
         $this->actingAs($this->userWithRole('hq_studies_exams_office_director'));
         $this->yearId = $this->yearId('2019-2020');
     }

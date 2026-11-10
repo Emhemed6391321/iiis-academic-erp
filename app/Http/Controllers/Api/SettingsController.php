@@ -259,6 +259,9 @@ class SettingsController extends Controller
                             'max_score'            => $course->max_score,
                             'pass_min_score'       => $course->pass_min_score,
                             'second_round_max'     => $course->second_round_max,
+                            'min_final_exam_score' => $course->min_final_exam_score,
+                            'course_type'          => $course->course_type,
+                            'difficulty_level'     => $course->difficulty_level,
                             'subject_id'            => $course->subject_id,
                             'is_active'            => true,
                         ]);
@@ -436,6 +439,8 @@ class SettingsController extends Controller
                     'max_score'            => $course->max_score,
                     'pass_min_score'       => $course->pass_min_score,
                     'second_round_max'     => $course->second_round_max,
+                    'course_type'          => $course->course_type,
+                    'difficulty_level'     => $course->difficulty_level,
                     'subject_id'            => $course->subject_id,
                     'is_active'            => true,
                 ]);
@@ -1402,6 +1407,9 @@ class SettingsController extends Controller
                             'max_score'            => $course->max_score,
                             'pass_min_score'       => $course->pass_min_score,
                             'second_round_max'     => $course->second_round_max,
+                            'min_final_exam_score' => $course->min_final_exam_score,
+                            'course_type'          => $course->course_type,
+                            'difficulty_level'     => $course->difficulty_level,
                             'subject_id'            => $course->subject_id,
                             'is_active'            => true,
                         ]);

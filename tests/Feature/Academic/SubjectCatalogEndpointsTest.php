@@ -12,6 +12,13 @@ use Tests\Support\AcademicTestCase;
 /** T048 / contracts/api.md "الكتالوج والشُّعب": catalog.manage matrix, reasons, audit, no delete. */
 class SubjectCatalogEndpointsTest extends AcademicTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Historical years are closed; these tests edit rules and names, so they work on open years.
+        \Illuminate\Support\Facades\DB::table('academic_years')->update(['is_locked' => false]);
+    }
+
     private function newSubject(): array
     {
         return ['name' => 'مقرر إضافي للاختبار', 'study_year_id' => DB::table('study_years')->where('level_order', 2)->value('id'), 'kind' => 'LEGACY'];

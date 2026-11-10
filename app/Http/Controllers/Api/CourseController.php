@@ -30,6 +30,44 @@ class CourseController extends Controller
         return $ignoreId !== null ? $rule->ignore($ignoreId) : $rule;
     }
 
+    private const BOOK_RULES = [
+        'book_pdf' => ['nullable', 'file', 'mimetypes:application/pdf', 'max:20480'],
+        'book_cover' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+    ];
+
+    /** Arabic messages for the course validators (the app locale is English). */
+    private function arabicMessages(): array
+    {
+        return [
+            'required' => 'حقل :attribute مطلوب.',
+            'string' => 'حقل :attribute غير صالح.',
+            'max.string' => 'حقل :attribute أطول من المسموح.',
+            'max.numeric' => 'قيمة :attribute أكبر من المسموح.',
+            'max.file' => 'حجم :attribute أكبر من المسموح.',
+            'min.numeric' => 'قيمة :attribute أقل من المسموح.',
+            'numeric' => 'حقل :attribute يجب أن يكون رقماً.',
+            'integer' => 'حقل :attribute يجب أن يكون رقماً صحيحاً.',
+            'boolean' => 'حقل :attribute غير صالح.',
+            'in' => 'القيمة المختارة في :attribute غير صالحة.',
+            'exists' => 'القيمة المختارة في :attribute غير موجودة.',
+            'unique' => 'رمز المقرر مستخدم من قبل في هذا العام.',
+            'file' => 'الملف المرفوع غير صالح.',
+            'mimetypes' => 'نوع الملف في :attribute غير مسموح.',
+        ];
+    }
+
+    private function arabicAttributes(): array
+    {
+        return [
+            'name' => 'اسم المقرر', 'code' => 'رمز المقرر', 'department_id' => 'القسم', 'study_year_id' => 'السنة الدراسية',
+            'weekly_hours' => 'الساعات الأسبوعية', 'assessment_system' => 'نظام التقييم', 'max_score' => 'الدرجة العظمى',
+            'pass_min_score' => 'درجة النجاح', 'second_round_max' => 'سقف الدور الثاني', 'min_final_exam_score' => 'الحد الأدنى للامتحان النهائي',
+            'max_coursework_grade' => 'درجة أعمال الفصل', 'max_midterm_grade' => 'درجة منتصف الفصل', 'max_final_grade' => 'درجة النهائي',
+            'semester' => 'الفصل', 'is_active' => 'الحالة', 'course_type' => 'نوع المقرر', 'difficulty_level' => 'مستوى الصعوبة',
+            'book_pdf' => 'ملف الكتاب', 'book_cover' => 'غلاف الكتاب', 'book_title' => 'عنوان الكتاب', 'academic_year_id' => 'العام الدراسي',
+        ];
+    }
+
     /** A closed year is read-only: its courses, regulations and books stay as they were. */
     private function closedYearResponse(?int $yearId): ?\Illuminate\Http\JsonResponse
     {
@@ -164,7 +202,7 @@ class CourseController extends Controller
             'is_active' => 'nullable|boolean',
             'course_type' => 'nullable|string',
             'difficulty_level' => 'nullable|integer|min:1|max:10',
-        ]);
+        ] + self::BOOK_RULES + ['academic_year_id' => 'nullable|exists:academic_years,id'], $this->arabicMessages(), $this->arabicAttributes());
 
         if ($validator->fails()) {
             return response()->json([
@@ -279,7 +317,7 @@ class CourseController extends Controller
             'is_active' => 'nullable|boolean',
             'course_type' => 'nullable|string',
             'difficulty_level' => 'nullable|integer|min:1|max:10',
-        ]);
+        ] + self::BOOK_RULES, $this->arabicMessages(), $this->arabicAttributes());
 
         if ($validator->fails()) {
             return response()->json([
@@ -338,6 +376,46 @@ class CourseController extends Controller
                 'course' => $course->fresh(['department', 'studyYear']),
                 'book' => DB::table('course_books')->where('course_id', $id)->first(),
             ]
+        ]);
+    }
+
+    /**
+     * Attach or replace the book of an existing course (standalone upload dialog).
+     * Only the book is touched: the course's own fields are not validated or changed here.
+     */
+    public function uploadBook(Request $request, $id)
+    {
+        $user = $request->user() ?: auth()->user();
+        if (!$user || !$user->hasGlobalAccessScope()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'غير مصرح لمدير الفرع برفع المناهج؛ الصلاحية متاحة للإدارة العامة المركزية فقط.'
+            ], 403);
+        }
+
+        $course = Course::findOrFail($id);
+        if ($closed = $this->closedYearResponse($course->academic_year_id !== null ? (int) $course->academic_year_id : null)) {
+            return $closed;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'book_title' => 'required|string|max:200',
+            'book_author' => 'nullable|string|max:150',
+            'book_edition' => 'nullable|string|max:100',
+            'book_isbn' => 'nullable|string|max:50',
+            'book_pages' => 'nullable|integer|min:1|max:5000',
+        ] + self::BOOK_RULES, $this->arabicMessages(), $this->arabicAttributes());
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+
+        $this->saveBookForCourse($course, $request);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم حفظ كتاب المقرر.',
+            'data' => ['book' => DB::table('course_books')->where('course_id', $course->id)->first()],
         ]);
     }
 
@@ -422,7 +500,11 @@ class CourseController extends Controller
         }
 
         if ($bookCover) {
-            $ext = $bookCover->getClientOriginalExtension();
+            // The extension comes from the detected content type, never from the client's file name.
+            $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$bookCover->getMimeType()] ?? null;
+            if ($ext === null) {
+                return;
+            }
             $coverName = 'cover_' . $id . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
             $bookCover->move(public_path('uploads/curriculum/covers'), $coverName);
             $coverPath = 'uploads/curriculum/covers/' . $coverName;

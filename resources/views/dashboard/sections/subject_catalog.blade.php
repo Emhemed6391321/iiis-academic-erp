@@ -56,7 +56,7 @@
             <div x-show="ac.subjectEdit.id" x-cloak data-ac-form="subject-edit" class="p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-3 gap-3" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
                 <label class="text-xs font-bold space-y-1"><span>الاسم الافتراضي *</span><input type="text" x-model="ac.subjectEdit.name" maxlength="150" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
                 <label class="flex items-center gap-2 text-xs font-bold pt-5"><input type="checkbox" x-model="ac.subjectEdit.is_active" class="rounded"><span>المقرر مفعّل (إلغاء التفعيل يعطّله دون حذف)</span></label>
-                <label class="text-xs font-bold space-y-1"><span>السبب (اختياري)</span><input type="text" x-model="ac.subjectEdit.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>السبب (مطلوب عند إلغاء التفعيل، 5 أحرف على الأقل)</span><input type="text" x-model="ac.subjectEdit.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
                 <div class="md:col-span-3 flex gap-2">
                     <button type="button" @click="acSaveSubject()" :disabled="ac.busy.subjects" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">حفظ</button>
                     <button type="button" @click="ac.subjectEdit.id = null" class="px-4 py-2 rounded-xl border text-xs font-bold">إلغاء</button>
@@ -106,7 +106,7 @@
                                     @if($canManageCatalog)
                                     <div class="flex flex-wrap gap-1.5">
                                         <button type="button" data-ac-write="subject-edit" @click="acStartSubjectEdit(s)" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">تعديل / تعطيل</button>
-                                        <button type="button" data-ac-write="subject-year-name" @click="acStartYearName(s)" :disabled="!ac.yearId" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold disabled:opacity-40" :title="ac.yearId ? '' : 'اختر عاماً أولاً'">اسم العام</button>
+                                        <button type="button" data-ac-write="subject-year-name" x-show="!acYearClosed(ac.yearId)" @click="acStartYearName(s)" :disabled="!ac.yearId" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold disabled:opacity-40" :title="ac.yearId ? '' : 'اختر عاماً أولاً'">اسم العام</button>
                                     </div>
                                     @else
                                     <span class="text-[11px] text-slate-400">عرض فقط</span>
