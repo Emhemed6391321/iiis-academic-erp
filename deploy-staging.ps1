@@ -119,6 +119,8 @@ EOF
   echo "TEST PASSWORD (shown once): $PASS"
   echo "################################################"
 fi
+# The test site signs its documents with its own key, never the live one.
+grep -q '^DOCUMENT_SIGNATURE_KEY=' "$ENVF" || echo "DOCUMENT_SIGNATURE_KEY=$(openssl rand -hex 32)" >> "$ENVF"
 ln -sf "$ENVF" "$S/app.new/.env"
 grep -qx "DB_DATABASE=$S/shared/database.sqlite" "$ENVF" || { echo "refusing: .env does not point at the test database"; exit 2; }
 
