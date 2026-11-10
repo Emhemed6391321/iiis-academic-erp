@@ -367,7 +367,7 @@
                                                 </button>
                                             </div>
                                             <select @change="updateStatus(bug.id, $event.target.value)"
-                                                    :disabled="bugsUpdatingId === bug.id"
+                                                    :disabled="bugsUpdatingId === bug.id || !hasPermission('system.monitor')"
                                                     :value="bug.status"
                                                     class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:opacity-50">
                                                 <option value="pending">قيد الانتظار</option>

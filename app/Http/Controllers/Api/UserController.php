@@ -139,6 +139,35 @@ class UserController extends Controller
         'job_position_id.exists' => 'المسمى الوظيفي المختار غير موجود أو غير مفعّل.',
     ];
 
+    /**
+     * Position rule on edit: an active position, or the one the user already holds
+     * (it may have been deactivated since; keeping it must not block other edits).
+     */
+    private function editablePositionRule(User $user): \Closure
+    {
+        $currentId = $user->currentPlacement?->job_position_id;
+
+        return function ($attribute, $value, $fail) use ($currentId) {
+            if ($value === null || $value === '') {
+                return;
+            }
+            if ($currentId && (int) $value === (int) $currentId && JobPosition::whereKey($value)->exists()) {
+                return;
+            }
+            if (!JobPosition::whereKey($value)->where('is_active', true)->exists()) {
+                $fail(self::ACCOUNT_MESSAGES['job_position_id.exists']);
+            }
+        };
+    }
+
+    /** End every open session of an account (database session driver only). */
+    private function endSessions(User $user): void
+    {
+        if (config('session.driver') === 'database' && \Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+    }
+
     public function store(Request $request): JsonResponse
     {
         $currentUser = Auth::user();
@@ -230,7 +259,7 @@ class UserController extends Controller
             'role_id'            => 'required|exists:roles,id',
             'branch_id'          => 'nullable|exists:branches,id',
             // Only active, approved positions can be assigned; a deactivated position keeps its history but is not assignable.
-            'job_position_id'    => ['nullable', Rule::exists('job_positions', 'id')->where('is_active', true)],
+            'job_position_id'    => ['nullable', $this->editablePositionRule($user)],
             'is_active'          => 'boolean',
             'password'           => ['nullable', 'string', 'min:8'],
         ], self::ACCOUNT_MESSAGES);
@@ -243,8 +272,37 @@ class UserController extends Controller
             $validated['branch_id'] = $currentUser->branch_id;
         }
 
-        if (!empty($validated['password'])) {
+        $editingSelf = $currentUser && $currentUser->id === $user->id;
+        $willBeActive = $request->has('is_active') ? $request->boolean('is_active') : (bool) $user->is_active;
+
+        if ($editingSelf && !$willBeActive) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكنك تعطيل أو إيقاف حسابك الشخصي النشط.',
+            ], 422);
+        }
+
+        if ($user->isSuperAdmin() && $user->is_active) {
+            $newRole = Role::find((int) $validated['role_id']);
+            $staysSuperAdmin = $newRole && $newRole->name === 'super_admin' && $willBeActive;
+            if (!$staysSuperAdmin) {
+                $activeSuperAdmins = User::whereHas('role', fn ($q) => $q->where('name', 'super_admin'))
+                    ->where('is_active', true)->count();
+                if ($activeSuperAdmins <= 1) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'لا يمكن إيقاف أو تغيير دور المدير العام الوحيد الفعال في المنظومة.',
+                    ], 422);
+                }
+            }
+        }
+
+        $passwordChanged = !empty($validated['password']);
+        if ($passwordChanged) {
             $validated['password'] = Hash::make($validated['password']);
+            if (!$editingSelf) {
+                $validated['must_change_password'] = true;
+            }
         } else {
             unset($validated['password']);
         }
@@ -253,6 +311,12 @@ class UserController extends Controller
         unset($validated['job_position_id']);
 
         $user->update($validated);
+
+        if (($passwordChanged && !$editingSelf) || !$user->is_active) {
+            $user->setRememberToken(\Illuminate\Support\Str::random(60));
+            $user->save();
+            $this->endSessions($user);
+        }
 
         // تحديث أو إنشاء التسكين الوظيفي
         if ($jobPositionId) {
@@ -334,6 +398,10 @@ class UserController extends Controller
 
         $user->is_active = !$user->is_active;
         $user->save();
+
+        if (!$user->is_active) {
+            $this->endSessions($user);
+        }
 
         $actionText = $user->is_active ? 'تفعيل' : 'إيقاف وتعطيل';
         $this->logAudit(
@@ -498,6 +566,17 @@ class UserController extends Controller
      */
     public function getUserPermissions(User $user): JsonResponse
     {
+        $actor = Auth::user();
+        if ($denied = $this->denyEscalation($actor, $user)) {
+            return $denied;
+        }
+        if ($actor && !$actor->hasGlobalAccessScope() && $user->branch_id != $actor->branch_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح لك بعرض صلاحيات مستخدم يتبع فرعاً آخر.',
+            ], 403);
+        }
+
         $allPermissions = Permission::all();
         $rolePermissions = $user->role ? $user->role->permissions->pluck('id')->toArray() : [];
         $directPermissions = $user->directPermissions()->get();
@@ -561,6 +640,36 @@ class UserController extends Controller
             'overrides.*.permission_id' => 'required|exists:permissions,id',
             'overrides.*.override_type' => 'nullable|in:granted,revoked,none',
         ]);
+
+        if ($denied = $this->denyEscalation($currentUser, $user)) {
+            return $denied;
+        }
+
+        if (!$currentUser->hasGlobalAccessScope() && $user->branch_id != $currentUser->branch_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح لك بتعديل صلاحيات مستخدم يتبع فرعاً آخر.',
+            ], 403);
+        }
+
+        // غير المدير العام لا يمنح صلاحية لا يملكها (الاستثناءات الممنوحة سابقاً تبقى كما هي)
+        if (!$currentUser->isSuperAdmin()) {
+            $alreadyGranted = $user->directPermissions()->wherePivot('is_granted', true)
+                ->pluck('permissions.id')->map(fn ($id) => (int) $id)->all();
+            $newlyGranted = collect($request->overrides)
+                ->filter(fn ($item) => ($item['override_type'] ?? 'none') === 'granted')
+                ->pluck('permission_id')->map(fn ($id) => (int) $id)
+                ->reject(fn ($id) => in_array($id, $alreadyGranted, true))
+                ->all();
+            foreach (Permission::whereIn('id', $newlyGranted)->get() as $perm) {
+                if (!$currentUser->hasPermission($perm->code)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'لا يمكنك منح صلاحية لا تملكها: ' . $perm->display_name,
+                    ], 403);
+                }
+            }
+        }
 
         // نقوم بإعداد مصفوفة المزامنة
         $syncData = [];

@@ -12,29 +12,35 @@ class AuditLogController extends Controller
 {
     public function getGradeLogs(Request $request): JsonResponse
     {
-        $logs = GradeLog::withoutGlobalScopes()
-            ->with(['student', 'course', 'branch', 'user'])
+        $page = GradeLog::with(['student', 'course', 'branch', 'user'])
             ->orderBy('id', 'desc')
-            ->limit(100)
-            ->get();
+            ->paginate(50);
 
         return response()->json([
             'success' => true,
-            'logs' => $logs,
+            'logs' => $page->items(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
         ]);
     }
 
     public function getSystemAuditTrails(Request $request): JsonResponse
     {
-        $trails = SystemAuditTrail::withoutGlobalScopes()
-            ->with(['user', 'branch'])
+        $page = SystemAuditTrail::with(['user', 'branch'])
             ->orderBy('id', 'desc')
-            ->limit(100)
-            ->get();
+            ->paginate(50);
 
         return response()->json([
             'success' => true,
-            'trails' => $trails,
+            'trails' => $page->items(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
         ]);
     }
 
@@ -148,7 +154,7 @@ class AuditLogController extends Controller
             $userName = $trail->user?->name ?? 'النظام';
             $alerts[] = [
                 'id' => 'audit_' . $trail->id,
-                'title' => $trail->action_summary ?: 'إجراء تدقيق وتعديل هيكلي/أكاديمي',
+                'title' => $trail->description ?: 'إجراء تدقيق وتعديل هيكلي/أكاديمي',
                 'description' => "تم بواسطة {$userName} (" . ($trail->event_type ?: 'AUDIT') . ")",
                 'time_ago' => $trail->created_at ? $trail->created_at->diffForHumans() : 'مؤخراً',
                 'badge_color' => 'bg-emerald-500',

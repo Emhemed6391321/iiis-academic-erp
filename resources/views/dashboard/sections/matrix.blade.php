@@ -101,8 +101,8 @@
                                              :class="darkMode ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/60'">
                                             <!-- The name keeps its width; only the role columns scroll horizontally -->
                                             <div class="md:w-72 md:shrink-0">
-                                                <div class="font-bold" x-text="perm.display_name || perm.name"></div>
-                                                <div class="text-[10px] text-slate-400 font-mono" x-text="perm.name"></div>
+                                                <div class="font-bold" x-text="perm.display_name || perm.code"></div>
+                                                <div class="text-[10px] text-slate-400 font-mono" x-text="perm.code"></div>
                                             </div>
                                             <div class="flex items-center gap-3 md:flex-1 min-w-0 max-w-full overflow-x-auto pb-1">
                                                 <template x-for="role in rolesList" :key="role.id">
@@ -111,7 +111,7 @@
                                                         <input type="checkbox"
                                                                :checked="role.permissions && role.permissions.some(p => p.id === perm.id)"
                                                                :disabled="role.name === 'super_admin'"
-                                                               @change="toggleMatrixPermission(role.id, perm.id, $event.target.checked)"
+                                                               @change="toggleMatrixPermission(role.id, perm.id, $event.target.checked, $event.target)"
                                                                class="rounded text-[#2b78a5] focus:ring-[#2b78a5] w-4 h-4">
                                                         <span class="text-[10px] text-slate-400" x-text="role.display_name || role.name"></span>
                                                     </label>
