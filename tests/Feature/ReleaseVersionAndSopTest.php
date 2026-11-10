@@ -321,6 +321,18 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertStringContainsString("id: 'documents', name: 'الوثائق الرسمية'", $sop);
     }
 
+    public function test_held_releases_are_recorded_but_not_shown(): void
+    {
+        config(['changelog.hold_from_version' => '2.6.0']);
+        Cache::forget('changelog.latest_version');
+        $this->seed(\Database\Seeders\SystemChangelogSeeder::class);
+
+        $this->assertFalse((bool) SystemChangelog::where('version', '2.14.0')->value('is_published'));
+        $this->assertFalse((bool) SystemChangelog::where('version', '2.6.0')->value('is_published'));
+        $this->assertTrue((bool) SystemChangelog::where('version', '2.5.11')->value('is_published'));
+        $this->assertSame('2.5.11', SystemChangelog::latestPublishedVersion());
+    }
+
     public function test_release_2_14_0_is_seeded_last_and_requires_a_migration(): void
     {
         $this->seed(\Database\Seeders\SystemChangelogSeeder::class);

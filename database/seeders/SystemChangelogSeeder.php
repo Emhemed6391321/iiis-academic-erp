@@ -576,10 +576,13 @@ class SystemChangelogSeeder extends Seeder
             ],
         ];
 
+        // config/changelog.php: releases from the held version on are recorded but not shown to users.
+        $hold = (string) config('changelog.hold_from_version', '');
         foreach ($entries as $entry) {
+            $shown = $hold === '' || version_compare($entry['version'], $hold, '<');
             SystemChangelog::updateOrCreate(
                 ['version' => $entry['version'], 'title' => $entry['title']],
-                array_merge($entry, ['is_published' => true])
+                array_merge($entry, ['is_published' => $shown])
             );
         }
 
