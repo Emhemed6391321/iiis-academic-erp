@@ -86,6 +86,8 @@
                 <thead>
                     <tr>
                         <th>الطالب</th>
+                        <th>الفرع</th>
+                        <th>المرحلة</th>
                         <th>المقرر</th>
                         <th>الفصل</th>
                         <th>الجولة</th>
@@ -97,6 +99,8 @@
                     <template x-for="row in rows" :key="row.grade_id">
                         <tr>
                             <td x-text="row.student_name || '-'"></td>
+                            <td x-text="BRANCHES[row.branch_id] || '-'"></td>
+                            <td x-text="LEVELS[row.study_year_id] || '-'"></td>
                             <td x-text="row.course_name || '-'"></td>
                             <td class="num" x-text="termLabel(row.term)"></td>
                             <td class="num" x-text="row.round === 'SECOND' ? 'الدور الثاني' : 'الدور الأول'"></td>
@@ -109,7 +113,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="year && !loading && !rows.length"><td colspan="6" class="small">لا توجد درجات قديمة لهذا الاختيار.</td></tr>
+                    <tr x-show="year && !loading && !rows.length"><td colspan="8" class="small">لا توجد درجات قديمة لهذا الاختيار.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -126,6 +130,8 @@ function legacyGradesPage() {
     const HEADERS = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
     const COMPONENTS = { COURSEWORK: 'أعمال الفصل', EXAM: 'الامتحان', PERIOD: 'الفترة', DIPLOMA_EXAM: 'امتحان الدبلوم' };
     const TERMS = { S1: 'الفصل الأول', S2: 'الفصل الثاني', SECOND_ROUND: 'الدور الثاني', P1: 'الفترة الأولى', P2: 'الفترة الثانية' };
+    const BRANCHES = @json($branchNames);
+    const LEVELS = @json($levelNames);
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', returned: 'معاد للتصحيح', central_approved: 'معتمد مركزياً' };
 
     return {

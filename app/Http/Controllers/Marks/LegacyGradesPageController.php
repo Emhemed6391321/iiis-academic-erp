@@ -18,6 +18,8 @@ class LegacyGradesPageController extends Controller
         return view('marks.legacy-grades', [
             'isHq' => $isHq,
             'branches' => $isHq ? Branch::withoutGlobalScopes()->orderBy('name')->get(['id', 'name']) : collect(),
+            'branchNames' => Branch::withoutGlobalScopes()->pluck('name', 'id'),
+            'levelNames' => \App\Models\StudyYear::pluck('name', 'id'),
             'ownBranch' => $isHq ? null : Branch::withoutGlobalScopes()->find($user->branch_id, ['id', 'name']),
         ]);
     }

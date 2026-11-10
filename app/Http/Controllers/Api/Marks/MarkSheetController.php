@@ -27,7 +27,7 @@ class MarkSheetController extends Controller
     {
         $user = $request->user();
         $query = MarkSheet::query()->orderBy('period_key')->orderBy('subject_id')->orderBy('id');
-        foreach (['year' => 'academic_year_id', 'level' => 'study_level_id', 'subject' => 'subject_id', 'period' => 'period_key', 'round' => 'round', 'status' => 'status'] as $param => $column) {
+        foreach (['year' => 'academic_year_id', 'level' => 'study_level_id', 'subject' => 'subject_id', 'period' => 'period_key', 'component' => 'component', 'round' => 'round', 'status' => 'status'] as $param => $column) {
             if ($request->filled($param)) {
                 $query->where($column, $request->input($param));
             }
@@ -39,7 +39,11 @@ class MarkSheetController extends Controller
             $query->where('component', '!=', MarkSheet::COMPONENT_DIPLOMA_EXAM);
         }
 
-        return $this->ok('', $query->limit(500)->get()->map(fn (MarkSheet $s) => SheetViewBuilder::sheetSummary($s))->values()->all());
+        // the list is cut at 500 rows; `total` lets the screen say how many more match the filters
+        $total = (clone $query)->toBase()->getCountForPagination();
+        $rows = $query->limit(500)->get()->map(fn (MarkSheet $s) => SheetViewBuilder::sheetSummary($s))->values()->all();
+
+        return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $rows, 'total' => $total]);
     }
 
     public function store(CreateSheetRequest $request): JsonResponse

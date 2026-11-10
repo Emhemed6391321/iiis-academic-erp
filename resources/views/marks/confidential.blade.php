@@ -78,6 +78,7 @@
     </div>
 
     <div class="card">
+        <div class="small" style="margin-bottom:6px" x-show="total > rows.length" x-text="'يظهر أول ' + rows.length + ' طالب من ' + total + '. اختر فرعاً لرؤية الباقي.'"></div>
         <div class="wrap">
             <table id="conf-table">
                 <thead>
@@ -111,6 +112,7 @@ function confidentialPage() {
 
     return {
         rows: [],
+        total: 0,
         filters: { year: @json($currentYearId ? (string) $currentYearId : ''), branch_id: '', level: '' },
         loading: false,
         busy: false,
@@ -127,6 +129,7 @@ function confidentialPage() {
                 const body = await res.json().catch(() => ({}));
                 if (res.ok) {
                     this.rows = (body.data || []).map(r => ({ ...r, draft: r.code || '', error: '' }));
+                    this.total = body.total || this.rows.length;
                 } else if (res.status === 403) {
                     this.errorMessage = 'الأرقام السرية للجنة المركزية فقط.';
                 } else if (res.status === 423) {

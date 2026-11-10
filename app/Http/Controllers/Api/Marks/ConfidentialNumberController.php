@@ -40,6 +40,7 @@ class ConfidentialNumberController extends Controller
                 $j->on('c.enrollment_id', '=', 'e.id')->where('c.academic_year_id', '=', $data['year']);
             })
             ->where('e.academic_year_id', $data['year'])->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at')->whereNull('e.import_voided_at')->whereNull('s.import_voided_at')
+            ->where('l.level_order', \App\Services\Marks\SeatNumberGenerator::DIPLOMA_LEVEL_ORDER) // confidential numbers are for the diploma exam only
             ->orderBy('b.name')->orderBy('l.level_order')->orderBy('e.id');
         if (! empty($data['level'])) {
             $query->where('e.study_year_id', $data['level']);
@@ -48,17 +49,18 @@ class ConfidentialNumberController extends Controller
             $query->where('e.branch_id', $data['branch_id']);
         }
 
+        $total = (clone $query)->count('e.id');
         $rows = $query->limit(1000)->get(['e.id as enrollment_id', 'e.branch_id', 'b.name as branch_name', 'l.name as level_name',
             's.first_name', 's.father_name', 's.grandfather_name', 's.family_name', 's.academic_number', 'c.code']);
 
-        return $this->ok('', $rows->map(fn ($r) => [
+        return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'total' => $total, 'data' => $rows->map(fn ($r) => [
             'enrollment_id' => $r->enrollment_id,
             'student_name' => trim(implode(' ', array_filter([$r->first_name, $r->father_name, $r->grandfather_name, $r->family_name]))),
             'academic_number' => $r->academic_number,
             'branch_name' => $r->branch_name,
             'level_name' => $r->level_name,
             'code' => $r->code,
-        ])->values()->all());
+        ])->values()->all()]);
     }
 
     public function set(Request $request, int $enrollment): JsonResponse

@@ -228,6 +228,7 @@ function marksByStudentPage(enrollmentId) {
             this.saving = true;
             this.errorMessage = '';
             this.notice = '';
+            const sent = dirty.map(c => ({ c: c, input: c.input, status: c.status }));
             try {
                 const res = await fetch('/api/v1/marks/by-student', {
                     method: 'POST', headers: HEADERS, credentials: 'same-origin',
@@ -237,7 +238,13 @@ function marksByStudentPage(enrollmentId) {
                 if (res.ok) {
                     const versions = {};
                     body.data.cells.forEach(c => { versions[c.mark_id] = c.version; });
-                    dirty.forEach(c => { c.version = versions[c.mark_id] || c.version; c.dirty = false; c.message = ''; });
+                    // a cell edited while the request was in flight stays dirty and is saved again
+                    let again = false;
+                    sent.forEach(x => {
+                        x.c.version = versions[x.c.mark_id] || x.c.version;
+                        if (x.c.input === x.input && x.c.status === x.status) { x.c.dirty = false; x.c.message = ''; } else { again = true; }
+                    });
+                    if (again) { this.schedule(); }
                     this.savedAt = new Date().toLocaleTimeString('ar-LY');
                     this.notice = 'تم حفظ الدرجات.';
                     await this.refreshAbsence();

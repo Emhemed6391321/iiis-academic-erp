@@ -109,6 +109,24 @@
 
     <div class="card">
         <div class="filters" id="sheets-filters">
+            @if ($isGlobal)
+            <label>الفرع
+                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                    <option value="">كل الفروع</option>
+                    @foreach ($branches as $branch)
+                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            @endif
+            <label>العام الدراسي
+                <select id="filter-year" x-model="filters.year" @change="load()">
+                    <option value="">كل الأعوام</option>
+                    @foreach ($years as $year)
+                        <option value="{{ $year->id }}">{{ $year->name }}</option>
+                    @endforeach
+                </select>
+            </label>
             <label>المرحلة
                 <select id="filter-level" x-model="filters.level" @change="load()">
                     <option value="">كل المراحل</option>
@@ -137,12 +155,14 @@
 
     <div class="card">
         <div class="msg info" x-show="loading">جارٍ تحميل الكشوف...</div>
-        <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف: ' + rows.length"></div>
+        <div class="small" style="margin-bottom:6px" x-text="total > rows.length ? ('يظهر أول ' + rows.length + ' كشف من ' + total + '. ضيّق الفلاتر لرؤية الباقي.') : ('عدد الكشوف: ' + rows.length)"></div>
         <div class="wrap">
             <table id="sheets-table">
                 <thead>
                     <tr>
                         <th>#</th>
+                        @if ($isGlobal)<th>الفرع</th>@endif
+                        <th>العام الدراسي</th>
                         <th>المرحلة</th>
                         <th>المقرر</th>
                         <th>فترة الرصد</th>
@@ -155,6 +175,8 @@
                     <template x-for="(row, idx) in rows" :key="row.id">
                         <tr>
                             <td class="num" x-text="idx + 1"></td>
+                            @if ($isGlobal)<td x-text="branches[row.branch_id] || '-'"></td>@endif
+                            <td x-text="years[row.academic_year_id] || '-'"></td>
                             <td x-text="levels[row.study_level_id] || '-'"></td>
                             <td x-text="subjects[row.subject_id] || '-'"></td>
                             <td x-text="PERIODS[row.period_key] || '-'"></td>
@@ -164,7 +186,7 @@
                         </tr>
                     </template>
                     <tr x-show="!loading && rows.length === 0">
-                        <td colspan="7" class="small">لا توجد كشوف مطابقة.</td>
+                        <td colspan="{{ $isGlobal ? 9 : 8 }}" class="small">لا توجد كشوف مطابقة.</td>
                     </tr>
                 </tbody>
             </table>
@@ -181,9 +203,12 @@ function sheetsListPage() {
         ROUNDS: @json($rounds),
         STATUSES: @json(\App\Services\Marks\SheetReviewPrintBuilder::STATUSES),
         levels: @json($levels->pluck('name', 'id')),
+        years: @json($years->pluck('name', 'id')),
+        branches: @json($branchNames),
+        total: 0,
         subjects: @json($subjects->pluck('default_name', 'id')),
         rows: [],
-        filters: { level: '', period: '', status: '' },
+        filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', period: '', status: '' },
         form: { branch_id: '', academic_year_id: '', study_level_id: '', subject_id: '', period_key: '', round: 'FIRST', teacher_name: '' },
         loading: false,
         busy: false,
@@ -204,7 +229,7 @@ function sheetsListPage() {
             try {
                 const res = await fetch('/api/v1/marks/sheets' + (q.toString() ? '?' + q.toString() : ''), { headers: HEADERS, credentials: 'same-origin' });
                 const body = await res.json().catch(() => ({}));
-                if (res.ok) { this.rows = body.data || []; } else { this.errorMessage = this.explain(res.status, body); }
+                if (res.ok) { this.rows = body.data || []; this.total = body.total || this.rows.length; } else { this.errorMessage = this.explain(res.status, body); }
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
             } finally {
