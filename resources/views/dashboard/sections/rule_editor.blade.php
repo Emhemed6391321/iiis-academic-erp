@@ -48,7 +48,7 @@
             <div x-show="ac.ed.tab === 'rules'" class="space-y-4" data-ac-grid>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex gap-1.5" role="tablist" aria-label="المستوى">
-                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="Number(ac.ed.level) === lv ? 'bg-[#2b78a5] text-white' : 'border'" x-text="'المستوى ' + lv"></button></template>
+                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="Number(ac.ed.level) === lv ? 'bg-[#2b78a5] text-white' : 'border'" ><span x-text="'المستوى ' + lv"></span><span x-show="acLevelEmpty(lv)" data-ac-level-empty class="mr-1.5 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold">لم تُدخل قواعد</span></button></template>
                     </div>
                     <div class="flex gap-1.5" role="tablist" aria-label="صفة القيد">
                         <button type="button" role="tab" @click="ac.ed.type = 'REGULAR'" data-ac-type="REGULAR" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="ac.ed.type === 'REGULAR' ? 'bg-[#14268d] text-white' : 'border'">نظامي</button>

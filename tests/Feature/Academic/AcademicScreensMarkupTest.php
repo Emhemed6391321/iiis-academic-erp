@@ -43,6 +43,8 @@ class AcademicScreensMarkupTest extends AcademicTestCase
         }
         $this->assertStringContainsString('data-ac-compare', $html);
         $this->assertStringContainsString('data-ac-grid', $html);
+        $this->assertStringContainsString('data-ac-level-empty', $html);
+        $this->assertStringContainsString('لم تُدخل قواعد', $html);
         $this->assertStringContainsString('data-ac-policy', $html);
         $this->assertStringContainsString('data-ac-bands', $html);
         $this->assertStringContainsString('data-ac-band-to', $html, 'the band "to" is computed, not typed');
