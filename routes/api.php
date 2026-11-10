@@ -573,6 +573,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/releases/central-board', [$release, 'centralBoard'])->middleware('permission:results.approve_release');
         Route::post('/releases/{id}/approve-central', [$release, 'approveCentral'])->whereNumber('id')->middleware('permission:results.approve_release');
         Route::post('/releases/{id}/announce', [$release, 'announce'])->whereNumber('id')->middleware('permission:results.announce');
+        // Student lookup for the appeal and enrollment-change filing forms (read only, same branch scope as the pages).
+        Route::get('/enrollment-lookup', [\App\Http\Controllers\Api\Results\EnrollmentLookupController::class, 'index'])->middleware('permission:appeals.file|enrollment_changes.request');
+
         // US4: appeals. Filing is gated by the release (ANNOUNCED and before the stored deadline); review and decision are separate permissions.
         $appeal = \App\Http\Controllers\Api\Results\AppealController::class;
         Route::post('/appeals', [$appeal, 'store'])->middleware(['permission:appeals.file', 'result.gate:APPEAL_FILING']);
