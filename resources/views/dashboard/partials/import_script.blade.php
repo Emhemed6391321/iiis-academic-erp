@@ -29,6 +29,11 @@
             templates: [],
             batches: [],
             batchTotal: 0,
+            batchPage: 1,
+            rowPage: 1,
+            discPage: 1,
+            discPerPage: 100,
+            discrepancyFilter: 'open',
             batchDetail: null,
             batchRows: [],
             batchRowsTotal: 0,
@@ -106,8 +111,10 @@
             templateUrl(type) { return BASE + '/templates/' + type + '/download'; },
 
             // ---- batches ---------------------------------------------------------------------------------------
-            async loadBatches() {
-                var res = await this.importReq('GET', '/batches?per_page=50');
+            pageCount(total, per) { return Math.max(1, Math.ceil(Number(total || 0) / per)); },
+            async loadBatches(page) {
+                if (page) { this.batchPage = page; }
+                var res = await this.importReq('GET', '/batches?per_page=50&page=' + this.batchPage);
                 if (res.ok) { this.batches = res.data.data.items; this.batchTotal = res.data.data.total; } else { this.importFail(res, 'تعذّر جلب الدفعات.'); }
             },
             async uploadFile(event, parentId) {
@@ -129,10 +136,11 @@
                 if (input) { input.value = ''; }
                 this.uploadForm.inbox_file = '';
                 this.importOk(res.data.message);
-                await this.loadBatches();
+                await this.loadBatches(1);
                 await this.openBatch(res.data.data.id);
             },
             async openBatch(id) {
+                if (!this.batchDetail || this.batchDetail.id !== id) { this.rowPage = 1; this.discPage = 1; this.discrepancies = []; this.discrepancyLoaded = false; }
                 var res = await this.importReq('GET', '/batches/' + id);
                 if (!res.ok) { this.importFail(res, 'تعذّر جلب الدفعة.'); return; }
                 this.batchDetail = res.data.data;
@@ -216,8 +224,9 @@
                 this.rollingBack = false;
                 await this.openBatch(this.batchDetail.id); await this.loadBatches();
             },
-            async loadDiscrepancies() {
-                var res = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/discrepancies?per_page=100');
+            async loadDiscrepancies(page) {
+                if (page) { this.discPage = page; }
+                var res = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/discrepancies?per_page=' + this.discPerPage + '&page=' + this.discPage + (this.discrepancyFilter === 'open' ? '&review_status=open' : ''));
                 if (!res.ok) { this.importFail(res, 'تعذّر جلب الفروق.'); return; }
                 this.discrepancies = res.data.data.items; this.discrepancyTotal = res.data.data.total; this.discrepancyLoaded = true;
             },
@@ -229,9 +238,10 @@
                 this.importOk(res.data.message); await this.loadDiscrepancies();
             },
             downloadDiscrepancies() { window.location.href = BASE + '/batches/' + this.batchDetail.id + '/discrepancies/report'; },
-            async loadRows() {
+            async loadRows(page) {
                 if (!this.batchDetail) { return; }
-                var q = '?per_page=100';
+                if (page) { this.rowPage = page; }
+                var q = '?per_page=100&page=' + this.rowPage;
                 if (this.rowFilter.status) { q += '&status=' + encodeURIComponent(this.rowFilter.status); }
                 if (this.rowFilter.severity) { q += '&severity=' + encodeURIComponent(this.rowFilter.severity); }
                 var res = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/rows' + q);

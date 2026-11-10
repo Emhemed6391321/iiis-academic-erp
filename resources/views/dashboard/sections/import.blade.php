@@ -74,6 +74,11 @@
                     </tbody>
                 </table>
             </div>
+            <div x-show="batchTotal > 50" x-cloak class="flex items-center gap-3 text-xs font-bold" data-import-batches-pager>
+                <button type="button" @click="loadBatches(batchPage - 1)" :disabled="batchPage <= 1" class="px-3 py-1 rounded-lg border disabled:opacity-50">السابق</button>
+                <span>صفحة <span x-text="batchPage"></span> من <span x-text="pageCount(batchTotal, 50)"></span></span>
+                <button type="button" @click="loadBatches(batchPage + 1)" :disabled="batchPage >= pageCount(batchTotal, 50)" class="px-3 py-1 rounded-lg border disabled:opacity-50">التالي</button>
+            </div>
 
             <div x-show="batchDetail" x-cloak data-import-detail class="p-5 rounded-2xl border space-y-4" :class="darkMode ? 'border-slate-800 bg-slate-950/40' : 'border-[#e8ebf2] bg-slate-50'">
                 <template x-if="batchDetail">
@@ -207,7 +212,10 @@
                             <div class="flex items-center justify-between">
                                 <h5 class="font-black">مقارنة النتائج الرسمية بالحساب الموازي</h5>
                                 <div class="flex gap-2">
-                                    <button type="button" @click="loadDiscrepancies()" data-import-discrepancies-load class="px-3 py-1 rounded-lg border font-bold">عرض الفروق</button>
+                                    <select x-model="discrepancyFilter" @change="loadDiscrepancies(1)" class="px-2 py-1 rounded-lg border font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                        <option value="open">غير المراجَعة</option><option value="all">الكل</option>
+                                    </select>
+                                    <button type="button" @click="loadDiscrepancies(1)" data-import-discrepancies-load class="px-3 py-1 rounded-lg border font-bold">عرض الفروق</button>
                                     <button type="button" @click="downloadDiscrepancies()" data-import-discrepancies-report class="px-3 py-1 rounded-lg border font-bold">تنزيل تقرير المقارنة</button>
                                 </div>
                             </div>
@@ -223,17 +231,22 @@
                                         <button type="button" @click="reviewDiscrepancy(d.id, 'escalated')" class="px-2 py-1 rounded border font-bold">تصعيد</button></td>
                                 </tr></template></tbody>
                             </table>
+                            <div x-show="discrepancyTotal > discPerPage" class="flex items-center gap-3 font-bold" data-import-discrepancies-pager>
+                                <button type="button" @click="loadDiscrepancies(discPage - 1)" :disabled="discPage <= 1" class="px-3 py-1 rounded-lg border disabled:opacity-50">السابق</button>
+                                <span>صفحة <span x-text="discPage"></span> من <span x-text="pageCount(discrepancyTotal, discPerPage)"></span></span>
+                                <button type="button" @click="loadDiscrepancies(discPage + 1)" :disabled="discPage >= pageCount(discrepancyTotal, discPerPage)" class="px-3 py-1 rounded-lg border disabled:opacity-50">التالي</button>
+                            </div>
                         </div>
 
                         <div class="space-y-2">
                             <div class="flex flex-wrap gap-2 items-end">
                                 <h5 class="font-black text-xs ml-auto">صفوف الملف (<span x-text="batchRowsTotal"></span>)</h5>
                                 <label class="text-[11px] font-bold">حالة الصف
-                                    <select x-model="rowFilter.status" @change="loadRows()" class="px-2 py-1 rounded-lg border text-[11px] block" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                    <select x-model="rowFilter.status" @change="loadRows(1)" class="px-2 py-1 rounded-lg border text-[11px] block" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                                         <option value="">الكل</option><option value="valid">سليم</option><option value="invalid">به أخطاء</option><option value="pending">بانتظار التحقق</option>
                                     </select></label>
                                 <label class="text-[11px] font-bold">الشدة
-                                    <select x-model="rowFilter.severity" @change="loadRows()" class="px-2 py-1 rounded-lg border text-[11px] block" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                    <select x-model="rowFilter.severity" @change="loadRows(1)" class="px-2 py-1 rounded-lg border text-[11px] block" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                                         <option value="">الكل</option><option value="blocker">أخطاء حاجبة</option><option value="warning">تحذيرات</option>
                                     </select></label>
                             </div>
@@ -258,6 +271,11 @@
                                         <tr x-show="batchRows.length === 0"><td colspan="4" class="px-3 py-5 text-center text-slate-500 font-bold">لا صفوف مطابقة.</td></tr>
                                     </tbody>
                                 </table>
+                            </div>
+                            <div x-show="batchRowsTotal > 100" class="flex items-center gap-3 text-xs font-bold" data-import-rows-pager>
+                                <button type="button" @click="loadRows(rowPage - 1)" :disabled="rowPage <= 1" class="px-3 py-1 rounded-lg border disabled:opacity-50">السابق</button>
+                                <span>صفحة <span x-text="rowPage"></span> من <span x-text="pageCount(batchRowsTotal, 100)"></span></span>
+                                <button type="button" @click="loadRows(rowPage + 1)" :disabled="rowPage >= pageCount(batchRowsTotal, 100)" class="px-3 py-1 rounded-lg border disabled:opacity-50">التالي</button>
                             </div>
                         </div>
                     </div>

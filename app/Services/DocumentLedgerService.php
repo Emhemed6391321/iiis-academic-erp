@@ -108,7 +108,6 @@ class DocumentLedgerService
                 'status'      => 'TAMPERED',
                 'is_valid'    => false,
                 'message'     => 'تحذير أمني: التوقيع الرقمي للوثيقة لا يتطابق مع مفاتيح التحقق الرسمية للمعهد.',
-                'issued_at'   => $verification->issue_date,
             ];
         }
 
@@ -119,8 +118,6 @@ class DocumentLedgerService
                 'status'          => 'REPLACED',
                 'is_valid'        => false,
                 'message'         => 'تم استبدال هذه الوثيقة رسمياً بإصدار أحدث ومحدث من قبل إدارة المعهد.',
-                'replaced_at'     => $verification->revoked_at,
-                'replacement_note'=> $verification->revocation_reason ?? 'تم استبدال الوثيقة وتحديث السجل',
                 'document'        => $this->getSanitizedVerificationSummary($verification),
             ];
         }
@@ -132,8 +129,6 @@ class DocumentLedgerService
                 'status'         => 'REVOKED',
                 'is_valid'       => false,
                 'message'        => 'تم إلغاء هذه الوثيقة رسمياً من قبل إدارة المعهد.',
-                'revoked_at'     => $verification->revoked_at,
-                'revocation_note'=> $verification->revocation_reason ?? 'إلغاء إداري معتمد',
                 'document'       => $this->getSanitizedVerificationSummary($verification),
             ];
         }
@@ -191,20 +186,10 @@ class DocumentLedgerService
         $rawName = $metadata['student_name'] ?? 'طالب مقيد';
 
         return [
-            'uuid'               => $verification->document_uuid,
-            'document_type'      => $verification->document_type,
             'document_title'     => $metadata['document_title'] ?? $this->getDocumentTitleAr($verification->document_type),
             'student_name'       => $this->maskStudentName($rawName),
-            'student_code'       => $metadata['student_code'] ?? '—',
-            'branch'             => $verification->branch?->name ?? $metadata['branch_name'] ?? 'الإدارة المركزية',
-            'department'         => $metadata['department_name'] ?? '—',
-            'study_year'         => $metadata['study_year'] ?? '—',
-            'academic_status'    => $metadata['academic_status'] ?? 'مقيد',
             'issue_date'         => $verification->issue_date ? Carbon::parse($verification->issue_date)->format('Y-m-d') : null,
-            'signatory_position' => $verification->signatory_position ?? 'إدارة المعهد',
-            'signature_algorithm'=> 'HMAC-SHA256',
-            'hash_signature'     => substr($verification->hash_signature, 0, 16) . '...' . substr($verification->hash_signature, -16),
-            'full_hash'          => $verification->hash_signature,
+            'status'             => $verification->status,
         ];
     }
 

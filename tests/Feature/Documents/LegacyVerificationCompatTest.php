@@ -32,4 +32,20 @@ class LegacyVerificationCompatTest extends PassFormTestCase
         $this->assertArrayNotHasKey('full_hash', $doc);
         $this->assertArrayNotHasKey('student_code', $doc);
     }
+
+    public function test_the_legacy_public_answer_has_only_the_four_safe_fields(): void
+    {
+        $student = $this->enrollStudent($this->branchA);
+        $legacy = app(DocumentLedgerService::class)->issueDocument('ENROLLMENT_CERTIFICATE', $student, [], 'المدير', null);
+
+        $doc = $this->getJson('/api/v1/verify/' . $legacy->document_uuid)->json('data.document');
+        $this->assertEqualsCanonicalizing(['document_title', 'student_name', 'issue_date', 'status'], array_keys($doc));
+
+        app(DocumentLedgerService::class)->revokeDocument($legacy->document_uuid, 'سبب داخلي سري');
+        $data = $this->getJson('/api/v1/verify/' . $legacy->document_uuid)->json('data');
+        $this->assertSame('REVOKED', $data['status']);
+        $this->assertArrayNotHasKey('revocation_note', $data);
+        $this->assertArrayNotHasKey('revoked_at', $data);
+        $this->get('/verify/' . $legacy->document_uuid)->assertOk()->assertDontSee('سبب داخلي سري');
+    }
 }

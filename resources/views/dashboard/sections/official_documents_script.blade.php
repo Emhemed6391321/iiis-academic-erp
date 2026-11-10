@@ -13,10 +13,10 @@
 
         return {
             query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST',
-            reasons: [], checked: false, issued: null, busy: false, message: '', loadedTypes: false,
+            reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
 
-            sheets: { year: '', level: '', list: [], message: '' },
-            archive: [], staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
+            sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
+            archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
             tplTypes: [], tpl: { type: '', list: [], current: null, form: {}, busy: false, message: '' },
@@ -90,7 +90,10 @@
             // K-1: print-only operational sheets (each print is audited by the server)
             printSeatList() {
                 this.sheets.message = '';
-                window.open('/api/v1/documents/sheets/seat-numbers?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level), '_blank');
+                let url = '/api/v1/documents/sheets/seat-numbers?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level);
+                if (this.sheets.scope === 'CENTRAL') url += '&scope=CENTRAL';
+                else if (this.sheets.branch) url += '&branch_id=' + encodeURIComponent(this.sheets.branch);
+                window.open(url, '_blank');
             },
             async loadMarkSheets() {
                 this.sheets.message = ''; this.sheets.list = [];
@@ -103,10 +106,12 @@
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;
             },
-            async loadArchive() {
+            async loadArchive(page) {
                 if (!document.querySelector('[data-od-archive]')) return;
+                if (page) this.archivePage = page;
                 this.archiveMessage = ''; this.archiveBusy = true;
                 const q = new URLSearchParams();
+                q.set('page', this.archivePage);
                 if (this.filters.serial) q.set('serial', this.filters.serial);
                 if (this.filters.student) q.set('student', this.filters.student);
                 if (this.filters.status) q.set('status', this.filters.status);
@@ -117,6 +122,7 @@
                 this.archiveBusy = false;
                 if (!list.ok) { this.archiveMessage = list.data.message || 'تعذّر تحميل الأرشيف.'; return; }
                 this.archive = list.data.data || [];
+                this.archiveLast = (list.data.meta && list.data.meta.last_page) || 1;
                 this.staleCount = stale.ok ? (stale.data.data || []).length : 0;
             },
             // K-10: the first print is the original issue (no reason); every later print is a reprint with a written reason (audited).
@@ -174,7 +180,24 @@
                 this.students = rows.map((s) => ({ id: s.id, full_name: s.full_name || [s.first_name, s.father_name, s.family_name].filter(Boolean).join(' '), academic_number: s.academic_number }));
                 if (!this.students.length) this.message = 'لا توجد نتائج مطابقة.';
             },
-            pick(s) { this.student = s; this.students = []; this.issued = null; this.reasons = []; this.checked = false; this.documentType = ''; },
+            pick(s) { this.student = s; this.students = []; this.issued = null; this.issuedPrinted = false; this.reasons = []; this.checked = false; this.documentType = ''; },
+            async printIssued() {
+                if (!this.issued) return;
+                this.message = ''; this.busy = true;
+                const w = window.open('', '_blank');
+                const res = await fetch(this.issued.download_url, { credentials: 'same-origin', headers: { 'Accept': 'application/pdf,text/html,application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                this.busy = false;
+                if (!res.ok) {
+                    if (w) w.close();
+                    let d = {}; try { d = await res.json(); } catch (e) { d = {}; }
+                    this.message = d.message || 'تعذّر عرض الوثيقة للطباعة.';
+                    return;
+                }
+                const blob = await res.blob();
+                if (w) w.location = URL.createObjectURL(blob); else window.open(URL.createObjectURL(blob), '_blank');
+                this.issuedPrinted = true;
+                await this.loadArchive();
+            },
             body() { return { document_type: this.documentType, student_id: this.student.id, round: this.round }; },
             async preflight() {
                 this.issued = null; this.checked = false; this.reasons = [];
@@ -187,7 +210,7 @@
                 this.message = ''; this.busy = true;
                 const r = await call('POST', '/api/v1/documents/issue', this.body());
                 this.busy = false;
-                if (r.ok) { this.issued = r.data.data; return; }
+                if (r.ok) { this.issued = r.data.data; this.issuedPrinted = false; return; }
                 if (r.data.gate) { this.reasons = [{ gate: r.data.gate, message: r.data.message }]; return; }
                 this.message = r.data.message || 'تعذّر إصدار الوثيقة.';
             },

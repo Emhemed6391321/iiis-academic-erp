@@ -136,8 +136,7 @@ class OfficialDocumentController extends Controller
             ->when($request->filled('serial'), fn ($q) => $q->where('serial_label', 'like', '%' . addcslashes((string) $request->input('serial'), '%_\\') . '%'))
             ->when($request->filled('student_id'), fn ($q) => $q->where('student_id', (int) $request->input('student_id')))
             ->when($request->filled('student'), function ($q) use ($request) {
-                $term = '%' . addcslashes(trim((string) $request->input('student')), '%_\\') . '%';
-                $q->whereIn('student_id', \App\Models\Student::withoutGlobalScopes()->where(fn ($s) => $s->where('first_name', 'like', $term)->orWhere('family_name', 'like', $term))->select('id'));
+                $q->whereIn('student_id', \App\Models\Student::withoutGlobalScopes()->whereNameMatches(trim((string) $request->input('student')))->select('id'));
             })
             ->orderByDesc('id');
 

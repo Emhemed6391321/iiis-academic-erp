@@ -91,8 +91,9 @@ window.reportsScreen = function (boot) {
         formats: function () { var e = this.entry(); return e ? e.formats : []; },
         reportsExport: function (format) {
             var q = new URLSearchParams(); var f = this.f;
-            var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '',
-                round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', with_names: this.uses('names') && f.names ? '1' : '' };
+            var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', year_from: this.uses('range') ? f.year_from : '', year_to: this.uses('range') ? f.year_to : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '',
+                round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', with_names: this.uses('names') && f.names ? '1' : '',
+                include_preliminary: this.uses('prelim') && this.canPreliminary && f.include_preliminary ? '1' : '', group_by: this.uses('byBranch') && f.byBranch ? 'branch' : '' };
             Object.keys(map).forEach(function (k) { if (map[k] !== '' && map[k] !== null && map[k] !== undefined) q.set(k, map[k]); });
             q.set('format', format);
             window.open('/api/v1/reports/' + this.code + '/export?' + q.toString(), format === 'print' ? '_blank' : '_self');
@@ -108,10 +109,14 @@ window.reportsScreen = function (boot) {
             if (res.ok) this.settings = res.data.data.settings;
         },
         saveSettings: async function () {
+            var s = this.settings; var names = { outlier_threshold: 'حد الدرجات الشاذة', export_row_cap: 'سقف صفوف التصدير', periodic_due_days: 'مهلة التقرير الدوري' };
+            for (var k in names) { if (s[k] === '' || s[k] === null || s[k] === undefined || !(Number(s[k]) >= 1)) { this.settingsMsg = 'أدخل رقماً صحيحاً في حقل ' + names[k] + '.'; return; } }
             var res = await this.send('PUT', 'settings', { outlier_threshold: Number(this.settings.outlier_threshold), export_row_cap: Number(this.settings.export_row_cap), periodic_due_days: Number(this.settings.periodic_due_days) });
             this.settingsMsg = res.ok ? 'حُفظت الإعدادات.' : this.message(res);
         },
         savePeriodic: async function () {
+            if (!this.f.academic_year_id) { this.periodicMsg = 'حدّد العام الدراسي.'; return; }
+            if (this.pf.final_exam_entrants !== '' && this.pf.final_exam_entrants !== null && !(Number(this.pf.final_exam_entrants) >= 0)) { this.periodicMsg = 'عدد المتقدمين رقم صحيح.'; return; }
             var body = { academic_year_id: Number(this.f.academic_year_id), partial_exams: { partial_held: !!this.pf.partial_held, semester_held: !!this.pf.semester_held } };
             if (this.pf.actual_start_date) body.actual_start_date = this.pf.actual_start_date;
             if (this.pf.final_exam_entrants !== '') body.final_exam_entrants = Number(this.pf.final_exam_entrants);
