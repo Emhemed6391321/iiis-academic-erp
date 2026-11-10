@@ -20,6 +20,8 @@ class DuplicateCoursesNeverDeletesTest extends TestCase
     {
         parent::setUp();
         $this->bootDeletionFixtures();
+        // A course with no year counts as the current year's, so only this test's own courses may be in the source.
+        DB::table('courses')->whereNull('academic_year_id')->delete();
         $this->target = AcademicYear::create([
             'code' => '2032-2033', 'name' => '2032/2033', 'start_date' => '2032-09-01', 'end_date' => '2033-06-30',
             'is_current' => false, 'is_locked' => false, 'status' => 'DRAFT',
