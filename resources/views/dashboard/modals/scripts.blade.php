@@ -405,7 +405,7 @@
                         branch_id: '',
                         study_year_id: '',
                         department_id: '',
-                        date: new Date().toISOString().slice(0, 10),
+                        date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tripoli' }),
                     },
                     sheet: {
                         meta: {},
@@ -435,8 +435,8 @@
                         branch_id: '',
                         study_year_id: '',
                         department_id: '',
-                        from_date: new Date().toISOString().slice(0, 10),
-                        to_date: new Date().toISOString().slice(0, 10),
+                        from_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tripoli' }),
+                        to_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tripoli' }),
                         payload: null,
                         loading: false,
                     },
@@ -464,8 +464,8 @@
                         saving: false,
                         student: null,
                         form: {
-                            date: new Date().toISOString().slice(0, 10),
-                            exit_time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+                            date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tripoli' }),
+                            exit_time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Tripoli' }),
                             reason: 'ظرف صحي طارئ ومراجعة طبية',
                             guardian_name: '',
                             guardian_phone: '',
@@ -2321,18 +2321,21 @@
                 // Student Attendance & Departure Methods
                 // ==========================================
                 getTodayDateString() {
-                    return new Date().toISOString().slice(0, 10);
+                    return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tripoli' });
                 },
 
                 getYesterdayDateString() {
-                    const d = new Date();
-                    d.setDate(d.getDate() - 1);
+                    const d = new Date(this.getTodayDateString() + 'T00:00:00Z');
+                    d.setUTCDate(d.getUTCDate() - 1);
                     return d.toISOString().slice(0, 10);
                 },
 
                 getCurrentTimeString() {
-                    const d = new Date();
-                    return d.toTimeString().slice(0, 5);
+                    return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Tripoli' });
+                },
+
+                attendanceRowSnapshot(s) {
+                    return JSON.stringify([s.status, s.late_minutes || 0, s.departure_status || 'NOT_DEPARTED', s.check_in_time || null, s.check_out_time || null, s.departure_reason || null, s.absence_reason || null]);
                 },
 
                 setAttendanceDateToday() {
@@ -2361,7 +2364,7 @@
                         if (data.success) {
                             this.attendance.sheet.meta = data.meta;
                             this.attendance.sheet.summary = data.summary;
-                            this.attendance.sheet.students = data.students || [];
+                            this.attendance.sheet.students = (data.students || []).map(r => ({ ...r, _snapshot: this.attendanceRowSnapshot(r) }));
                             this.attendance.sheet.filters = data.filters || {};
                         } else {
                             this.showToast(data.message || 'تعذر جلب شبكة رصد الحضور');
@@ -2429,18 +2432,27 @@
                     this.attendance.sheet.saving = true;
                     
                     const recordDate = this.attendance.filters.date || this.getTodayDateString();
-                    const recordsPayload = this.attendance.sheet.students.map(s => ({
+                    // Only rows the user changed; rows still NOT_SET are never sent.
+                    const recordsPayload = this.attendance.sheet.students
+                        .filter(s => s.status && s.status !== 'NOT_SET' && this.attendanceRowSnapshot(s) !== s._snapshot)
+                        .map(s => ({
                         student_id: s.student_id,
                         status: s.status,
                         late_minutes: s.late_minutes || 0,
                         departure_status: s.departure_status || 'NOT_DEPARTED',
-                        check_in_time: s.check_in_time || (s.status === 'PRESENT' || s.status === 'LATE' ? '08:00' : null),
+                        check_in_time: s.check_in_time || null,
                         check_out_time: s.check_out_time || null,
                         departure_reason: s.departure_reason || null,
                         absence_reason: s.absence_reason || null,
                         record_date: recordDate,
                         client_uuid: (window.IIIS_OFFLINE ? window.IIIS_OFFLINE.generateUUID() : null),
                     }));
+
+                    if (recordsPayload.length === 0) {
+                        this.attendance.sheet.saving = false;
+                        this.showToast('لا توجد تغييرات للحفظ');
+                        return;
+                    }
 
                     // If offline, directly queue in IndexedDB
                     if (!navigator.onLine && window.IIIS_OFFLINE) {
@@ -2474,7 +2486,13 @@
                             },
                             body: JSON.stringify(payload)
                         });
-                        const data = await res.json();
+                        let data = null;
+                        try { data = await res.json(); } catch (_) { data = null; }
+                        if (!data) {
+                            // The server answered but not with JSON: nothing was saved and nothing is queued.
+                            this.showToast('لم يتم حفظ سجل الحضور. أعد المحاولة.');
+                            return;
+                        }
                         if (data.success) {
                             this.showToast(data.message || 'تم حفظ وتثبيت سجل الحضور بنجاح!');
                             this.loadAttendanceSheet();
@@ -2803,7 +2821,7 @@
                     this.attendance.biometricModal.statusMessage = '';
 
                     try {
-                        const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
+                        const nowStr = this.getTodayDateString() + ' ' + new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'Africa/Tripoli' });
                         const res = await fetch('/api/v1/attendance/biometric-sync', {
                             method: 'POST',
                             headers: {
@@ -2812,6 +2830,7 @@
                             },
                             body: JSON.stringify({
                                 device_id: this.attendance.biometricModal.deviceId,
+                                dry_run: true,
                                 logs: [
                                     {
                                         user_code: code,
@@ -2824,11 +2843,10 @@
                         });
                         const data = await res.json();
                         if (data.success) {
-                            this.attendance.biometricModal.statusMessage = '✅ ' + data.message;
-                            this.showToast('تمت محاكاة تزامن البصمة بنجاح!');
-                            this.loadAttendanceSheet();
+                            this.attendance.biometricModal.statusMessage = data.message;
+                            this.showToast('تمت التجربة دون تسجيل حضور');
                         } else {
-                            this.attendance.biometricModal.statusMessage = '❌ ' + (data.message || 'فشل التزامن');
+                            this.attendance.biometricModal.statusMessage = data.message || 'فشلت التجربة';
                         }
                     } catch (e) {
                         this.attendance.biometricModal.statusMessage = 'تعذر الاتصال ببوابة البصمة';
@@ -2888,7 +2906,7 @@
                             branch_id: this.attendance.reports.branch_id || '',
                             date: this.attendance.reports.from_date || this.getTodayDateString(),
                             from_date: this.attendance.reports.from_date || this.getTodayDateString(),
-                            to_date: this.attendance.reports.to_date || this.getTodayDateString(),
+                            to_date: this.attendance.reports.from_date || this.getTodayDateString(),
                         });
                         const res = await fetch(`/api/v1/attendance/reports?${params.toString()}`, {
                             headers: { 'Accept': 'application/json' }

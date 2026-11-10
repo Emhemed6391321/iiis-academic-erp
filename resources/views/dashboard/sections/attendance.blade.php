@@ -450,7 +450,7 @@
                                 <div class="text-[11px] grid grid-cols-2 gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                     <div>
                                         <span class="text-slate-400 block text-[10px]">وقت الحضور</span>
-                                        <span class="font-mono font-bold text-slate-700 dark:text-slate-300" x-text="st.check_in_time || '08:00'"></span>
+                                        <span class="font-mono font-bold text-slate-700 dark:text-slate-300" x-text="st.check_in_time || '—'"></span>
                                     </div>
                                     <div>
                                         <span class="text-slate-400 block text-[10px]">وقت الانصراف</span>
@@ -732,6 +732,7 @@
                                 <div class="text-left space-y-1 font-mono text-[11px]">
                                     <div><strong>رقم الإشارة:</strong> <span class="text-slate-800 font-bold" x-text="attendance.reports.payload.ref_number"></span></div>
                                     <div><strong>التاريخ:</strong> <span x-text="attendance.reports.payload.printed_at"></span></div>
+                                    <div x-show="attendance.reports.payload.date_info?.target_date"><strong>تاريخ الكشف:</strong> <span x-text="attendance.reports.payload.date_info?.target_date"></span></div>
                                     <div><strong>العام الدراسي:</strong> <span x-text="attendance.reports.payload.academic_year"></span></div>
                                 </div>
                             </div>

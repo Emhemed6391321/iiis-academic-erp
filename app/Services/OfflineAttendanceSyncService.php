@@ -112,7 +112,7 @@ class OfflineAttendanceSyncService
                     $offlineCheckIn  = $item['check_in_time'] ?? null;
 
                     $rawStatus = strtoupper($item['status'] ?? $existingRecord->status);
-                    $offlineStatus = in_array($rawStatus, ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']) ? $rawStatus : 'PRESENT';
+                    $offlineStatus = in_array($rawStatus, ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED']) ? $rawStatus : 'PRESENT';
 
                     $rawDeparture = strtoupper($item['departure_status'] ?? 'NOT_DEPARTED');
                     $offlineDeparture = in_array($rawDeparture, ['DEPARTED', 'EARLY_DEPARTURE', 'NOT_DEPARTED']) 
@@ -178,7 +178,7 @@ class OfflineAttendanceSyncService
                     ];
                 } else {
                     $rawStatus = strtoupper($item['status'] ?? 'PRESENT');
-                    $offlineStatus = in_array($rawStatus, ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']) ? $rawStatus : 'PRESENT';
+                    $offlineStatus = in_array($rawStatus, ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED']) ? $rawStatus : 'PRESENT';
 
                     $rawDeparture = strtoupper($item['departure_status'] ?? 'NOT_DEPARTED');
                     $offlineDeparture = in_array($rawDeparture, ['DEPARTED', 'EARLY_DEPARTURE', 'NOT_DEPARTED']) 
