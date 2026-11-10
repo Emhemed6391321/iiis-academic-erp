@@ -123,6 +123,22 @@ class UserController extends Controller
     /**
      * إنشاء حساب مستخدم جديد
      */
+    /** Arabic messages for the account form (the application has no Arabic validation language file). */
+    private const ACCOUNT_MESSAGES = [
+        'name.required' => 'الاسم الكامل مطلوب.',
+        'email.required' => 'البريد الإلكتروني مطلوب.',
+        'email.email' => 'صيغة البريد الإلكتروني غير صحيحة.',
+        'email.unique' => 'هذا البريد الإلكتروني مستخدم في حساب آخر.',
+        'national_id.size' => 'الرقم الوطني يجب أن يكون 12 خانة بالضبط، أو اترك الحقل فارغاً.',
+        'national_id.unique' => 'هذا الرقم الوطني مسجل في حساب آخر.',
+        'password.required' => 'كلمة المرور مطلوبة.',
+        'password.min' => 'كلمة المرور يجب ألا تقل عن 8 خانات.',
+        'role_id.required' => 'الدور الوظيفي مطلوب.',
+        'role_id.exists' => 'الدور الوظيفي المختار غير موجود.',
+        'branch_id.exists' => 'الفرع المختار غير موجود.',
+        'job_position_id.exists' => 'المسمى الوظيفي المختار غير موجود أو غير مفعّل.',
+    ];
+
     public function store(Request $request): JsonResponse
     {
         $currentUser = Auth::user();
@@ -138,7 +154,7 @@ class UserController extends Controller
             // Only active, approved positions can be assigned; a deactivated position keeps its history but is not assignable.
             'job_position_id'    => ['nullable', Rule::exists('job_positions', 'id')->where('is_active', true)],
             'is_active'          => 'boolean',
-        ]);
+        ], self::ACCOUNT_MESSAGES);
 
         if ($denied = $this->denyEscalation($currentUser, null, (int) $validated['role_id'])) {
             return $denied;
@@ -217,7 +233,7 @@ class UserController extends Controller
             'job_position_id'    => ['nullable', Rule::exists('job_positions', 'id')->where('is_active', true)],
             'is_active'          => 'boolean',
             'password'           => ['nullable', 'string', 'min:8'],
-        ]);
+        ], self::ACCOUNT_MESSAGES);
 
         if ($denied = $this->denyEscalation($currentUser, $user, (int) $validated['role_id'])) {
             return $denied;
