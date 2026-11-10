@@ -405,6 +405,17 @@ class StudentWorkflowController extends Controller
             ], 403);
         }
 
+        // The student's state may have changed since the request was filed: an approval must still make sense.
+        if ($action === 'APPROVE') {
+            $current = Student::withoutGlobalScopes()->where('id', $req->student_id)->value('academic_status');
+            if ($req->request_type === 'RENEWAL' && $current !== 'SUSPENDED') {
+                return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد تجديد القيد: قيد الطالب ليس موقوفاً الآن.'], 422);
+            }
+            if ($req->request_type === 'PAUSE' && $current === 'SUSPENDED') {
+                return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد الإيقاف: قيد الطالب موقوف بالفعل.'], 422);
+            }
+        }
+
         DB::transaction(function() use ($req, $action, $notes, $user, $request) {
             $now = Carbon::now();
 
@@ -876,6 +887,10 @@ class StudentWorkflowController extends Controller
             }
             if ($request->request_type === 'PAUSE' && $student->academic_status === 'SUSPENDED') {
                 return $refuse('قيد هذا الطالب موقوف بالفعل.');
+            }
+            // Client decision 2026-11-10: a renewal only brings back a student whose enrollment is suspended.
+            if ($request->request_type === 'RENEWAL' && $student->academic_status !== 'SUSPENDED') {
+                return $refuse('تجديد القيد للطالب الموقوف قيده فقط؛ حالة هذا الطالب ليست «موقوف».');
             }
 
             $item = EnrollmentStatusRequest::create([
