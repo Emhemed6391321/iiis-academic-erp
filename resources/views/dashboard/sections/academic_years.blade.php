@@ -42,6 +42,28 @@
         </div>
         @endif
 
+        {{-- overview: the active year first, then how many years are in each state --}}
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3" data-ac-years-overview>
+            <div class="md:col-span-2 p-4 rounded-2xl text-white bg-gradient-to-l from-[#2b78a5] to-[#14268d]">
+                <div class="text-[11px] font-bold opacity-80">العام الدراسي الفعال</div>
+                <template x-if="acActiveYear()">
+                    <div>
+                        <div class="text-xl font-black mt-1" x-text="acYearTitle(acActiveYear())"></div>
+                        <div class="text-[11px] opacity-90 mt-1" x-text="'الرمز ' + acActiveYear().code + (acActiveYear().label_hijri ? ' · هجري ' + acActiveYear().label_hijri : '') + ' · من ' + (acActiveYear().start_date || '—') + ' إلى ' + (acActiveYear().end_date || '—')"></div>
+                    </div>
+                </template>
+                <div x-show="!acActiveYear()" class="text-sm font-bold mt-1">لا يوجد عام فعال.</div>
+            </div>
+            <div class="p-4 rounded-2xl border text-center" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                <div class="text-2xl font-black text-amber-600" x-text="acYearCount('DRAFT')"></div>
+                <div class="text-[11px] font-bold text-slate-500">مسودات</div>
+            </div>
+            <div class="p-4 rounded-2xl border text-center" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                <div class="text-2xl font-black text-slate-500" x-text="acYearCount('CLOSED')"></div>
+                <div class="text-[11px] font-bold text-slate-500">أعوام مغلقة</div>
+            </div>
+        </div>
+
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right">
                 <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
@@ -57,7 +79,8 @@
                 <tbody>
                     <template x-for="y in acYearsShown()" :key="y.id">
                         <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-year-row>
-                            <td class="px-3 py-2.5 font-bold"><span x-text="y.name"></span> <span class="text-[10px] text-slate-400" x-text="'(' + y.code + ')'"></span>
+                            <td class="px-3 py-2.5 font-bold"><span class="text-sm font-black" x-text="acYearTitle(y)"></span>
+                                <span class="block text-[10px] text-slate-400 font-medium" x-text="'الاسم: ' + y.name + ' · الرمز: ' + y.code"></span>
                                 <span x-show="y.is_historical" class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-black">تاريخي</span></td>
                             <td class="px-3 py-2.5" x-text="(y.start_date || '—') + ' ← ' + (y.end_date || '—')"></td>
                             <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-black"
@@ -68,7 +91,8 @@
                             <td class="px-3 py-2.5">
                                 @if($canManageYears)
                                 <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" data-ac-write="year-relabel" @click="acStartRelabel(y)" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">تعديل التسميات</button>
+                                    <button type="button" data-ac-write="year-edit" x-show="!y.is_locked" @click="acStartEditYear(y)" class="px-2.5 py-1 rounded-lg bg-[#2b78a5] text-white text-[11px] font-bold">تعديل البيانات</button>
+                                    <button type="button" data-ac-write="year-relabel" @click="ac.editYear.id = null; acStartRelabel(y)" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">تعديل التسميات</button>
                                     <button type="button" data-ac-write="year-activate" x-show="y.lifecycle === 'DRAFT'" @click="ac.activating.id = y.id" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">تفعيل</button>
                                     <button type="button" data-ac-write="year-close" x-show="y.lifecycle !== 'CLOSED'" @click="ac.closing = { id: y.id, reason: '' }" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold">إغلاق</button>
                                     <button type="button" data-ac-write="year-delete" @click="ac.deleting = { id: y.id, blockers: [] }" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">حذف</button>
@@ -85,6 +109,26 @@
         </div>
 
         @if($canManageYears)
+        {{-- edit code, name, dates and notes (reason mandatory, recorded in the audit with both values) --}}
+        <div x-show="ac.editYear.id" x-cloak data-ac-form="year-edit" class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
+            <h4 class="text-sm font-black">تعديل بيانات العام</h4>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <label class="text-xs font-bold space-y-1"><span>الرمز *</span><input type="text" x-model="ac.editYear.code" maxlength="20" dir="ltr" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>الاسم *</span><input type="text" x-model="ac.editYear.name" maxlength="100" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>تاريخ البداية *</span><input type="date" x-model="ac.editYear.start_date" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <label class="text-xs font-bold space-y-1"><span>تاريخ النهاية *</span><input type="date" x-model="ac.editYear.end_date" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            </div>
+            <div x-show="ac.editYear.is_current && acNumberDigits(ac.editYear.code) !== acNumberDigits(ac.editYear.original_code)" data-ac-number-warning class="p-3 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                <span x-text="'تنبيه: رموز أرقام القيد الجديدة تُؤخذ من رمز العام الفعال. بعد هذا التعديل ستبدأ أرقام الطلاب الجدد بالخانتين ' + acNumberDigits(ac.editYear.code) + ' بدلاً من ' + acNumberDigits(ac.editYear.original_code) + '، ولن تتغير الأرقام الصادرة سابقاً.'"></span>
+            </div>
+            <label class="text-xs font-bold space-y-1 block"><span>ملاحظات</span><input type="text" x-model="ac.editYear.notes" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            <label class="text-xs font-bold space-y-1 block"><span>سبب التعديل * (يُسجَّل في سجل التدقيق)</span><input type="text" x-model="ac.editYear.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+            <div class="flex gap-2">
+                <button type="button" @click="acSaveEditYear()" :disabled="ac.busy.years" class="px-4 py-2 rounded-xl bg-[#2b78a5] text-white text-xs font-bold">حفظ التعديل</button>
+                <button type="button" @click="ac.editYear.id = null" class="px-4 py-2 rounded-xl border text-xs font-bold">إلغاء</button>
+            </div>
+        </div>
+
         {{-- relabel (reason mandatory, recorded in the audit with both values) --}}
         <div x-show="ac.relabel.id" x-cloak data-ac-form="year-relabel" class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
             <h4 class="text-sm font-black">تعديل التسميتين الميلادية والهجرية</h4>
