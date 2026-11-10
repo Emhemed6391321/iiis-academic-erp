@@ -11,7 +11,7 @@
                     </svg>
                 </span>
                 <div>
-                    <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">مركز قيادة وسير عمل طلبات الطلاب الأكاديمية والإدارية</h2>
+                    <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">طلبات الطلاب</h2>
                     <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">معالجة ومتابعة طلبات إيقاف وتجديد القيد، وتغيير صفة القيد، والمصافحة ثلاثية المراحل للنقل والضم بين الفروع</p>
                 </div>
             </div>

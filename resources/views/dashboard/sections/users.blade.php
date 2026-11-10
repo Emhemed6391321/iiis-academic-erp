@@ -16,7 +16,7 @@
                                         إدارة الهويات والصلاحيات المتقدمة IAM
                                     </span>
                                 </div>
-                                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">سجل حسابات المستخدمين والموظفين وضبط الصلاحيات</h2>
+                                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">المستخدمون</h2>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">إدارة حسابات مسؤولي الفروع، أعضاء الكنترول، التسكين الإداري، وإعادة تعيين كلمات المرور</p>
                             </div>
                         </div>

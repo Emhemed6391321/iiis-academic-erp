@@ -8,7 +8,7 @@
                         <div>
                             <div class="flex items-center gap-2.5">
                                 <span class="w-3 h-7 rounded-full bg-gradient-to-b from-[#2b78a5] to-[#14268d]"></span>
-                                <h3 class="font-black text-lg text-slate-900 dark:text-white">سجل الطلاب العام والملفات المعتمدة</h3>
+                                <h3 class="font-black text-lg text-slate-900 dark:text-white">سجل الطلاب</h3>
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-500/15 text-[#2b78a5] dark:text-blue-400"
                                       x-text="'إجمالي ' + (studentRegistry.pagination.total || 0) + ' طالب'"></span>
                             </div>
@@ -556,7 +556,7 @@
             </div>{{-- نهاية قسم سجل الطلاب (Current Section Students) لتمكين النوافذ المنبثقة من الظهور فوق كل الأقسام --}}
 
     <!-- ========================================================================= -->
-    <!-- استمارة القبول الموحدة وتوليد رقم القيد الرسمي (CREATE STUDENT MODAL)     -->
+    <!-- تسجيل طالب (CREATE STUDENT MODAL)     -->
     <!-- ========================================================================= -->
     <div x-show="createStudentModal.open"
          class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md"
@@ -573,7 +573,7 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h3 class="font-black text-base text-slate-900 dark:text-white">استمارة القبول الموحدة وتوليد رقم القيد الرسمي</h3>
+                            <h3 class="font-black text-base text-slate-900 dark:text-white">تسجيل طالب</h3>
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-300 border border-[#2b78a5]/20 font-mono">النموذج الرسمي v2.6</span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تسجيل بيانات الطالب الشاملة، التقاط الصورة بالكاميرا، التوقيع الرقمي، وإصدار بطاقة الطالب</p>
@@ -1178,7 +1178,7 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h3 class="text-base font-black text-slate-900 dark:text-white">تعديل وتحديث بيانات الطالب</h3>
+                            <h3 class="text-base font-black text-slate-900 dark:text-white">تعديل بيانات الطالب</h3>
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="editStudentModal.form.academic_number || 'قيد غير مرقم'"></span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تعديل البيانات الشخصية والمدنية والأكاديمية والصحية وفق الصلاحيات الممنوحة</p>

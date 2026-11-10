@@ -64,7 +64,7 @@
         expected_totals: 'الإجمالي المتوقع', grade_bands: 'فئات التقدير', from_bp: 'الحد الأدنى للفئة', label: 'العنوان', key: 'المفتاح', kind: 'النوع',
         level: 'المستوى', subject_id: 'المقرر', enrollment_type: 'صفة القيد', policy: 'سياسة العام', appeals: 'التظلمات', day_counting: 'طريقة احتساب الأيام',
         second_round: 'الدور الثاني', repeat: 'الإعادة', supplementary: 'الملاحق', exemption: 'الإعفاء', central_approval: 'الاعتماد المركزي',
-        total_rounding: 'تقريب المجموع', reports: 'التقارير', overall_raise: 'الرفع العام', registration_age: 'سن التسجيل', enrollment_changes: 'تغييرات القيد'
+        total_rounding: 'تقريب المجموع', reports: 'التقارير', overall_raise: 'الرفع العام', registration_age: 'سن التسجيل', enrollment_changes: 'تغيير القيد'
     };
 
     // Review items (academic_review_items): every kind / entity type / detail key the code base records, in Arabic.

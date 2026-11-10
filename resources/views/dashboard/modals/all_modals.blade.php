@@ -1142,7 +1142,7 @@
                 </div>
                 <div>
                     <h3 class="font-extrabold text-base text-slate-800 dark:text-white"
-                        x-text="branchForm.id ? 'تعديل وتحديث بيانات الفرع والمقر' : 'إضافة مقر فرع جديد للمعهد'"></h3>
+                        x-text="branchForm.id ? 'تعديل وتحديث بيانات الفرع والمقر' : 'إضافة فرع للمعهد'"></h3>
                     <p class="text-xs text-slate-400">ضبط البيانات الأساسية، الإدارة، القنوات الاجتماعية، وتحديد الموقع
                         الجغرافي</p>
                 </div>
