@@ -22,13 +22,35 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2.5">
+                            {{-- Client decision 2026-11-10: every academic year has its own courses and properties. --}}
+                            <label class="flex items-center gap-2 text-xs font-bold" data-curriculum-year>
+                                <span>العام الدراسي</span>
+                                <select x-model.number="curriculumYearId" @change="courseCopy.open = false; loadCourses()" class="px-3 py-2 rounded-[12px] border text-xs font-bold" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-700'">
+                                    <template x-for="y in curriculumYears" :key="y.id">
+                                        <option :value="y.id" :selected="Number(y.id) === Number(curriculumYearId)" x-text="curriculumYearLabel(y) + (y.is_current ? ' (الفعال)' : (y.is_locked ? ' (مغلق)' : ''))"></option>
+                                    </template>
+                                </select>
+                            </label>
+                            <span x-show="curriculumLocked()" x-cloak data-curriculum-locked class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-slate-200 text-slate-700">عام مغلق: للعرض فقط</span>
+                            @if(auth()->user() && auth()->user()->hasGlobalAccessScope() && auth()->user()->hasPermission('windows.manage'))
+                            <button type="button" x-show="!curriculumLocked()" @click="courseCopy.open = !courseCopy.open" data-curriculum-copy class="px-3.5 py-2 rounded-[12px] text-xs font-bold border" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-[#e8ebf2] text-slate-700'">نسخ مقررات عام سابق</button>
+                            <div x-show="courseCopy.open && !curriculumLocked()" x-cloak class="flex items-center gap-2" data-curriculum-copy-panel>
+                                <select x-model.number="courseCopy.source" class="px-3 py-2 rounded-[12px] border text-xs font-bold" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-700'">
+                                    <option value="">انسخ من العام...</option>
+                                    <template x-for="y in curriculumYears.filter(x => Number(x.id) !== Number(curriculumYearId))" :key="y.id">
+                                        <option :value="y.id" x-text="curriculumYearLabel(y)"></option>
+                                    </template>
+                                </select>
+                                <button type="button" @click="runCourseCopy()" :disabled="courseCopy.busy" class="px-3.5 py-2 rounded-[12px] text-xs font-black bg-[#2b78a5] text-white" x-text="courseCopy.busy ? 'جارٍ النسخ...' : 'نسخ'"></button>
+                            </div>
+                            @endif
                             <button @click="loadCourses()" class="px-3.5 py-2 rounded-[12px] text-xs font-bold border transition-all flex items-center gap-1.5"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                 <span>تحديث</span>
                             </button>
                             @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
-                            <button @click="openAddCourseModal()" 
+                            <button @click="openAddCourseModal()" x-show="!curriculumLocked()" 
                                     class="px-4 py-2 rounded-[12px] text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-md shadow-[#2b78a5]/20 transition-all flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
                                 <span>إضافة مقرر ولائحة جديدة</span>
@@ -197,7 +219,7 @@
 
                                 <!-- أزرار التحكم والإجراءات -->
                                 @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
-                                <div class="pt-4 mt-4 border-t flex items-center justify-between gap-2" :class="darkMode ? 'border-slate-700/70' : 'border-[#e8ebf2]'">
+                                <div x-show="!curriculumLocked()" class="pt-4 mt-4 border-t flex items-center justify-between gap-2" :class="darkMode ? 'border-slate-700/70' : 'border-[#e8ebf2]'">
                                     <button @click="openEditCourseModal(c)"
                                             class="flex-1 py-2 px-3 rounded-[10px] text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white hover:brightness-110 transition shadow-sm flex items-center justify-center gap-1.5">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
