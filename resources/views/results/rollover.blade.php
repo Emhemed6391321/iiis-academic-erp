@@ -42,6 +42,7 @@
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
         a { color: #14268d; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page">

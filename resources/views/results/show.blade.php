@@ -28,6 +28,7 @@
         .small { font-size: 12px; color: #64748b; }
         a { color: #14268d; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 @php

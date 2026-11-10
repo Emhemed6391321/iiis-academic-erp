@@ -29,6 +29,7 @@
         #rounds-message { font-size: 14px; margin-top: 8px; }
         a { color: #14268d; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page">
