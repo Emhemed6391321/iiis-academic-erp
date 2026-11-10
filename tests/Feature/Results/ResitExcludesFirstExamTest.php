@@ -31,6 +31,26 @@ class ResitExcludesFirstExamTest extends ResultsTestCase
         return [$e, $mark];
     }
 
+    /** Client decision 2026-11-10: the rule's second-round pass mark judges the re-sat subject; the other subjects keep the first-round one. */
+    public function test_the_second_round_pass_mark_of_the_rule_judges_the_resat_subject_only(): void
+    {
+        [$e] = $this->resat();
+        $resat = $this->subjectByCode(1101);
+        $this->assertSame('PASS', $this->row($e->id, 'SECOND', 1101)->outcome);
+
+        $version = \App\Models\RuleSetVersion::query()->whereHas('ruleSet', fn ($q) => $q->where('academic_year_id', $this->yearId))->where('status', 'PUBLISHED')->firstOrFail();
+        $raw = $version->snapshot;
+        foreach ($raw['rules'] as $i => $rule) {
+            if ($rule['enrollment_type'] === 'REGULAR' && in_array((int) $rule['subject_id'], [$resat, $this->subjectByCode(1102)], true)) {
+                $raw['rules'][$i]['second_round_min_mark'] = $rule['max_mark'];
+            }
+        }
+        app(ResultComputationService::class)->computeForEnrollment($e->id, 'SECOND', app(\App\Services\Academic\RuleSetSnapshotBuilder::class)->hydrate($version, $raw, 'test'));
+
+        $this->assertSame('FAIL', $this->row($e->id, 'SECOND', 1101)->outcome);
+        $this->assertSame('PASS', $this->row($e->id, 'SECOND', 1102)->outcome, 'a subject not re-sat keeps the first-round pass mark');
+    }
+
     public function test_total_is_coursework_plus_round_exam_and_the_first_exam_contributes_nothing(): void
     {
         [$e, $mark] = $this->resat();

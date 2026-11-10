@@ -63,6 +63,18 @@ final class RuleSetValidator
             $out[] = new Violation(Violation::ERROR, "{$path}.exam_min_percent_bp", 'EXAM_MIN_PERCENT_REQUIRED', 'حد الامتحان بالنسبة يتطلب نسبة محددة.');
         }
 
+        // Second round: the exam cap stays inside the exam maximum, and the criteria inside what the round can award.
+        if ($r->secondRoundMaxExam !== null && ($r->secondRoundMaxExam <= 0 || $r->secondRoundMaxExam > $r->maxExam)) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.second_round_max_exam", 'SECOND_ROUND_CAP_INVALID', 'سقف امتحان الدور الثاني يجب أن يكون أكبر من صفر ولا يتجاوز كبرى الامتحان.');
+        }
+        if ($r->secondRoundMinMark !== null && ($r->secondRoundMinMark < 0 || $r->secondRoundMinMark > $r->maxMark)) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.second_round_min_mark", 'SECOND_ROUND_MIN_INVALID', 'درجة النجاح في الدور الثاني يجب ألا تتجاوز الدرجة الكبرى.');
+        }
+        $secondRoundExamLimit = $r->secondRoundMaxExam ?? $r->maxExam;
+        if ($r->secondRoundExamMin !== null && ($r->secondRoundExamMin < 0 || $r->secondRoundExamMin > $secondRoundExamLimit)) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.second_round_exam_min", 'SECOND_ROUND_EXAM_MIN_INVALID', 'الحد الأدنى لامتحان الدور الثاني يتجاوز سقف امتحانه.');
+        }
+
         $out = [...$out, ...$this->termFindings($r, $path)];
 
         if ($r->maxPeriod !== null && ($r->maxPeriod < 0 || $r->maxPeriod > $r->maxCoursework)) {

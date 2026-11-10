@@ -74,6 +74,12 @@ final class RuleSetSnapshotBuilder
             if ($row->max_period !== null) {
                 $rule['max_period'] = Decimal::format(Decimal::fromScalar($row->max_period));
             }
+            // A NULL second-round criterion is omitted too, for the same reason: published hashes stay as they were.
+            foreach (['second_round_min_mark', 'second_round_exam_min'] as $field) {
+                if ($row->{$field} !== null) {
+                    $rule[$field] = Decimal::format(Decimal::fromScalar($row->{$field}));
+                }
+            }
             foreach (self::BOOLEAN_FIELDS as $field) {
                 $rule[$field] = (bool) $row->{$field};
             }

@@ -59,7 +59,7 @@
         max_mark: 'الدرجة الكبرى', min_mark: 'الدرجة الصغرى', max_coursework: 'كبرى أعمال السنة', max_exam: 'كبرى الامتحان',
         exam_min_mode: 'نمط حد الامتحان', exam_min_percent_bp: 'نسبة حد الامتحان', exam_min_rounding: 'تقريب الحد', exam_min_value: 'قيمة حد الامتحان',
         require_total_min: 'اشتراط الصغرى', require_exam_min: 'اشتراط حد الامتحان', raise_points: 'نقاط الرفع', raise_scope: 'نطاق الرفع',
-        raise_in_second_round: 'الرفع في الدور الثاني', second_round_max_exam: 'سقف امتحان الدور الثاني', max_period: 'حد الفترة الدورية', is_exemptible: 'قابل للإعفاء',
+        raise_in_second_round: 'الرفع في الدور الثاني', second_round_max_exam: 'سقف امتحان الدور الثاني', second_round_min_mark: 'درجة النجاح في الدور الثاني', second_round_exam_min: 'الحد الأدنى لامتحان الدور الثاني', max_period: 'حد الفترة الدورية', is_exemptible: 'قابل للإعفاء',
         term_scheme: 'نظام الفترات', combine_method: 'طريقة الجمع', terms: 'الفترات', min_total: 'صغرى المجموع', min_exam: 'صغرى الامتحان',
         expected_totals: 'الإجمالي المتوقع', grade_bands: 'فئات التقدير', from_bp: 'الحد الأدنى للفئة', label: 'العنوان', key: 'المفتاح', kind: 'النوع',
         level: 'المستوى', subject_id: 'المقرر', enrollment_type: 'صفة القيد', policy: 'سياسة العام', appeals: 'التظلمات', day_counting: 'طريقة احتساب الأيام',
@@ -139,10 +139,12 @@
         { key: 'raise_scope', label: 'نطاق الرفع', type: 'enum', options: [['NONE', 'بلا رفع'], ['SUBJECT_TOTAL', 'مجموع المقرر'], ['EXAM_MIN', 'حد الامتحان'], ['SUBJECT_TOTAL_AND_EXAM_MIN', 'المجموع وحد الامتحان']] },
         { key: 'raise_in_second_round', label: 'الرفع في الدور الثاني', type: 'bool' },
         { key: 'second_round_max_exam', label: 'سقف امتحان الدور الثاني', type: 'num' },
+        { key: 'second_round_min_mark', label: 'درجة النجاح في الدور الثاني', type: 'num' },
+        { key: 'second_round_exam_min', label: 'الحد الأدنى لامتحان الدور الثاني', type: 'num' },
         { key: 'is_exemptible', label: 'قابل للإعفاء', type: 'bool' },
         { key: 'term_scheme', label: 'نظام الفترات', type: 'enum', options: [['SINGLE', 'فترة واحدة'], ['SEMESTRAL', 'فصلي'], ['PERIODS', 'فترات']] }
     ];
-    var NUMERIC_NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'max_period'];
+    var NUMERIC_NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'second_round_min_mark', 'second_round_exam_min', 'max_period'];
     var TERM_FIELDS = [
         { key: 'key', label: 'المفتاح', type: 'text' },
         { key: 'kind', label: 'النوع', type: 'enum', options: [['YEAR', 'سنة'], ['SEMESTER', 'فصل'], ['PERIOD', 'فترة'], ['EXAM', 'امتحان']] },

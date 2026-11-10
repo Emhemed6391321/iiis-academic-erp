@@ -64,7 +64,7 @@ final class RuleSetResolver
      *
      * @throws InvalidArgumentException for an unknown component
      */
-    public function limitsFor(RuleSetSnapshot $snapshot, int $subjectId, string $enrollmentType, string $component): ?MarkLimits
+    public function limitsFor(RuleSetSnapshot $snapshot, int $subjectId, string $enrollmentType, string $component, bool $secondRound = false): ?MarkLimits
     {
         if (! in_array($component, self::COMPONENTS, true)) {
             throw new InvalidArgumentException("مكوّن الدرجة غير معروف: {$component}");
@@ -78,7 +78,9 @@ final class RuleSetResolver
             'COURSEWORK' => new MarkLimits($rule->maxCoursework),
             // M-6: the cap of one periodic assessment; until the head of studies sets it, the coursework maximum bounds the cell
             'PERIOD' => new MarkLimits($rule->maxPeriod ?? $rule->maxCoursework),
-            'EXAM' => new MarkLimits($rule->maxExam, $this->examMinimum($rule)),
+            'EXAM' => $secondRound
+                ? new MarkLimits($rule->secondRoundMaxExam ?? $rule->maxExam, $rule->secondRoundExamMin ?? $this->examMinimum($rule))
+                : new MarkLimits($rule->maxExam, $this->examMinimum($rule)),
             'TOTAL' => new MarkLimits($rule->maxMark, $rule->minMark),
         };
     }

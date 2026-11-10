@@ -23,6 +23,7 @@ final readonly class SubjectMarks
         public string $absence,
         public bool $cheating,
         public bool $exemptRequested,
+        public bool $secondRoundResit = false,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -45,6 +46,7 @@ final readonly class SubjectMarks
             absence: $absence,
             cheating: (bool) ($data['cheating'] ?? false),
             exemptRequested: (bool) ($data['exempt_requested'] ?? false),
+            secondRoundResit: (bool) ($data['second_round_resit'] ?? false),
         );
     }
 }
