@@ -767,7 +767,7 @@
                 },
                 newEventForm: { title: '', event_date: '', end_date: '', event_type: 'عطلة رسمية', is_holiday: true, notes: '' },
                 newScheduleForm: { title: '', schedule_type: 'extended', round_type: 'first', start_date: '', end_date: '', target_sections: '', target_levels: '' },
-                newYearForm: { code: '', name: '', start_date: '', end_date: '', is_active: false },
+                newYearForm: { code: '', name: '', start_date: '', end_date: '', copy_courses: true },
                 editYearForm: { id: null, code: '', name: '', start_date: '', end_date: '', notes: '' },
                 editYearSubmitting: false,
                 newPositionForm: { admin_code: '', title: '', department: '', user_id: '' },
@@ -1016,7 +1016,7 @@
                     showPlacementModal: false,
                     orgUnitForm: { id: null, code: '', name: '', type: 'department', parent_id: '', is_active: true, notes: '' },
                     positionForm: { id: null, code: '', title: '', organizational_unit_id: '', level_order: 1, is_active: true, description: '' },
-                    placementForm: { id: null, user_id: '', job_position_id: '', organizational_unit_id: '', branch_id: '', start_date: '2026-09-01', decision_number: '', status: 'active', show_name_on_documents: true, notes: '' }
+                    placementForm: { id: null, user_id: '', job_position_id: '', organizational_unit_id: '', branch_id: '', start_date: '', decision_number: '', status: 'active', show_name_on_documents: true, notes: '' }
                 },
 
                 studentRegistry: {
@@ -7979,7 +7979,8 @@ async loadBranchOperations() {
                                 ...d,
                                 results_gateways: {
                                     ...(this.settingsData.results_gateways || {}),
-                                    ...(d.results_gateways || {})
+                                    ...(d.results_gateways || {}),
+                                    diploma_auto: ['1', 1, true].includes((d.results_gateways || {}).diploma_auto)
                                 }
                             };
                             this.settingsYears = d.academic_years || [];
@@ -8066,7 +8067,7 @@ async loadBranchOperations() {
                         const isOk = resJson.status === 'success' || resJson.success;
                         this.showToast(resJson.message || 'تم إنشاء العام الدراسي بنجاح');
                         if (isOk) {
-                            this.newYearForm = { name: '', code: '', start_date: '', end_date: '', sem1_start: '', sem1_end: '', sem2_start: '', sem2_end: '', is_active: false };
+                            this.newYearForm = { name: '', code: '', start_date: '', end_date: '', copy_courses: true };
                             const d = resJson.data || resJson;
                             await this.loadSettingsData(d.year ? d.year.id : null);
                         }
@@ -8402,14 +8403,16 @@ async loadBranchOperations() {
                             },
                             body: JSON.stringify({
                                 year_id: this.selectedAcademicYearId,
-                                ...this.newEventForm
+                                ...this.newEventForm,
+                                event_date: this.newEventForm.start_date
                             })
                         });
                         const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
+                        const isOk = res.ok && (resJson.status === 'success' || resJson.success);
                         this.showToast(resJson.message || 'تمت إضافة الحدث بنجاح');
                         if (isOk) {
-                            this.newEventForm = { title: '', event_type: 'HOLIDAY', start_date: '', end_date: '', affects_attendance: true, notes: '' };
+                            this.newEventForm = { title: '', start_date: '', end_date: '', event_type: 'عطلة رسمية', is_holiday: true, notes: '' };
+                            this.openCalendarEventModal = false;
                             await this.loadSettingsData(this.selectedAcademicYearId);
                         }
                     } catch (e) {
@@ -8456,7 +8459,7 @@ async loadBranchOperations() {
                         const isOk = resJson.status === 'success' || resJson.success;
                         this.showToast(resJson.message || 'تمت جدولة الأسبوع بنجاح');
                         if (isOk) {
-                            this.newScheduleForm = { week_number: 1, title: '', start_date: '', end_date: '', schedule_type: 'TEACHING', notes: '' };
+                            this.newScheduleForm = { title: '', schedule_type: 'extended', round_type: 'first', start_date: '', end_date: '', target_sections: '', target_levels: '' };
                             await this.loadSettingsData(this.selectedAcademicYearId);
                         }
                     } catch (e) {
@@ -8936,14 +8939,16 @@ async loadBranchOperations() {
                             job_position_id: plc.job_position_id,
                             organizational_unit_id: plc.organizational_unit_id || '',
                             branch_id: plc.branch_id || '',
-                            start_date: plc.start_date || '2026-09-01',
+                            start_date: plc.start_date ? String(plc.start_date).slice(0, 10) : '',
+                            end_date: plc.end_date ? String(plc.end_date).slice(0, 10) : '',
+                            is_current: plc.is_current !== false && plc.is_current !== 0,
                             decision_number: plc.decision_number || '',
                             status: plc.status || 'active',
                             show_name_on_documents: plc.show_name_on_documents !== false,
                             notes: plc.notes || ''
                         };
                     } else {
-                        this.adminSettings.placementForm = { id: null, user_id: '', job_position_id: '', organizational_unit_id: '', branch_id: '', start_date: '2026-09-01', decision_number: '', status: 'active', show_name_on_documents: true, notes: '' };
+                        this.adminSettings.placementForm = { id: null, user_id: '', job_position_id: '', organizational_unit_id: '', branch_id: '', start_date: new Date().toISOString().slice(0, 10), decision_number: '', status: 'active', show_name_on_documents: true, notes: '' };
                     }
                     this.adminSettings.showPlacementModal = true;
                 },
@@ -9281,11 +9286,22 @@ async loadBranchOperations() {
                                 'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': csrf
                             },
-                            body: JSON.stringify({ gateways: this.resultsGateways })
+                            body: JSON.stringify((() => {
+                                const g = this.settingsData.results_gateways || {};
+                                const body = {
+                                    transport_first_round: g.transport_first_round,
+                                    second_round_all: g.second_round_all,
+                                    diploma_manual: g.diploma_manual,
+                                    diploma_auto: !!g.diploma_auto
+                                };
+                                if (g.diploma_open_at) body.diploma_open_at = g.diploma_open_at;
+                                if (g.diploma_close_at) body.diploma_close_at = g.diploma_close_at;
+                                return body;
+                            })())
                         });
                         const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تم ضبط بوابات إعلان النتائج');
+                        const isOk = res.ok && (resJson.status === 'success' || resJson.success);
+                        this.showToast(isOk ? (resJson.message || 'تم ضبط بوابات إعلان النتائج') : (resJson.message || 'تعذر الحفظ'));
                     } catch (e) {
                         this.showToast('تعذر الحفظ');
                     } finally {

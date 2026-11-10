@@ -919,8 +919,8 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 pt-1">
-                                <input type="checkbox" x-model="newYearForm.is_active" id="newYearActiveCheck" class="rounded text-[#2b78a5]">
-                                <label for="newYearActiveCheck" class="font-bold cursor-pointer">تعيينه فوراً كعام دراسي فعال للنظام</label>
+                                <input type="checkbox" x-model="newYearForm.copy_courses" id="newYearCopyCheck" class="rounded text-[#2b78a5]">
+                                <label for="newYearCopyCheck" class="font-bold cursor-pointer">نسخ مقررات العام السابق</label>
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openCreateYearModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>

@@ -12,9 +12,9 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="text-xl font-extrabold tracking-tight">الهيكل التنظيمي</h2>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">رسمي معتمد v2.0</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">رسمي معتمد</span>
                                 </div>
-                                <p class="text-xs text-slate-400 mt-1">مخطط الحوكمة الأكاديمية والقيادية، اللجان العلمية العليا، وشبكة الفروع والمقرات الـ 20 بليبيا</p>
+                                <p class="text-xs text-slate-400 mt-1">مخطط الحوكمة الأكاديمية والقيادية، اللجان العلمية العليا، وشبكة الفروع والمقرات</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -43,7 +43,7 @@
                              :class="darkMode ? 'bg-gradient-to-r from-[#2b78a5]/30 to-[#14268d]/30 border-blue-500/40 shadow-xl shadow-blue-950/30' : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 shadow-sm'">
                             <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-500/20 text-blue-600 border border-blue-500/30">القيادة التنفيذية المركزية</span>
                             <h3 class="text-base font-extrabold mt-2 text-[#2b78a5]">مكتب المدير العام للمعهد التخصصي</h3>
-                            <p class="text-xs text-slate-400 mt-1">فضيلة الدكتور عبد السلام الهاشمي — الإشراف التنفيذي العام وتنسيق الدوائر الرقابية والأكاديمية</p>
+                            <p class="text-xs text-slate-400 mt-1">الإشراف التنفيذي العام وتنسيق الدوائر الرقابية والأكاديمية</p>
                         </div>
                         <div class="w-0.5 h-8 bg-slate-400/40 my-1"></div>
                     </div>
@@ -62,10 +62,9 @@
                                     <span class="text-xl">🏢</span>
                                     <h4 class="text-xs font-bold text-[#2b78a5]">إدارة شؤون الفروع والمقرات</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">الإشراف الميداني على 20 فرعاً، عقود الإيجار، التقييم الميداني، وتذاكر الصيانة الدورية.</p>
+                                <p class="text-[11px] text-slate-400">الإشراف الميداني على الفروع، عقود الإيجار، التقييم الميداني، وتذاكر الصيانة الدورية.</p>
                                 <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-                                    <span>20 مقراً بالمحافظات</span>
-                                    <span class="font-bold text-emerald-500">نشط 100%</span>
+                                    <span>الفروع والمقرات</span>
                                 </div>
                             </div>
 
@@ -78,8 +77,7 @@
                                 </div>
                                 <p class="text-[11px] text-slate-400">القبول والتسجيل، ملفات الطلاب الشاملة، سجلات الحضور، ومعالجة طلبات الأعذار الطبية.</p>
                                 <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-                                    <span>3 شعب دراسية</span>
-                                    <span class="font-bold text-blue-500">295+ طالب</span>
+                                    <span>الشعب الدراسية والطلاب</span>
                                 </div>
                             </div>
 
@@ -106,8 +104,7 @@
                                 </div>
                                 <p class="text-[11px] text-slate-400">الميزانية التشغيلية، المكافآت، عقود الإيجار السنوية، والكوادر الإدارية والأكاديمية.</p>
                                 <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-                                    <span>438 كادراً تشغيلياً</span>
-                                    <span class="font-bold text-emerald-500">استقرار مالي</span>
+                                    <span>الكوادر والميزانية</span>
                                 </div>
                             </div>
 
@@ -132,10 +129,9 @@
                                     <span class="text-xl">💻</span>
                                     <h4 class="text-xs font-bold text-[#2b78a5]">تقنية المعلومات والبنية التحتية</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">إدارة البوابة السحابية الموحدة ERP v2.0، الخوادم، مصفوفة الصلاحيات، واستمرارية العمل.</p>
+                                <p class="text-[11px] text-slate-400">إدارة البوابة السحابية الموحدة، الخوادم، مصفوفة الصلاحيات، واستمرارية العمل.</p>
                                 <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-                                    <span>جاهزية المنظومة</span>
-                                    <span class="font-bold text-emerald-500">99.98%</span>
+                                    <span>المنظومة والخوادم</span>
                                 </div>
                             </div>
 

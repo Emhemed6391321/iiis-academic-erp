@@ -248,6 +248,19 @@
                         <div class="text-sm font-bold text-slate-700 dark:text-slate-300">لا توجد تحديثات تطابق الفلتر الحالي</div>
                         <p class="text-xs text-slate-400 mt-1">جرّب مسح نص البحث أو اختيار وسام "الكل".</p>
                     </div>
+
+                    <!-- Pager -->
+                    <div x-show="changelogLastPage > 1" class="flex items-center justify-center gap-3 pt-2 text-xs font-bold">
+                        <button type="button" :disabled="changelogPage <= 1 || changelogLoading"
+                                @click="changelogPage--; loadChangelog()"
+                                class="px-4 py-2 rounded-xl border disabled:opacity-40"
+                                :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-700'">السابق</button>
+                        <span class="font-mono text-slate-500" x-text="changelogPage + ' / ' + changelogLastPage"></span>
+                        <button type="button" :disabled="changelogPage >= changelogLastPage || changelogLoading"
+                                @click="changelogPage++; loadChangelog()"
+                                class="px-4 py-2 rounded-xl border disabled:opacity-40"
+                                :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-700'">التالي</button>
+                    </div>
                 </div>
 
             </div>

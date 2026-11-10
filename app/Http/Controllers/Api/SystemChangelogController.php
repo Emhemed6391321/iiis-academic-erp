@@ -32,7 +32,7 @@ class SystemChangelogController extends Controller
             });
         }
 
-        $changelogs = $query->paginate($request->per_page ?? 20);
+        $changelogs = $query->paginate(max(1, min((int) ($request->per_page ?? 20), 100)));
 
         return response()->json([
             'success' => true,

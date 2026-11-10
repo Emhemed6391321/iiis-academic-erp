@@ -355,13 +355,17 @@ class AdminSettingsController extends Controller
 
         $userId = auth()->id() ?? 1;
         $id = $request->input('id');
-        $oldValues = $id ? EmployeePlacement::find($id)?->toArray() : null;
+        $existing = $id ? EmployeePlacement::find($id) : null;
+        $oldValues = $existing?->toArray();
+        $isCurrent = $request->boolean('is_current', $existing ? (bool) $existing->is_current : true);
+        $endDate = $request->has('end_date') ? ($validated['end_date'] ?? null) : ($existing?->end_date);
+        $showName = $request->boolean('show_name_on_documents', $existing ? (bool) $existing->show_name_on_documents : true);
 
         $orgUnitId = !empty($validated['organizational_unit_id']) ? (int)$validated['organizational_unit_id'] : null;
         $branchId = !empty($validated['branch_id']) ? (int)$validated['branch_id'] : null;
 
         // If setting as current, mark other placements for this position/user as historic
-        if ($request->boolean('is_current', true) && $validated['status'] === 'active') {
+        if ($isCurrent && $validated['status'] === 'active') {
             EmployeePlacement::where('user_id', $validated['user_id'])
                 ->where('job_position_id', $validated['job_position_id'])
                 ->where('id', '!=', $id ?? 0)
@@ -376,10 +380,10 @@ class AdminSettingsController extends Controller
                 'organizational_unit_id' => $orgUnitId,
                 'branch_id'              => $branchId,
                 'start_date'             => $validated['start_date'],
-                'end_date'               => $validated['end_date'] ?? null,
-                'is_current'             => $request->boolean('is_current', true),
+                'end_date'               => $endDate,
+                'is_current'             => $isCurrent,
                 'status'                 => $validated['status'],
-                'show_name_on_documents' => $request->boolean('show_name_on_documents', true),
+                'show_name_on_documents' => $showName,
                 'decision_number'        => $validated['decision_number'] ?? null,
                 'notes'                  => $validated['notes'] ?? null,
             ]

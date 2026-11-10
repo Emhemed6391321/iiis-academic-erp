@@ -633,6 +633,10 @@ class SettingsController extends Controller
             return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
         }
 
+        if ($lockedResponse = $this->lockedYearResponse($request->year_id)) {
+            return $lockedResponse;
+        }
+
         DB::table('academic_calendar_events')->insert([
             'academic_year_id' => $request->year_id,
             'title'      => $request->title,
@@ -648,8 +652,24 @@ class SettingsController extends Controller
         return response()->json(['status' => 'success', 'message' => 'تمت إضافة الفعالية / العطلة إلى التقويم بنجاح.']);
     }
 
+    private function lockedYearResponse($yearId)
+    {
+        $year = AcademicYear::find($yearId);
+        if ($year && $year->is_locked) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "العام «{$year->name}» مقفل ولا يمكن تعديل تقويمه.",
+            ], 422);
+        }
+        return null;
+    }
+
     public function deleteCalendarEvent($id)
     {
+        $yearId = DB::table('academic_calendar_events')->where('id', $id)->value('academic_year_id');
+        if ($lockedResponse = $this->lockedYearResponse($yearId)) {
+            return $lockedResponse;
+        }
         DB::table('academic_calendar_events')->where('id', $id)->delete();
         return response()->json(['status' => 'success', 'message' => 'تم حذف الفعالية من التقويم بنجاح.']);
     }
@@ -670,6 +690,10 @@ class SettingsController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+        }
+
+        if ($lockedResponse = $this->lockedYearResponse($request->year_id)) {
+            return $lockedResponse;
         }
 
         $duration = 1;
@@ -697,6 +721,10 @@ class SettingsController extends Controller
 
     public function deleteScheduleEvent($id)
     {
+        $yearId = DB::table('academic_schedules')->where('id', $id)->value('academic_year_id');
+        if ($lockedResponse = $this->lockedYearResponse($yearId)) {
+            return $lockedResponse;
+        }
         DB::table('academic_schedules')->where('id', $id)->delete();
         return response()->json(['status' => 'success', 'message' => 'تم حذف الموعد المجدول بنجاح.']);
     }
@@ -731,12 +759,40 @@ class SettingsController extends Controller
 
     public function updateResultsGateways(Request $request)
     {
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_transport_first_round'], ['setting_value' => $request->transport_first_round ?? 'closed', 'updated_at' => now()]);
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_second_round_all'], ['setting_value' => $request->second_round_all ?? 'closed', 'updated_at' => now()]);
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_first_round_manual'], ['setting_value' => $request->diploma_manual ?? 'closed', 'updated_at' => now()]);
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_first_round_auto'], ['setting_value' => $request->diploma_auto ? '1' : '0', 'updated_at' => now()]);
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_open_at'], ['setting_value' => $request->diploma_open_at ?? '', 'updated_at' => now()]);
-        DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_close_at'], ['setting_value' => $request->diploma_close_at ?? '', 'updated_at' => now()]);
+        $validator = Validator::make($request->all(), [
+            'transport_first_round' => 'sometimes|nullable|in:open,closed',
+            'second_round_all'      => 'sometimes|nullable|in:open,closed',
+            'diploma_manual'        => 'sometimes|nullable|in:open,closed',
+            'diploma_auto'          => 'sometimes|nullable|boolean',
+            'diploma_open_at'       => 'sometimes|nullable|date_format:Y-m-d\TH:i',
+            'diploma_close_at'      => 'sometimes|nullable|date_format:Y-m-d\TH:i|after_or_equal:diploma_open_at',
+        ], [
+            'in' => 'القيمة غير صحيحة. اختر مفتوحة أو مغلقة.',
+            'date_format' => 'صيغة التاريخ غير صحيحة.',
+            'after_or_equal' => 'وقت الإغلاق يجب ألا يسبق وقت الفتح.',
+            'diploma_auto.boolean' => 'قيمة الجدولة الآلية غير صحيحة.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+        }
+
+        // يُحفظ فقط ما أُرسل فعلاً؛ الحقل الغائب أو الفارغ يبقى كما هو
+        $map = [
+            'transport_first_round' => 'gate_transport_first_round',
+            'second_round_all'      => 'gate_second_round_all',
+            'diploma_manual'        => 'gate_diploma_first_round_manual',
+            'diploma_open_at'       => 'gate_diploma_open_at',
+            'diploma_close_at'      => 'gate_diploma_close_at',
+        ];
+        foreach ($map as $field => $key) {
+            if ($request->filled($field)) {
+                DB::table('system_central_settings')->updateOrInsert(['setting_key' => $key], ['setting_value' => (string) $request->input($field), 'updated_at' => now()]);
+            }
+        }
+        if ($request->input('diploma_auto') !== null) {
+            DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_first_round_auto'], ['setting_value' => $request->boolean('diploma_auto') ? '1' : '0', 'updated_at' => now()]);
+        }
 
         return response()->json(['status' => 'success', 'message' => 'تم تحديث حالات بوابات إعلان النتائج بنجاح.']);
     }
