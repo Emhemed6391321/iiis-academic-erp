@@ -21,16 +21,25 @@
         .msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         .msg.err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
         .msg.info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+        .msg.warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
         .msg.okm { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
-        .wrap { overflow-x: auto; }
+        .wrap { overflow: auto; max-height: 72vh; }
         table { border-collapse: collapse; width: 100%; background: #fff; }
         th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; font-size: 14px; vertical-align: middle; }
-        th { background: #e2e8f0; position: sticky; top: 0; }
+        th { background: #e2e8f0; position: sticky; top: 0; z-index: 2; }
         td.num { text-align: center; white-space: nowrap; }
         input.val { width: 90px; padding: 5px 6px; font-size: 15px; border: 1px solid #94a3b8; border-radius: 6px; text-align: center; direction: ltr; }
         input.val:disabled, select:disabled { background: #f1f5f9; color: #64748b; }
         select { padding: 5px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px; background: #fff; }
+        input.val.bad { border-color: #dc2626; background: #fef2f2; }
         tr.dirty td { background: #fffbeb; }
+        tr.failed td { background: #fef2f2; }
+        .sticky-progress { position: sticky; top: 0; z-index: 30; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 14px; }
+        .sticky-progress .track { flex: 1 1 120px; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+        .sticky-progress .fill { height: 100%; background: #16a34a; }
+        .linklike { background: none; border: 0; padding: 0; color: #14268d; text-decoration: underline; cursor: pointer; font: inherit; }
+        .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+        select.st { width: 110px; }
         tr.conflict td { background: #fee2e2; }
         tr.excluded td { color: #94a3b8; }
         .cellmsg { font-size: 12px; color: #b91c1c; display: block; }
@@ -70,6 +79,15 @@
     <div class="msg err" x-show="errorMessage" x-text="errorMessage"></div>
     <div class="msg okm" x-show="notice" x-text="notice"></div>
 
+    <div class="sticky-progress" id="progress-sticky" x-show="sheet.id" x-cloak>
+        <span><b>المُنجَز:</b> <span x-text="progress.filled_required + ' من ' + progress.required"></span></span>
+        <div class="track"><div class="fill" :style="'width:' + progressPercent() + '%'"></div></div>
+        <span class="badge warn" x-show="dirtyCount() > 0" x-text="'لم تُحفظ: ' + dirtyCount()"></span>
+        <span class="badge bad" x-show="failedCount() > 0" x-text="'بها خطأ: ' + failedCount()"></span>
+    </div>
+
+    <div class="msg warn" x-show="sheet.status === 'returned' && sheet.return_reason" x-cloak>أُعيد الكشف إلى الفرع. السبب: <b x-text="sheet.return_reason"></b></div>
+
     <div class="card" id="sheet-header">
         <div class="meta">
             <div><b>المقرر:</b> <span x-text="sheet.subject_name || '...'"></span></div>
@@ -103,14 +121,14 @@
                 <b>نمط الرصد:</b>
                 <span class="badge ok">بالمقرر (هذا الكشف)</span>
                 <label>بالمجموعة:
-                    <select id="group-select" x-model="group" @change="load()">
+                    <select id="group-select" x-model="group" @change="changeGroup()">
                         <option value="">كل الطلبة</option>
                         <template x-for="g in groups" :key="g.id">
                             <option :value="g.id" x-text="g.name"></option>
                         </template>
                     </select>
                 </label>
-                <label>بالطالب:
+                <label x-show="!blind">بالطالب:
                     <select x-model="studentJump" @change="openStudent()">
                         <option value="">اختر طالباً للرصد بكل مقرراته</option>
                         <template x-for="c in cells" :key="c.mark_id">
@@ -120,6 +138,7 @@
                 </label>
             </div>
             <div>
+                <button type="button" class="btn sec" x-show="canBlind" @click="toggleBlind()" :disabled="saving || loading" x-text="blind ? 'إيقاف الرصد المحجوب' : 'الرصد المحجوب'"></button>
                 <button type="button" class="btn sec" @click="syncRoster()" :disabled="saving || syncing || sheet.locked">مزامنة قائمة الطلبة</button>
             </div>
         </div>
@@ -148,13 +167,21 @@
     <div class="card">
         <div class="bar">
             <div class="small">
-                <span x-show="dirtyCount() > 0" x-text="'تعديلات لم تُحفظ: ' + dirtyCount()"></span>
+                <span class="badge warn" x-show="dirtyCount() > 0" x-text="'تعديلات لم تُحفظ: ' + dirtyCount()"></span>
+                <span class="badge bad" x-show="failedCount() > 0" x-text="'خانات بها خطأ: ' + failedCount()"></span>
                 <span x-show="dirtyCount() === 0 && savedAt" x-text="'آخر حفظ: ' + savedAt"></span>
             </div>
             <div>
-                <button type="button" class="btn sec" @click="load()" :disabled="saving">تحديث</button>
+                <button type="button" class="btn sec" @click="reload()" :disabled="saving || loading">تحديث</button>
                 <button type="button" class="btn" @click="save()" :disabled="saving || dirtyCount() === 0" x-text="saving ? 'جارٍ الحفظ...' : 'حفظ الآن'"></button>
             </div>
+        </div>
+
+        <div class="tools">
+            <input type="text" x-model="search" id="student-search" placeholder="بحث عن طالب بالاسم أو الرقم" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:6px;min-width:220px" @keydown.enter.prevent="focusFirstVisible()">
+            <label><input type="checkbox" x-model="onlyEmpty"> الخانات الفارغة فقط</label>
+            <button type="button" class="btn sec" @click="focusNextEmpty()">الخانة الفارغة التالية</button>
+            <span class="small" x-show="blind">الرصد المحجوب: تظهر الأرقام السرية بدل أسماء الطلبة.</span>
         </div>
 
         <div class="wrap">
@@ -162,8 +189,9 @@
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>الطالب</th>
-                        <th>الرقم الأكاديمي</th>
+                        <th x-text="blind ? 'الرقم السري' : 'الطالب'"></th>
+                        <th x-show="!blind">الرقم الأكاديمي</th>
+                        <th x-show="hasSeats()">رقم الجلوس</th>
                         <th>الحالة</th>
                         <th>الدرجة</th>
                         <th>الحد الأعلى</th>
@@ -178,31 +206,37 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="(cell, idx) in cells" :key="cell.mark_id">
-                        <tr :class="{ dirty: cell.dirty, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', locked: sheet.locked && !cell.editable }">
-                            <td class="num" x-text="idx + 1"></td>
+                    <template x-for="cell in visibleCells()" :key="cell.mark_id">
+                        <tr :id="'row-' + cell.mark_id" :class="{ dirty: cell.dirty, failed: cell.bad, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', locked: sheet.locked && !cell.editable }">
+                            <td class="num" x-text="cell.n"></td>
                             <td>
-                                <span x-text="cell.student_name || '-'"></span>
+                                <span x-text="who(cell)"></span>
+                                <span class="badge warn" x-show="cell.dirty && !cell.bad">لم يُحفظ</span>
+                                <span class="badge bad" x-show="cell.bad">لم يُحفظ: خطأ</span>
+                                <span class="badge" x-show="cell.status !== 'VALUE' && cell.status !== 'EMPTY'" x-text="statusName(cell.status)"></span>
                                 <span class="badge" x-show="!cell.is_required">غير مطلوب</span>
                                 <span class="badge warn" x-show="cell.roster_state !== 'ACTIVE'">خارج الكشف</span>
                                 <span class="badge" x-show="sheet.locked && !cell.editable && cell.roster_state === 'ACTIVE'">مقفلة</span>
                                 <span class="badge ok" x-show="sheet.locked && cell.editable">مفتوحة بطلب فك اعتماد</span>
                                 <span class="cellmsg" x-show="cell.message" x-text="cell.message"></span>
                             </td>
-                            <td class="num" x-text="cell.academic_number || '-'"></td>
+                            <td class="num" x-show="!blind" x-text="cell.academic_number || '-'"></td>
+                            <td class="num" x-show="hasSeats()" x-text="cell.seat_number || '-'"></td>
                             <td>
-                                <select x-model="cell.status" :disabled="!cell.editable" @change="onStatus(cell)">
+                                <select class="st" tabindex="-1" x-model="cell.status" :disabled="!cell.editable" @change="onStatus(cell)">
                                     <option value="VALUE">درجة</option>
                                     <option value="EMPTY">فارغة</option>
                                     <option value="ABSENT_EXCUSED">غائب بعذر</option>
-                                    <option value="ABSENT_UNEXCUSED">غائب بدون عذر</option>
+                                    <option value="ABSENT_UNEXCUSED">غائب بلا عذر</option>
                                     <option value="CHEATING">غش</option>
                                 </select>
                             </td>
                             <td class="num">
-                                <input class="val" type="text" inputmode="decimal" autocomplete="off"
-                                       x-model="cell.input" :disabled="!cell.editable || cell.status !== 'VALUE'"
-                                       @input="onInput(cell)" @keydown.enter.prevent="save()">
+                                <input class="val" type="text" inputmode="decimal" autocomplete="off" data-grid="1"
+                                       :class="{ bad: cell.bad }"
+                                       x-model="cell.input" :disabled="!cell.editable || (cell.status !== 'VALUE' && cell.status !== 'EMPTY')"
+                                       @input="onInput(cell, $event)" @change="onCommit(cell)"
+                                       @keydown.enter.prevent="moveFocus($event, 1, cell)" @keydown.arrow-down.prevent="moveFocus($event, 1, cell)" @keydown.arrow-up.prevent="moveFocus($event, -1, cell)">
                             </td>
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
                             <td class="num" x-text="derivedTotal(cell)"></td>
@@ -225,7 +259,7 @@
             </table>
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا يوجد طلاب مقيّدون في هذا الكشف.</div>
-        <div class="small" style="margin-top:8px">المجموع والنتيجة تُحسبان تلقائياً من القواعد المعتمدة ولا تُدخلان يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
+        <div class="small" style="margin-top:8px">المجموع والنتيجة تُحسبان تلقائياً من القواعد المعتمدة ولا تُدخلان يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اكتب غ للغائب بلا عذر، وع للغائب بعذر، وغش للغش.</div>
     </div>
 
     {{-- US3: confirm approval --}}
@@ -248,7 +282,7 @@
             <p>لا يمكن اعتماد الكشف قبل أن يكون لكل طالب درجة أو حالة (غائب أو غش). أدخل ما يلزم لهؤلاء الطلاب ثم أعد الاعتماد.</p>
             <ol>
                 <template x-for="m in missing" :key="m.enrollment_id">
-                    <li x-text="m.name || ('طالب رقم ' + m.enrollment_id)"></li>
+                    <li><button type="button" class="linklike" @click="goToEnrollment(m.enrollment_id)" x-text="missingName(m)"></button></li>
                 </template>
             </ol>
             <div class="actions">
@@ -261,7 +295,7 @@
     <div class="overlay" id="unlock-dialog" x-cloak x-show="dialog === 'unlock'">
         <div class="dialog">
             <h2>طلب فك اعتماد درجة</h2>
-            <p>الطالب: <b x-text="unlockCell.student_name"></b> — الدرجة الحالية: <b x-text="unlockCurrent()"></b>. يفتح قبول الطلب هذه الخانة وحدها، ولا يوافق عليه إلا مدير مكتب الدراسة والامتحانات.</p>
+            <p>الطالب: <b x-text="who(unlockCell)"></b> — الدرجة الحالية: <b x-text="unlockCurrent()"></b>. يفتح قبول الطلب هذه الخانة وحدها، ولا يوافق عليه إلا مدير مكتب الدراسة والامتحانات.</p>
             <label class="small" for="unlock-kind">الدرجة المطلوبة</label>
             <select id="unlock-kind" x-model="unlockForm.status">
                 <option value="VALUE">درجة</option>
@@ -289,7 +323,7 @@
             <ol>
                 <template x-for="c in openCells()" :key="c.mark_id">
                     <li>
-                        <span x-text="c.student_name"></span>
+                        <span x-text="who(c)"></span>
                         <span class="small" x-text="'(' + (c.unlock ? c.unlock.number : '') + ')'"></span>
                         <button type="button" class="btn sec" x-show="!(c.unlock && c.unlock.changed)" @click="toggleConfirm(c.mark_id)" x-text="isConfirmed(c.mark_id) ? 'تم التأكيد: الدرجة صحيحة كما هي' : 'أؤكد أن الدرجة صحيحة كما هي'"></button>
                         <span class="badge ok" x-show="c.unlock && c.unlock.changed">عُدِّلت</span>
@@ -345,6 +379,8 @@ function marksSheetPage(sheetId) {
     const ROUNDS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', central_approved: 'معتمد مركزياً', returned: 'معاد للفرع' };
     const RESULTS = { PASS: 'ناجح', FAIL: 'راسب', ABSENT: 'غائب', EXEMPT: 'معفى', CHEATING: 'غش', INCOMPLETE: 'غير مكتمل' };
+    const MAX_CELLS = 200; // same limit as the server
+    const ENTRY_NAMES = { VALUE: 'درجة', EMPTY: 'فارغة', ABSENT_EXCUSED: 'غائب بعذر', ABSENT_UNEXCUSED: 'غائب بلا عذر', CHEATING: 'غش' };
     const HEADERS = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
     return {
@@ -368,6 +404,14 @@ function marksSheetPage(sheetId) {
         autoSynced: false,  // M-3: the automatic roster sync runs once per page open
         cells: [],
         timer: null,
+        blind: false,        // E8: blind marking (central committee only)
+        canBlind: false,     // E8
+        prevGroup: '',       // E4: the group that is on screen, restored when a switch is refused
+        search: '',          // U11
+        onlyEmpty: false,    // U8
+        firstFocused: false, // U1
+        lastDerivedAt: 0,    // E5
+        derivedTimer: null,  // E5
         // US3 approval state
         dialog: '',
         approving: false,
@@ -415,26 +459,97 @@ function marksSheetPage(sheetId) {
         statusLabel() { return STATUSES[this.sheet.status] || '...'; },
         statusClass() { return this.sheet.status === 'draft' ? 'warn' : (this.sheet.status === 'returned' ? 'bad' : 'ok'); },
         dirtyCount() { return this.cells.filter(c => c.dirty).length; },
+        failedCount() { return this.cells.filter(c => c.bad).length; },
+        progressPercent() { return this.progress.required > 0 ? Math.min(100, Math.round(this.progress.filled_required * 100 / this.progress.required)) : 0; },
+        hasSeats() { return !this.blind && this.cells.some(c => c.seat_number); },
+        statusName(st) { return ENTRY_NAMES[st] || ''; },
+        who(cell) {
+            if (!cell) { return '-'; }
+            if (this.blind) { return cell.confidential_code || '-'; }
+            return cell.student_name || '-';
+        },
+        missingName(m) {
+            const c = this.cells.find(x => Number(x.enrollment_id) === Number(m.enrollment_id));
+            if (this.blind) { return c ? this.who(c) : 'طالب رقم ' + m.enrollment_id; }
+            return m.name || (c ? this.who(c) : 'طالب رقم ' + m.enrollment_id);
+        },
+        digits(v) {
+            return String(v === null || v === undefined ? '' : v)
+                .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+                .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+        },
+        // U5: Arabic-Indic digits and the Arabic decimal mark become plain digits and a dot before anything is checked or sent
+        norm(v) {
+            return this.digits(v).replace(/[\u066B,\u060C]/g, '.').replace(/\s+/g, '').replace(/\.$/, '');
+        },
+        keyOf(cell) { return cell.status + '|' + (cell.status === 'VALUE' ? this.norm(cell.input) : ''); },
+        visibleCells() {
+            const q = this.digits(this.search).trim().toLowerCase();
+            return this.cells.filter(c => {
+                if (this.onlyEmpty && !(c.dirty || (c.wasEmpty && c.editable))) { return false; }
+                if (q) {
+                    const hay = this.digits([this.who(c), this.blind ? '' : c.academic_number, this.blind ? '' : c.seat_number].join(' ')).toLowerCase();
+                    if (!hay.includes(q)) { return false; }
+                }
+                return true;
+            });
+        },
         derivedTotal(cell) {
             return cell.derived && cell.derived.subject_total !== null && cell.derived.subject_total !== undefined ? cell.derived.subject_total : '-';
         },
         derivedResult(cell) { return cell.derived ? (RESULTS[cell.derived.result] || '-') : '-'; },
 
-        decorate(c) {
+        decorate(c, n) {
             return Object.assign({}, c, {
                 input: c.value === null || c.value === undefined ? '' : String(c.value),
-                dirty: false, conflict: false, message: ''
+                dirty: false, conflict: false, message: '', bad: false, n: n, wasEmpty: c.status === 'EMPTY'
             });
+        },
+
+        // E4: a reload never throws away unsaved cells: it saves first and stops when something is still unsaved
+        async reload() {
+            if (this.saving) { return false; }
+            await this.save();
+            if (this.dirtyCount() > 0) {
+                if (!this.errorMessage) { this.errorMessage = 'توجد تعديلات لم تُحفظ. صحّح الخانات المعلَّمة بالأحمر ثم حاول مرة أخرى.'; }
+                return false;
+            }
+            return this.load();
+        },
+        async changeGroup() {
+            const next = this.group;
+            await this.save();
+            if (this.dirtyCount() > 0) {
+                this.group = this.prevGroup;
+                if (!this.errorMessage) { this.errorMessage = 'توجد تعديلات لم تُحفظ. صحّح الخانات المعلَّمة بالأحمر ثم غيّر المجموعة.'; }
+                return;
+            }
+            this.group = next;
+            await this.load();
+        },
+        async toggleBlind() {
+            const was = this.blind;
+            await this.save();
+            if (this.dirtyCount() > 0) {
+                if (!this.errorMessage) { this.errorMessage = 'توجد تعديلات لم تُحفظ. صحّح الخانات المعلَّمة بالأحمر ثم بدّل الوضع.'; }
+                return;
+            }
+            this.blind = !was;
+            if (!(await this.load())) { this.blind = was; }
         },
 
         async load() {
             this.loading = true;
             this.errorMessage = '';
+            let ok = false;
             try {
-                const q = this.group ? '?group=' + encodeURIComponent(this.group) : ''; // US2
+                const params = new URLSearchParams();
+                if (this.group) { params.set('group', this.group); } // US2
+                if (this.blind) { params.set('blind', '1'); }       // E8
+                const q = params.toString() ? '?' + params.toString() : '';
                 const res = await fetch(`/api/v1/marks/sheets/${this.id}${q}`, { headers: HEADERS, credentials: 'same-origin' });
                 const body = await res.json().catch(() => ({}));
-                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return false; }
                 this.groups = body.data.groups || []; // US2
                 this.sheet = body.data.sheet;
                 this.period = body.data.period;
@@ -443,12 +558,28 @@ function marksSheetPage(sheetId) {
                 this.progress = body.data.progress;
                 this.canEnter = !!body.data.can_enter;
                 this.canReapprove = !!body.data.can_reapprove; // US5
-                this.cells = body.data.cells.map(c => this.decorate(c));
+                this.canBlind = !!body.data.can_blind;         // E8
+                // cells still holding unsaved typing keep it when the server copy did not change meanwhile
+                const kept = {};
+                this.cells.filter(c => c.dirty).forEach(c => { kept[c.mark_id] = c; });
+                this.cells = body.data.cells.map((c, i) => {
+                    const fresh = this.decorate(c, i + 1);
+                    const old = kept[fresh.mark_id];
+                    if (old && fresh.editable && Number(old.version) === Number(fresh.version)) {
+                        fresh.status = old.status; fresh.input = old.input; fresh.dirty = true; fresh.bad = old.bad; fresh.message = old.message;
+                    }
+                    return fresh;
+                });
+                this.prevGroup = this.group;
+                this.lastDerivedAt = Date.now();
+                ok = true;
+                this.focusFirstEmptyOnce();
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
             } finally {
                 this.loading = false;
             }
+            return ok;
         },
 
         // M-3 BEGIN: opening an editable sheet pulls late enrollments in silently; GET stays read-only, so the client asks for the sync
@@ -504,53 +635,161 @@ function marksSheetPage(sheetId) {
         },
         // US2 END
 
-        onInput(cell) {
-            cell.dirty = true; cell.conflict = false; cell.message = '';
+        // ---- keyboard flow (U1) ----
+        gridInputs() { return Array.from(document.querySelectorAll('#marks-grid input[data-grid]:not(:disabled)')); },
+        neighbour(el, dir) {
+            const list = this.gridInputs();
+            const i = list.indexOf(el);
+            return i >= 0 ? (list[i + dir] || null) : null;
+        },
+        moveFocus(ev, dir, cell) {
+            const next = this.neighbour(ev.target, dir);
+            if (cell && this.applyCode(cell, true)) { cell.dirty = true; this.schedule(); }
+            if (next) { next.focus(); next.select(); }
+        },
+        focusFirstVisible() {
+            const first = this.gridInputs()[0];
+            if (first) { first.focus(); first.select(); }
+        },
+        focusNextEmpty(silent) {
+            const rows = this.visibleCells();
+            const active = document.activeElement && document.activeElement.closest ? document.activeElement.closest('tr') : null;
+            const curId = active && active.id ? Number(active.id.replace('row-', '')) : null;
+            const isEmpty = c => c.editable && c.roster_state === 'ACTIVE' && c.status === 'EMPTY' && !c.dirty;
+            const at = curId === null ? -1 : rows.findIndex(c => c.mark_id === curId);
+            const target = rows.slice(at + 1).find(isEmpty) || rows.find(isEmpty);
+            if (!target) { if (!silent) { this.notice = 'لا توجد خانات فارغة.'; } return; }
+            this.$nextTick(() => {
+                const row = document.getElementById('row-' + target.mark_id);
+                const input = row ? row.querySelector('input[data-grid]') : null;
+                if (input && !input.disabled) { input.focus(); input.select(); if (row.scrollIntoView) { row.scrollIntoView({ block: 'center' }); } }
+            });
+        },
+        focusFirstEmptyOnce() {
+            if (this.firstFocused) { return; }
+            this.firstFocused = true;
+            if (this.canEnter && !this.sheet.locked) { this.focusNextEmpty(true); }
+        },
+        goToEnrollment(eid) { // U12
+            const c = this.cells.find(x => Number(x.enrollment_id) === Number(eid));
+            this.dialog = '';
+            if (!c) { this.notice = 'الطالب خارج المجموعة المعروضة. اعرض كل الطلبة ثم ابحث عنه.'; return; }
+            this.search = '';
+            this.onlyEmpty = false;
+            this.$nextTick(() => {
+                const row = document.getElementById('row-' + c.mark_id);
+                if (!row) { return; }
+                if (row.scrollIntoView) { row.scrollIntoView({ block: 'center' }); }
+                const input = row.querySelector('input[data-grid]');
+                if (input && !input.disabled) { input.focus(); input.select(); }
+            });
+        },
+
+        // U3: typed codes set the status; a lone letter ghain waits until the cell is committed because the cheating code starts with it
+        applyCode(cell, final) {
+            if (cell.status !== 'VALUE' && cell.status !== 'EMPTY') { return false; }
+            const v = String(cell.input === null || cell.input === undefined ? '' : cell.input).trim();
+            const codes = { 'غش': 'CHEATING', 'ع': 'ABSENT_EXCUSED' };
+            if (final) { codes['غ'] = 'ABSENT_UNEXCUSED'; }
+            if (!codes[v]) { return false; }
+            cell.status = codes[v];
+            cell.input = '';
+            return true;
+        },
+
+        // E2 / U4: one cell checked in the browser the same way the server checks it
+        checkCell(cell, final) {
+            if (cell.status === 'VALUE' || cell.status === 'EMPTY') {
+                const v = this.norm(cell.input);
+                if (v === '') {
+                    if (final) { cell.status = 'EMPTY'; return { payload: { mark_id: cell.mark_id, status: 'EMPTY', expected_version: cell.version } }; }
+                    return {};
+                }
+                if (!final && String(cell.input).trim() === 'غ') { return {}; }
+                if (!/^\d+(\.\d{1,2})?$/.test(v)) { return { error: 'الدرجة رقم غير سالب بمنزلتين عشريتين كحد أقصى.' }; }
+                if (cell.max_value !== null && cell.max_value !== undefined && Math.round(parseFloat(v) * 100) > Math.round(Number(cell.max_value) * 100)) {
+                    return { error: 'الدرجة أكبر من الحد الأعلى (' + Number(cell.max_value) + ').' };
+                }
+                cell.status = 'VALUE';
+                return { payload: { mark_id: cell.mark_id, status: 'VALUE', expected_version: cell.version, value: v } };
+            }
+            return { payload: { mark_id: cell.mark_id, status: cell.status, expected_version: cell.version } };
+        },
+
+        onInput(cell, ev) {
+            cell.dirty = true; cell.conflict = false; cell.message = ''; cell.bad = false;
+            const next = ev && ev.target ? this.neighbour(ev.target, 1) : null;
+            if (this.applyCode(cell, false) && next) { this.$nextTick(() => { next.focus(); next.select(); }); }
+            if (cell.status === 'EMPTY' && this.norm(cell.input) !== '') { cell.status = 'VALUE'; }
+            const r = this.checkCell(cell, false);
+            if (r.error) { cell.bad = true; cell.message = r.error; }
             this.schedule();
+        },
+        onCommit(cell) {
+            if (this.applyCode(cell, true)) { cell.dirty = true; this.schedule(); }
         },
         onStatus(cell) {
             if (cell.status !== 'VALUE') { cell.input = ''; }
-            this.onInput(cell);
+            this.onInput(cell, null);
         },
         schedule() {
             clearTimeout(this.timer);
             this.timer = setTimeout(() => this.save(), 1500);
         },
 
-        payloadFor(cell) {
-            const out = { mark_id: cell.mark_id, status: cell.status, expected_version: cell.version };
-            if (cell.status === 'VALUE') { out.value = String(cell.input).trim().replace(',', '.'); }
-            return out;
-        },
-
         async save() {
             clearTimeout(this.timer);
-            const dirty = this.cells.filter(c => c.dirty && c.editable);
-            if (this.saving || dirty.length === 0) { return; }
+            if (this.saving) { return; }
+            // E2: bad cells stay out of the batch and are flagged at the input; the rest is saved (at most 200 cells)
+            const batch = [];
+            this.cells.filter(c => c.dirty && c.editable && !c.bad).forEach(c => {
+                if (batch.length >= MAX_CELLS) { return; }
+                this.applyCode(c, true);
+                const r = this.checkCell(c, true);
+                if (r.error) { c.bad = true; c.message = r.error; return; }
+                batch.push({ cell: c, payload: r.payload, key: this.keyOf(c) });
+            });
+            if (batch.length === 0) {
+                if (this.failedCount() > 0) { this.errorMessage = 'بعض الخانات بها خطأ ولم تُحفظ. صحّحها المعلَّمة بالأحمر.'; }
+                return;
+            }
             this.saving = true;
             this.errorMessage = '';
             this.notice = '';
             try {
                 const res = await fetch(`/api/v1/marks/sheets/${this.id}/marks`, {
                     method: 'POST', headers: HEADERS, credentials: 'same-origin',
-                    body: JSON.stringify({ batch_uuid: this.uuid(), cells: dirty.map(c => this.payloadFor(c)) })
+                    body: JSON.stringify({ batch_uuid: this.uuid(), cells: batch.map(b => b.payload) })
                 });
                 const body = await res.json().catch(() => ({}));
                 if (res.ok) {
                     const versions = {};
                     body.data.cells.forEach(c => { versions[c.mark_id] = c.version; });
-                    dirty.forEach(c => { c.version = versions[c.mark_id] || c.version; c.dirty = false; c.message = ''; });
+                    batch.forEach(b => {
+                        const c = b.cell;
+                        c.version = versions[c.mark_id] || c.version;
+                        // E3: only a cell that still holds what was sent is clean; a later edit stays unsaved
+                        if (this.keyOf(c) === b.key) { c.dirty = false; c.message = ''; c.bad = false; }
+                    });
                     this.savedAt = new Date().toLocaleTimeString('ar-LY');
                     this.notice = 'تم حفظ الدرجات.';
-                    await this.refreshDerived();
+                    if (this.failedCount() > 0) { this.errorMessage = 'بعض الخانات بها خطأ ولم تُحفظ. صحّحها المعلَّمة بالأحمر.'; }
+                    this.scheduleDerived();
+                    if (this.cells.some(c => c.dirty && c.editable && !c.bad)) { this.schedule(); }
                 } else if (res.status === 409) {
                     this.applyConflicts(body);
                 } else if (res.status === 422 && body.errors && body.errors.cells) {
                     body.errors.cells.forEach(e => {
                         const cell = this.cells.find(c => c.mark_id === e.mark_id);
-                        if (cell) { cell.message = e.message; }
+                        if (cell) { cell.message = e.message; cell.bad = true; }
                     });
                     this.errorMessage = body.message || 'تعذّر الحفظ، راجع الخانات المعلَّمة.';
+                    if (this.cells.some(c => c.dirty && c.editable && !c.bad)) { this.schedule(); }
+                } else if (res.status === 429) {
+                    // E5: too many requests; the edits stay on screen and are saved again after a pause
+                    const wait = Math.max(5, parseInt(res.headers.get('Retry-After'), 10) || 10);
+                    this.errorMessage = 'الطلبات كثيرة في وقت قصير. ستُعاد محاولة الحفظ تلقائياً بعد ' + wait + ' ثوانٍ.';
+                    this.timer = setTimeout(() => this.save(), wait * 1000);
                 } else if (res.status === 503) {
                     this.errorMessage = body.message || 'النظام مشغول حالياً. ستُعاد محاولة الحفظ بعد لحظات.';
                     this.timer = setTimeout(() => this.save(), 3000);
@@ -582,9 +821,17 @@ function marksSheetPage(sheetId) {
             this.errorMessage = 'لم يُحفظ شيء: عُدّلت بعض الخانات من مستخدم آخر. الخانات المعلَّمة بالأحمر حُدّثت بقيمها الحالية.';
         },
 
+        // E5: the derived preview is refetched at most once every 10 seconds, not after every save
+        scheduleDerived() {
+            if (this.derivedTimer) { return; }
+            const wait = Math.max(0, this.lastDerivedAt + 10000 - Date.now());
+            this.derivedTimer = setTimeout(() => { this.derivedTimer = null; this.refreshDerived(); }, wait);
+        },
         async refreshDerived() {
+            this.lastDerivedAt = Date.now();
             try {
-                const res = await fetch(`/api/v1/marks/sheets/${this.id}`, { headers: HEADERS, credentials: 'same-origin' });
+                const q = this.group ? '?group=' + encodeURIComponent(this.group) : '';
+                const res = await fetch(`/api/v1/marks/sheets/${this.id}${q}`, { headers: HEADERS, credentials: 'same-origin' });
                 if (!res.ok) { return; }
                 const body = await res.json();
                 this.progress = body.data.progress;
@@ -600,6 +847,7 @@ function marksSheetPage(sheetId) {
             if (status === 403) { return 'ليست لديك صلاحية لهذا الإجراء.'; }
             if (status === 404) { return 'الكشف غير موجود أو لا يتبع فرعك.'; }
             if (status === 401) { return 'انتهت الجلسة، سجّل الدخول من جديد.'; }
+            if (status === 429) { return 'الطلبات كثيرة في وقت قصير. انتظر لحظات ثم أعد المحاولة.'; }
             return body.message || 'حدث خطأ غير متوقع، أعد المحاولة.';
         },
 
@@ -610,7 +858,10 @@ function marksSheetPage(sheetId) {
             this.notice = '';
             this.errorMessage = '';
             await this.save(); // unsaved edits are saved first so the approval sees them
-            if (this.dirtyCount() > 0) { return; }
+            if (this.dirtyCount() > 0) {
+                if (!this.errorMessage) { this.errorMessage = 'توجد خانات لم تُحفظ. صحّحها ثم أعد الاعتماد.'; }
+                return;
+            }
             await this.load();
             this.dialog = 'confirm';
         },
@@ -728,11 +979,11 @@ function marksSheetPage(sheetId) {
             this.histBusy = true;
             this.histError = '';
             this.histEntries = [];
-            this.histTitle = cell ? 'سجل خانة: ' + (cell.student_name || '') : 'سجل الكشف';
+            this.histTitle = cell ? 'سجل خانة: ' + (this.who(cell) === '-' ? '' : this.who(cell)) : 'سجل الكشف';
             const q = new URLSearchParams({ sheet: this.id });
-            if (cell) { q.set('enrollment', cell.enrollment_id); q.set('subject', this.sheet.subject_id); }
+            if (cell) { q.set('enrollment', cell.enrollment_id); q.set('subject', this.sheet.subject_id); } else { q.set('sheet_only', '1'); } // E13
             const names = {};
-            this.cells.forEach(c => { names[c.enrollment_id] = c.student_name; });
+            this.cells.forEach(c => { names[c.enrollment_id] = this.who(c) === '-' ? '' : this.who(c); });
             try {
                 const res = await fetch('/api/v1/marks/audit?' + q.toString(), { headers: HEADERS, credentials: 'same-origin' });
                 const body = await res.json().catch(() => ({}));

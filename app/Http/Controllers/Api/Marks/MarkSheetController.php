@@ -77,11 +77,14 @@ class MarkSheetController extends Controller
         }
 
         // US6: the seat number of each student; ?blind=1 (central committee only) swaps the identity for the confidential number
-        return $this->ok('', app(\App\Services\Marks\SheetIdentityOverlay::class)->apply(
+        $payload = app(\App\Services\Marks\SheetIdentityOverlay::class)->apply(
             $this->views->build($sheet, $request->user(), $group),
             $request->user(),
             $request->boolean('blind'),
-        ));
+        );
+        $payload['can_blind'] = \App\Services\Marks\SheetIdentityOverlay::mayBlind($request->user()); // E8
+
+        return $this->ok('', $payload);
     }
 
     /** A branch user always works in their own branch (naming another one is a 404); HQ must name the branch. */
