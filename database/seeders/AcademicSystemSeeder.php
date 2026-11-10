@@ -204,6 +204,7 @@ class AcademicSystemSeeder extends Seeder
         // The seeded matrices above use sync(), which would detach permissions added by later migrations.
         // Re-apply feature 002's grants (idempotent) so fresh installs and tests match production.
         (require database_path('migrations/2026_11_12_000003_add_registration_permissions_and_roles.php'))->up();
+        (require database_path('migrations/2026_11_12_000010_add_student_requests_submit_permission.php'))->up();
 
         // Feature 003: the 9 academic permissions and the hq_documents_unit_head role (idempotent, same as the migration).
         (require database_path('migrations/2026_11_20_000013_add_studies_exams_roles_and_permissions.php'))->up();
