@@ -57,7 +57,8 @@
             <div x-show="issued" class="rounded-xl border border-blue-300 bg-blue-50 text-blue-900 p-3 text-xs font-bold space-y-2" data-od-result>
                 <div>تم الإصدار. الرقم التسلسلي: <span class="font-mono" x-text="issued ? issued.serial_label : ''"></span></div>
                 <div x-show="issued && issued.status === 'PENDING_CENTRAL'">بانتظار الاعتماد المركزي قبل أن تصبح الوثيقة سارية.</div>
-                <a x-show="issued" :href="issued ? issued.download_url : '#'" target="_blank" rel="noopener" class="inline-block px-4 py-1.5 rounded-lg border border-blue-400 text-[11px] font-black">عرض الوثيقة للطباعة</a>
+                <button type="button" data-od-action="print-issued" x-show="issued && issued.status === 'VALID' && !issuedPrinted" @click="printIssued()" :disabled="busy" class="inline-block px-4 py-1.5 rounded-lg border border-blue-400 text-[11px] font-black disabled:opacity-50">عرض الوثيقة للطباعة</button>
+                <div x-show="issuedPrinted">طُبعت الوثيقة. لطباعتها مرة أخرى استخدم الأرشيف وأدخل السبب.</div>
             </div>
         </div>
 
@@ -88,12 +89,30 @@
                     @endforeach
                 </select></label>
             <div class="flex items-end gap-2">
-                <button type="button" data-od-action="print-seat-list" @click="printSeatList()" :disabled="!sheets.year || !sheets.level" class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">طباعة قائمة أرقام الجلوس</button>
+                <button type="button" data-od-action="print-seat-list" @click="printSeatList()" :disabled="!sheets.year || !sheets.level || (sheets.scope !== 'CENTRAL' && sheets.branchRequired && !sheets.branch)" class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">طباعة قائمة أرقام الجلوس</button>
             </div>
             <div class="flex items-end gap-2">
                 <button type="button" data-od-action="load-mark-sheets" @click="loadMarkSheets()" :disabled="!sheets.year || !sheets.level" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">عرض كشوف الرصد</button>
             </div>
         </div>
+        @if(auth()->user()->hasGlobalAccessScope())
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3" data-od-sheet-central>
+            <label class="text-xs font-bold space-y-1"><span>الفرع</span>
+                <select x-model="sheets.branch" data-od-sheet-branch class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر الفرع</option>
+                    @foreach(\App\Models\Branch::query()->orderBy('name')->get(['id', 'name']) as $b)
+                    <option value="{{ $b->id }}">{{ $b->name }}</option>
+                    @endforeach
+                </select></label>
+            @if(auth()->user()->hasPermission('documents.issue_central'))
+            <label class="text-xs font-bold space-y-1"><span>نوع القائمة</span>
+                <select x-model="sheets.scope" data-od-sheet-scope class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="BRANCH">قائمة الفرع</option>
+                    <option value="CENTRAL">قائمة الدبلوم المركزية</option>
+                </select></label>
+            @endif
+        </div>
+        @endif
         <div x-show="sheets.list.length" class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right"><tbody>
                 <template x-for="m in sheets.list" :key="m.id">
@@ -117,30 +136,30 @@
 
         <div x-show="staleCount > 0" class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-xs font-bold" data-od-stale-banner>
             <span x-text="staleCount"></span> وثيقة سارية تغيّرت نتائجها بعد إصدارها؛ يُنصح بإعادة إصدارها.
-            <button type="button" class="underline mr-2" @click="filters.stale = !filters.stale; loadArchive()" x-text="filters.stale ? 'عرض الكل' : 'عرض هذه الوثائق'"></button>
+            <button type="button" class="underline mr-2" @click="filters.stale = !filters.stale; loadArchive(1)" x-text="filters.stale ? 'عرض الكل' : 'عرض هذه الوثائق'"></button>
         </div>
 
         @if(auth()->user()->hasPermission('documents.approve_central'))
         <div class="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 p-3 text-xs font-bold flex flex-wrap items-center gap-3" data-od-pending-approval>
             <span>وثائق بانتظار اعتمادك المركزي (كشف سنوات النقل وغيره مما يتطلب اعتماداً مركزياً).</span>
-            <button type="button" data-od-action="show-pending" @click="filters.status = 'PENDING_CENTRAL'; filters.stale = false; loadArchive()" class="px-3 py-1 rounded-lg border border-emerald-400 text-[11px] font-black">عرض القائمة</button>
+            <button type="button" data-od-action="show-pending" @click="filters.status = 'PENDING_CENTRAL'; filters.stale = false; loadArchive(1)" class="px-3 py-1 rounded-lg border border-emerald-400 text-[11px] font-black">عرض القائمة</button>
         </div>
         @endif
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <label class="text-xs font-bold space-y-1"><span>الرقم التسلسلي</span>
-                <input type="text" x-model="filters.serial" @keydown.enter.prevent="loadArchive()" data-od-filter-serial class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <input type="text" x-model="filters.serial" @keydown.enter.prevent="loadArchive(1)" data-od-filter-serial class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="text-xs font-bold space-y-1"><span>اسم الطالب</span>
-                <input type="text" x-model="filters.student" @keydown.enter.prevent="loadArchive()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
+                <input type="text" x-model="filters.student" @keydown.enter.prevent="loadArchive(1)" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="text-xs font-bold space-y-1"><span>الحالة</span>
-                <select x-model="filters.status" @change="loadArchive()" class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                <select x-model="filters.status" @change="loadArchive(1)" class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">كل الحالات</option>
                     <option value="VALID">سارية</option>
                     <option value="PENDING_CENTRAL">بانتظار الاعتماد المركزي</option>
                     <option value="REVOKED">ملغاة</option>
                     <option value="REISSUED">أُعيد إصدارها</option>
                 </select></label>
-            <div class="flex items-end"><button type="button" data-od-action="archive-search" @click="loadArchive()" :disabled="archiveBusy" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">بحث</button></div>
+            <div class="flex items-end"><button type="button" data-od-action="archive-search" @click="loadArchive(1)" :disabled="archiveBusy" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">بحث</button></div>
         </div>
 
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
@@ -173,6 +192,12 @@
                     <tr x-show="!archive.length"><td colspan="6" class="px-3 py-4 text-center text-slate-500 font-bold">لا توجد وثائق مطابقة.</td></tr>
                 </tbody>
             </table>
+        </div>
+
+        <div x-show="archiveLast > 1" class="flex items-center gap-3 text-xs font-bold" data-od-archive-pager>
+            <button type="button" @click="loadArchive(archivePage - 1)" :disabled="archivePage <= 1 || archiveBusy" class="px-3 py-1 rounded-lg border disabled:opacity-50">السابق</button>
+            <span>صفحة <span x-text="archivePage"></span> من <span x-text="archiveLast"></span></span>
+            <button type="button" @click="loadArchive(archivePage + 1)" :disabled="archivePage >= archiveLast || archiveBusy" class="px-3 py-1 rounded-lg border disabled:opacity-50">التالي</button>
         </div>
 
         <div x-show="action" class="rounded-xl border border-slate-300 p-4 space-y-3" data-od-reason-dialog>

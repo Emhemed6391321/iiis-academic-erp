@@ -28,7 +28,9 @@ class ReportSettingController extends Controller
             'periodic_due_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
         ], [
             'outlier_threshold.integer' => 'حد الشذوذ رقم صحيح.', 'outlier_threshold.min' => 'حد الشذوذ لا يقل عن 1.',
-            'export_row_cap.integer' => 'سقف التصدير رقم صحيح.', 'periodic_due_days.integer' => 'مهلة التقرير الدوري رقم صحيح.',
+            'outlier_threshold.max' => 'حد الشذوذ لا يزيد على 100.',
+            'export_row_cap.integer' => 'سقف التصدير رقم صحيح.', 'export_row_cap.min' => 'سقف التصدير لا يقل عن 1.', 'export_row_cap.max' => 'سقف التصدير لا يزيد على 1000000.',
+            'periodic_due_days.integer' => 'مهلة التقرير الدوري رقم صحيح.', 'periodic_due_days.min' => 'مهلة التقرير الدوري لا تقل عن يوم.', 'periodic_due_days.max' => 'مهلة التقرير الدوري لا تزيد على 365 يوماً.',
         ]);
 
         DB::transaction(function () use ($data, $request): void {

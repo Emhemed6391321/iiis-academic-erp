@@ -192,6 +192,9 @@ class DocumentIssuanceService
             if ($d->status !== IssuedDocument::STATUS_PENDING_CENTRAL) {
                 throw new DocumentActionRefused('DOCUMENT_STATE', 'الاعتماد المركزي لا يُطبَّق إلا على وثيقة بانتظار الاعتماد.');
             }
+            if ((int) $d->issued_by === (int) $actor->id) {
+                throw new DocumentActionRefused('SELF_APPROVAL', 'لا يمكنك اعتماد وثيقة أصدرتها بنفسك. يعتمدها مستخدم آخر.', 403);
+            }
             $d->forceFill(['status' => IssuedDocument::STATUS_VALID, 'approved_central_by' => $actor->id, 'approved_central_at' => now()])->save();
             $auditId = $this->audit->record(new AuditRecord(
                 eventType: 'DOCUMENT_CENTRAL_APPROVED', entityType: 'issued_document', entityId: $d->id,

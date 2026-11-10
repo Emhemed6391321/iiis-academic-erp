@@ -36,8 +36,11 @@ class PeriodicReportController extends Controller
             'classes_per_stage' => ['nullable', 'array'],
             'classes_per_stage.*' => ['integer', 'min:0', 'max:1000'],
         ], [
-            'academic_year_id.required' => 'حدّد العام الدراسي.', 'actual_start_date.date' => 'تاريخ البدء غير صالح.',
-            'final_exam_entrants.integer' => 'عدد المتقدمين رقم صحيح.', 'classes_per_stage.*.integer' => 'عدد الفصول رقم صحيح.',
+            'academic_year_id.required' => 'حدّد العام الدراسي.', 'academic_year_id.integer' => 'العام الدراسي غير صالح.', 'academic_year_id.exists' => 'العام الدراسي غير موجود.',
+            'actual_start_date.date' => 'تاريخ البدء غير صالح.',
+            'partial_exams.array' => 'بيانات الامتحانات الجزئية غير صالحة.', 'partial_exams.partial_held.boolean' => 'قيمة الامتحانات الجزئية غير صالحة.', 'partial_exams.semester_held.boolean' => 'قيمة الامتحانات الفصلية غير صالحة.',
+            'final_exam_entrants.integer' => 'عدد المتقدمين رقم صحيح.', 'final_exam_entrants.min' => 'عدد المتقدمين لا يقل عن صفر.', 'final_exam_entrants.max' => 'عدد المتقدمين كبير جداً.',
+            'classes_per_stage.array' => 'بيانات الفصول غير صالحة.', 'classes_per_stage.*.integer' => 'عدد الفصول رقم صحيح.', 'classes_per_stage.*.min' => 'عدد الفصول لا يقل عن صفر.', 'classes_per_stage.*.max' => 'عدد الفصول كبير جداً.',
         ]);
         $levelIds = DB::table('study_years')->pluck('id')->map(fn ($v) => (string) $v)->all();
         foreach (array_keys($data['classes_per_stage'] ?? []) as $levelId) {

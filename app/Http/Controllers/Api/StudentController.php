@@ -82,6 +82,7 @@ class StudentController extends Controller
             $query->where(function ($q) use ($s) {
                 $q->where('first_name', 'like', "%{$s}%")
                   ->orWhere('family_name', 'like', "%{$s}%")
+                  ->orWhere(fn ($n) => $n->whereNameMatches((string) $s))
                   ->orWhere('national_id', 'like', "%{$s}%")
                   ->orWhere('academic_number', 'like', "%{$s}%")
                   ->orWhere('ministry_student_id', 'like', "%{$s}%")

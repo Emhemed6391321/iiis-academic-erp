@@ -41,6 +41,20 @@ class Student extends Model
     /** تصنيفات الجنسية التي تعني أن الطالب ليبي. */
     public const LIBYAN_CATEGORIES = ['LIBYAN', 'LIBYAN_NO_NATIONAL_ID'];
 
+    /** Every word of the term must appear in one of the four name parts, so a full name of several words finds the student. */
+    public function scopeWhereNameMatches($query, string $term)
+    {
+        $words = preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return $query->where(function ($q) use ($words) {
+            foreach ($words as $word) {
+                $like = '%' . $word . '%';
+                $q->where(fn ($w) => $w->where('first_name', 'like', $like)->orWhere('father_name', 'like', $like)
+                    ->orWhere('grandfather_name', 'like', $like)->orWhere('family_name', 'like', $like));
+            }
+        });
+    }
+
     /** Students holding an official enrollment (excludes drafts, pending and rejected files). */
     public function scopeEnrolled($query)
     {

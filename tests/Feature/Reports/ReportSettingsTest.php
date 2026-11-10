@@ -42,4 +42,12 @@ class ReportSettingsTest extends ReportsTestCase
         $this->closeModule();
         $this->actingAs($this->hq())->getJson('/api/v1/reports/settings')->assertStatus(423);
     }
+
+    public function test_validation_messages_are_in_arabic(): void
+    {
+        foreach ([['outlier_threshold', 500], ['export_row_cap', 0], ['export_row_cap', 99999999], ['periodic_due_days', 0], ['periodic_due_days', 999]] as [$key, $value]) {
+            $msg = $this->actingAs($this->hq())->putJson('/api/v1/reports/settings', [$key => $value])->assertStatus(422)->json("errors.$key.0");
+            $this->assertMatchesRegularExpression('/[\x{0600}-\x{06FF}]/u', $msg, "$key=$value: $msg");
+        }
+    }
 }

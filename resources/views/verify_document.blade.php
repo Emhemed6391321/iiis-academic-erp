@@ -319,44 +319,10 @@
                         </div>
 
                         <div class="info-item">
-                            <div class="label">الرقم الأكاديمي</div>
-                            <div class="value" style="font-family: 'JetBrains Mono', monospace;">
-                                {{ $result['document']['student_code'] }}</div>
-                        </div>
-
-                        <div class="info-item">
-                            <div class="label">الفرع الأكاديمي المصدر</div>
-                            <div class="value">{{ $result['document']['branch'] }}</div>
-                        </div>
-
-                        <div class="info-item">
-                            <div class="label">التخصص والبرنامج</div>
-                            <div class="value">{{ $result['document']['department'] }}</div>
-                        </div>
-
-                        <div class="info-item">
-                            <div class="label">المرحلة الدراسية</div>
-                            <div class="value">{{ $result['document']['study_year'] }}</div>
-                        </div>
-
-                        <div class="info-item">
                             <div class="label">تاريخ الإصدار الرسمي</div>
                             <div class="value" style="font-family: 'JetBrains Mono', monospace;">
                                 {{ $result['document']['issue_date'] }}</div>
                         </div>
-
-                        <div class="info-item full-width">
-                            <div class="label">صفة المعتمد / الموقع</div>
-                            <div class="value">{{ $result['document']['signatory_position'] }}</div>
-                        </div>
-                    </div>
-
-                    <div class="crypto-box">
-                        <div class="title">
-                            <span>التوقيع الرقمي المعتمد (HMAC-SHA256 Digital Signature)</span>
-                            <span class="cert-seal">🔒 موقّعة رقمياً ومحمية من التعديل</span>
-                        </div>
-                        <code>{{ $result['document']['full_hash'] }}</code>
                     </div>
 
                     <div class="privacy-badge">
@@ -385,11 +351,6 @@
                             <div class="label">اسم الطالب</div>
                             <div class="value">{{ $result['document']['student_name'] ?? '—' }}</div>
                         </div>
-                        <div class="info-item full-width">
-                            <div class="label">سبب وحالة الاستبدال الإداري</div>
-                            <div class="value" style="color: var(--amber-text);">
-                                {{ $result['replacement_note'] ?? 'تم استبدال الوثيقة بوثيقة أحدث' }}</div>
-                        </div>
                     </div>
                 </div>
 
@@ -411,11 +372,6 @@
                         <div class="info-item">
                             <div class="label">اسم الطالب</div>
                             <div class="value">{{ $result['document']['student_name'] ?? '—' }}</div>
-                        </div>
-                        <div class="info-item full-width">
-                            <div class="label">سبب الإلغاء الإداري</div>
-                            <div class="value" style="color: var(--rose-text);">
-                                {{ $result['revocation_note'] ?? 'تم إبطال سريان الوثيقة' }}</div>
                         </div>
                     </div>
                 </div>
