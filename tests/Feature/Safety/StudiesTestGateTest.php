@@ -115,6 +115,15 @@ class StudiesTestGateTest extends AcademicTestCase
         $this->years()->assertStatus(423);
     }
 
+    public function test_the_department_page_says_how_to_unlock_until_it_is_unlocked(): void
+    {
+        $this->closeGate();
+
+        $this->actingAs($this->admin(), 'web')->get('/')->assertSee('data-studies-hub-locked', false);
+        $this->unlock();
+        $this->actingAs($this->admin(), 'web')->get('/')->assertDontSee('data-studies-hub-locked', false);
+    }
+
     public function test_the_sidebar_group_appears_only_after_unlocking(): void
     {
         $this->closeGate();
