@@ -37,7 +37,7 @@ class MarksPortabilityTest extends TestCase
 
     public function test_the_scanned_directories_are_populated(): void
     {
-        $this->assertCount(8, glob(database_path('migrations/2026_12_01_*.php')), 'six 004 migrations + M-10 audit grant + M-6 period cap column');
+        $this->assertCount(9, glob(database_path('migrations/2026_12_01_*.php')), 'six 004 migrations + M-10 audit grant + M-6 period cap column + second-round criteria');
         $this->assertNotEmpty(glob(app_path('Models/Marks/*.php')));
         $this->assertNotEmpty(glob(app_path('Services/Marks/*.php')));
     }
