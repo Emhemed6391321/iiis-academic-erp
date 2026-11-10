@@ -60,6 +60,7 @@ class StudentFileController extends Controller
             'documents',
             'transfers.fromBranch',
             'transfers.toBranch',
+            'legacyNumbers',
         ]);
 
         // إحصائيات الحضور
@@ -460,6 +461,13 @@ class StudentFileController extends Controller
             Storage::disk('public')->delete($filePath);
         }
         $document->delete();
+
+        // The student row must not keep pointing at the file that was just removed.
+        if ($document->document_type === 'PERSONAL_PHOTO' && $student->profile_photo_path === $filePath) {
+            $student->update(['profile_photo_path' => null]);
+        } elseif ($document->document_type === 'DISABILITY_MEDICAL_REP' && $student->medical_report_path === $filePath) {
+            $student->update(['medical_report_path' => null]);
+        }
 
         // US8: removing the medical report removes the computer exemption (derived flag).
         app(\App\Services\Registration\ComputerExemptionService::class)->sync($student);
@@ -932,20 +940,12 @@ class StudentFileController extends Controller
 
     public function sendGuardianCredentials(Student $student): JsonResponse
     {
-        if (empty($student->guardian_phone)) {
-            return response()->json(['success' => false, 'message' => 'رقم هاتف ولي الأمر غير مسجل بملف الطالب.'], 422);
-        }
-
-        // توليد كلمة مرور عشوائية آمنة
-        $newPassword = strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
-
-        // TODO: ربط مزود SMS هنا
-        // SmsService::send($student->guardian_phone, "بيانات دخول الطالب {$student->full_name} ...");
-
+        // No SMS provider is connected yet, so nothing is sent and the answer must not claim it was.
         return response()->json([
-            'success' => true,
-            'message' => "تم إرسال رسالة نصية إلى ولي الأمر على الرقم ({$student->guardian_phone}) — [وضع اختبار: خدمة SMS قيد الربط].",
-        ]);
+            'success' => false,
+            'code' => 'NOT_AVAILABLE',
+            'message' => 'إرسال الرسائل النصية غير متاح بعد. لم يُرسل شيء.',
+        ], 501);
     }
 
     // ===================================================================

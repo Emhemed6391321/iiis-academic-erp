@@ -541,14 +541,14 @@ class StudentController extends Controller
             'father_name' => 'required|string|max:50',
             'grandfather_name' => 'required|string|max:50',
             'family_name' => 'required|string|max:50',
-            'mother_name' => 'required|string|max:100',
+            'mother_name' => 'nullable|string|max:100',
             'gender' => 'required|in:MALE,FEMALE',
             'birth_date' => ['required', 'date'],
             'birth_place' => 'required|string|max:100',
             'nationality' => $this->nationalityRules($request, $student->nationality),
             'religion' => 'nullable|string|max:50',
-            'phone' => 'required|string|max:30',
-            'guardian_phone' => 'required|string|max:30',
+            'phone' => 'nullable|string|max:30',
+            'guardian_phone' => 'nullable|string|max:30',
             'guardian_name' => 'nullable|string|max:100',
             'guardian_relationship' => 'nullable|string|max:50',
             'emergency_contact' => 'nullable|string|max:50',
@@ -592,7 +592,8 @@ class StudentController extends Controller
         if ($user && $user->hasGlobalAccessScope()) {
             $rules['branch_id'] = 'nullable|exists:branches,id';
             $rules['academic_number'] = 'nullable|string|max:50|unique:students,academic_number,' . $student->id;
-            $rules['academic_status'] = 'nullable|string|max:50';
+            // Only a known status code is accepted; the value already stored stays accepted so an untouched legacy value never blocks a save.
+            $rules['academic_status'] = ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::in(array_values(array_unique(array_filter(array_merge(array_keys(Student::ENROLLMENT_STATUS_LABELS), [$student->academic_status])))))];
         }
 
         $validated = $request->validate($rules);

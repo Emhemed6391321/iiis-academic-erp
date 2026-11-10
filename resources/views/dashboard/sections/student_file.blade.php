@@ -157,7 +157,7 @@
                                         </button>
 
                                         <!-- التقرير التفصيلي السري -->
-                                        <button @click="openConfidentialReportModal(studentFile.student)"
+                                        <button x-show="hasPermission('reports.print_official')" @click="openConfidentialReportModal(studentFile.student)"
                                                 class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-rose-600 to-rose-700 hover:brightness-110 text-white flex items-center justify-center gap-1.5 transition-all shadow-md shadow-rose-900/20 cursor-pointer">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                             <span>التقرير السري الشامل 🔒</span>
@@ -171,7 +171,7 @@
                                             </button>
 
                                             <!-- تعديل -->
-                                            <button @click="openEditStudentModal(studentFile.student)"
+                                            <button x-show="hasPermission('students.create')" @click="openEditStudentModal(studentFile.student)"
                                                     class="px-2.5 py-2 rounded-[10px] text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white flex items-center justify-center gap-1 transition-all shadow-xs cursor-pointer">
                                                 <span>تعديل ✏️</span>
                                             </button>
@@ -187,13 +187,13 @@
 
                                         <!-- أرشفة / استرجاع من الأرشيف -->
                                         <div>
-                                            <template x-if="studentFile.student && studentFile.student.is_archived">
+                                            <template x-if="studentFile.student && studentFile.student.is_archived && hasPermission('students.archive|students.create')">
                                                 <button @click="restoreStudentFromArchive(studentFile.student)"
                                                         class="w-full px-2.5 py-2 rounded-[10px] text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
                                                     <span>♻️ استرجاع من الأرشيف</span>
                                                 </button>
                                             </template>
-                                            <template x-if="studentFile.student && !studentFile.student.is_archived">
+                                            <template x-if="studentFile.student && !studentFile.student.is_archived && hasPermission('students.archive|students.create')">
                                                 <button @click="openArchiveStudentModal(studentFile.student)"
                                                         class="w-full px-2.5 py-2 rounded-[10px] text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
                                                     <span>📦 أرشفة ملف الطالب</span>
@@ -243,7 +243,7 @@
                                             <span class="w-2 h-5 rounded-full bg-[#2b78a5]"></span>
                                             <span>البيانات الشخصية والمدنية (Civil & Identity)</span>
                                         </h4>
-                                        <button @click="openEditStudentModal(studentFile.student)" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1">
+                                        <button x-show="hasPermission('students.create')" @click="openEditStudentModal(studentFile.student)" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1">
                                             <span>تعديل البيانات</span>
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                         </button>
@@ -404,7 +404,7 @@
 
                         <!-- تبويب: الملاحظات -->
                         <div x-show="studentFile.activeTab === 'notes'" class="space-y-4">
-                            <div class="p-6 rounded-[20px] border"
+                            <div x-show="hasPermission('students.create')" class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">إضافة ملاحظة جديدة</h4>
                                 <div class="flex gap-3">
@@ -502,7 +502,7 @@
                                 <div class="flex items-center justify-between mb-4">
                                     <h4 class="font-bold text-sm text-slate-900 dark:text-white">تسجيل حضور يومي</h4>
                                 </div>
-                                <div class="flex flex-wrap gap-3 mb-5 p-4 rounded-[14px] border" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('attendance.record')" class="flex flex-wrap gap-3 mb-5 p-4 rounded-[14px] border" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <input type="date" x-model="studentFile.attendForm.date" 
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -559,7 +559,7 @@
                             <div class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">تسجيل مخالفة سلوكية</h4>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('students.create')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <input type="text" x-model="studentFile.behaviorForm.type" placeholder="نوع المخالفة *"
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -584,14 +584,14 @@
                                                 <span class="font-bold text-xs text-slate-900 dark:text-slate-100" x-text="bh.violation_type"></span>
                                                 <span class="px-2.5 py-0.5 rounded-[8px] text-[10px] font-bold border"
                                                       :class="{
-                                                          'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': bh.severity === 'LOW',
-                                                          'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/20': bh.severity === 'MEDIUM',
-                                                          'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': bh.severity === 'HIGH',
+                                                          'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': bh.warning_level === 'LEVEL_1',
+                                                          'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/20': bh.warning_level === 'LEVEL_2',
+                                                          'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': bh.warning_level === 'LEVEL_3',
                                                       }"
-                                                      x-text="bh.severity_label || bh.severity"></span>
+                                                      x-text="({LEVEL_1:'بسيطة', LEVEL_2:'متوسطة', LEVEL_3:'جسيمة'})[bh.warning_level] || bh.warning_level"></span>
                                             </div>
                                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="bh.description"></p>
-                                            <div class="mt-2 text-[10px] text-slate-400" x-text="bh.recorded_at"></div>
+                                            <div class="mt-2 text-[10px] text-slate-400" x-text="String(bh.violation_date || '').substring(0, 10)"></div>
                                         </div>
                                     </template>
                                     <div x-show="studentFile.behaviors.length === 0" class="text-center py-10 text-slate-400 text-sm">لا توجد مخالفات مسجلة</div>
@@ -603,7 +603,7 @@
                             <div class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">تقديم طلب عذر غياب</h4>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('students.create')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <div class="col-span-2 text-xs text-slate-500">يتطلب قبول الأعذار رفع مستند مرفق (ملف PDF أو صورة). يتم قبول/رفض الطلب من خلال لجنة القبول.</div>
                                     <input type="date" x-model="studentFile.excuseForm.start" placeholder="من تاريخ"
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none"
@@ -614,7 +614,10 @@
                                     <textarea x-model="studentFile.excuseForm.reason" rows="2" placeholder="سبب الغياب *"
                                               class="col-span-2 text-xs p-3 rounded-[10px] border resize-none outline-none"
                                               :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'"></textarea>
-                                    <div class="col-span-2 text-xs text-slate-400">المستند المرفق: يُرفع عبر نموذج المستندات في تبويب المستندات، ثم يُشار إليه هنا.</div>
+                                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" @change="studentFile.excuseForm.file = $event.target.files[0] || null"
+                                           class="col-span-2 text-xs px-3 py-2 rounded-[10px] border outline-none"
+                                           :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
+                                    <div class="col-span-2 text-xs text-slate-400">المستند المرفق مطلوب (PDF أو صورة، حتى 5 ميجابايت).</div>
                                     <button @click="sfSubmitExcuse()" class="col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-center shadow-sm transition-all">تقديم طلب العذر</button>
                                 </div>
                             </div>
@@ -1225,7 +1228,7 @@
                             <div class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">طلبات إيقاف / تجديد القيد</h4>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('students.create')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <select x-model="studentFile.statusReqForm.type"
                                             class="text-xs px-3 py-2 rounded-[10px] border outline-none font-semibold"
                                             :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -1235,6 +1238,10 @@
                                     <textarea x-model="studentFile.statusReqForm.reason" rows="2" placeholder="سبب الطلب *"
                                               class="text-xs p-3 rounded-[10px] border resize-none outline-none"
                                               :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'"></textarea>
+                                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" @change="studentFile.statusReqForm.file = $event.target.files[0] || null"
+                                           class="md:col-span-2 text-xs px-3 py-2 rounded-[10px] border outline-none"
+                                           :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
+                                    <div class="md:col-span-2 text-xs text-slate-400">المستند المرفق مطلوب (PDF أو صورة). السبب 10 أحرف على الأقل.</div>
                                     <button @click="sfSubmitStatusRequest()" class="md:col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-center shadow-sm transition-all">رفع الطلب للمراجعة</button>
                                 </div>
                                 <div class="space-y-3">

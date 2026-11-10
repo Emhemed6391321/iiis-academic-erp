@@ -94,7 +94,7 @@ class StudentRegistryReportController extends Controller
                 'profile_photo_path', 'approved_by', 'approved_at', 'data_verified_at', 'created_at'
             ])
             ->with([
-                'branch:id,name,gender',
+                'branch:id,name,gender_type',
                 'department:id,name,code',
                 'currentStudyYear:id,name,level_order',
                 'enrolledAcademicYear:id,name,code',
@@ -248,14 +248,16 @@ class StudentRegistryReportController extends Controller
                 'to'           => $students->count(),
             ];
         } else {
+            // Pages cover every listed row (drafts and pending files included); the stats above count registered students only.
+            $rowsCount = (clone $query)->reorder()->count();
             $students = $query->forPage($page, $perPage)->get();
-            $lastPage = max(1, (int) ceil($totalCount / $perPage));
-            $from = $totalCount > 0 ? (($page - 1) * $perPage) + 1 : 0;
-            $to = min($totalCount, $page * $perPage);
+            $lastPage = max(1, (int) ceil($rowsCount / $perPage));
+            $from = $rowsCount > 0 ? (($page - 1) * $perPage) + 1 : 0;
+            $to = min($rowsCount, $page * $perPage);
             $paginationMeta = [
                 'current_page' => $page,
                 'per_page'     => $perPage,
-                'total'        => $totalCount,
+                'total'        => $rowsCount,
                 'last_page'    => $lastPage,
                 'from'         => $from,
                 'to'           => $to,
@@ -272,7 +274,7 @@ class StudentRegistryReportController extends Controller
                     if ($user && $user->branch_id && !$user->hasGlobalAccessScope()) {
                         $bq->where('id', $user->branch_id);
                     }
-                    return $bq->orderBy('name')->get(['id', 'name', 'code', 'gender']);
+                    return $bq->orderBy('name')->get(['id', 'name', 'code', 'gender_type']);
                 })(),
                 'study_years'    => StudyYear::orderBy('level_order')->get(['id', 'name', 'level_order']),
                 'departments'    => Department::where('is_active', true)->get(['id', 'name', 'code']),
