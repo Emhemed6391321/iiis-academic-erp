@@ -1,0 +1,42 @@
+{{-- Client decision 2026-11-10: every studies-and-exams service is reached from ONE sidebar button that opens this page.
+     The service groups are still declared in partials/sidebar.blade.php (each release adds its own, marked data-*-sidebar-group);
+     the script below moves them here before the page is drawn, so a release never has to edit this file. --}}
+<div x-show="currentSection === 'studies_hub'" x-cloak data-studies-hub class="space-y-5">
+    <div>
+        <h2 class="text-xl font-black text-slate-900 dark:text-white">قسم الدراسة والامتحانات</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">اختر الخدمة المطلوبة. تظهر لك الخدمات التي تملك صلاحيتها فقط.</p>
+    </div>
+    <div data-studies-hub-body></div>
+</div>
+<style>
+    [data-studies-hub-body] { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; align-items: start; }
+    [data-studies-hub-body] > div { border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; background: #ffffff; }
+    .dark [data-studies-hub-body] > div { border-color: #1e293b; background: #0f172a; }
+    [data-studies-hub-body] > div > div:first-child { display: block !important; font-size: 13px; color: #2b78a5; padding-inline: 4px; }
+    [data-studies-hub-body] span.truncate { display: inline !important; }
+    [data-studies-hub-body] button, [data-studies-hub-body] a { justify-content: flex-start !important; padding-inline: 12px !important; }
+</style>
+<script>
+    (function () {
+        var body = document.querySelector('[data-studies-hub-body]');
+        var groups = Array.prototype.filter.call(document.querySelectorAll('aside div'), function (el) {
+            return Array.prototype.some.call(el.attributes, function (a) { return /^data-[a-z]+-sidebar-group$/.test(a.name); });
+        });
+        groups.forEach(function (el) { body.appendChild(el); });
+        if (groups.length === 0) { return; }
+        var nav = document.querySelector('[data-studies-hub-nav]');
+        if (nav) { nav.style.display = ''; }
+        var legacy = document.querySelector('[data-studies-legacy-nav]');
+        if (legacy) { legacy.remove(); }
+
+        // Coming back from one of the service pages lands on this page, not on the general dashboard.
+        var from = '';
+        try { from = new URL(document.referrer).pathname; } catch (e) {}
+        var cameFromService = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|rollover)(\/|$)/.test(from);
+        if (cameFromService && location.search.indexOf('section=') === -1) {
+            document.addEventListener('alpine:initialized', function () {
+                setTimeout(function () { window.Alpine.$data(document.documentElement).currentSection = 'studies_hub'; }, 0);
+            });
+        }
+    })();
+</script>
