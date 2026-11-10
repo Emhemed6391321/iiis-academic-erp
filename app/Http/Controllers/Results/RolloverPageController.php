@@ -78,7 +78,7 @@ class RolloverPageController extends Controller
             }
         }
 
-        $hq = $user->hasGlobalAccessScope();
+        $hq = $user->hasGlobalAccessScope() && $user->hasPermission('rollover.plan');
         $status = $hq && $from > 0 && $years->contains('id', $from) && $user->hasPermission('year.close') ? $this->years->status($years->firstWhere('id', $from)) : null;
 
         return view('results.rollover', [

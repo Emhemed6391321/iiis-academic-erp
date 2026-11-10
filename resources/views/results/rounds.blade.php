@@ -116,14 +116,17 @@
             const body = Object.assign({ year: year }, extra || {});
             if (branch) { body.branch = branch; }
             message.textContent = 'جارٍ التنفيذ...';
+            const buttons = [document.getElementById('btn-propose'), document.getElementById('btn-confirm')];
+            buttons.forEach(function (b) { b.disabled = true; });
             try {
                 const res = await fetch('/api/v1/rounds/assignments/' + path, { method: 'POST', headers: headers, credentials: 'same-origin', body: JSON.stringify(body) });
                 const json = await res.json();
-                if (!res.ok) { message.textContent = json.message || 'تعذّر تنفيذ العملية.'; return; }
+                if (!res.ok) { message.textContent = json.message || 'تعذّر تنفيذ العملية.'; buttons.forEach(function (b) { b.disabled = false; }); return; }
                 message.textContent = json.message;
                 window.location.reload();
             } catch (e) {
                 message.textContent = 'تعذّر الاتصال بالخادم.';
+                buttons.forEach(function (b) { b.disabled = false; });
             }
         }
 

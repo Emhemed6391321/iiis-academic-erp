@@ -155,7 +155,7 @@ class AppealController extends Controller
         $bytes = $appeal->report_file_path === null ? null : app(SecureFileVaultService::class)->retrieveDecrypted($appeal->report_file_path);
         abort_if($bytes === null, 404, 'لا يوجد تقرير مرفوع لهذا الطعن.');
 
-        $ext = $appeal->report_file_mime === 'application/pdf' ? 'pdf' : 'bin';
+        $ext = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$appeal->report_file_mime] ?? 'bin';
 
         return response($bytes, 200, [
             'Content-Type' => $appeal->report_file_mime ?: 'application/octet-stream',
