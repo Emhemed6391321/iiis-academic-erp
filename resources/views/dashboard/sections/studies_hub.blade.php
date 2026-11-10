@@ -32,8 +32,12 @@
         if (groups.length === 0) { return; }
         var nav = document.querySelector('[data-studies-hub-nav]');
         if (nav) { nav.style.display = ''; }
-        var legacy = document.querySelector('[data-studies-legacy-nav]');
-        if (legacy) { legacy.remove(); }
+        // The old «قريباً» buttons of the department go too; a group left with no button goes with them.
+        Array.prototype.forEach.call(document.querySelectorAll('[data-studies-legacy-nav]'), function (legacy) {
+            var group = legacy.parentElement && legacy.parentElement.parentElement;
+            legacy.remove();
+            if (group && group.closest('aside') && !group.querySelector('button')) { group.remove(); }
+        });
 
         // Coming back from one of the service pages lands on this page, not on the general dashboard.
         var from = '';

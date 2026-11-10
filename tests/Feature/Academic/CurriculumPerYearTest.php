@@ -117,6 +117,8 @@ class CurriculumPerYearTest extends AcademicTestCase
         $this->assertStringContainsString('data-nav-back', $html);
         $this->assertStringContainsString('data-nav-recent', $html);
         $this->assertStringContainsString('js/nav-tools.js', $html);
+        // the three old «قريباً» department buttons are marked for removal by the department page
+        $this->assertSame(3, substr_count($html, 'data-studies-legacy-nav'));
         // the grade distribution is edited in the rule editor; the form only points there
         $this->assertStringContainsString('data-curriculum-rules-moved', $html);
         $this->assertStringContainsString('2. الوعاء الزمني (عدد الحصص الأسبوعية)', $html);
