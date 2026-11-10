@@ -70,7 +70,8 @@ class StudentMarksViewBuilder
                     'min_value' => $m->min_value !== null ? (float) $m->min_value : null,
                     'roster_state' => $m->roster_state,
                     'period_open' => (bool) $periodState[$periodKey],
-                    'editable' => SheetViewBuilder::canEnter($actor, $sheet) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
+                    'editable' => SheetViewBuilder::canEnter($actor, $sheet) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null)
+                        && ($periodState[$periodKey] || $actor->isSuperAdmin() || $m->unlock_request_id !== null),
                 ];
             })
             ->sortBy([['period_key', 'asc'], ['subject_name', 'asc'], ['mark_id', 'asc']])->values()->all();
@@ -116,9 +117,10 @@ class StudentMarksViewBuilder
                 $query->whereDate('record_date', '<=', $year->end_date->toDateString());
             }
         }
-        $count = fn (string $status): int => (int) (clone $query)->where('status', $status)->distinct()->count('record_date');
+        // the attendance screen writes ABSENT_UNEXCUSED / ABSENT_EXCUSED; plain ABSENT / EXCUSED are older rows
+        $count = fn (array $statuses): int => (int) (clone $query)->whereIn('status', $statuses)->distinct()->count('record_date');
 
-        return ['unexcused' => $count('ABSENT'), 'excused' => $count('EXCUSED')];
+        return ['unexcused' => $count(['ABSENT', 'ABSENT_UNEXCUSED']), 'excused' => $count(['EXCUSED', 'ABSENT_EXCUSED'])];
     }
 
     /** Limit of unexcused absence days for the enrollment type, from the rule set the sheets were built on; null = no limit known. */

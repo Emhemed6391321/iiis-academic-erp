@@ -24,6 +24,8 @@ class SheetsListPageController extends Controller
             'isGlobal' => $user->hasGlobalAccessScope(),
             'branches' => $user->hasGlobalAccessScope() ? Branch::withoutGlobalScopes()->orderBy('name')->get(['id', 'name']) : collect(),
             'years' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
+            'currentYearId' => AcademicYear::current()->value('id'),
+            'branchNames' => $user->hasGlobalAccessScope() ? Branch::withoutGlobalScopes()->pluck('name', 'id') : collect(),
             'levels' => StudyYear::orderBy('level_order')->get(['id', 'name']),
             'subjects' => Subject::active()->orderBy('study_year_id')->orderBy('default_name')->get(['id', 'default_name', 'study_year_id']),
             'periods' => SheetReviewPrintBuilder::PERIODS,

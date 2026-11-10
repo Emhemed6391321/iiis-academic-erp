@@ -104,6 +104,7 @@
                     <tr>
                         <th>#</th>
                         <th>الفرع</th>
+                        <th>المقرر</th>
                         <th>الدور</th>
                         <th>الحالة</th>
                         <th>الإجراء</th>
@@ -114,6 +115,7 @@
                         <tr>
                             <td class="num" x-text="idx + 1"></td>
                             <td x-text="branchName(row.branch_id)"></td>
+                            <td x-text="SUBJECTS[row.subject_id] || '-'"></td>
                             <td x-text="row.round === 'SECOND' ? 'الدور الثاني' : 'الدور الأول'"></td>
                             <td x-text="statusLabel(row.status)"></td>
                             <td class="num">
@@ -123,7 +125,7 @@
                         </tr>
                     </template>
                     <tr x-show="!loading && rows.length === 0">
-                        <td colspan="5" class="small">لا توجد كشوف دبلوم لهذا العام.</td>
+                        <td colspan="6" class="small">لا توجد كشوف دبلوم لهذا العام.</td>
                     </tr>
                 </tbody>
             </table>
@@ -135,6 +137,7 @@
 function diplomaPage() {
     const HEADERS = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
     const BRANCHES = @json($branches->pluck('name', 'id'));
+    const SUBJECTS = @json($subjects->pluck('default_name', 'id'));
     const STATUSES = { draft: 'مسودة', returned: 'أُعيد للتعديل', branch_approved: 'بانتظار الاعتماد المركزي', central_approved: 'معتمد مركزياً' };
     const YEAR = @json($currentYearId);
     const LEVEL = @json($diplomaLevel?->id);
@@ -161,7 +164,7 @@ function diplomaPage() {
         async load() {
             this.loading = true;
             this.errorMessage = '';
-            const q = new URLSearchParams({ period: 'DIPLOMA_FINAL' });
+            const q = new URLSearchParams({ component: 'DIPLOMA_EXAM' });
             if (this.filters.year) { q.set('year', this.filters.year); }
             if (this.filters.branch_id) { q.set('branch_id', this.filters.branch_id); }
             try {
