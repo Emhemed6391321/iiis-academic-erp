@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>طلبات فك اعتماد الدرجات</title>
+    <title>طلبات فك الاعتماد</title>
     <style>
         [x-cloak] { display: none !important; }
         * { box-sizing: border-box; }
@@ -47,7 +47,7 @@
 <body>
 <div class="page" x-data="unlockInboxPage()" x-init="load()">
     <div class="bar">
-        <h1>طلبات فك اعتماد الدرجات</h1>
+        <h1>طلبات فك الاعتماد</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
 

@@ -345,7 +345,7 @@
                 foreach ([
                     ['key' => 'sheets', 'href' => '/marks/sheets', 'perm' => 'marks.view', 'label' => 'كشوف الرصد', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01'],
                     ['key' => 'central', 'href' => '/marks/central', 'perm' => 'marks.approve_central', 'label' => 'الاعتماد المركزي', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
-                    ['key' => 'unlock-requests', 'href' => '/marks/unlock-requests', 'perm' => 'marks.unlock_request|marks.unlock_decide', 'label' => 'طلبات فتح الخلايا', 'icon' => 'M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z'],
+                    ['key' => 'unlock-requests', 'href' => '/marks/unlock-requests', 'perm' => 'marks.unlock_request|marks.unlock_decide', 'label' => 'طلبات فك الاعتماد', 'icon' => 'M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z'],
                     ['key' => 'diploma', 'href' => '/marks/diploma', 'perm' => 'marks.enter_diploma', 'label' => 'درجات امتحان الدبلوم', 'icon' => 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z'],
                     ['key' => 'seats', 'href' => '/marks/seats', 'perm' => 'marks.seats_branch|marks.seats_central', 'label' => 'أرقام الجلوس', 'icon' => 'M7 20l4-16m2 16l4-16M6 9h14M4 15h14'],
                     ['key' => 'confidential', 'href' => '/marks/confidential', 'perm' => 'marks.confidential_manage', 'label' => 'الأرقام السرية', 'icon' => 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z'],
@@ -380,7 +380,7 @@
         </div>
         @endif
 
-        <!-- 4. إدارة الفروع والوكالات -->
+        <!-- 4. الفروع -->
         <div x-show="hasPermission('branches.view')">
             <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الفروع</span>
