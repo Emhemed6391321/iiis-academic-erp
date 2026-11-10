@@ -1378,11 +1378,11 @@
                     metaDepartments: [],
                     metaStudyYears: [],
                     newNote: '',
-                    behaviorForm: { type: '', level: 'LEVEL_1', desc: '', action: '' },
+                    behaviorForm: { type: '', level: 'LOW', description: '' },
                     attendForm: { date: '', status: 'PRESENT', reason: '' },
-                    excuseForm: { start: '', end: '', reason: '' },
+                    excuseForm: { start: '', end: '', reason: '', file: null },
                     docForm: { type: 'BASIC_EDUCATION_CERT', file: null },
-                    statusReqForm: { type: 'PAUSE', reason: '' },
+                    statusReqForm: { type: 'PAUSE', reason: '', file: null },
                     actionForm: {
                         newStatus: '',
                         reason: '',
@@ -1862,8 +1862,24 @@
                 // ==========================================
                 // 2. EDIT STUDENT METHODS
                 // ==========================================
-                openEditStudentModal(st) {
-                    if (!st) return;
+                async openEditStudentModal(listRow) {
+                    if (!listRow) return;
+                    // The registry list carries only some columns, so the full record is loaded first. Saving from a partial row would blank the rest.
+                    let st = null;
+                    try {
+                        const res = await fetch(`/api/v1/students/${listRow.id}`, { headers: { 'Accept': 'application/json' } });
+                        const json = await res.json().catch(() => ({}));
+                        if (res.ok && json.student) {
+                            st = json.student;
+                        } else {
+                            this.showToast(json.message || 'تعذر تحميل بيانات الطالب. أعد المحاولة.');
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('Error loading the student for edit:', e);
+                        this.showToast('تعذر تحميل بيانات الطالب. أعد المحاولة.');
+                        return;
+                    }
                     this.editStudentModal.studentId = st.id;
                     this.editStudentModal.errorMessage = '';
                     this.editStudentModal.coreLock = null;
@@ -1890,11 +1906,11 @@
                         administrative_number: st.administrative_number || '',
                         ministry_student_id: st.ministry_student_id || '',
                         passport_number: st.passport_number || '',
-                        gender: st.gender || 'MALE',
+                        gender: st.gender || '',
                         birth_date: st.birth_date ? (typeof st.birth_date === 'string' ? st.birth_date.split('T')[0] : st.birth_date) : '',
                         birth_place: st.birth_place || '',
                         nationality: st.nationality || (this.isLibyanNationalityCategory(category) ? 'ليبي' : ''),
-                        religion: st.religion || 'مسلم',
+                        religion: st.religion || '',
                         phone: st.phone || '',
                         guardian_phone: st.guardian_phone || '',
                         guardian_name: st.guardian_name || '',
@@ -1905,11 +1921,11 @@
                         branch_id: st.branch_id || (st.branch ? st.branch.id : null),
                         department_id: st.department_id || (st.department ? st.department.id : null),
                         current_study_year_id: st.current_study_year_id || (st.current_study_year ? st.current_study_year.id : null),
-                        study_type: st.study_type || 'REGULAR',
+                        study_type: st.study_type || '',
                         academic_number: st.academic_number || '',
-                        academic_status: st.academic_status || 'ACTIVE',
-                        blood_type: st.blood_type || 'O+',
-                        health_status: st.health_status || 'سليم',
+                        academic_status: st.academic_status || '',
+                        blood_type: st.blood_type || '',
+                        health_status: st.health_status || '',
                         has_disability: !!st.has_disability,
                         disability_type: st.disability_type || '',
                         disability_details: st.disability_details || '',
@@ -2123,6 +2139,8 @@
                             if (data.current_user && data.current_user.name) {
                                 this.officialRegistryPrintModal.extractedBy = data.current_user.name + ' (' + (data.current_user.role || 'مسجل عام') + ')';
                             }
+                        } else {
+                            this.showToast(data.message || 'تعذر تحميل سجل الطلاب');
                         }
                     } catch (e) {
                         console.error('Error loading registry:', e);
@@ -5530,13 +5548,29 @@ async loadBranchOperations() {
                         // تحميل السجلات التكميلية (السجل الموحد والملاحظات) بشكل مرن عبر Promise.allSettled
                         Promise.allSettled([
                             fetch(`/api/v1/students/${studentId}/file/timeline`, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
-                            fetch(`/api/v1/students/${studentId}/file/notes`, { headers: { 'Accept': 'application/json' } }).then(r => r.json())
-                        ]).then(([tlResult, notesResult]) => {
+                            fetch(`/api/v1/students/${studentId}/file/notes`, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
+                            fetch(`/api/v1/students/${studentId}/file/attendance`, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
+                            fetch(`/api/v1/students/${studentId}/file/behaviors`, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
+                            fetch(`/api/v1/students/${studentId}/file/excuses`, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
+                            fetch(`/api/v1/students/${studentId}/file/status-requests`, { headers: { 'Accept': 'application/json' } }).then(r => r.json())
+                        ]).then(([tlResult, notesResult, attResult, bhResult, exResult, srResult]) => {
                             if (tlResult.status === 'fulfilled' && tlResult.value?.success) {
                                 this.studentFile.timeline = tlResult.value.timeline;
                             }
                             if (notesResult.status === 'fulfilled' && notesResult.value?.success) {
                                 this.studentFile.notes = notesResult.value.notes;
+                            }
+                            if (attResult.status === 'fulfilled' && attResult.value?.success) {
+                                this.studentFile.attendance = attResult.value.records || [];
+                            }
+                            if (bhResult.status === 'fulfilled' && bhResult.value?.success) {
+                                this.studentFile.behaviors = bhResult.value.behaviors || [];
+                            }
+                            if (exResult.status === 'fulfilled' && exResult.value?.success) {
+                                this.studentFile.excuses = exResult.value.excuses || [];
+                            }
+                            if (srResult.status === 'fulfilled' && srResult.value?.success) {
+                                this.studentFile.statusRequests = srResult.value.requests || [];
                             }
                             if (fileData?.stats) {
                                 this.studentFile.tabs = this.buildStudentFileTabs(fileData.stats);
@@ -5558,9 +5592,9 @@ async loadBranchOperations() {
                         { id: 'timeline',   icon: '📋', label: 'السجل الموحد',        count: this.studentFile.timeline?.length || 0 },
                         { id: 'attendance', icon: '📅', label: 'الحضور والغياب',      count: stats?.attendance?.ABSENT || 0 },
                         { id: 'behaviors',  icon: '⚠️', label: 'السلوكيات',           count: Object.values(stats?.behaviors || {}).reduce((a, b) => a + b, 0) },
-                        { id: 'excuses',    icon: '📤', label: 'الأعذار',             count: 0 },
+                        { id: 'excuses',    icon: '📤', label: 'الأعذار',             count: this.studentFile.excuses?.length || 0 },
                         { id: 'documents',  icon: '📄', label: 'المستندات',           count: stats?.docs_count || 0 },
-                        { id: 'requests',   icon: '📨', label: 'الطلبات الإدارية',    count: 0 },
+                        { id: 'requests',   icon: '📨', label: 'الطلبات الإدارية',    count: this.studentFile.statusRequests?.length || 0 },
                         { id: 'actions',    icon: '⚙️', label: 'الإجراءات المباشرة',  count: 0 },
                     ];
                 },
@@ -5665,42 +5699,56 @@ async loadBranchOperations() {
                 },
 
                 async sfSubmitExcuse() {
-                    if (!this.studentFile.excuseForm.start || !this.studentFile.excuseForm.reason || !this.studentFile.student) {
-                        this.showToast('يرجى تعبئة الحقول الإلزامية.');
+                    if (!this.studentFile.excuseForm.start || !this.studentFile.excuseForm.reason || !this.studentFile.excuseForm.file || !this.studentFile.student) {
+                        this.showToast('يرجى تعبئة الحقول الإلزامية وإرفاق المستند.');
                         return;
                     }
                     const id = this.studentFile.student.id;
                     const f = this.studentFile.excuseForm;
                     try {
+                        const fd = new FormData();
+                        fd.append('start_date', f.start);
+                        fd.append('end_date', f.end || f.start);
+                        fd.append('reason', f.reason);
+                        fd.append('document', f.file);
                         const res = await fetch(`/api/v1/students/${id}/file/excuses`, {
                             method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ start_date: f.start, end_date: f.end || f.start, reason: f.reason }),
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                            body: fd,
                         });
                         const data = await res.json();
-                        this.showToast(data.message || 'تم تقديم الطلب');
+                        const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
+                        this.showToast(firstError || data.message || 'تم تقديم الطلب');
                         if (data.success) {
                             this.studentFile.excuses.unshift(data.excuse);
-                            this.studentFile.excuseForm = { start: '', end: '', reason: '' };
+                            this.studentFile.excuseForm = { start: '', end: '', reason: '', file: null };
                         }
                     } catch (e) { this.showToast('خطأ في الاتصال.'); }
                 },
 
                 async sfSubmitStatusRequest() {
-                    if (!this.studentFile.statusReqForm.reason || !this.studentFile.student) return;
+                    if (!this.studentFile.statusReqForm.reason || !this.studentFile.statusReqForm.file || !this.studentFile.student) {
+                        this.showToast('يرجى كتابة السبب وإرفاق المستند.');
+                        return;
+                    }
                     const id = this.studentFile.student.id;
                     const f = this.studentFile.statusReqForm;
                     try {
+                        const fd = new FormData();
+                        fd.append('request_type', f.type);
+                        fd.append('reason', f.reason);
+                        fd.append('document', f.file);
                         const res = await fetch(`/api/v1/students/${id}/file/status-requests`, {
                             method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ request_type: f.type, reason: f.reason, target_academic_year_id: 1 }),
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                            body: fd,
                         });
                         const data = await res.json();
-                        this.showToast(data.message || 'تم رفع الطلب');
+                        const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
+                        this.showToast(firstError || data.message || 'تم رفع الطلب');
                         if (data.success) {
                             this.studentFile.statusRequests.unshift(data.request);
-                            this.studentFile.statusReqForm = { type: 'PAUSE', reason: '' };
+                            this.studentFile.statusReqForm = { type: 'PAUSE', reason: '', file: null };
                         }
                     } catch (e) { this.showToast('خطأ في الاتصال.'); }
                 },
