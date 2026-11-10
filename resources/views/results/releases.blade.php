@@ -37,6 +37,7 @@
         #msg { display: none; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
+        @media print { .bar, form, #msg, .card:not(#out-card), #out-actions { display: none !important; } #out-card { border: 0; } }
         a { color: #14268d; }
     </style>
     @include('partials.service-page')
@@ -111,6 +112,16 @@
                 @endif
             </div>
             @if($summary['state'] === 'BRANCH_READY')<p class="small">النتائج مبدئية إلى حين الاعتماد المركزي.</p>@endif
+        </div>
+
+        <div class="card" id="out-card" data-year="{{ $yearId }}" data-round="{{ $round }}" data-branch="{{ $branchId }}">
+            <div id="out-actions" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button class="btn alt out-btn" type="button" data-kind="general-sheet">الكشف العام</button>
+                <button class="btn alt out-btn" type="button" data-kind="lists">قوائم الناجحين والراسبين</button>
+                <button class="btn alt out-btn" type="button" data-kind="success-sheets">كشوف النجاح</button>
+                <button class="btn" type="button" id="out-print" style="display:none">طباعة</button>
+            </div>
+            <div id="out-body" style="margin-top:10px"></div>
         </div>
 
         @if($approvalState !== null)
@@ -211,6 +222,51 @@
             show(false, (json.message || 'تعذر تنفيذ العملية.') + ' ' + detail);
         } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
         button.disabled = false;
+    }
+    const outCard = document.getElementById('out-card');
+    if (outCard) {
+        const body = document.getElementById('out-body');
+        const printBtn = document.getElementById('out-print');
+        const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = text; if (cls) n.className = cls; return n; };
+        const pct = (v) => (v === null || v === undefined) ? '-' : Number(v).toFixed(2);
+        const cols = [['#', (r, i) => i + 1], ['الطالب', r => r.student_name || '-'], ['الرقم الأكاديمي', r => r.academic_number || '-'], ['المستوى', r => r.level_name || '-'], ['نوع القيد', r => r.enrollment_type_label || '-'], ['النسبة', r => pct(r.percentage)], ['التقدير', r => r.grade_band_label || '-'], ['القرار', r => r.outcome_label || '-']];
+        function table(rows) {
+            const t = el('table'); const hr = el('tr');
+            cols.forEach(c => hr.appendChild(el('th', c[0])));
+            t.appendChild(el('thead')).appendChild(hr);
+            const tb = el('tbody');
+            rows.forEach((r, i) => { const tr = el('tr'); cols.forEach(c => tr.appendChild(el('td', c[1](r, i)))); tb.appendChild(tr); });
+            if (!rows.length) { const tr = el('tr'); const td = el('td', 'لا توجد أسماء.'); td.colSpan = cols.length; tr.appendChild(td); tb.appendChild(tr); }
+            t.appendChild(tb);
+            const w = el('div', null, 'wrap'); w.appendChild(t); return w;
+        }
+        function section(title, rows) { const d = el('div'); d.appendChild(el('h2', title + ' (' + rows.length + ')')); d.appendChild(table(rows)); return d; }
+        function head(title, data) {
+            const d = el('div');
+            d.appendChild(el('h2', title + ' - ' + (data.release.round_label || '')));
+            if (data.release.decision_number) d.appendChild(el('p', 'رقم قرار الاعتماد: ' + data.release.decision_number, 'small'));
+            return d;
+        }
+        const views = {
+            'general-sheet': (data) => { const d = head('الكشف العام', data); d.appendChild(el('p', data.approval_state === 'APPROVED' ? 'معتمد' : 'مبدئي', 'small')); d.appendChild(table(data.rows)); return d; },
+            'lists': (data) => { const d = head('قوائم الناجحين والراسبين', data); d.appendChild(section('الناجحون', data.passed)); d.appendChild(section('الراسبون', data.failed)); if (data.other.length) d.appendChild(section('بانتظار الدور التالي', data.other)); return d; },
+            'success-sheets': (data) => { const d = head('كشوف النجاح', data); if (!data.levels.length) d.appendChild(el('p', 'لا توجد أسماء ناجحة.')); data.levels.forEach(l => d.appendChild(section(l.level_name || 'مستوى', l.rows))); return d; },
+        };
+        document.querySelectorAll('button.out-btn').forEach(function (b) {
+            b.addEventListener('click', async function () {
+                b.disabled = true; printBtn.style.display = 'none';
+                const q = new URLSearchParams({ year: outCard.dataset.year, round: outCard.dataset.round });
+                if (outCard.dataset.branch) q.set('branch', outCard.dataset.branch);
+                try {
+                    const res = await fetch('/api/v1/releases/' + b.dataset.kind + '?' + q.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok) { body.textContent = ''; show(false, json.message || 'تعذر عرض الكشف.'); }
+                    else { msg.className = ''; body.textContent = ''; body.appendChild(views[b.dataset.kind](json.data)); printBtn.style.display = ''; }
+                } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
+                b.disabled = false;
+            });
+        });
+        printBtn.addEventListener('click', () => window.print());
     }
     const req = document.getElementById('btn-request');
     if (req) req.addEventListener('click', () => post('/api/v1/releases/request', { year: +req.dataset.year, round: req.dataset.round, branch: +req.dataset.branch }, req));

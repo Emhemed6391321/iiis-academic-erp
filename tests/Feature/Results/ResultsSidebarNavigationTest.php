@@ -10,7 +10,7 @@ class ResultsSidebarNavigationTest extends MarksTestCase
 {
     private const GROUP = 'data-results-sidebar-group="results-rollover"';
 
-    private const ALL = ['results', 'rounds', 'releases', 'central-board', 'appeals', 'rollover', 'enrollment-changes'];
+    private const ALL = ['results', 'recompute', 'rounds', 'releases', 'central-board', 'appeals', 'rollover', 'enrollment-changes'];
 
     private function html(string $role, bool $branch = false): string
     {

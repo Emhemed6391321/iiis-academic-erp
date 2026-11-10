@@ -39,6 +39,17 @@
         <h1>النتائج</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    <div id="results-msg" role="status" class="small" style="display:none; padding:8px 12px; border-radius:8px; margin-bottom:10px;"></div>
+    @if($canCompute || $canRecompute)
+        <div class="card" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            @if($canCompute)
+                <button type="button" class="btn" id="btn-compute" data-year="{{ $yearId }}" data-round="{{ $round }}">احتساب النتائج</button>
+            @endif
+            @if($canRecompute)
+                <a href="/results/recompute?year={{ $yearId }}">إعادة الاحتساب بعد تغيير القواعد</a>
+            @endif
+        </div>
+    @endif
 
     <form method="get" action="/results" class="card" id="results-filters">
         <div class="filters">
@@ -133,5 +144,33 @@
         @endif
     </div>
 </div>
+@if($canCompute)
+<script>
+(function () {
+    const btn = document.getElementById('btn-compute');
+    const box = document.getElementById('results-msg');
+    function show(ok, text) { box.style.display = 'block'; box.style.fontSize = '14px'; box.style.background = ok ? '#f0fdf4' : '#fef2f2'; box.style.border = '1px solid ' + (ok ? '#16a34a' : '#dc2626'); box.style.color = ok ? '#166534' : '#991b1b'; box.textContent = text; }
+    btn.addEventListener('click', async function () {
+        if (!confirm('سيُحتسب الدور المختار للعام المختار من الدرجات المعتمدة، وتُحدَّث النتائج المحتسبة. المتابعة؟')) return;
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/v1/results/compute', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ year: +btn.dataset.year, round: btn.dataset.round }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok) {
+                const n = json.data ? json.data.computed : 0, m = json.data && json.data.incomplete ? json.data.incomplete.length : 0;
+                show(true, (json.message || 'تم احتساب النتائج.') + ' عدد القيود: ' + n + (m ? ' - غير مكتملة الدرجات: ' + m : ''));
+                setTimeout(() => location.reload(), 1500); return;
+            }
+            show(false, json.message || 'تعذر احتساب النتائج.');
+        } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
+        btn.disabled = false;
+    });
+})();
+</script>
+@endif
 </body>
 </html>

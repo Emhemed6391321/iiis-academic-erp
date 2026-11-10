@@ -47,6 +47,8 @@ class ResultsPageController extends Controller
             'total' => $total,
             'round' => $round, 'rounds' => collect(EnrollmentResult::ROUNDS)->mapWithKeys(fn ($r) => [$r => \App\Services\Results\ResultLabels::round($r)])->all(),
             'page' => $page, 'perPage' => $perPage,
+            'canCompute' => $request->user()->hasPermission('results.compute') && in_array($round, \App\Services\Results\ResultComputationService::SUPPORTED_ROUNDS, true),
+            'canRecompute' => $request->user()->hasGlobalAccessScope() && $request->user()->hasPermission('results.recompute_request|results.recompute_approve'),
             'bands' => $this->bandLabels($yearId),
         ]);
     }

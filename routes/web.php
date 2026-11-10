@@ -70,6 +70,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/results/enrollments/{id}', [\App\Http\Controllers\Results\ResultsPageController::class, 'show'])
         ->whereNumber('id')->middleware(['module.closed:results_rollover', 'permission:results.view'])->name('results.show');
 
+    // Feature 005 (Q-003b): the central recompute screen (request a preview, approve, apply); data and actions use /api/v1/recompute-runs.
+    Route::get('/results/recompute', [\App\Http\Controllers\Results\RecomputePageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:results.recompute_request|results.recompute_approve'])->name('results.recompute');
+
     // Feature 005 US2: who sits the second round / special exam / supplementary round; data comes from /api/v1/rounds/assignments.
     Route::get('/rounds', [\App\Http\Controllers\Results\RoundsPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:results.compute'])->name('rounds.index');
