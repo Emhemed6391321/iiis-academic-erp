@@ -7,7 +7,7 @@
                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                            </div>
                            <div>
-                               <h3 class="font-extrabold text-base text-slate-800 dark:text-slate-100">سجل التدقيق الجنائي غير القابل للتعديل (Forensic Grade Audit Trail)</h3>
+                               <h3 class="font-extrabold text-base text-slate-800 dark:text-slate-100">سجل تعديلات الدرجات</h3>
                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">توثيق شامل لكافة عمليات رصد وتعديل الدرجات مع القيمة السابقة والجديدة والـ IP لمنع التزوير</p>
                            </div>
                        </div>

@@ -758,7 +758,7 @@
                          :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'"
                          @click.outside="openCalendarEventModal = false">
                         <div class="flex items-center justify-between pb-3 border-b" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                            <h3 class="font-black text-sm">إضافة فعالية أو عطلة بالتقويم</h3>
+                            <h3 class="font-black text-sm">إضافة عطلة أو مناسبة</h3>
                             <button @click="openCalendarEventModal = false" class="text-slate-400 hover:text-rose-500">✕</button>
                         </div>
                         <form @submit.prevent="saveCalendarEvent()" class="space-y-3.5 text-xs">
@@ -884,7 +884,7 @@
                          :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'"
                          @click.outside="openCreateYearModal = false">
                         <div class="flex items-center justify-between pb-3 border-b" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                            <h3 class="font-black text-sm">إنشاء واعتماد عام دراسي جديد</h3>
+                            <h3 class="font-black text-sm">إضافة عام دراسي</h3>
                             <button @click="openCreateYearModal = false" class="text-slate-400 hover:text-rose-500">✕</button>
                         </div>
                         <form @submit.prevent="saveNewAcademicYear()" class="space-y-3.5 text-xs">

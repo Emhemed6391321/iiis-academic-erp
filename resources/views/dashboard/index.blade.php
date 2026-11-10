@@ -23,7 +23,7 @@
         <!-- مساحة العمل المركزية (Main Workspace) -->
         <main class="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-            {{-- 1. الرئيسية والقيادة --}}
+            {{-- 1. الرئيسية --}}
             @include('dashboard.sections.dashboard')
             @include('dashboard.sections.studies_hub')
             @include('dashboard.sections.procedures')
@@ -46,7 +46,7 @@
             @include('dashboard.sections.academic_structure')
             @include('dashboard.sections.curriculum')
 
-            {{-- 003: الهيكل الأكاديمي والقواعد (not rendered at all for users without an academic permission; never under study_and_exams) --}}
+            {{-- 003: الأعوام والقواعد (not rendered at all for users without an academic permission; never under study_and_exams) --}}
             @if(auth()->user() && auth()->user()->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
                 @if(auth()->user()->hasPermission('academic_years.manage|windows.view'))
                     @include('dashboard.sections.academic_years')
@@ -67,7 +67,7 @@
                 @endif
             @endif
 
-            {{-- 4. إدارة الفروع والوكالات --}}
+            {{-- 4. الفروع --}}
             @include('dashboard.sections.branches_directory')
             @include('dashboard.sections.branch_requests')
             @include('dashboard.sections.branch_contracts')

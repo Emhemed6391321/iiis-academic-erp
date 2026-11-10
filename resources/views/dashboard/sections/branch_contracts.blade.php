@@ -516,7 +516,7 @@
             </div>
 
             <!-- ========================================================= -->
-            <!-- Modal تسجيل وتوثيق عقد / مقر جديد (NEW CONTRACT MODAL)    -->
+            <!-- Modal تسجيل عقد جديد (NEW CONTRACT MODAL)    -->
             <!-- ========================================================= -->
             <div x-show="showNewContractModal" 
                  x-cloak
@@ -531,7 +531,7 @@
                                 ✍️
                             </div>
                             <div>
-                                <h3 class="text-base font-black text-slate-900 dark:text-white">تسجيل وتوثيق عقد / مقر جديد</h3>
+                                <h3 class="text-base font-black text-slate-900 dark:text-white">تسجيل عقد جديد</h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">إثبات الأصول الوقفية أو توثيق عقود الإيجار والالتزامات المالية للفرع</p>
                             </div>
                         </div>

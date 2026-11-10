@@ -14,7 +14,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-3">
-                                    <h2 class="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">نظام مراقبة ورصد أخطاء النظام الحي</h2>
+                                    <h2 class="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">أخطاء النظام</h2>
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                         <span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5 animate-ping"></span>
                                         رصد حي مباشر (Live Logger)
