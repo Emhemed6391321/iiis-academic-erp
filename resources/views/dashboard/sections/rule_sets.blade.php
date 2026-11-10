@@ -68,7 +68,12 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!acVersions().length && !ac.busy.rulesets"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">لا توجد إصدارات لهذا العام بعد.</td></tr>
+                    <tr x-show="!acVersions().length && !ac.busy.rulesets"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">
+                        <div>لا توجد قواعد لهذا العام بعد.</div>
+                        <button type="button" data-ac-write="default-rules" x-show="ac.ruleSetYearId && hasPermission('rules.edit') && !acYearClosed(ac.ruleSetYearId)" @click="acInstallDefaultRules()" :disabled="ac.busy.rulesets"
+                            class="mt-3 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">تنزيل القواعد الافتراضية</button>
+                        <div class="mt-2 text-[11px] font-normal" x-show="ac.ruleSetYearId && hasPermission('rules.edit')">تُنزَّل كمسودة يمكن تعديلها قبل النشر.</div>
+                    </td></tr>
                 </tbody>
             </table>
         </div>

@@ -70,6 +70,21 @@ class RuleSetController extends Controller
         });
     }
 
+    /** The default rules of a year that has none yet, as an editable DRAFT. */
+    public function installDefault(int $yearId): JsonResponse
+    {
+        $year = AcademicYear::findOrFail($yearId);
+
+        return $this->guarded(function () use ($year): JsonResponse {
+            if (\App\Services\Academic\ClosedYearGuard::isClosed((int) $year->id)) {
+                throw new RuleSetException(\App\Services\Academic\ClosedYearGuard::CODE, \App\Services\Academic\ClosedYearGuard::MESSAGE);
+            }
+            $done = app(\App\Services\Academic\RulePackSeeder::class)->seedForYear((int) $year->id);
+
+            return $this->ok('تم تنزيل القواعد كمسودة. راجعها وعدّلها ثم انشرها.', $this->summary(RuleSetVersion::findOrFail($done['version_id'])) + ['rules' => $done['rules']], 201);
+        });
+    }
+
     public function show(int $id): JsonResponse
     {
         $version = RuleSetVersion::with('ruleSet')->findOrFail($id);

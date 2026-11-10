@@ -397,6 +397,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         $ruleSets = \App\Http\Controllers\Api\Academic\RuleSetController::class;
         Route::get('/rule-sets', [$ruleSets, 'index'])->middleware('permission:rules.view');
         Route::post('/rule-sets/{yearId}/versions', [$ruleSets, 'store'])->whereNumber('yearId')->middleware('permission:rules.edit');
+        Route::post('/rule-sets/{yearId}/default-rules', [$ruleSets, 'installDefault'])->whereNumber('yearId')->middleware('permission:rules.edit');
         Route::get('/rule-versions/compare', [$ruleSets, 'compare'])->middleware('permission:rules.view');
         Route::get('/rule-versions/{id}', [$ruleSets, 'show'])->whereNumber('id')->middleware('permission:rules.view');
         Route::put('/rule-versions/{id}/policy', [$ruleSets, 'updatePolicy'])->whereNumber('id')->middleware('permission:rules.edit');

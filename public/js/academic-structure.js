@@ -776,6 +776,15 @@
                 this.ac.newVersion = { open: false, mode: 'blank', source_version_id: '', reason: '' };
                 await this.acLoadRuleSets();
             },
+            acInstallDefaultRules: async function () {
+                if (!this.ac.ruleSetYearId) return;
+                this.acBegin('rulesets');
+                var res = await this.acReq('POST', '/rule-sets/' + this.ac.ruleSetYearId + '/default-rules');
+                this.acEnd('rulesets');
+                if (!res.ok) { this.acFail('rulesets', res, 'تعذر تنزيل القواعد.'); return; }
+                this.acDone('rulesets', res, 'تم تنزيل القواعد كمسودة.');
+                await this.acLoadRuleSets();
+            },
             acValidateVersion: async function (id) {
                 this.acBegin('rulesets');
                 var res = await this.acReq('POST', '/rule-versions/' + id + '/validate');

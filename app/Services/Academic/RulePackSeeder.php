@@ -77,6 +77,89 @@ final class RulePackSeeder
         if ($yearId === null) {
             return false;
         }
+
+        return $this->seedYearById($pack, $label, (int) $yearId, $levels, $stats);
+    }
+
+    /**
+     * The default rules of one year, on request: a year whose code does not match any pack label (a renamed or newly added
+     * year) gets the pack of its starting year, or the latest pack when it starts after every pack. Still a DRAFT, still
+     * insert-only, and a year that already owns a version is refused.
+     *
+     * @return array{version_id: int, rules: int, pack: string, label: string}
+     */
+    public function seedForYear(int $yearId): array
+    {
+        $year = DB::table('academic_years')->where('id', $yearId)->first();
+        if ($year === null) {
+            throw new \App\Exceptions\Academic\RuleSetException('YEAR_NOT_FOUND', 'العام الدراسي غير موجود.');
+        }
+        $setId = DB::table('rule_sets')->where('academic_year_id', $yearId)->value('id');
+        if ($setId !== null && DB::table('rule_set_versions')->where('rule_set_id', $setId)->exists()) {
+            throw new \App\Exceptions\Academic\RuleSetException('ALREADY_HAS_VERSION', 'لهذا العام قواعد من قبل. عدّلها من «تعديل القواعد» أو أنشئ إصداراً جديداً.');
+        }
+        $levels = DB::table('study_years')->pluck('id', 'level_order')->map(fn ($id) => (int) $id)->all();
+
+        [$pack, $label] = $this->packFor($year);
+        if ($pack === null) {
+            throw new \App\Exceptions\Academic\RuleSetException('NO_DEFAULT_PACK', 'لا توجد قواعد افتراضية لهذا العام. أنشئ إصداراً فارغاً وأدخل القواعد يدوياً.');
+        }
+
+        return DB::transaction(function () use ($pack, $label, $yearId, $levels): array {
+            $stats = ['rule_sets_created' => 0, 'versions_created' => 0, 'rules_created' => 0];
+            if (! $this->seedYearById($pack, $label, $yearId, $levels, $stats)) {
+                throw new \App\Exceptions\Academic\RuleSetException('PACK_NOT_APPLICABLE', 'تعذر تنزيل القواعد: مقرر أو مستوى من الحزمة غير موجود في النظام.');
+            }
+            $versionId = (int) DB::table('rule_set_versions')
+                ->where('rule_set_id', DB::table('rule_sets')->where('academic_year_id', $yearId)->value('id'))->max('id');
+            $this->ledger->record(new AuditRecord(
+                eventType: 'ACADEMIC_SEED_APPLIED',
+                entityType: 'rule_packs',
+                description: 'تنزيل القواعد الافتراضية لعام واحد من حزمة ' . $pack['pack'],
+                payload: $stats + ['academic_year_id' => $yearId, 'label' => $label, 'version_id' => $versionId],
+            ), allowSystemActor: true);
+
+            return ['version_id' => $versionId, 'rules' => $stats['rules_created'], 'pack' => (string) $pack['pack'], 'label' => $label];
+        });
+    }
+
+    /**
+     * @return array{0: array<string, mixed>|null, 1: string} the pack and the pack label that fits the year
+     */
+    private function packFor(object $year): array
+    {
+        $packs = array_map(fn (string $file) => require database_path("data/academic/{$file}.php"), self::PACKS);
+        $candidates = array_filter([(string) $year->code, (string) ($year->label_gregorian ?? '')]);
+        // a code typed the other way round (2027-2026) or with a suffix still names the year that starts in its lower number
+        preg_match_all('/\d{4}/', (string) $year->code . ' ' . (string) ($year->label_gregorian ?? ''), $m);
+        $start = $m[0] === [] ? null : min(array_map('intval', $m[0]));
+        if ($start !== null) {
+            $candidates[] = $start . '-' . ($start + 1);
+        }
+        foreach ($candidates as $label) {
+            foreach ($packs as $pack) {
+                if (in_array($label, $pack['years'], true)) {
+                    return [$pack, $label];
+                }
+            }
+        }
+        if ($start === null) {
+            return [null, ''];
+        }
+        // a year after every pack takes the latest pack as its starting point
+        $last = end($packs);
+        $lastLabel = end($last['years']);
+
+        return $start > (int) substr($lastLabel, 0, 4) ? [$last, $lastLabel] : [null, ''];
+    }
+
+    /**
+     * @param  array<string, mixed>  $pack
+     * @param  array<int, int>  $levels
+     * @param  array<string, mixed>  $stats
+     */
+    private function seedYearById(array $pack, string $label, int $yearId, array $levels, array &$stats): bool
+    {
         $setId = DB::table('rule_sets')->where('academic_year_id', $yearId)->value('id');
         if ($setId !== null && DB::table('rule_set_versions')->where('rule_set_id', $setId)->exists()) {
             return false;
