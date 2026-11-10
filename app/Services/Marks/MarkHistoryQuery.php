@@ -31,7 +31,7 @@ final class MarkHistoryQuery
     public const DEFAULT_LIMIT = 200;
 
     /**
-     * @param  array{enrollment?: ?int, subject?: ?int, sheet?: ?int}  $filter  at least a sheet or an enrollment
+     * @param  array{enrollment?: ?int, subject?: ?int, sheet?: ?int, sheet_only?: bool}  $filter  at least a sheet or an enrollment
      * @return list<array<string, mixed>> newest first
      */
     public function history(array $filter, int $limit = self::DEFAULT_LIMIT): array
@@ -39,11 +39,17 @@ final class MarkHistoryQuery
         $enrollment = $filter['enrollment'] ?? null;
         $subject = $filter['subject'] ?? null;
         $sheet = $filter['sheet'] ?? null;
+        $sheetOnly = ! empty($filter['sheet_only']) && $sheet !== null && $enrollment === null; // E13: the sheet drawer asks for sheet-level events only
 
         $query = DB::table('system_audit_trails')->whereIn('event_type', array_keys(self::LABELS));
-        $query->where(function ($q) use ($enrollment, $subject, $sheet) {
+        $query->where(function ($q) use ($enrollment, $subject, $sheet, $sheetOnly) {
             // cell events: entity_id = enrollment:{e}/subject:{s}/sheet:{h}; the ids are integers, so the LIKE pattern is safe
-            $q->where(function ($c) use ($enrollment, $subject, $sheet) {
+            $q->where(function ($c) use ($enrollment, $subject, $sheet, $sheetOnly) {
+                if ($sheetOnly) {
+                    $c->whereRaw('1 = 0');
+
+                    return;
+                }
                 $c->where('entity_type', 'mark')
                     ->where('entity_id', 'like', 'enrollment:' . ($enrollment ?? '%') . '/subject:' . ($subject ?? '%') . '/sheet:' . ($sheet ?? '%'));
             });

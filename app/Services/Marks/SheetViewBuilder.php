@@ -46,6 +46,7 @@ class SheetViewBuilder
             'round' => $s->round, 'component' => $s->component, 'source' => $s->source, 'status' => $s->status,
             'requires_central' => (bool) $s->requires_central, 'rule_set_version_id' => $s->rule_set_version_id,
             'teacher_name' => $s->teacher_name, 'reapproval' => (bool) $s->reapproval, 'version' => (int) $s->version,
+            'return_reason' => $s->status === MarkSheet::STATUS_RETURNED ? $s->return_reason : null,
         ];
     }
 

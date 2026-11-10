@@ -24,6 +24,7 @@ class MarksAuditController extends Controller
             'enrollment' => ['nullable', 'integer', 'min:1'],
             'subject' => ['nullable', 'integer', 'min:1'],
             'sheet' => ['nullable', 'integer', 'min:1'],
+            'sheet_only' => ['nullable', 'boolean'],
         ], [
             'enrollment.integer' => 'رقم قيد الطالب غير صالح.',
             'subject.integer' => 'رقم المادة غير صالح.',
@@ -47,6 +48,7 @@ class MarksAuditController extends Controller
             'success' => true, 'status' => 'success', 'message' => '',
             'data' => ['entries' => $this->history->history([
                 'enrollment' => $data['enrollment'] ?? null, 'subject' => $data['subject'] ?? null, 'sheet' => $data['sheet'] ?? null,
+                'sheet_only' => $request->boolean('sheet_only'),
             ])],
         ]);
     }
