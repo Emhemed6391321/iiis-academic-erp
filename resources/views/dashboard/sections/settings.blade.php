@@ -51,12 +51,16 @@
 
                     <!-- شريط التبويبات المطور لنظام إدارة العام الدراسي الشامل -->
                     <div class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                        {{-- Client decision 2026-11-10: the years are managed from the studies-and-exams department; this tab stays only for whoever cannot reach that screen yet. --}}
+                        @php($yearsMoved = \App\Support\Modules\TestGate::allows() && auth()->user()?->hasPermission('academic_years.manage'))
+                        @unless($yearsMoved)
                         <button @click="settingsTab = 'years'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
                                 :class="settingsTab === 'years' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                             <span>1. دورة حياة الأعوام الدراسية</span>
                         </button>
+                        @endunless
 
                         <button @click="settingsTab = 'windows'; loadOperationalWindows();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
@@ -245,7 +249,7 @@
                     </div>
 
                     <!-- [الوحدة 1]: دورة حياة الأعوام الدراسية ومحرك القفل والاعتماد -->
-                    <div x-show="settingsTab === 'years'" class="space-y-6">
+                    <div x-show="settingsTab === 'years' && {{ $yearsMoved ? 'false' : 'true' }}" class="space-y-6">
                         
                         <!-- شريط التنبيه المرجعي للعام الدراسي -->
                         <div class="p-4 rounded-[16px] border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
