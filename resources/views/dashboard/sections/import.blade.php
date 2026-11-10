@@ -176,6 +176,17 @@
                             <h5 class="font-black">الاعتماد أو الرفض</h5>
                             <p class="text-slate-500 font-bold">الاعتماد لا يكتب أي بيانات حية؛ يلزم معتمِد غير من رفع الملف، ونسخة احتياطية موثّقة عمرها أقل من ساعة، ثم إجراء تنفيذ صريح منفصل.</p>
                             <textarea x-model="approveForm.note" rows="2" placeholder="ملاحظة الاعتماد: ما الذي راجعته؟" class="w-full px-3 py-2 rounded-lg border text-xs"></textarea>
+                            <div x-show="summary && summary.years && summary.years.length" data-import-result-modes class="space-y-1">
+                                <p class="font-black">نتيجة كل عام</p>
+                                <p class="text-slate-500 font-bold">الرسمية: النتيجة المسجلة في الملف، مع نتيجة محسوبة للمقارنة. المحسوبة: يحسبها النظام بقواعد العام المنشورة.</p>
+                                <template x-for="y in summary.years" :key="y">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold" x-text="y"></span>
+                                        <select x-model="resultModes[y]" class="px-2 py-1 rounded-lg border text-[11px]"><option value="official_with_parallel">رسمية مع مقارنة</option><option value="computed">محسوبة</option></select>
+                                        <span x-show="modeErrors[y]" class="text-rose-700 font-bold" x-text="modeErrors[y]"></span>
+                                    </div>
+                                </template>
+                            </div>
                             <label x-show="summary && summary.requires_ack_warnings" class="flex items-center gap-2 font-bold"><input type="checkbox" x-model="approveForm.ack"> راجعت التحذيرات وأقرّ بها</label>
                             <div class="flex flex-wrap gap-2 items-center">
                                 <button type="button" @click="approveBatch()" :disabled="!summary || !summary.can_approve" data-import-approve class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">اعتماد الدفعة</button>

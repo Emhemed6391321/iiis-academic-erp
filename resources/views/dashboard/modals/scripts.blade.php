@@ -1547,7 +1547,7 @@
                         if (res.ok && data.success) {
                             this.batchImportModal.results = {
                                 imported_count: data.imported_count || 0,
-                                errors_count: data.errors_count || 0,
+                                errors_count: data.failed_count || (data.errors || []).length,
                                 created_branches: data.created_branches || [],
                                 imported_students: data.imported_students || data.imported || [],
                                 errors: data.errors || []

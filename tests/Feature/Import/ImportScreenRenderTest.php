@@ -36,11 +36,11 @@ class ImportScreenRenderTest extends AcademicTestCase
         $this->assertStringContainsString('data-import-sidebar-group="historical-import"', $html);
         $this->assertStringContainsString("currentSection = 'import_hub'", $html);
         $this->assertStringContainsString('window.importHub', $html);
-        foreach (['data-import-panel="templates"', 'data-import-panel="upload"', 'data-import-panel="batches"', 'data-import-panel="codes"', 'data-import-report', 'data-import-resubmit', 'data-import-code-form', 'data-import-summary', 'data-import-matches', 'data-import-resolve', 'data-import-approval', 'data-import-approve', 'data-import-reject', 'data-import-execute', 'data-import-execute-btn', 'data-import-rollback', 'data-import-rollback-btn', 'data-import-discrepancies', 'data-import-discrepancies-report'] as $marker) {
+        foreach (['data-import-panel="templates"', 'data-import-panel="upload"', 'data-import-panel="batches"', 'data-import-panel="codes"', 'data-import-report', 'data-import-resubmit', 'data-import-code-form', 'data-import-summary', 'data-import-matches', 'data-import-resolve', 'data-import-approval', 'data-import-approve', 'data-import-result-modes', 'result_modes', 'data-import-reject', 'data-import-execute', 'data-import-execute-btn', 'data-import-rollback', 'data-import-rollback-btn', 'data-import-discrepancies', 'data-import-discrepancies-report'] as $marker) {
             $this->assertStringContainsString($marker, $html, $marker);
         }
         $text = $this->visibleText($html);
-        foreach (['استيراد السجلات التاريخية', 'القوالب الرسمية', 'رفع ملف', 'جداول الرموز', 'سبب التغيير', 'تنزيل تقرير الأخطاء والتحذيرات', 'رفع الملف المصحّح', 'ملخص المراجعة الفنية', 'الاعتماد أو الرفض', 'تنفيذ الدفعة (كتابة حية)', 'حفظ القرار', 'اعتماد الدفعة', 'رفض الدفعة', 'التراجع عن الدفعة', 'تراجع عن الدفعة', 'مقارنة النتائج الرسمية بالحساب الموازي', 'تنزيل تقرير المقارنة'] as $label) {
+        foreach (['استيراد السجلات التاريخية', 'القوالب الرسمية', 'رفع ملف', 'جداول الرموز', 'سبب التغيير', 'تنزيل تقرير الأخطاء والتحذيرات', 'رفع الملف المصحّح', 'ملخص المراجعة الفنية', 'الاعتماد أو الرفض', 'نتيجة كل عام', 'رسمية مع مقارنة', 'تنفيذ الدفعة (كتابة حية)', 'حفظ القرار', 'اعتماد الدفعة', 'رفض الدفعة', 'التراجع عن الدفعة', 'تراجع عن الدفعة', 'مقارنة النتائج الرسمية بالحساب الموازي', 'تنزيل تقرير المقارنة'] as $label) {
             $this->assertStringContainsString($label, $text, $label);
         }
     }

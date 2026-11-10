@@ -45,6 +45,8 @@
             matchChoice: {},
             summary: null,
             approveForm: { note: '', ack: false },
+            resultModes: {},
+            modeErrors: {},
             rejectReason: '',
             executing: false,
             rollbackReason: '',
@@ -155,7 +157,11 @@
                 var st = this.batchDetail.status;
                 if (['validated', 'needs_review', 'approved', 'executing', 'executed', 'failed'].indexOf(st) === -1) { return; }
                 var sum = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/summary');
-                if (sum.ok) { this.summary = sum.data.data; }
+                if (sum.ok) {
+                    this.summary = sum.data.data;
+                    var ym = {}; (this.summary.years || []).forEach(function (y) { ym[y] = 'official_with_parallel'; });
+                    this.resultModes = ym; this.modeErrors = {};
+                }
                 if (this.hasPermission('import.matches.resolve') && ['validated', 'needs_review'].indexOf(st) !== -1) {
                     var m = await this.importReq('GET', '/batches/' + this.batchDetail.id + '/matches');
                     if (m.ok) {
@@ -177,8 +183,13 @@
             },
             async approveBatch() {
                 if (!this.approveForm.note || this.approveForm.note.trim().length < 5) { this.importError = 'اكتب ملاحظة الاعتماد (5 أحرف على الأقل).'; return; }
-                var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/approve', { note: this.approveForm.note, ack_warnings: this.approveForm.ack });
-                if (!res.ok) { this.importFail(res, 'تعذّر اعتماد الدفعة.'); return; }
+                var res = await this.importReq('POST', '/batches/' + this.batchDetail.id + '/approve', { note: this.approveForm.note, ack_warnings: this.approveForm.ack, result_modes: this.resultModes });
+                this.modeErrors = {};
+                if (!res.ok) {
+                    var bad = res.data && res.data.code === 'RESULT_MODE_INVALID' && res.data.errors ? [].concat(res.data.errors.result_modes || []) : [];
+                    if (bad.length) { var me = {}; var self = this; bad.forEach(function (y) { me[y] = res.data.message; }); this.modeErrors = me; this.importError = res.data.message; this.importNotice = ''; return; }
+                    this.importFail(res, 'تعذّر اعتماد الدفعة.'); return;
+                }
                 this.importOk(res.data.message);
                 this.approveForm = { note: '', ack: false };
                 await this.openBatch(this.batchDetail.id); await this.loadBatches();
