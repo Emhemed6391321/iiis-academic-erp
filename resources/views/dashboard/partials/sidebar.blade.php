@@ -200,6 +200,20 @@
 
         {{-- 003 US10: «الهيكل الأكاديمي والقواعد». Rendered only for users holding one of the academic permissions (hq_it_office holds none,
              so nothing is rendered for it). Deliberately a separate group: nothing here lives under the locked study_and_exams «قريباً» block. --}}
+        {{-- One button for the whole studies-and-exams department (sections/studies_hub.blade.php shows it when the user has any service). --}}
+        <div data-studies-hub-nav style="display:none">
+            <button type="button" @click="currentSection = 'studies_hub'"
+                    class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+                    :class="[
+                        currentSection === 'studies_hub' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md') : (darkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'),
+                        sidebarCollapsed ? 'justify-center px-0' : ''
+                    ]"
+                    title="قسم الدراسة والامتحانات">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">قسم الدراسة والامتحانات</span>
+            </button>
+        </div>
+
         @php($acSidebarUser = auth()->user())
         @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">
@@ -263,7 +277,7 @@
             </div>
             <div class="space-y-1">
                 <!-- قسم الدراسة والامتحانات -->
-                <button @click="currentSection = 'study_and_exams'"
+                <button @click="currentSection = 'study_and_exams'" data-studies-legacy-nav
                                                 :aria-disabled="isModuleLocked('study_and_exams') ? 'true' : 'false'"
                         :title="isModuleLocked('study_and_exams') ? 'قسم الدراسة والامتحانات - قريباً ومقفل حالياً' : 'قسم الدراسة والامتحانات'"
                         x-show="hasPermission('grades.view')"
