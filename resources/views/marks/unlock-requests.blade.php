@@ -42,6 +42,7 @@
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
         .reason { max-width: 260px; white-space: pre-wrap; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="unlockInboxPage()" x-init="load()">

@@ -133,6 +133,7 @@ class StudentWorkflowController extends Controller
                     'type_label' => $item->request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد',
                     'reason' => $item->reason,
                     'document_path' => $item->document_path,
+                    'document_url' => app(\App\Services\SecureFileVaultService::class)->urlFor($item->document_path),
                     'branch_status' => $item->branch_status,
                     'hq_status' => $item->hq_status,
                     'final_status' => $item->final_status,
@@ -161,7 +162,7 @@ class StudentWorkflowController extends Controller
                 ];
             });
 
-            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, $request->input('page', 1));
+            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, max(1, (int) $request->input('page', 1)));
 
         } elseif ($track === 'system') {
             $query = StudyTypeChangeRequest::with(['student.branch', 'student.studyYear']);
@@ -209,6 +210,7 @@ class StudentWorkflowController extends Controller
                     'reason' => $item->reason,
                     'is_full_absence' => (bool)$item->is_full_absence,
                     'document_path' => $item->document_path,
+                    'document_url' => app(\App\Services\SecureFileVaultService::class)->urlFor($item->document_path),
                     'branch_status' => $item->branch_status,
                     'hq_status' => $item->hq_status,
                     'final_status' => $item->final_status,
@@ -235,10 +237,11 @@ class StudentWorkflowController extends Controller
                 ];
             });
 
-            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, $request->input('page', 1));
+            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, max(1, (int) $request->input('page', 1)));
 
         } elseif ($track === 'transfer') {
-            $query = StudentTransfer::with(['student.studyYear', 'fromBranch', 'toBranch']);
+            // The receiving branch does not own the student yet: its view of the transfer still names who is coming.
+            $query = StudentTransfer::with(['student' => fn ($q) => $q->withoutGlobalScope(BranchScope::class)->with('studyYear'), 'fromBranch', 'toBranch']);
 
             if ($scope === 'pending') {
                 $query->where('status', 'PENDING');
@@ -294,6 +297,8 @@ class StudentWorkflowController extends Controller
                     'central_affairs_approved_at' => $item->central_affairs_approved_at ? Carbon::parse($item->central_affairs_approved_at)->format('Y-m-d H:i') : null,
                     'receiving_branch_status' => $item->receiving_branch_status,
                     'receiving_branch_decision_notes' => $item->receiving_branch_decision_notes,
+                    'transfer_stage' => $item->transfer_stage,
+                    'document_url' => app(\App\Services\SecureFileVaultService::class)->urlFor($item->document_path),
                     'step_stage' => $stepStage,
                     'submitted_by_title' => $branchManagerInfo,
                     'hq_approver_title' => $hqOfficialTitle,
@@ -316,7 +321,7 @@ class StudentWorkflowController extends Controller
                 ];
             });
 
-            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, $request->input('page', 1));
+            $results = $this->sortAndPaginate($transformed, $sortBy, $perPage, max(1, (int) $request->input('page', 1)));
         }
 
         return response()->json([
@@ -369,10 +374,20 @@ class StudentWorkflowController extends Controller
     public function handleStatusAction(Request $request, int $id): JsonResponse
     {
         $action = $request->input('action'); // APPROVE | REJECT | RETURN
-        $notes = $request->input('decision_notes', '');
+        $notes = trim((string) ($request->input('notes') ?? $request->input('decision_notes') ?? ''));
 
         $req = EnrollmentStatusRequest::findOrFail($id);
         $user = Auth::user();
+
+        if (! in_array($action, ['APPROVE', 'REJECT', 'RETURN'], true)) {
+            return response()->json(['status' => 'error', 'message' => 'نوع القرار غير معروف.'], 422);
+        }
+        if ($req->final_status !== 'PENDING') {
+            return response()->json(['status' => 'error', 'message' => 'هذا الطلب صدر فيه قرار نهائي من قبل ولا يمكن البت فيه مرة أخرى.'], 409);
+        }
+        if ($action !== 'APPROVE' && mb_strlen($notes) < 3) {
+            return response()->json(['status' => 'error', 'message' => 'اكتب سبب الرفض أو الإعادة (3 أحرف على الأقل).'], 422);
+        }
 
         // Four-Eyes Principle (1.8): Submitter cannot approve
         if ($user && $req->created_by && (int)$req->created_by === (int)$user->id) {
@@ -455,7 +470,11 @@ class StudentWorkflowController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم اتخاذ القرار الإداري وتحديث حالة الطالب وسجل القيد بنجاح.',
+            'message' => match ($action) {
+                'APPROVE' => 'تم اعتماد الطلب وتحديث حالة قيد الطالب.',
+                'REJECT' => 'تم رفض الطلب، ولم تتغير حالة الطالب.',
+                default => 'أُعيد الطلب إلى الفرع لاستكماله.',
+            },
         ]);
     }
 
@@ -465,10 +484,20 @@ class StudentWorkflowController extends Controller
     public function handleSystemAction(Request $request, int $id): JsonResponse
     {
         $action = $request->input('action'); // APPROVE | REJECT
-        $notes = $request->input('decision_notes', '');
+        $notes = trim((string) ($request->input('notes') ?? $request->input('decision_notes') ?? ''));
 
         $req = StudyTypeChangeRequest::findOrFail($id);
         $user = Auth::user();
+
+        if (! in_array($action, ['APPROVE', 'REJECT'], true)) {
+            return response()->json(['status' => 'error', 'message' => 'نوع القرار غير معروف.'], 422);
+        }
+        if ($req->final_status !== 'PENDING') {
+            return response()->json(['status' => 'error', 'message' => 'هذا الطلب صدر فيه قرار نهائي من قبل ولا يمكن البت فيه مرة أخرى.'], 409);
+        }
+        if ($action !== 'APPROVE' && mb_strlen($notes) < 3) {
+            return response()->json(['status' => 'error', 'message' => 'اكتب سبب الرفض أو الإعادة (3 أحرف على الأقل).'], 422);
+        }
 
         // Four-Eyes Principle (1.8): Submitter cannot approve
         if ($user && $req->created_by && (int)$req->created_by === (int)$user->id) {
@@ -539,7 +568,7 @@ class StudentWorkflowController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم اعتماد قرار تغيير صفة القيد وتحديث ملف وسجل الطالب تلقائياً.',
+            'message' => $action === 'APPROVE' ? 'تم اعتماد تغيير صفة القيد وتحديث ملف الطالب.' : 'تم رفض طلب تغيير صفة القيد، ولم يتغير ملف الطالب.',
         ]);
     }
 
@@ -630,7 +659,8 @@ class StudentWorkflowController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'تم حفظ إجراء المصافحة ونقل تبعية الطالب بنجاح.',
+                'message' => $transfer->status === 'REJECTED' ? 'تم تسجيل الرفض وإغلاق طلب النقل.'
+                    : ($transfer->status === 'APPROVED' ? 'تم الاعتماد النهائي ونقل الطالب إلى الفرع الجديد.' : 'تم حفظ الإجراء وانتقل الطلب إلى المرحلة التالية.'),
                 'transfer' => $transfer,
             ]);
         } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
@@ -736,7 +766,7 @@ class StudentWorkflowController extends Controller
     public function exportTransferFollowup(): StreamedResponse
     {
         $user = Auth::user();
-        $query = StudentTransfer::with(['student', 'fromBranch', 'toBranch']);
+        $query = StudentTransfer::with(['student' => fn ($q) => $q->withoutGlobalScope(BranchScope::class), 'fromBranch', 'toBranch']);
         if ($user && !$user->hasGlobalAccessScope() && $user->branch_id) {
             $query->where(function ($q) use ($user) {
                 $q->where('from_branch_id', $user->branch_id)
@@ -819,14 +849,33 @@ class StudentWorkflowController extends Controller
             return response()->json(['status' => 'error', 'message' => 'غير مصرح لك بتقديم طلب لطالب من خارج فرعك.'], 403);
         }
 
+        // The attachment goes to the encrypted vault, which checks its real type, size and content; nothing is written to the public disk.
+        $docPath = null;
+        if ($request->hasFile('document')) {
+            $stored = app(\App\Services\SecureFileVaultService::class)->storeSecure($request->file('document'), 'requests/' . $request->track, $student->branch_id ? (int) $student->branch_id : null);
+            if (! $stored['success']) {
+                return response()->json(['status' => 'error', 'message' => 'تعذر قبول المرفق: ' . $stored['error']], 422);
+            }
+            $docPath = $stored['path'];
+        }
+        $refuse = function (string $message) use ($docPath): JsonResponse {
+            if ($docPath !== null) {
+                app(\App\Services\SecureFileVaultService::class)->discard([$docPath]);
+            }
+
+            return response()->json(['status' => 'error', 'message' => $message], 422);
+        };
+
         if ($request->track === 'status') {
             $request->validate([
                 'request_type' => 'required|in:PAUSE,RENEWAL',
             ]);
 
-            $docPath = null;
-            if ($request->hasFile('document')) {
-                $docPath = $request->file('document')->store("requests/status/{$student->id}", 'public');
+            if (EnrollmentStatusRequest::where('student_id', $student->id)->where('final_status', 'PENDING')->exists()) {
+                return $refuse('لهذا الطالب طلب إيقاف أو تجديد قيد ما زال قيد المراجعة؛ لا يُقدَّم طلب جديد قبل البت فيه.');
+            }
+            if ($request->request_type === 'PAUSE' && $student->academic_status === 'SUSPENDED') {
+                return $refuse('قيد هذا الطالب موقوف بالفعل.');
             }
 
             $item = EnrollmentStatusRequest::create([
@@ -853,9 +902,11 @@ class StudentWorkflowController extends Controller
                 'new_type' => 'required|in:REGULAR,INTISAB',
             ]);
 
-            $docPath = null;
-            if ($request->hasFile('document')) {
-                $docPath = $request->file('document')->store("requests/system/{$student->id}", 'public');
+            if (StudyTypeChangeRequest::where('student_id', $student->id)->where('final_status', 'PENDING')->exists()) {
+                return $refuse('لهذا الطالب طلب تغيير صفة قيد ما زال قيد المراجعة.');
+            }
+            if ((string) $request->new_type === (string) ($student->study_type ?? 'REGULAR')) {
+                return $refuse('صفة القيد المطلوبة هي صفة الطالب الحالية.');
             }
 
             $item = StudyTypeChangeRequest::create([
@@ -885,16 +936,17 @@ class StudentWorkflowController extends Controller
             ]);
 
             if ((int)$request->to_branch_id === (int)$student->branch_id) {
-                return response()->json(['status' => 'error', 'message' => 'الفرع المستهدف يجب أن يكون مختلفاً عن الفرع الحالي للطالب.'], 422);
+                return $refuse('الفرع المستهدف يجب أن يكون مختلفاً عن الفرع الحالي للطالب.');
             }
-
-            $docPath = null;
-            if ($request->hasFile('document')) {
-                $docPath = $request->file('document')->store("requests/transfer/{$student->id}", 'public');
+            if (StudentTransfer::where('student_id', $student->id)->where('status', 'PENDING')->exists()) {
+                return $refuse('لهذا الطالب طلب نقل ما زال قيد الإجراء.');
             }
 
             $workflow = app(\App\Services\StudentTransferWorkflow::class);
             $item = $workflow->initiateTransfer($student, (int)$request->to_branch_id, $request->reason, $user);
+            if ($docPath !== null) {
+                $item->forceFill(['document_path' => $docPath])->save();
+            }
 
             return response()->json([
                 'status' => 'success',

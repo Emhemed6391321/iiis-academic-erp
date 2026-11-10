@@ -267,6 +267,7 @@
                         'curriculum': 'curriculum.view',
                         'academic_structure': 'curriculum.view',
                         'studies_hub': null,
+                        'service_frame': null,
                         'ac_years': 'academic_years.manage|windows.view',
                         'ac_periods': 'periods.manage|windows.view',
                         'ac_subjects': 'catalog.manage|rules.view',
@@ -6249,7 +6250,22 @@ async loadBranchOperations() {
                     }
                 },
 
+                reloadWorkflowFirstPage() {
+                    this.studentWorkflow.filters.page = 1;
+                    return this.loadWorkflowData();
+                },
+
+                goWorkflowPage(page) {
+                    const last = this.studentWorkflow.pagination.last_page || 1;
+                    this.studentWorkflow.filters.page = Math.min(Math.max(1, page), last);
+                    return this.loadWorkflowData();
+                },
+
                 async loadWorkflowData() {
+                    // the two other tabs have their own lists; this one serves the three request tracks only
+                    if (!['status', 'system', 'transfer'].includes(this.studentWorkflow.activeTab)) {
+                        return;
+                    }
                     this.studentWorkflow.loading = true;
                     try {
                         await this.loadWorkflowSummary();
@@ -6272,9 +6288,12 @@ async loadBranchOperations() {
                             page: this.studentWorkflow.filters.page,
                         });
 
-                        const res = await fetch(`/api/v1/student-workflow/requests?${params.toString()}`);
+                        const res = await fetch(`/api/v1/student-workflow/requests?${params.toString()}`, { headers: { 'Accept': 'application/json' } });
                         const json = await res.json();
-                        if (json.status === 'success') {
+                        if (!res.ok || json.status !== 'success') {
+                            this.studentWorkflow.requests = [];
+                            this.showToast?.(json.message || 'تعذر تحميل الطلبات.', 'error');
+                        } else {
                             // API returns { items, total, per_page, current_page, last_page }
                             const page = json.data || {};
                             this.studentWorkflow.requests = page.items || [];
@@ -6295,6 +6314,8 @@ async loadBranchOperations() {
 
                 switchWorkflowTab(tabName) {
                     this.studentWorkflow.activeTab = tabName;
+                    this.studentWorkflow.filters.page = 1;
+                    this.studentWorkflow.requests = [];
                     window.location.hash = tabName;
                     localStorage.setItem('iiis_active_workflow_tab', tabName);
                     if (tabName === 'exceptions') {
@@ -6487,6 +6508,10 @@ async loadBranchOperations() {
                 async submitWorkflowDecision() {
                     const modal = this.studentWorkflow.decisionModal;
                     if (!modal || !modal.requestId) return;
+                    if (modal.action !== 'APPROVE' && (modal.notes || '').trim().length < 3) {
+                        this.showToast?.('اكتب سبب الرفض أو الإعادة أولاً.', 'error');
+                        return;
+                    }
                     modal.submitting = true;
                     try {
                         const endpoint = modal.type === 'status'
@@ -6595,8 +6620,10 @@ async loadBranchOperations() {
                     try {
                         const res = await fetch(`/api/v1/student-workflow/requests/${type}/${req.id}/comments`);
                         const json = await res.json();
-                        if (json.status === 'success') {
+                        if (res.ok && json.status === 'success') {
                             this.studentWorkflow.discussionModal.comments = json.data;
+                        } else {
+                            this.showToast?.(json.message || 'تعذر تحميل المناقشة.', 'error');
                         }
                     } catch (e) {
                         console.error('Error fetching comments:', e);
@@ -6624,12 +6651,14 @@ async loadBranchOperations() {
                         });
 
                         const json = await res.json();
-                        if (json.status === 'success') {
+                        if (res.ok && json.status === 'success') {
                             modal.comments.push(json.data);
                             modal.newComment = '';
                             if (modal.requestData) {
                                 modal.requestData.discussions_count = (modal.requestData.discussions_count || 0) + 1;
                             }
+                        } else {
+                            this.showToast?.(json.message || 'تعذر إرسال التعليق.', 'error');
                         }
                     } catch (e) {
                         console.error('Error submitting comment:', e);

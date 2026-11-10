@@ -39,6 +39,7 @@
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
         .small { font-size: 12px; color: #64748b; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="marksByStudentPage({{ (int) $enrollmentId }})" x-init="load()">

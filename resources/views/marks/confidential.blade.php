@@ -32,6 +32,7 @@
         .small { font-size: 12px; color: #64748b; }
         .rowerr { color: #991b1b; font-size: 12px; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="confidentialPage()" x-init="load()">
