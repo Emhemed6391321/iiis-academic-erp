@@ -178,7 +178,7 @@
         <div x-show="action" class="rounded-xl border border-slate-300 p-4 space-y-3" data-od-reason-dialog>
             <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : (action.kind === 'reprint' ? 'إعادة طباعة الوثيقة ' : 'إعادة إصدار الوثيقة ')) + action.doc.serial_label) : ''"></div>
             <label class="text-xs font-bold space-y-1 block"><span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل، إلزامي)' : (action && action.kind === 'reprint' ? 'سبب إعادة الطباعة (5 أحرف على الأقل، إلزامي ويُسجَّل في سجل التدقيق)' : 'سبب إعادة الإصدار (إلزامي)')"></span>
-                <textarea x-model="action.reason" rows="2" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
+                <textarea :value="action ? action.reason : ''" @input="if (action) { action.reason = $event.target.value }" rows="2" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
             <div class="flex gap-2">
                 <button type="button" data-od-action="confirm-reason" @click="confirmAction()" :disabled="archiveBusy" class="px-4 py-1.5 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">تأكيد</button>
                 <button type="button" @click="action = null" class="px-4 py-1.5 rounded-xl border text-xs font-bold">تراجع</button>
