@@ -33,6 +33,7 @@
         .badge.ro { background: #fef3c7; color: #92400e; }
         .pager { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="legacyGradesPage()" x-init="init()">

@@ -31,6 +31,7 @@
         .swatch { display: inline-block; width: 28px; height: 14px; background: #fee2e2; border-right: 5px solid #dc2626; }
         a { color: #14268d; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page">

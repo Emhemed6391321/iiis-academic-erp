@@ -7,6 +7,8 @@
     var MAX_RECENT = 6;
     var MAX_HISTORY = 30;
     var SECTION_IN_CLICK = /currentSection\s*=\s*'([a-z_]+)'/;
+    // service pages that open inside the dashboard frame instead of replacing the dashboard
+    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|rollover)(\/|\?|$)/;
 
     function app() { return window.Alpine.$data(document.documentElement); }
     function navButtons() { return document.querySelectorAll('aside button, [data-studies-hub-body] button'); }
@@ -42,7 +44,15 @@
         try { storage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode: the buttons simply start empty next time */ }
     }
 
+    function openInFrame(href, label) {
+        var frame = window.Alpine.store('frame');
+        frame.url = href;
+        frame.title = label || '';
+        app().currentSection = 'service_frame';
+    }
+
     document.addEventListener('alpine:init', function () {
+        window.Alpine.store('frame', { url: '', title: '' });
         window.Alpine.store('nav', {
             history: [],
             recent: [],
@@ -59,8 +69,22 @@
                 window.Alpine.effect(function () { self.onSection(app().currentSection); });
                 document.addEventListener('click', function (event) {
                     var link = event.target.closest && event.target.closest('aside a[href^="/"], [data-studies-hub-body] a[href^="/"]');
-                    if (link) { self.remember({ kind: 'url', key: link.getAttribute('href'), label: labelOf(link) }); }
+                    if (!link) { return; }
+                    var href = link.getAttribute('href');
+                    self.remember({ kind: 'url', key: href, label: labelOf(link) });
+                    // a plain click opens the service inside the dashboard; ctrl/middle click still opens a new tab
+                    if (FRAMED.test(href) && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                        event.preventDefault();
+                        openInFrame(href, labelOf(link));
+                    }
                 }, true);
+                window.addEventListener('message', function (event) {
+                    var d = event.data;
+                    if (event.origin !== window.location.origin || !d || d.type !== 'iiis-service-page') { return; }
+                    var frame = window.Alpine.store('frame');
+                    if (d.title) { frame.title = d.title; }
+                    if (d.path && FRAMED.test(d.path)) { frame.url = d.path; }
+                });
             },
 
             onSection: function (section) {
@@ -98,7 +122,10 @@
             },
 
             open: function (entry) {
-                if (entry.kind === 'url') { window.location.href = entry.key; return; }
+                if (entry.kind === 'url') {
+                    if (FRAMED.test(entry.key)) { openInFrame(entry.key, entry.label); } else { window.location.href = entry.key; }
+                    return;
+                }
                 var el = findSection(entry.key);
                 if (el) { el.click(); }
             },
