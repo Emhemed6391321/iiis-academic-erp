@@ -942,6 +942,7 @@
                 return (ed.rows || []).filter(function (r) { return Number(r.level) === Number(ed.level) && r.enrollment_type === ed.type; });
             },
             acLevelKeys: function () { return Object.keys(this.ac.ed.levels || {}).map(Number).sort(); },
+            acLevelEmpty: function (lv) { return !((this.ac.ed.levels || {})[lv] || []).length && !(this.ac.ed.rows || []).some(function (r) { return Number(r.level) === Number(lv); }); },
             acRowDirty: function (row) { return row.isNew || JSON.stringify(row.values) !== row.orig; },
             acDirtyCount: function () { var self = this; return (this.ac.ed.rows || []).filter(function (r) { return self.acRowDirty(r); }).length; },
             acAvailableSubjects: function () {

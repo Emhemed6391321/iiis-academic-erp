@@ -163,7 +163,8 @@
             </div>
         </div>
 
-        @if($canImpactPreview)
+        {{-- Hidden: no provider of stored marks is bound yet, so the endpoint always answers 501. Show it again when MarkSetProvider is bound. --}}
+        @if(false && $canImpactPreview)
         <div class="p-4 rounded-2xl border space-y-3" data-ac-impact :class="darkMode ? 'border-slate-700 bg-slate-800/40' : 'border-slate-200 bg-slate-50'">
             <h4 class="text-sm font-black">معاينة الأثر على النتائج المخزنة</h4>
             <p class="text-[11px] text-slate-500">يقارن الإصدار المختار أعلاه (المقترح) بإصدار مرجعي على الدرجات المخزنة للعام نفسه.</p>

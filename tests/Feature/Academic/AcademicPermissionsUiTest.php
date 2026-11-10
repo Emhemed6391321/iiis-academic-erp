@@ -126,7 +126,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
     {
         $gm = $this->html('super_admin');
         $this->assertStringContainsString('data-ac-screen="simulator"', $gm);
-        $this->assertStringContainsString('data-ac-impact', $gm, 'the GM holds rules.impact_preview');
+        $this->assertStringNotContainsString('data-ac-impact', $gm, 'the impact preview is hidden until a stored-marks provider is bound');
         $this->assertStringContainsString('data-ac-screen="enrollments"', $gm);
 
         // branch roles simulate and read cases (rules.view) and see the ledger, but cannot save, delete or preview the impact
