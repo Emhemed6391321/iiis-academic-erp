@@ -38,6 +38,21 @@ class ReportsScreenRenderTest extends ReportsTestCase
         }
     }
 
+    public function test_the_screen_has_the_subject_and_enrollment_type_inputs_and_the_class_counts(): void
+    {
+        $html = $this->page('super_admin');
+        $body = $this->text($html);
+
+        foreach (['المقرر', 'صفة القيد', 'نظامي', 'منتسب'] as $label) {
+            $this->assertStringContainsString($label, $body, $label);
+        }
+        $this->assertStringContainsString('x-model="f.subject_id"', $html);
+        $this->assertStringContainsString('x-model="f.enrollment_type"', $html);
+        $this->assertStringContainsString('عدد فصول', $html);
+        $this->assertStringContainsString('classes_per_stage', $html);
+        $this->assertStringContainsString("'gender': ['year', 'branch', 'level', 'round', 'gender', 'type', 'prelim']", $html);
+    }
+
     public function test_users_without_a_report_permission_get_nothing(): void
     {
         $html = $this->page('hq_it_office');

@@ -45,6 +45,9 @@ class StrugglingReport implements ReportQuery
             if ($row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
                 continue;
             }
+            if (($filters['enrollment_type'] ?? null) !== null && $row->enrollment_type !== $filters['enrollment_type']) {
+                continue;
+            }
             $failed = 0;
             foreach ($this->results->subjectRows($row->enrollment_id, $round) as $line) {
                 $failed += ($line['outcome'] ?? null) === 'FAIL' ? 1 : 0;

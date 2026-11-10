@@ -71,7 +71,7 @@ abstract class GatedListReport implements ReportQuery
         $levels = StudyYear::query()->get()->keyBy('id');
         $rows = [];
         foreach ($this->results->slice((int) $year, (int) $branch, $level === null ? null : (int) $level, $round) as $row) {
-            if ($this->keep($row)) {
+            if ($this->keep($row) && (($filters['enrollment_type'] ?? null) === null || $row->enrollment_type === $filters['enrollment_type'])) {
                 $rows[] = $row;
             }
         }

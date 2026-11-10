@@ -10,6 +10,7 @@
         'canSettings' => (bool) ($rpUser && $rpUser->hasPermission('reports.settings.manage')),
         'years' => \App\Models\AcademicYear::query()->orderByDesc('start_date')->get(['id', 'name'])->map(fn ($y) => ['id' => $y->id, 'name' => $y->name])->values(),
         'levels' => \App\Models\StudyYear::query()->orderBy('level_order')->get(['id', 'name'])->map(fn ($l) => ['id' => $l->id, 'name' => $l->name])->values(),
+        'subjects' => \App\Models\Subject::query()->orderBy('default_name')->get(['id', 'default_name'])->map(fn ($s) => ['id' => $s->id, 'name' => $s->default_name])->values(),
         'branches' => ($rpUser && $rpUser->hasGlobalAccessScope()) ? \App\Models\Branch::query()->orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values() : [],
     ];
 @endphp
@@ -53,6 +54,15 @@
                     <option value="">كل المستويات</option>
                     <template x-for="l in levels" :key="l.id"><option :value="l.id" x-text="l.name"></option></template>
                 </select></label>
+            <label class="text-xs font-bold space-y-1" x-show="uses('subject')"><span>المقرر</span>
+                <select x-model="f.subject_id" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل المقررات</option>
+                    <template x-for="s in subjects" :key="s.id"><option :value="s.id" x-text="s.name"></option></template>
+                </select></label>
+            <label class="text-xs font-bold space-y-1" x-show="uses('type')"><span>صفة القيد</span>
+                <select x-model="f.enrollment_type" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">الكل</option><option value="REGULAR">نظامي</option><option value="INTISAB">منتسب</option>
+                </select></label>
             <label class="text-xs font-bold space-y-1" x-show="uses('gender')"><span>الجنس</span>
                 <select x-model="f.gender" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="ALL">الكل</option><option value="MALE">ذكور</option><option value="FEMALE">إناث</option>
@@ -74,6 +84,7 @@
                 <label class="flex items-center gap-2"><input type="checkbox" x-model="pf.partial_held"><span>أُجريت امتحانات جزئية</span></label>
                 <label class="flex items-center gap-2"><input type="checkbox" x-model="pf.semester_held"><span>أُجريت امتحانات فصلية</span></label>
                 <label class="space-y-1"><span>المتقدمون للامتحان النهائي</span><input type="number" min="0" x-model="pf.final_exam_entrants" class="px-3 py-2 rounded-lg border w-32"></label>
+                <template x-for="l in levels" :key="l.id"><label class="space-y-1"><span x-text="'عدد فصول ' + l.name"></span><input type="number" min="0" x-model="pf.classes[l.id]" class="px-3 py-2 rounded-lg border w-28"></label></template>
                 <button type="button" @click="savePeriodic()" class="px-4 py-2 rounded-xl bg-[#14268d] text-white">حفظ التقرير</button>
             </div>
             <p x-show="periodicMsg" x-text="periodicMsg"></p>
