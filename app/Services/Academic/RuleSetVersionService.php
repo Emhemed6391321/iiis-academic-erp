@@ -27,7 +27,7 @@ final class RuleSetVersionService
     private const RULE_FIELDS = [
         'max_mark', 'min_mark', 'max_coursework', 'max_exam', 'max_period', 'exam_min_mode', 'exam_min_percent_bp', 'exam_min_rounding',
         'exam_min_value', 'require_total_min', 'require_exam_min', 'raise_points', 'raise_scope', 'raise_in_second_round',
-        'second_round_max_exam', 'is_exemptible', 'term_scheme', 'combine_method', 'terms', 'notes',
+        'second_round_max_exam', 'second_round_min_mark', 'second_round_exam_min', 'is_exemptible', 'term_scheme', 'combine_method', 'terms', 'notes',
     ];
 
     /** Fields a brand-new rule must provide (the table has no default for them). */

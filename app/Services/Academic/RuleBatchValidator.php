@@ -21,9 +21,9 @@ final class RuleBatchValidator
         'term_scheme' => ['SINGLE', 'SEMESTRAL', 'PERIODS'],
         'combine_method' => ['SUM_TERMS'],
     ];
-    private const DECIMALS = ['max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'max_period'];
+    private const DECIMALS = ['max_mark', 'min_mark', 'max_coursework', 'max_exam', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'second_round_min_mark', 'second_round_exam_min', 'max_period'];
     private const BOOLEANS = ['require_total_min', 'require_exam_min', 'raise_in_second_round', 'is_exemptible'];
-    private const NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'max_period'];
+    private const NULLABLE = ['exam_min_percent_bp', 'exam_min_rounding', 'exam_min_value', 'raise_points', 'second_round_max_exam', 'second_round_min_mark', 'second_round_exam_min', 'max_period'];
     private const KEY_FIELDS = ['level', 'study_year_id', 'subject_id', 'enrollment_type', 'row_version'];
     private const TERM_KINDS = ['YEAR', 'SEMESTER', 'PERIOD', 'EXAM'];
     private const TERM_NUMBERS = ['max_coursework', 'max_exam', 'min_total', 'min_exam'];
@@ -37,7 +37,7 @@ final class RuleBatchValidator
         'exam_min_mode' => 'نمط حد الامتحان', 'exam_min_percent_bp' => 'نسبة حد الامتحان', 'exam_min_rounding' => 'تقريب حد الامتحان',
         'exam_min_value' => 'قيمة حد الامتحان', 'require_total_min' => 'اشتراط الصغرى', 'require_exam_min' => 'اشتراط حد الامتحان',
         'raise_points' => 'نقاط الرفع', 'raise_scope' => 'نطاق الرفع', 'raise_in_second_round' => 'الرفع في الدور الثاني',
-        'second_round_max_exam' => 'سقف امتحان الدور الثاني', 'is_exemptible' => 'قابل للإعفاء', 'term_scheme' => 'نظام الفترات',
+        'second_round_max_exam' => 'سقف امتحان الدور الثاني', 'second_round_min_mark' => 'درجة النجاح في الدور الثاني', 'second_round_exam_min' => 'الحد الأدنى لامتحان الدور الثاني', 'is_exemptible' => 'قابل للإعفاء', 'term_scheme' => 'نظام الفترات',
         'combine_method' => 'طريقة الجمع', 'terms' => 'الفترات', 'notes' => 'ملاحظات', 'row_version' => 'رقم الإصدار',
     ];
     private const TYPE_LABELS = ['REGULAR' => 'نظامي', 'INTISAB' => 'انتساب'];

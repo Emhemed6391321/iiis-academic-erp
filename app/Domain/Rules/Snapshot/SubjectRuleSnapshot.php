@@ -37,6 +37,8 @@ final readonly class SubjectRuleSnapshot
         public string $combineMethod,
         public array $terms,
         public ?int $maxPeriod = null,
+        public ?int $secondRoundMinMark = null,
+        public ?int $secondRoundExamMin = null,
     ) {}
 
     /** @param array<string, mixed> $raw */
@@ -70,6 +72,8 @@ final readonly class SubjectRuleSnapshot
             combineMethod: (string) ($raw['combine_method'] ?? 'SUM_TERMS'),
             terms: $terms,
             maxPeriod: Decimal::fromNullable($raw['max_period'] ?? null),
+            secondRoundMinMark: Decimal::fromNullable($raw['second_round_min_mark'] ?? null),
+            secondRoundExamMin: Decimal::fromNullable($raw['second_round_exam_min'] ?? null),
         );
     }
 }

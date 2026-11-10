@@ -258,7 +258,7 @@ class ResultComputationService
                     $excluded[$subject] ??= $this->firstExamOf($inputs[$subject] ?? []);
                     $excluded[$subject]['replaced_by'] = $roundMarks[$subject]['status'] === Mark::VALUE && $roundMarks[$subject]['value'] !== null ? (int) round($roundMarks[$subject]['value'] * Decimal::MARK_SCALE) : null;
                     $excluded[$subject]['replaced_by_round'] = $laterRound;
-                    $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject]);
+                    $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject], $laterRound === EnrollmentResult::ROUND_SECOND);
                 } elseif ($laterRound === $round) {
                     unset($cells[$subject]); // a re-sit subject without an approved round mark is missing, whatever the first round held
                 }
@@ -297,7 +297,7 @@ class ResultComputationService
      * @param  array<int, array<string, array{status: string, value: ?float}>>  $cells
      * @param  array{status: string, value: ?float}  $mark
      */
-    private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark): void
+    private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark, bool $secondRoundResit = false): void
     {
         $subject = $rule->subjectId;
         $terms = [];
@@ -306,7 +306,7 @@ class ResultComputationService
                 $terms[$term]['coursework'] = $fields['coursework'];
             }
         }
-        $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false];
+        $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false, 'second_round_resit' => $secondRoundResit];
 
         if ($mark['status'] === Mark::VALUE && $mark['value'] !== null) {
             $left = (int) round($mark['value'] * Decimal::MARK_SCALE);
