@@ -586,10 +586,10 @@
                     selectedFields: [
                         'full_name', 'mother_name', 'academic_number', 'national_id', 'gender',
                         'birth_date', 'birth_place', 'nationality', 'religion', 'passport_number',
-                        'username', 'email',
-                        'address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact', 'bus_route',
-                        'branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'registration_type', 'previous_school', 'previous_level',
-                        'health_status', 'blood_type', 'chronic_diseases', 'allergies', 'skills', 'is_special_needs',
+                        'email',
+                        'address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact',
+                        'branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'previous_school', 'previous_level',
+                        'health_status', 'blood_type', 'chronic_diseases', 'allergies', 'is_special_needs',
                         'profile_photo_path', 'national_id_doc', 'birth_certificate_doc', 'education_form_doc', 'equivalency_doc', 'medical_report_path'
                     ],
                     filters: {
@@ -6203,10 +6203,10 @@ async loadBranchOperations() {
                 toggleFieldCategory(categoryKey) {
                     const categoryMap = {
                         personal: ['full_name', 'mother_name', 'academic_number', 'national_id', 'gender', 'birth_date', 'birth_place', 'nationality', 'religion', 'passport_number'],
-                        account: ['username', 'email'],
-                        contact: ['address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact', 'bus_route'],
-                        academic: ['branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'registration_type', 'previous_school', 'previous_level'],
-                        health: ['health_status', 'blood_type', 'chronic_diseases', 'allergies', 'skills', 'is_special_needs'],
+                        account: ['email'],
+                        contact: ['address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact'],
+                        academic: ['branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'previous_school', 'previous_level'],
+                        health: ['health_status', 'blood_type', 'chronic_diseases', 'allergies', 'is_special_needs'],
                         documents: ['profile_photo_path', 'national_id_doc', 'birth_certificate_doc', 'education_form_doc', 'equivalency_doc', 'medical_report_path']
                     };
 
@@ -6225,10 +6225,10 @@ async loadBranchOperations() {
                     const all = [
                         'full_name', 'mother_name', 'academic_number', 'national_id', 'gender',
                         'birth_date', 'birth_place', 'nationality', 'religion', 'passport_number',
-                        'username', 'email',
-                        'address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact', 'bus_route',
-                        'branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'registration_type', 'previous_school', 'previous_level',
-                        'health_status', 'blood_type', 'chronic_diseases', 'allergies', 'skills', 'is_special_needs',
+                        'email',
+                        'address', 'phone', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'emergency_contact',
+                        'branch_id', 'enrolled_academic_year_id', 'current_study_year_id', 'department_id', 'study_type', 'previous_school', 'previous_level',
+                        'health_status', 'blood_type', 'chronic_diseases', 'allergies', 'is_special_needs',
                         'profile_photo_path', 'national_id_doc', 'birth_certificate_doc', 'education_form_doc', 'equivalency_doc', 'medical_report_path'
                     ];
                     this.dataQuality.selectedFields = all;

@@ -236,4 +236,44 @@ class ExcuseReviewAndBatchImportRulesTest extends TestCase
         $csv->assertOk();
         $this->assertStringNotContainsString('ACN-100000000020', $csv->streamedContent());
     }
+
+    private function equivalencyKeysFor(Student $s): array
+    {
+        $res = $this->actingAs($this->admin)->postJson('/api/v1/students/data-quality/audit', ['fields' => ['equivalency_doc']]);
+        $res->assertOk();
+        $row = collect($res->json('data.students_roster'))->firstWhere('id', $s->id);
+
+        return $row ? array_column($row['missing_fields'], 'key') : [];
+    }
+
+    public function test_equivalency_doc_is_required_only_for_direct_entrants_to_level_two_or_more(): void
+    {
+        $first = $this->student($this->own, '100000000031');
+        $this->assertSame([], $this->equivalencyKeysFor($first));
+
+        $direct = $this->student($this->own, '100000000032');
+        $level2 = StudyYear::where('level_order', '>=', 2)->first()
+            ?? StudyYear::create(['name' => 'السنة الثانية', 'level_order' => 2]);
+        \Illuminate\Support\Facades\DB::table('student_enrollments')->insert([
+            'student_id' => $direct->id, 'academic_year_id' => $direct->enrolled_academic_year_id,
+            'study_year_id' => $level2->id, 'branch_id' => $direct->branch_id, 'enrollment_type' => 'NEW',
+            'source' => 'MANUAL', 'annual_status' => 'ENROLLED', 'active_slot' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->assertSame(['equivalency_doc'], $this->equivalencyKeysFor($direct));
+
+        \App\Models\StudentDocument::withoutGlobalScopes()->forceCreate([
+            'student_id' => $direct->id, 'document_type' => 'EQUIVALENCY_CERT', 'file_path' => 'x/e.pdf',
+            'file_hash' => str_repeat('b', 64), 'uploaded_by' => $this->admin->id,
+        ]);
+        $this->assertSame([], $this->equivalencyKeysFor($direct));
+    }
+
+    public function test_removed_field_keys_are_ignored_not_rejected(): void
+    {
+        $this->student($this->own, '100000000033');
+        $this->actingAs($this->admin)->postJson('/api/v1/students/data-quality/audit', [
+            'fields' => ['username', 'bus_route', 'registration_type', 'skills', 'email'],
+        ])->assertOk()->assertJsonPath('data.summary.selected_fields_count', 1);
+    }
 }
