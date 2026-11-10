@@ -30,6 +30,7 @@
         a.link { color: #14268d; font-size: 13px; }
         .small { font-size: 12px; color: #64748b; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="diplomaPage()" x-init="load()">

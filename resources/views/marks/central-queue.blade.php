@@ -38,6 +38,7 @@
         .dialog textarea { width: 100%; min-height: 90px; }
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 <div class="page" x-data="centralQueuePage()" x-init="load()">

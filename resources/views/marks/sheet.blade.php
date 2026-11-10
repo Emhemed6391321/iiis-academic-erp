@@ -48,6 +48,7 @@
         .dialog ol { margin: 8px 0; padding-inline-start: 22px; }
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     </style>
+    @include('partials.service-page')
 </head>
 <body>
 {{-- US8 BEGIN --}}
