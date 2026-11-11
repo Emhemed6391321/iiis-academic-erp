@@ -118,7 +118,8 @@ class ReleaseListingService
                 'approval_state' => $r->approval_state,
             ];
         }
-        usort($out, fn ($a, $b) => [$a['level_order'], $a['student_name']] <=> [$b['level_order'], $b['student_name']]);
+        // by level, then by name; the academic number keeps students with the same name in a fixed order
+        usort($out, fn ($a, $b) => [$a['level_order'], (string) $a['student_name'], (string) $a['academic_number']] <=> [$b['level_order'], (string) $b['student_name'], (string) $b['academic_number']]);
 
         return $out;
     }
