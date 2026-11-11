@@ -51,7 +51,8 @@ class ReleaseListingService
         $passed = $this->only($this->rows($branchId, $yearId, $round), fn ($r) => $r['stat_outcome'] === 'PASSED');
         $levels = [];
         foreach (collect($passed)->groupBy('level_order')->sortKeys() as $order => $group) {
-            $sorted = $group->sortByDesc(fn ($r) => (float) ($r['percentage'] ?? 0))->values();
+            // owner decision 2026-11-11: by name (rows() already orders by name, then academic number)
+            $sorted = $group->values();
             $levels[] = [
                 'level_order' => (int) $order, 'level_name' => $group->first()['level_name'],
                 'rows' => $sorted->map(fn ($r, $i) => ['serial' => $i + 1] + $r)->all(),
