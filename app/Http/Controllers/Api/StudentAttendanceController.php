@@ -665,7 +665,7 @@ class StudentAttendanceController extends Controller
     /**
      * 7. قائمة الطلاب كثيري الغياب والمتجاوزين للنصاب المعتمد (At-Risk Students Hub - Option B)
      */
-    public function getAtRiskStudents(Request $request, AbsenceCalculationEngineService $absenceEngine): JsonResponse
+    public function getAtRiskStudents(Request $request, AbsenceCalculationEngineService $absenceEngine, ?string $fromDate = null, ?string $toDate = null): JsonResponse
     {
         $minDays = (int)$request->get('min_absent_days', 3);
         $branchId = $request->get('branch_id');
@@ -692,6 +692,13 @@ class StudentAttendanceController extends Controller
         }
         if ($academicYearId) {
             $query->where('academic_year_id', $academicYearId);
+        }
+        // Period report only: both ends inclusive, compared as dates (record_date holds Africa/Tripoli local dates).
+        if ($fromDate) {
+            $query->whereDate('record_date', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $query->whereDate('record_date', '<=', $toDate);
         }
 
         $limit = min(2000, max(1, (int) $request->get('limit', 1000)));
@@ -783,6 +790,13 @@ class StudentAttendanceController extends Controller
         ]);
 
         $user = Auth::user();
+        if ($user && !$user->hasGlobalAccessScope() && !empty($user->branch_id)
+            && (int) $student->branch_id !== (int) $user->branch_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا تملك صلاحية إصدار إنذار لطالب من فرع آخر.',
+            ], 404);
+        }
         $student->load(['branch', 'currentStudyYear', 'department', 'enrolledAcademicYear']);
 
         $currentYear = AcademicYear::where('is_current', true)->first();
@@ -929,6 +943,18 @@ class StudentAttendanceController extends Controller
         $singleDay = in_array($reportType, ['DAILY_SHEET', 'LATE_SHEET'], true);
         $fromDate = $singleDay ? $dateStr : null;
         $toDate = $singleDay ? $dateStr : null;
+        if ($reportType === 'PERIOD_ABSENCE') {
+            $request->validate([
+                'from_date' => 'nullable|date_format:Y-m-d',
+                'to_date'   => 'nullable|date_format:Y-m-d|after_or_equal:from_date',
+            ], [
+                'from_date.date_format'    => 'تاريخ البداية غير صحيح.',
+                'to_date.date_format'      => 'تاريخ النهاية غير صحيح.',
+                'to_date.after_or_equal'   => 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.',
+            ]);
+            $fromDate = $request->get('from_date') ?: null;
+            $toDate = $request->get('to_date') ?: null;
+        }
         $branchId = $request->get('branch_id');
         $studyYearId = $request->get('study_year_id');
         $departmentId = $request->get('department_id');
@@ -986,7 +1012,12 @@ class StudentAttendanceController extends Controller
             $summary = ['total_count' => count($rows)];
         } else { // CHRONIC_ABSENCE or PERIOD_ABSENCE
             $reportTitle = 'كشف الطلاب الأكثر غياباً والمعرضين لإنذارات الحرمان';
-            $atRiskRes = $this->getAtRiskStudents($request, app(AbsenceCalculationEngineService::class));
+            $atRiskRes = $this->getAtRiskStudents(
+                $request,
+                app(AbsenceCalculationEngineService::class),
+                $reportType === 'PERIOD_ABSENCE' ? $fromDate : null,
+                $reportType === 'PERIOD_ABSENCE' ? $toDate : null
+            );
             $atRiskData = $atRiskRes->getData(true);
             $rows = $atRiskData['students'] ?? [];
             $summary = ['total_at_risk' => count($rows)];

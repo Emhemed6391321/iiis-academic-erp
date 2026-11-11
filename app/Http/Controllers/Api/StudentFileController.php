@@ -997,6 +997,15 @@ class StudentFileController extends Controller
 
     public function sendGuardianCredentials(Student $student): JsonResponse
     {
+        $user = Auth::user();
+        if ($user && !$user->hasGlobalAccessScope() && !empty($user->branch_id)
+            && (int) $student->branch_id !== (int) $user->branch_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا تملك صلاحية التعامل مع طالب من فرع آخر.',
+            ], 404);
+        }
+
         // No SMS provider is connected yet, so nothing is sent and the answer must not claim it was.
         return response()->json([
             'success' => false,
