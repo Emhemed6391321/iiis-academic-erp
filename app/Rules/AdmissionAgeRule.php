@@ -22,6 +22,7 @@ class AdmissionAgeRule implements ValidationRule
         private readonly ?int $branchId,
         private readonly bool $exempt = false,
         private readonly bool $routeOutOfRange = false,
+        private readonly ?int $academicYearId = null,
     ) {
     }
 
@@ -42,7 +43,7 @@ class AdmissionAgeRule implements ValidationRule
         $service = app(AdmissionRulesService::class);
         $city = $this->branchId ? Branch::whereKey($this->branchId)->value('city') : null;
 
-        $result = $service->evaluate((string) $this->studyType, $this->gender, $city, $birthDate, $service->referenceDate());
+        $result = $service->evaluate((string) $this->studyType, $this->gender, $city, $birthDate, $service->referenceDate(), $this->academicYearId);
 
         // 002: out-of-range ages are routed to the exceptional path; only a missing rule is still a validation error.
         if ($this->routeOutOfRange && in_array($result['reason'], ['BELOW_MIN', 'ABOVE_MAX'], true)) {

@@ -84,6 +84,7 @@ class GoldenSeedParityTest extends AcademicTestCase
             $fixture = $this->fixtureContent($fixtureName);
             foreach ($years as $year) {
                 $expected = $fixture;
+                unset($expected['policy']['appeals']['day_counting']); // the office chooses it per year; packs leave it unset
                 if ($pack === '2018+' && (int) substr($year, 0, 4) < 2026) {
                     $expected['policy']['registration_age']['intisab_min_age'] = 22; // Q-005b: 22 before 2026-2027, 19 from then on
                 }
@@ -101,7 +102,8 @@ class GoldenSeedParityTest extends AcademicTestCase
         $service = app(\App\Services\Academic\RuleSetVersionService::class);
         foreach (DB::table('rule_set_versions')->pluck('id') as $id) {
             $errors = array_filter($service->validate(RuleSetVersion::findOrFail($id)), fn ($v) => $v->severity === \App\Domain\Rules\Validation\Violation::ERROR);
-            $this->assertSame([], array_map(fn ($v) => $v->path . ' ' . $v->code, $errors), "version {$id}");
+            // the only open item of a freshly seeded draft is the day counting the office must choose
+            $this->assertSame(['appeals.day_counting POLICY_CHOICE_REQUIRED'], array_values(array_map(fn ($v) => $v->path . ' ' . $v->code, $errors)), "version {$id}");
         }
     }
 }

@@ -585,7 +585,10 @@ class StudentController extends Controller
             $rules['birth_date'][] = new AdmissionAgeRule(
                 $request->input('study_type', $student->study_type),
                 $request->input('gender', $student->gender),
-                $student->branch_id
+                $student->branch_id,
+                false,
+                false,
+                $student->enrolled_academic_year_id ? (int) $student->enrolled_academic_year_id : null
             );
         }
 
@@ -1221,7 +1224,8 @@ class StudentController extends Controller
                 $gender,
                 $admissionCity,
                 Carbon::parse($birthDate)->startOfDay(),
-                $admissionRules->referenceDate()
+                $admissionRules->referenceDate(),
+                $yearId ? (int) $yearId : null
             );
             if (!$admissionCheck['allowed']) {
                 $errors[] = [

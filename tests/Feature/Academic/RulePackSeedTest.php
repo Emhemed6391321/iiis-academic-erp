@@ -138,8 +138,8 @@ class RulePackSeedTest extends AcademicTestCase
             $policy = json_decode($version->policy, true);
             $this->assertSame('SECOND_ROUND', $policy['second_round']['excused_absence_treatment']);
             $this->assertSame(['REGULAR' => 4, 'INTISAB' => 3], $policy['second_round']['absence_limit_by_type']);
-            $this->assertSame('ANNOUNCEMENT_IS_DAY_1', $policy['appeals']['day_counting']);
-            $this->assertNotNull($this->review($version->id, 'day_counting'));
+            $this->assertArrayNotHasKey('day_counting', $policy['appeals']);
+            $this->assertNull($this->review($version->id, 'day_counting'));
             $this->assertNotNull($this->review($version->id, 'intisab_min_age'));
         }
 
@@ -176,7 +176,7 @@ class RulePackSeedTest extends AcademicTestCase
         $this->assertSame('rule_packs', $audit[0]->entity_type);
         $this->assertSame(0, DB::table('system_audit_trails')->whereIn('event_type', ['RULE_VERSION_CREATED', 'RULES_CHANGED'])->count(), 'summary only, no per-rule noise');
 
-        $this->assertGreaterThanOrEqual(13 * 5, AcademicReviewItem::where('kind', 'SEED_ASSUMPTION')->where('entity_type', 'like', 'rule_version.%')->count());
+        $this->assertGreaterThanOrEqual(13 * 4, AcademicReviewItem::where('kind', 'SEED_ASSUMPTION')->where('entity_type', 'like', 'rule_version.%')->count());
     }
 
     public function test_the_seed_is_idempotent_and_never_touches_existing_versions(): void

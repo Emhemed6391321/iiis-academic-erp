@@ -134,6 +134,41 @@ class RuleSetVersionLifecycleTest extends AcademicTestCase
         $this->assertNull($version->content_hash);
     }
 
+    public function test_publish_is_refused_for_each_unset_year_choice_and_passes_when_all_are_set(): void
+    {
+        $cases = [
+            ['appeals', 'day_counting', 'طريقة احتساب أيام التظلم'],
+            ['appeals', 'deadline_days', 'عدد أيام التظلم'],
+            ['second_round', 'excused_absence_treatment', 'معاملة الغياب بعذر'],
+            ['registration_age', 'intisab_min_age', 'الحد الأدنى لسن الانتساب'],
+        ];
+        $versionNo = 0;
+        foreach ($cases as [$section, $field, $label]) {
+            foreach ([null, ''] as $blank) {
+                $id = $this->draftFromFixture($this->yearId('2019-2020'), 'y2018_plus', function (array $raw) use ($section, $field, $blank): array {
+                    if ($blank === null) {
+                        unset($raw['policy'][$section][$field]);
+                    } else {
+                        $raw['policy'][$section][$field] = $blank;
+                    }
+
+                    return $raw;
+                }, ++$versionNo);
+                try {
+                    $this->service->publish(RuleSetVersion::findOrFail($id));
+                    $this->fail("publish must be refused without {$section}.{$field}");
+                } catch (RuleSetException $e) {
+                    $this->assertSame('PUBLISH_BLOCKED', $e->codeName);
+                    $hit = collect($e->errors)->where('path', "{$section}.{$field}")->first(fn ($x) => str_contains($x['message'], $label));
+                    $this->assertNotNull($hit, "{$section}.{$field}");
+                }
+                $this->assertSame('DRAFT', RuleSetVersion::findOrFail($id)->status);
+            }
+        }
+
+        $this->assertSame('PUBLISHED', $this->published('2018-2019')->status);
+    }
+
     public function test_publish_stores_the_snapshot_and_its_sha256(): void
     {
         $version = $this->published();
