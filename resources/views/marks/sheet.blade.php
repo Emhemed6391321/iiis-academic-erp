@@ -78,6 +78,7 @@
     <div class="msg info" x-show="loading">جارٍ تحميل الكشف...</div>
     <div class="msg err" x-show="errorMessage" x-text="errorMessage"></div>
     <div class="msg okm" x-show="notice" x-text="notice"></div>
+    <div class="msg info" x-show="sectionRestricted" x-cloak>تعرض طلاب شعبك فقط.</div>
 
     <div class="sticky-progress" id="progress-sticky" x-show="sheet.id" x-cloak>
         <span><b>المُنجَز:</b> <span x-text="progress.filled_required + ' من ' + progress.required"></span></span>
@@ -406,6 +407,7 @@ function marksSheetPage(sheetId) {
         timer: null,
         blind: false,        // E8: blind marking (central committee only)
         canBlind: false,     // E8
+        sectionRestricted: false, // the view shows only the user's sections
         prevGroup: '',       // E4: the group that is on screen, restored when a switch is refused
         search: '',          // U11
         onlyEmpty: false,    // U8
@@ -560,6 +562,7 @@ function marksSheetPage(sheetId) {
                 this.canEnter = !!body.data.can_enter;
                 this.canReapprove = !!body.data.can_reapprove; // US5
                 this.canBlind = !!body.data.can_blind;         // E8
+                this.sectionRestricted = !!body.data.section_restricted;
                 // cells still holding unsaved typing keep it when the server copy did not change meanwhile
                 const kept = {};
                 this.cells.filter(c => c.dirty).forEach(c => { kept[c.mark_id] = c; });

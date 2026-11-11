@@ -367,6 +367,19 @@
                                     </template>
                                 </select>
                             </div>
+                            <!-- الشعب: تحددها الإدارة العامة فقط -->
+                            <div class="sm:col-span-2" x-show="userScope === 'HQ' && usersSectionsList.length" x-cloak>
+                                <label class="block font-black text-slate-700 dark:text-slate-300 mb-1.5">الشعب</label>
+                                <p class="text-[10px] text-slate-500 mb-1.5">بدون اختيار يرى المستخدم كل طلاب الفرع.</p>
+                                <div class="flex flex-wrap gap-3">
+                                    <template x-for="d in usersSectionsList" :key="d.id">
+                                        <label class="flex items-center gap-1.5 cursor-pointer">
+                                            <input type="checkbox" :value="d.id" x-model.number="userForm.section_ids" class="w-4 h-4 rounded">
+                                            <span x-text="d.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- خيارات الأمان والحالة -->

@@ -44,6 +44,14 @@ class UnlockRequestController extends Controller
             $rows = $rows->reject(fn (UnlockRequest $r) => $diploma->contains($r->mark_sheet_id))->values();
         }
 
+        if ($user->isSectionRestricted()) {
+            // only requests on cells of the user's own sections
+            $dept = Mark::withoutGlobalScopes()->whereIn('marks.id', $rows->pluck('mark_id'))
+                ->join('student_enrollments', 'student_enrollments.id', '=', 'marks.enrollment_id')
+                ->pluck('student_enrollments.department_id', 'marks.id');
+            $rows = $rows->filter(fn (UnlockRequest $r) => $user->canSeeEnrollmentSection(($dept[$r->mark_id] ?? null) !== null ? (int) $dept[$r->mark_id] : null))->values();
+        }
+
         return $this->ok('', $this->inbox->rows($rows, $user));
     }
 
@@ -54,6 +62,11 @@ class UnlockRequestController extends Controller
         $sheet = MarkSheet::withoutGlobalScopes()->findOrFail($mark->mark_sheet_id);
         if ($sheet->component === MarkSheet::COMPONENT_DIPLOMA_EXAM && ! $user->hasPermission('marks.enter_diploma')) {
             abort(404);
+        }
+
+        if ($user->isSectionRestricted()) {
+            $dept = \App\Models\StudentEnrollment::withoutGlobalScopes()->whereKey($mark->enrollment_id)->value('department_id');
+            abort_unless($user->canSeeEnrollmentSection($dept !== null ? (int) $dept : null), 404); // outside the user's sections: same as a foreign branch
         }
 
         $unlock = $this->unlocks->create($mark, $user, $request->input('requested_value'), $request->input('requested_status'), (string) $request->input('reason'));

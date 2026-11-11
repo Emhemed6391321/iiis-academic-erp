@@ -40,6 +40,17 @@ class MarkEntryController extends Controller
             return response()->json(['success' => false, 'status' => 'error', 'code' => 'forbidden', 'message' => 'ليست لديك صلاحية رصد الدرجات في هذا الكشف.'], 403);
         }
 
+        if ($user->isSectionRestricted()) {
+            // a cell of a student outside the user's sections is refused the way a student outside the roster is: the request fails as a whole
+            $foreign = \App\Services\Marks\SectionScope::foreignEnrollmentIds($sheet, $user);
+            $ids = array_filter(array_map(fn ($c) => is_array($c) && isset($c['mark_id']) && is_numeric($c['mark_id']) ? (int) $c['mark_id'] : 0, (array) $request->input('cells', [])));
+            $bad = $foreign === [] || $ids === [] ? [] : Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->whereIn('id', $ids)->whereIn('enrollment_id', $foreign)->pluck('id')->all();
+            if ($bad !== []) {
+                $msg = 'هذا الطالب ليس من شعبك.';
+                throw new InvalidMarkInput($msg, InvalidMarkInput::VALIDATION, ['cells' => array_map(fn ($id) => ['mark_id' => (int) $id, 'code' => 'validation', 'message' => $msg], $bad)]);
+            }
+        }
+
         $result = $this->writer->save($sheet, $user, $request->input('cells', []), $request->input('batch_uuid'), $request->input('reason'));
 
         return response()->json(['success' => true, 'status' => 'success', 'message' => 'تم حفظ الدرجات.', 'data' => $result]);
@@ -49,6 +60,9 @@ class MarkEntryController extends Controller
     public function showByStudent(Request $request, int $enrollment): JsonResponse
     {
         $row = StudentEnrollment::findOrFail($enrollment); // BranchScope: a foreign branch's student is a 404
+        if (! $request->user()->canSeeEnrollmentSection($row->department_id !== null ? (int) $row->department_id : null)) {
+            abort(404); // outside the user's sections: same as a foreign branch
+        }
         $data = $this->studentViews->build(
             $row,
             $request->user(),
@@ -64,6 +78,9 @@ class MarkEntryController extends Controller
     {
         $user = $request->user();
         $enrollment = StudentEnrollment::findOrFail((int) $request->input('enrollment_id')); // BranchScope: 404 for a foreign branch
+        if (! $user->canSeeEnrollmentSection($enrollment->department_id !== null ? (int) $enrollment->department_id : null)) {
+            return response()->json(['success' => false, 'status' => 'error', 'code' => 'forbidden', 'message' => 'هذا الطالب ليس من شعبك.'], 403);
+        }
         $cells = array_values($request->input('cells', []));
 
         $ids = [];

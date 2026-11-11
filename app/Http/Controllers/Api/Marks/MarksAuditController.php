@@ -41,15 +41,21 @@ class MarksAuditController extends Controller
             }
         }
         if (! empty($data['enrollment'])) {
-            StudentEnrollment::findOrFail($data['enrollment']); // BranchScope: another branch's enrollment is a 404
+            $enrollment = StudentEnrollment::findOrFail($data['enrollment']); // BranchScope: another branch's enrollment is a 404
+            abort_unless($request->user()->canSeeEnrollmentSection($enrollment->department_id !== null ? (int) $enrollment->department_id : null), 404); // outside the user's sections
         }
 
-        return response()->json([
-            'success' => true, 'status' => 'success', 'message' => '',
-            'data' => ['entries' => $this->history->history([
-                'enrollment' => $data['enrollment'] ?? null, 'subject' => $data['subject'] ?? null, 'sheet' => $data['sheet'] ?? null,
-                'sheet_only' => $request->boolean('sheet_only'),
-            ])],
+        $entries = $this->history->history([
+            'enrollment' => $data['enrollment'] ?? null, 'subject' => $data['subject'] ?? null, 'sheet' => $data['sheet'] ?? null,
+            'sheet_only' => $request->boolean('sheet_only'),
         ]);
+        if ($request->user()->isSectionRestricted()) {
+            // a sheet history lists every student's cell events: keep sheet-level events and the user's own students
+            $mine = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_filter(array_column($entries, 'enrollment_id')))
+                ->whereIn('department_id', $request->user()->sectionIds())->pluck('id')->all();
+            $entries = array_values(array_filter($entries, fn ($e) => $e['enrollment_id'] === null || in_array($e['enrollment_id'], $mine, true)));
+        }
+
+        return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => ['entries' => $entries]]);
     }
 }
