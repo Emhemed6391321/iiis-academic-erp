@@ -454,8 +454,6 @@ class StudentAttendanceController extends Controller
         $currentTime = $this->localNow()->format('H:i:s');
         $records = $request->input('records');
         $updatedCount = 0;
-        $locked = [];
-        $guard = $this->lockGuard();
 
         DB::beginTransaction();
         try {
@@ -470,17 +468,6 @@ class StudentAttendanceController extends Controller
                     ->first();
 
                 if ($att) {
-                    $student = Student::find($studentId);
-                    $decision = $student
-                        ? $guard->decide($user, $student, $dateStr, $att->departure_status ?? 'NOT_DEPARTED', $departureStatus)
-                        : WarningLockGuard::FREE;
-                    if ($decision === WarningLockGuard::LOCKED) {
-                        $locked[] = $guard->lockedEntry($student, $dateStr);
-                        continue;
-                    }
-                    if ($decision === WarningLockGuard::OVERRIDE) {
-                        $guard->recordOverride($user, $student, $dateStr, $att->departure_status, $departureStatus);
-                    }
                     $att->update([
                         'departure_status' => $departureStatus,
                         'check_out_time'   => $checkOutTime,
@@ -497,7 +484,7 @@ class StudentAttendanceController extends Controller
                 'success' => true,
                 'message' => "تم تسجيل انصراف لعدد ({$updatedCount}) طالب بنجاح.",
                 'updated_count' => $updatedCount,
-            ] + $this->lockedKeys($locked));
+            ]);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -1288,14 +1275,6 @@ class StudentAttendanceController extends Controller
             ]);
         } else {
             // CHECK_OUT
-            $guard = $this->lockGuard();
-            $scanUser = Auth::user();
-            $oldDeparture = $attendance ? ($attendance->departure_status ?? 'NOT_DEPARTED') : null;
-            $decision = $guard->decide($scanUser, $student, $todayStr, $oldDeparture, 'DEPARTED');
-            if ($decision === WarningLockGuard::LOCKED) {
-                return $this->lockedResponse();
-            }
-
             if (!$attendance) {
                 $attendance = new StudentAttendance();
                 $attendance->student_id = $student->id;
@@ -1328,10 +1307,6 @@ class StudentAttendanceController extends Controller
                 } else {
                     throw $e;
                 }
-            }
-
-            if ($decision === WarningLockGuard::OVERRIDE) {
-                $guard->recordOverride($scanUser, $student, $todayStr, $oldDeparture, 'DEPARTED');
             }
 
             return response()->json([
@@ -1547,17 +1522,14 @@ class StudentAttendanceController extends Controller
                 ->forDate($recordDate)
                 ->first();
 
-            // A scan that only refreshes the device fields changes nothing; a new day or a departure is a change.
-            $isOut = $attendance && ($logType === 'OUT' || ($logType === 'AUTO' && $attendance->check_in_time && $timeStr > $attendance->check_in_time));
+            // Only creating a status (a new record) is checked; departure and device updates are never locked.
             $decision = !$attendance
                 ? $guard->decide($bioUser, $student, $recordDate, null, 'PRESENT')
-                : ($isOut ? $guard->decide($bioUser, $student, $recordDate, $attendance->departure_status ?? 'NOT_DEPARTED', 'DEPARTED') : WarningLockGuard::FREE);
+                : WarningLockGuard::FREE;
             if ($decision === WarningLockGuard::LOCKED) {
                 $locked[] = $guard->lockedEntry($student, $recordDate);
                 continue;
             }
-            $bioOld = $attendance ? ($attendance->departure_status ?? 'NOT_DEPARTED') : null;
-
             if (!$attendance) {
                 $attendance = new StudentAttendance();
                 $attendance->student_id = $student->id;
@@ -1601,7 +1573,7 @@ class StudentAttendanceController extends Controller
                 }
             }
             if ($decision === WarningLockGuard::OVERRIDE) {
-                $guard->recordOverride($bioUser, $student, $recordDate, $bioOld, $isOut ? 'DEPARTED' : 'PRESENT');
+                $guard->recordOverride($bioUser, $student, $recordDate, null, 'PRESENT');
             }
             $processed++;
         }

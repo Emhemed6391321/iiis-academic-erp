@@ -9,9 +9,14 @@ use App\Models\User;
 use Carbon\Carbon;
 
 /**
- * After an absence warning is issued, the student's attendance for every day on or before the date of the
- * latest warning cannot be changed, except by a user holding attendance.edit_after_warning.
- * Every attendance write path asks this class; the rule lives only here.
+ * Protects the absence count behind a warning. The lock covers the attendance STATUS only; departure and
+ * device updates never ask this class.
+ *  - Days before the latest notice date: no status change and no new record.
+ *  - The notice day itself: the first record of the student for that day may still be created (attendance may
+ *    not have been taken yet); changing an existing record is locked.
+ *  - Days after the notice date: free. A write with an unchanged status is free.
+ *  - A user holding attendance.edit_after_warning (of the same branch) may still edit; that is audited.
+ * Every status write path asks this class; the rule lives only here.
  */
 class WarningLockGuard
 {
@@ -41,8 +46,8 @@ class WarningLockGuard
 
     /**
      * free: the write may go ahead as usual; override: it may go ahead and must be audited by recordOverride();
-     * locked: refuse. $old and $new are the stored and wanted state (the status, or the departure status for
-     * departure-only writes); $old = null means no record exists yet. Equal states change nothing.
+     * locked: refuse. $old and $new are the stored and wanted status; $old = null means no record exists yet.
+     * Equal statuses change nothing.
      */
     public function decide(?User $user, Student $student, string $date, ?string $old, ?string $new): string
     {
@@ -51,6 +56,9 @@ class WarningLockGuard
             return self::FREE;
         }
         if ($old !== null && $new !== null && strtoupper($old) === strtoupper($new)) {
+            return self::FREE;
+        }
+        if ($old === null && Carbon::parse($date)->format('Y-m-d') === $through) {
             return self::FREE;
         }
         if ($user && $user->hasPermission(self::PERMISSION)

@@ -123,21 +123,6 @@ class OfflineAttendanceSyncService
                         : (!empty($offlineCheckOut) ? 'DEPARTED' : 'NOT_DEPARTED');
 
                     if ($offlineCheckOut && empty($existingRecord->check_out_time)) {
-                        $decision = $guard->decide($user, $student, $recordDate, $existingRecord->departure_status ?? 'NOT_DEPARTED', $offlineDeparture);
-                    if ($decision === WarningLockGuard::LOCKED) {
-                        $results['locked'][] = $guard->lockedEntry($student, $recordDate);
-                        $results['records_processed'][] = [
-                            'client_uuid' => $clientUuid,
-                            'nonce'       => $syncNonce,
-                            'student_id'  => $student->id,
-                            'status'      => 'locked_after_warning',
-                            'message'     => WarningLockGuard::MESSAGE,
-                        ];
-                        continue;
-                    }
-                        if ($decision === WarningLockGuard::OVERRIDE) {
-                            $guard->recordOverride($user, $student, $recordDate, $existingRecord->departure_status, $offlineDeparture);
-                        }
                         // Merge departure into existing check-in
                         $existingRecord->update([
                             'check_out_time'   => $offlineCheckOut,

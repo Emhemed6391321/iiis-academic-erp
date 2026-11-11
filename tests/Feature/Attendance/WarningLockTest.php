@@ -77,11 +77,27 @@ class WarningLockTest extends RegistrationTestCase
         ])->assertStatus(422)->assertJsonPath('code', 'LOCKED_AFTER_WARNING')->assertJsonPath('message', self::MESSAGE);
         $this->assertSame('ABSENT_UNEXCUSED', $this->statusOf($this->studentA, '2026-11-09'));
 
-        // The notice day itself is locked, and so is a day without a record.
+        // A missing record for a day before the notice cannot be created either.
+        $this->actingAs($this->recorder)->postJson("/api/v1/attendance/single-record/{$this->studentA->id}", [
+            'record_date' => '2026-11-08', 'status' => 'PRESENT',
+        ])->assertStatus(422)->assertJsonPath('code', 'LOCKED_AFTER_WARNING');
+        $this->assertNull($this->statusOf($this->studentA, '2026-11-08'));
+    }
+
+    public function test_first_record_on_the_notice_day_is_free_but_a_second_change_is_locked(): void
+    {
+        $this->warn($this->studentA);
+
         $this->actingAs($this->recorder)->postJson("/api/v1/attendance/single-record/{$this->studentA->id}", [
             'record_date' => '2026-11-10', 'status' => 'PRESENT',
+        ])->assertOk();
+        $this->assertSame('PRESENT', $this->statusOf($this->studentA, '2026-11-10'));
+
+        $this->actingAs($this->recorder)->postJson("/api/v1/attendance/single-record/{$this->studentA->id}", [
+            'record_date' => '2026-11-10', 'status' => 'ABSENT_UNEXCUSED',
         ])->assertStatus(422)->assertJsonPath('code', 'LOCKED_AFTER_WARNING');
-        $this->assertNull($this->statusOf($this->studentA, '2026-11-10'));
+        $this->assertSame('PRESENT', $this->statusOf($this->studentA, '2026-11-10'));
+        $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'ATTENDANCE_EDITED_AFTER_WARNING')->count());
     }
 
     public function test_single_record_after_the_notice_day_is_saved(): void
@@ -155,7 +171,7 @@ class WarningLockTest extends RegistrationTestCase
         $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'ATTENDANCE_EDITED_AFTER_WARNING')->count());
     }
 
-    public function test_batch_departure_skips_locked_rows(): void
+    public function test_departure_writes_are_never_locked(): void
     {
         $this->warn($this->studentA);
         $this->mark($this->studentA, '2026-11-09', 'PRESENT');
@@ -165,8 +181,30 @@ class WarningLockTest extends RegistrationTestCase
             'records' => [['student_id' => $this->studentA->id, 'departure_status' => 'EARLY_DEPARTURE']],
         ])->assertOk();
 
-        $res->assertJsonPath('updated_count', 0)->assertJsonPath('locked.0.student_id', $this->studentA->id);
-        $this->assertNotSame('EARLY_DEPARTURE', DB::table('student_attendance')->where('student_id', $this->studentA->id)->value('departure_status'));
+        $res->assertJsonPath('updated_count', 1)->assertJsonMissingPath('locked');
+        $this->assertSame('EARLY_DEPARTURE', DB::table('student_attendance')->where('student_id', $this->studentA->id)->value('departure_status'));
+        $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'ATTENDANCE_EDITED_AFTER_WARNING')->count());
+    }
+
+    public function test_biometric_out_and_offline_departure_merge_are_never_locked(): void
+    {
+        $this->warn($this->studentA);
+        $this->mark($this->studentA, '2026-11-09', 'PRESENT');
+        DB::table('student_attendance')->where('student_id', $this->studentA->id)->update(['check_in_time' => '08:00']);
+
+        $this->actingAs($this->recorder)->postJson('/api/v1/attendance/biometric-sync', [
+            'device_id' => 'D1',
+            'logs' => [['user_code' => (string) $this->studentA->academic_number, 'timestamp' => '2026-11-09 13:00:00', 'type' => 'OUT']],
+        ])->assertOk()->assertJsonPath('processed_count', 1)->assertJsonPath('locked', []);
+        $this->assertSame('DEPARTED', DB::table('student_attendance')->where('student_id', $this->studentA->id)->value('departure_status'));
+
+        DB::table('student_attendance')->where('student_id', $this->studentA->id)->update(['check_out_time' => null, 'departure_status' => 'NOT_DEPARTED']);
+        $this->actingAs($this->recorder)->postJson('/api/v1/attendance/batch-sync', [
+            'batch_id' => 'B-DEP-1',
+            'records' => [['student_id' => $this->studentA->id, 'record_date' => '2026-11-09', 'check_out_time' => '13:30', 'client_uuid' => 'u-dep']],
+        ])->assertOk()->assertJsonPath('locked', []);
+        $this->assertSame('13:30', substr((string) DB::table('student_attendance')->where('student_id', $this->studentA->id)->value('check_out_time'), 0, 5));
+        $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'ATTENDANCE_EDITED_AFTER_WARNING')->count());
     }
 
     public function test_branch_manager_can_edit_a_locked_day_and_it_is_audited(): void
