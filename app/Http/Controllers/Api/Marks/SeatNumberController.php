@@ -113,6 +113,27 @@ class SeatNumberController extends Controller
         return $this->ok('', ['levels' => $levels, 'sent_to_branches' => $sent, 'pattern' => $this->generator->patternView((int) $data['year'], $scope)]);
     }
 
+    /** Printable candidates list (students holding a seat number), same print page style as the seat-numbers list. */
+    public function candidatesSheet(Request $request): \Illuminate\Http\Response|JsonResponse
+    {
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'exists:academic_years,id'],
+            'level' => ['required', 'integer', 'exists:study_years,id'],
+            'branch_id' => ['nullable', 'integer'],
+            'scope' => ['nullable', Rule::in(SeatNumber::SCOPES)],
+        ], $this->messages());
+
+        try {
+            $payload = app(\App\Services\Documents\OperationalSheetService::class)->candidates($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null, $data['scope'] ?? SeatNumber::SCOPE_BRANCH);
+        } catch (\App\Services\Documents\Exceptions\DocumentActionRefused $e) {
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage()], $e->status);
+        }
+
+        return response(view('documents.candidates_list', ['p' => $payload])->render(), 200, [
+            'Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     private function assertScopeAllowed(Request $request, string $scope): void
     {
         $user = $request->user();

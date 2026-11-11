@@ -82,6 +82,107 @@ class OperationalSheetService
     }
 
     /**
+     * The candidates list: students holding a seat number for the year / level (the spec defines no other candidate rule), in seat order.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function candidates(User $user, int $yearId, int $levelId, ?int $branchId, string $scope = SeatNumber::SCOPE_BRANCH): array
+    {
+        if (! $user->hasPermission('marks.seats_branch') && ! $user->hasPermission('marks.seats_central')) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'ليست لديك صلاحية أرقام الجلوس.', 403);
+        }
+        if ($scope === SeatNumber::SCOPE_CENTRAL && ! ($user->hasPermission('marks.seats_central') && $user->hasGlobalAccessScope())) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'أرقام الدبلوم المركزية للإدارة العامة فقط.', 403);
+        }
+        $type = DocumentType::query()->where('code', 'SEAT_NUMBERS_LIST')->firstOrFail();
+        $branchId = $scope === SeatNumber::SCOPE_BRANCH ? $this->resolveBranch($user, $branchId) : null;
+
+        $seats = SeatNumber::query()->where('academic_year_id', $yearId)->where('study_level_id', $levelId)->where('scope', $scope)
+            ->when($scope === SeatNumber::SCOPE_BRANCH, fn ($q) => $q->where('branch_id', $branchId))
+            ->whereHas('enrollment')
+            ->with('enrollment')->orderBy('sequence')->get();
+        $students = Student::query()->whereIn('id', $seats->pluck('enrollment.student_id'))->get()->keyBy('id');
+
+        $rows = [];
+        foreach ($seats as $i => $seat) {
+            $student = $students[$seat->enrollment->student_id] ?? null;
+            $rows[] = [
+                'index' => $i + 1, 'seat_number' => $seat->seat_number, 'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
+                'enrollment_type' => \App\Services\Results\ResultLabels::enrollmentType($seat->enrollment->enrollment_type),
+            ];
+        }
+
+        $branch = $branchId ? Branch::withoutGlobalScopes()->find($branchId) : null;
+        $payload = [
+            'title' => 'قائمة المرشحين',
+            'header' => $this->header($type, $branch?->name),
+            'context' => [
+                'level' => StudyYear::find($levelId)?->name, 'year' => AcademicYear::find($yearId)?->name,
+                'branch' => $branch?->name, 'scope' => $scope === SeatNumber::SCOPE_CENTRAL ? 'مركزي (الدبلوم)' : 'الفرع',
+            ],
+            'rows' => $rows,
+            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+        $this->audit($user, $branchId, "candidates:{$yearId}:{$levelId}:" . ($branchId ?? 0), 'طباعة قائمة المرشحين', [
+            'sheet' => 'CANDIDATES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'scope' => $scope, 'rows' => count($rows),
+        ]);
+
+        return $payload;
+    }
+
+    /**
+     * Seat number against secret number for the diploma. Committee only (HQ + marks.confidential_manage). The audit entry records
+     * THAT the list was opened, never a secret value.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function secretNumbers(User $user, int $yearId, ?int $branchId): array
+    {
+        if (! $user->hasGlobalAccessScope() || ! $user->hasPermission('marks.confidential_manage')) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'الأرقام السرية للجنة المركزية فقط.', 403);
+        }
+        $type = DocumentType::query()->where('code', 'SEAT_NUMBERS_LIST')->firstOrFail();
+        $level = StudyYear::query()->where('level_order', \App\Services\Marks\SeatNumberGenerator::DIPLOMA_LEVEL_ORDER)->first();
+
+        $query = \Illuminate\Support\Facades\DB::table('seat_numbers as sn')
+            ->join('student_enrollments as e', 'e.id', '=', 'sn.enrollment_id')
+            ->join('students as s', 's.id', '=', 'e.student_id')
+            ->leftJoin('confidential_numbers as c', function ($j) use ($yearId) {
+                $j->on('c.enrollment_id', '=', 'e.id')->where('c.academic_year_id', '=', $yearId);
+            })
+            ->where('sn.academic_year_id', $yearId)->where('sn.scope', SeatNumber::SCOPE_CENTRAL)
+            ->whereNull('e.voided_at')->whereNull('e.import_voided_at')->whereNull('s.import_voided_at')
+            ->when($level, fn ($q) => $q->where('e.study_year_id', $level->id))
+            ->when($branchId, fn ($q) => $q->where('e.branch_id', $branchId))
+            ->orderBy('sn.sequence');
+
+        $rows = [];
+        foreach ($query->get(['sn.seat_number', 'c.code']) as $i => $r) {
+            $rows[] = ['index' => $i + 1, 'seat_number' => $r->seat_number, 'secret_number' => $r->code];
+        }
+
+        $branch = $branchId ? Branch::withoutGlobalScopes()->find($branchId) : null;
+        $payload = [
+            'title' => 'قائمة الأرقام السرية',
+            'header' => $this->header($type, $branch?->name),
+            'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name, 'scope' => 'مركزي (الدبلوم)'],
+            'rows' => $rows,
+            'signatories' => $this->signatories('seat_numbers_list', null),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+        $this->audit($user, $branchId, "secret_list:{$yearId}:" . ($branchId ?? 0), 'طباعة قائمة الأرقام السرية', [
+            'sheet' => 'SECRET_NUMBERS_LIST', 'academic_year_id' => $yearId, 'rows' => count($rows),
+        ]);
+
+        return $payload;
+    }
+
+    /**
      * @return array<string, mixed> the view payload of the mark sheet (raw entered values only: nothing computed, no final result)
      *
      * @throws DocumentActionRefused

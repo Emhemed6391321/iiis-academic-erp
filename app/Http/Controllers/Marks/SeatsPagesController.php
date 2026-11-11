@@ -31,6 +31,7 @@ class SeatsPagesController extends Controller
 
         return view('marks.seats', $this->lists($hq) + [
             'isHq' => $hq,
+            'canSecret' => $hq && $request->user()->hasPermission('marks.confidential_manage'),
             'canCentral' => $hq && $request->user()->hasPermission('marks.seats_central'),
             'ownBranch' => $hq ? null : Branch::withoutGlobalScopes()->find($request->user()->branch_id),
         ]);

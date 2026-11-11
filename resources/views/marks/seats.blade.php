@@ -101,6 +101,25 @@
         <div class="small" style="margin-top:6px">التوليد يرقّم الطلبة الذين بلا رقم فقط بترتيب الاسم، ولا يغيّر رقماً صدر من قبل.</div>
     </div>
 
+    <div class="card" id="seats-prints">
+        <h2>طباعة القوائم</h2>
+        <div class="filters">
+            <label>المرحلة
+                <select id="print-level" x-model="printLevel">
+                    <option value="">اختر المرحلة</option>
+                    @foreach ($levels as $lv)
+                        <option value="{{ $lv->id }}">{{ $lv->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button type="button" class="btn sec" id="print-candidates" @click="printList('candidates')" :disabled="busy || !printLevel">قائمة المرشحين</button>
+            @if ($canSecret)
+                <button type="button" class="btn sec" id="print-secret" @click="printList('secret')" :disabled="busy">قائمة الأرقام السرية</button>
+            @endif
+        </div>
+        <div class="small" style="margin-top:6px">قائمة المرشحين للفرع المحدد حسب المرحلة.</div>
+    </div>
+
     @if ($canCentral)
     <div class="card" id="seats-central">
         <h2>الترقيم المركزي للدبلوم</h2>
@@ -144,6 +163,7 @@ function seatsPage() {
     return {
         year: @json($currentYearId ? (string) $currentYearId : ''),
         branchId: '',
+        printLevel: '',
         levels: [],
         branchPattern: {},
         centralPattern: {},
@@ -211,6 +231,37 @@ function seatsPage() {
                 if (r.ok) { this.notice = r.body.message || 'تمت العملية.'; await this.load(); } else { this.errorMessage = this.explain(r.status, r.body); }
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. لم تُنفَّذ العملية.';
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async printList(kind) {
+            this.errorMessage = '';
+            const q = new URLSearchParams({ year: this.year });
+            if (this.branchId) { q.set('branch_id', this.branchId); }
+            let path = '/api/v1/marks/confidential/sheet?';
+            if (kind === 'candidates') {
+                if (IS_HQ && !this.branchId) { this.errorMessage = 'حدّد الفرع.'; return; }
+                q.set('level', this.printLevel);
+                path = '/api/v1/marks/seats/candidates-sheet?';
+            }
+            const w = window.open('', '_blank');
+            this.busy = true;
+            try {
+                const res = await fetch(path + q.toString(), { headers: { 'Accept': 'text/html,application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                if (!res.ok) {
+                    const body = await res.json().catch(() => ({}));
+                    if (w) { w.close(); }
+                    this.errorMessage = this.explain(res.status, body);
+                    return;
+                }
+                const blob = new Blob([await res.text()], { type: 'text/html;charset=UTF-8' });
+                const url = URL.createObjectURL(blob);
+                if (w) { w.location = url; } else { window.open(url, '_blank'); }
+            } catch (e) {
+                if (w) { w.close(); }
+                this.errorMessage = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
             } finally {
                 this.busy = false;
             }

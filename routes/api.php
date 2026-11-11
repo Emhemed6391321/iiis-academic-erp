@@ -524,6 +524,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/seats/pattern', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'showPattern'])->middleware('permission:marks.seats_branch|marks.seats_central');
         Route::put('/seats/pattern', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'savePattern'])->middleware('permission:marks.seats_central');
         Route::get('/seats/summary', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'summary'])->middleware('permission:marks.seats_branch|marks.seats_central');
+        Route::get('/seats/candidates-sheet', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'candidatesSheet'])->middleware('permission:marks.seats_branch|marks.seats_central');
+        Route::get('/confidential/sheet', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'sheet'])->middleware('permission:marks.confidential_manage');
         Route::get('/confidential', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'index'])->middleware('permission:marks.confidential_manage');
         Route::put('/confidential/{enrollment}', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'set'])->whereNumber('enrollment')->middleware('permission:marks.confidential_manage');
         // US5: single-cell unlock requests (branch asks, the studies-and-exams director decides) and the re-lock after the edit

@@ -63,6 +63,26 @@ class ConfidentialNumberController extends Controller
         ])->values()->all()]);
     }
 
+    /** Printable list: seat number against secret number (committee only; the print is audited without the values). */
+    public function sheet(Request $request): \Illuminate\Http\Response|JsonResponse
+    {
+        $this->assertCommittee($request);
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'exists:academic_years,id'],
+            'branch_id' => ['nullable', 'integer'],
+        ], ['year.required' => 'حدّد العام الدراسي.', 'year.exists' => 'العام الدراسي غير موجود.']);
+
+        try {
+            $payload = app(\App\Services\Documents\OperationalSheetService::class)->secretNumbers($request->user(), (int) $data['year'], isset($data['branch_id']) ? (int) $data['branch_id'] : null);
+        } catch (\App\Services\Documents\Exceptions\DocumentActionRefused $e) {
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage()], $e->status);
+        }
+
+        return response(view('documents.secret_numbers_list', ['p' => $payload])->render(), 200, [
+            'Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function set(Request $request, int $enrollment): JsonResponse
     {
         $this->assertCommittee($request);
