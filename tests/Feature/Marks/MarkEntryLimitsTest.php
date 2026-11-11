@@ -34,11 +34,11 @@ class MarkEntryLimitsTest extends MarksTestCase
     {
         [$user, $sheet, $mark] = $this->setup1();
 
-        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 37.5, 'status' => 'VALUE', 'expected_version' => 1]]);
+        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 27.5, 'status' => 'VALUE', 'expected_version' => 1]]);
         $r->assertOk()->assertJson(['success' => true, 'data' => ['saved' => 1, 'cells' => [['mark_id' => $mark->id, 'version' => 2]]]]);
 
         $fresh = Mark::withoutGlobalScopes()->find($mark->id);
-        $this->assertSame('37.50', $fresh->raw_value);
+        $this->assertSame('27.50', $fresh->raw_value);
         $this->assertSame('VALUE', $fresh->entry_status);
         $this->assertSame($user->id, (int) $fresh->entered_by);
 
@@ -48,7 +48,7 @@ class MarkEntryLimitsTest extends MarksTestCase
         $this->assertStringContainsString("sheet:{$sheet->id}", (string) $row->entity_id);
         $this->assertStringContainsString("subject:{$sheet->subject_id}", (string) $row->entity_id);
 
-        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 40, 'expected_version' => 2]])->assertOk();
+        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 20, 'expected_version' => 2]])->assertOk();
         $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'MARK_CHANGED')->count());
     }
 
@@ -56,13 +56,13 @@ class MarkEntryLimitsTest extends MarksTestCase
     {
         [$user, $sheet, $mark] = $this->setup1();
 
-        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 56.01, 'expected_version' => 1]]);
+        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 28.01, 'expected_version' => 1]]);
         $r->assertStatus(422)->assertJson(['success' => false, 'code' => 'limit_exceeded']);
-        $this->assertStringContainsString('56', $r->json('message') . json_encode($r->json('errors'), JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString('28', $r->json('message') . json_encode($r->json('errors'), JSON_UNESCAPED_UNICODE));
         $this->assertSame('EMPTY', Mark::withoutGlobalScopes()->find($mark->id)->entry_status);
         $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'MARK_ENTERED')->count());
 
-        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 56, 'expected_version' => 1]])->assertOk();
+        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 28, 'expected_version' => 1]])->assertOk();
     }
 
     public function test_negative_non_numeric_and_three_decimals_are_rejected(): void
@@ -152,15 +152,15 @@ class MarkEntryLimitsTest extends MarksTestCase
 
         $cw = $this->sheetFor($manager, $this->sheetPayload('S1_COURSEWORK', 1, 1101));
         $byEnrollment = Mark::withoutGlobalScopes()->where('mark_sheet_id', $cw->id)->get()->keyBy('enrollment_id');
-        $this->assertSame('24.00', $byEnrollment[$reg->id]->max_value);
+        $this->assertSame('12.00', $byEnrollment[$reg->id]->max_value);
         $this->assertTrue($byEnrollment[$reg->id]->is_required);
         $this->assertSame('0.00', $byEnrollment[$int->id]->max_value, 'intisab has no coursework');
         $this->assertFalse($byEnrollment[$int->id]->is_required);
 
         $exam = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM', 1, 1101));
         $examMarks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $exam->id)->get()->keyBy('enrollment_id');
-        $this->assertSame('56.00', $examMarks[$reg->id]->max_value);
-        $this->assertSame('80.00', $examMarks[$int->id]->max_value);
+        $this->assertSame('28.00', $examMarks[$reg->id]->max_value);
+        $this->assertSame('40.00', $examMarks[$int->id]->max_value);
         $this->assertTrue($examMarks[$int->id]->is_required);
     }
 

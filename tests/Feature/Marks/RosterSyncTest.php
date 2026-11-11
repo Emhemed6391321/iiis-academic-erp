@@ -30,7 +30,7 @@ class RosterSyncTest extends MarksTestCase
         $m = $this->markOf($one, $late);
         $this->assertSame('EMPTY', $m->entry_status);
         $this->assertSame('ACTIVE', $m->roster_state);
-        $this->assertSame('56.00', $m->max_value, 'limits are frozen from the sheet rule-set version');
+        $this->assertSame('28.00', $m->max_value, 'limits are frozen from the sheet rule-set version');
         $this->assertSame($this->branchA->id, (int) $m->branch_id);
 
         $again = $this->sync($user, $one)->assertOk();
@@ -41,7 +41,7 @@ class RosterSyncTest extends MarksTestCase
     public function test_a_transferred_or_suspended_student_becomes_excluded_keeping_value_and_row(): void
     {
         [$user, [$e, $f], $one] = $this->entryWorld(2);
-        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $e)->id, 'value' => 31, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $e)->id, 'value' => 21, 'expected_version' => 1]])->assertOk();
         $ledger = app(EnrollmentLedger::class);
         $ledger->changeStatus($e->fresh(), 'TRANSFERRED', 'انتقل إلى فرع آخر');
         $ledger->changeStatus($f->fresh(), 'SUSPENDED', 'إيقاف قيد');
@@ -51,7 +51,7 @@ class RosterSyncTest extends MarksTestCase
         $this->assertSame(2, $r->json('data.excluded'));
         $m = $this->markOf($one, $e);
         $this->assertSame('EXCLUDED', $m->roster_state);
-        $this->assertSame('31.00', $m->raw_value, 'the value is kept');
+        $this->assertSame('21.00', $m->raw_value, 'the value is kept');
         $this->assertSame('EXCLUDED', $this->markOf($one, $f)->roster_state);
         $this->assertSame(2, Mark::withoutGlobalScopes()->where('mark_sheet_id', $one->id)->count(), 'no row is deleted');
 
@@ -81,7 +81,7 @@ class RosterSyncTest extends MarksTestCase
     public function test_excluded_rows_never_block_approval_progress(): void
     {
         [$user, [$e, $f], $one] = $this->entryWorld(2);
-        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $e)->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $e)->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
         app(EnrollmentLedger::class)->changeStatus($f->fresh(), 'TRANSFERRED', 'انتقال');
         $this->sync($user, $one)->assertOk();
 

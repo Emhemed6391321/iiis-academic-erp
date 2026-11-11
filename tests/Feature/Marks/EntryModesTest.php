@@ -38,12 +38,12 @@ class EntryModesTest extends MarksTestCase
         $two = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1102));
 
         // by subject: one POST per sheet
-        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $bySubject)->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $bySubject)->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
         $this->saveSheet($user, $two, [['mark_id' => $this->markOf($two, $bySubject)->id, 'status' => 'ABSENT_UNEXCUSED', 'expected_version' => 1]])->assertOk();
 
         // by student: both sheets in one POST
         $this->saveByStudent($user, $byStudent, [
-            ['mark_id' => $this->markOf($one, $byStudent)->id, 'value' => 30, 'expected_version' => 1],
+            ['mark_id' => $this->markOf($one, $byStudent)->id, 'value' => 20, 'expected_version' => 1],
             ['mark_id' => $this->markOf($two, $byStudent)->id, 'status' => 'ABSENT_UNEXCUSED', 'expected_version' => 1],
         ])->assertOk()->assertJson(['data' => ['saved' => 2]]);
 
@@ -52,13 +52,13 @@ class EntryModesTest extends MarksTestCase
             $slice = $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$sheet->id}?group={$other->id}")->assertOk();
             $this->assertSame([$byGroup->id], array_column($slice->json('data.cells'), 'enrollment_id'));
         }
-        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $byGroup)->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $this->markOf($one, $byGroup)->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
         $this->saveSheet($user, $two, [['mark_id' => $this->markOf($two, $byGroup)->id, 'status' => 'ABSENT_UNEXCUSED', 'expected_version' => 1]])->assertOk();
 
         $a = $this->footprint($bySubject, $one, $two);
         $b = $this->footprint($byStudent, $one, $two);
         $c = $this->footprint($byGroup, $one, $two);
-        $this->assertSame([['30.00', 'VALUE', 2, true], [null, 'ABSENT_UNEXCUSED', 2, true]], $a['rows']);
+        $this->assertSame([['20.00', 'VALUE', 2, true], [null, 'ABSENT_UNEXCUSED', 2, true]], $a['rows']);
         $this->assertSame($a, $b);
         $this->assertSame($a, $c);
         $this->assertCount(2, $a['audit']);

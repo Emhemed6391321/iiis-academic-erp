@@ -130,7 +130,7 @@ class UnlockFlowTest extends MarksTestCase
         $this->assertSame('الدرجة صحيحة حسب ورقة الإجابة', $row->decision_notes);
         $this->assertNull($row->open_key);
         $this->assertNull($this->markNow($cell)->unlock_request_id);
-        $this->saveCell($sheet, $cell, 30)->assertStatus(423);
+        $this->saveCell($sheet, $cell, 20)->assertStatus(423);
 
         $audit = DB::table('system_audit_trails')->where('event_type', 'UNLOCK_REJECTED')->first();
         $this->assertSame('الدرجة صحيحة حسب ورقة الإجابة', $audit->reason);

@@ -71,12 +71,12 @@ class UnlockDuplicateAndEventsTest extends MarksTestCase
         [$cell] = $this->cells($sheet);
         $this->actingAs($this->director());
 
-        $unlock = app(UnlockRequestService::class)->createFromAppeal(77, $cell->id, '31.50', 'نتيجة التظلم رقم 77: خطأ في جمع الدرجات');
+        $unlock = app(UnlockRequestService::class)->createFromAppeal(77, $cell->id, '21.50', 'نتيجة التظلم رقم 77: خطأ في جمع الدرجات');
 
         $this->assertSame('APPEAL', $unlock->origin_type);
         $this->assertSame(77, (int) $unlock->origin_id);
         $this->assertSame('PENDING', $unlock->status);
-        $this->assertEquals(31.5, $unlock->requested_value);
+        $this->assertEquals(21.5, $unlock->requested_value);
         $this->assertMatchesRegularExpression('/^UR-\d{4}-\d{6}$/', $unlock->request_number);
         $this->assertSame($sheet->branch_id, (int) $unlock->branch_id);
 
@@ -85,7 +85,7 @@ class UnlockDuplicateAndEventsTest extends MarksTestCase
 
         // a second appeal on the same open cell is refused
         $this->expectException(\App\Exceptions\Marks\InvalidMarkInput::class);
-        app(UnlockRequestService::class)->createFromAppeal(78, $cell->id, '30', 'تظلم ثان على الخانة نفسها');
+        app(UnlockRequestService::class)->createFromAppeal(78, $cell->id, '20', 'تظلم ثان على الخانة نفسها');
     }
 
     public function test_an_imported_sheet_is_changed_only_through_the_unlock_path(): void
@@ -94,10 +94,10 @@ class UnlockDuplicateAndEventsTest extends MarksTestCase
         DB::table('mark_sheets')->where('id', $sheet->id)->update(['source' => 'IMPORT', 'status' => 'central_approved']);
         [$cell, $sibling] = $this->cells($sheet);
 
-        $this->saveCell($sheet, $cell, 30)->assertStatus(423);
+        $this->saveCell($sheet, $cell, 20)->assertStatus(423);
         $unlock = $this->openCell($cell);
-        $this->saveCell($sheet, $sibling, 30)->assertStatus(423);
-        $this->saveCell($sheet, $cell, 30)->assertOk();
+        $this->saveCell($sheet, $sibling, 20)->assertStatus(423);
+        $this->saveCell($sheet, $cell, 22)->assertOk();
 
         $r = $this->reapprove($sheet)->assertOk();
         $this->assertSame('central_approved', $r->json('data.status'), 'imported history stays final and out of the central queue');

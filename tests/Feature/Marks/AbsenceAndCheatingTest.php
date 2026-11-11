@@ -93,15 +93,15 @@ class AbsenceAndCheatingTest extends MarksTestCase
         [$user, [$e], $one] = $this->entryWorld(1);
         $id = $this->markOf($one, $e)->id;
 
-        $this->saveSheet($user, $one, [['mark_id' => $id, 'value' => 33, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $id, 'value' => 23, 'expected_version' => 1]])->assertOk();
         $this->saveSheet($user, $one, [['mark_id' => $id, 'status' => 'ABSENT_UNEXCUSED', 'expected_version' => 2]])->assertOk();
         $this->assertNull($this->markOf($one, $e)->raw_value, 'switching to absence drops the value');
         $this->saveSheet($user, $one, [['mark_id' => $id, 'status' => 'CHEATING', 'expected_version' => 3]])->assertOk();
-        $this->saveSheet($user, $one, [['mark_id' => $id, 'value' => 40, 'expected_version' => 4]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $id, 'value' => 24, 'expected_version' => 4]])->assertOk();
 
         $m = $this->markOf($one, $e);
         $this->assertSame('VALUE', $m->entry_status);
-        $this->assertSame('40.00', $m->raw_value);
+        $this->assertSame('24.00', $m->raw_value);
         $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'MARK_ENTERED')->count());
         $this->assertSame(3, DB::table('system_audit_trails')->where('event_type', 'MARK_CHANGED')->count());
     }

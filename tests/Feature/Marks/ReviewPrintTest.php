@@ -23,7 +23,7 @@ class ReviewPrintTest extends MarksTestCase
         $sheet = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1101, ['teacher_name' => 'الأستاذ محمد المدرس']));
         $ids = array_column($this->markRows($sheet), 'mark_id');
         $this->actingAs($user)->postJson("/api/v1/marks/sheets/{$sheet->id}/marks", ['batch_uuid' => (string) Str::uuid(), 'cells' => [
-            ['mark_id' => $ids[0], 'value' => 37.5, 'expected_version' => 1],
+            ['mark_id' => $ids[0], 'value' => 27.5, 'expected_version' => 1],
             ['mark_id' => $ids[1], 'status' => 'ABSENT_EXCUSED', 'expected_version' => 1],
             ['mark_id' => $ids[2], 'status' => 'CHEATING', 'expected_version' => 1],
         ]])->assertOk();
@@ -55,7 +55,7 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertNotEmpty($data['sheet']['academic_year_name']);
         $this->assertNotEmpty($data['sheet']['level_name']);
         $this->assertCount(4, $data['students']);
-        $this->assertSame(['37.5', 'غ', 'غش', ''], array_column($data['students'], 'mark'));
+        $this->assertSame(['27.5', 'غ', 'غش', ''], array_column($data['students'], 'mark'));
         $this->assertSame(['VALUE', 'ABSENT_EXCUSED', 'CHEATING', 'EMPTY'], array_column($data['students'], 'status'));
         $this->assertSame([1, 2, 3, 4], array_column($data['students'], 'index'));
         $json = json_encode($data);
@@ -89,7 +89,7 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertStringContainsString('dir="rtl"', $html);
         $this->assertStringContainsString('lang="ar"', $html);
         $this->assertStringContainsString('@page', $html);
-        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان رئيس القسم المعتمد', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '37.5', 'window.print'] as $needle) {
+        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان رئيس القسم المعتمد', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '27.5', 'window.print'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
         foreach (['S1_EXAM', 'ABSENT_EXCUSED', 'CHEATING', 'draft'] as $code) {

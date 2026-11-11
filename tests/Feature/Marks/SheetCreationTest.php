@@ -31,7 +31,7 @@ class SheetCreationTest extends MarksTestCase
         $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $id)->get();
         $this->assertCount(2, $marks, 'only branch A ENROLLED students');
         $this->assertSame(['EMPTY'], $marks->pluck('entry_status')->unique()->all());
-        $this->assertSame('56.00', $marks->first()->max_value, 'frozen from the bound rule set (exam max of subject 1101)');
+        $this->assertSame('28.00', $marks->first()->max_value, 'frozen from the bound rule set (exam max of subject 1101)');
         $this->assertTrue($marks->contains('enrollment_id', $a->id));
         $this->assertSame($this->branchA->id, MarkSheet::withoutGlobalScopes()->find($id)->branch_id);
     }

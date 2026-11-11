@@ -36,30 +36,30 @@ class OptimisticConcurrencyTest extends MarksTestCase
         [$first, $second, $sheet, $marks] = $this->fixture();
         $cell = $marks[0];
 
-        $this->save($first, $sheet, [['mark_id' => $cell->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
-        $r = $this->save($second, $sheet, [['mark_id' => $cell->id, 'value' => 45, 'expected_version' => 1]]);
+        $this->save($first, $sheet, [['mark_id' => $cell->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
+        $r = $this->save($second, $sheet, [['mark_id' => $cell->id, 'value' => 25, 'expected_version' => 1]]);
 
         $r->assertStatus(409)->assertJson(['success' => false, 'code' => 'version_conflict']);
         $conflict = $r->json('errors.conflicts.0');
         $this->assertSame($cell->id, $conflict['mark_id']);
-        $this->assertEquals(30, $conflict['server_value']);
+        $this->assertEquals(20, $conflict['server_value']);
         $this->assertSame('VALUE', $conflict['server_status']);
         $this->assertSame(2, $conflict['server_version']);
         $this->assertSame($first->id, $conflict['updated_by']['id'] ?? $conflict['updated_by']);
         $this->assertNotEmpty($conflict['updated_at']);
 
-        $this->assertSame('30.00', Mark::withoutGlobalScopes()->find($cell->id)->raw_value);
+        $this->assertSame('20.00', Mark::withoutGlobalScopes()->find($cell->id)->raw_value);
     }
 
     public function test_the_whole_batch_is_rolled_back_when_one_cell_conflicts(): void
     {
         [$first, $second, $sheet, $marks] = $this->fixture();
-        $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
+        $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
         $auditBefore = DB::table('system_audit_trails')->count();
 
         $r = $this->save($second, $sheet, [
             ['mark_id' => $marks[1]->id, 'value' => 11, 'expected_version' => 1],
-            ['mark_id' => $marks[0]->id, 'value' => 45, 'expected_version' => 1],
+            ['mark_id' => $marks[0]->id, 'value' => 25, 'expected_version' => 1],
         ]);
 
         $r->assertStatus(409);
@@ -71,10 +71,10 @@ class OptimisticConcurrencyTest extends MarksTestCase
     public function test_an_unchanged_cell_makes_no_write_and_no_audit_row(): void
     {
         [$first, , $sheet, $marks] = $this->fixture();
-        $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 30, 'expected_version' => 1]])->assertOk();
+        $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 20, 'expected_version' => 1]])->assertOk();
         $auditBefore = DB::table('system_audit_trails')->count();
 
-        $r = $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 30.0, 'status' => 'VALUE', 'expected_version' => 2]]);
+        $r = $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 20.0, 'status' => 'VALUE', 'expected_version' => 2]]);
 
         $r->assertOk()->assertJson(['data' => ['saved' => 0, 'cells' => [['mark_id' => $marks[0]->id, 'version' => 2]]]]);
         $this->assertSame($auditBefore, DB::table('system_audit_trails')->count());
@@ -85,7 +85,7 @@ class OptimisticConcurrencyTest extends MarksTestCase
     {
         [$first, , $sheet, $marks] = $this->fixture();
         $uuid = (string) Str::uuid();
-        $cells = [['mark_id' => $marks[0]->id, 'value' => 30, 'expected_version' => 1]];
+        $cells = [['mark_id' => $marks[0]->id, 'value' => 20, 'expected_version' => 1]];
 
         $this->save($first, $sheet, $cells, $uuid)->assertOk();
         $retry = $this->save($first, $sheet, $cells, $uuid);
@@ -112,7 +112,7 @@ class OptimisticConcurrencyTest extends MarksTestCase
         });
 
         try {
-            $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 30, 'expected_version' => 1]])
+            $this->save($first, $sheet, [['mark_id' => $marks[0]->id, 'value' => 20, 'expected_version' => 1]])
                 ->assertStatus(503)->assertJson(["code" => "retry_later"]);
         } finally {
             BusyRetry::$sleeper = null;
