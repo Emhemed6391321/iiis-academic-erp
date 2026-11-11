@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Exceptions\Reports\ReportException;
 use App\Models\User;
 use App\Services\Reports\Queries\AbsenceReport;
+use App\Services\Reports\Queries\BranchMarksReport;
 use App\Services\Reports\Queries\CompletionReport;
 use App\Services\Reports\Queries\ComparisonReport;
 use App\Services\Reports\Queries\GeneralResultReport;
@@ -42,6 +43,7 @@ final class ReportRegistry
         'lists.passed' => ['title' => 'قائمة الناجحين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'passed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'lists.failed' => ['title' => 'قائمة الراسبين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'failed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'lists.general-result' => ['title' => 'الكشف العام للنتيجة', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => GeneralResultReport::class, 'gate' => 'GENERAL_SHEET', 'named_list' => false],
+        'lists.branch-marks' => ['title' => 'كشف درجات الفرع', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => BranchMarksReport::class, 'named_list' => false],
         'grade-bands' => ['title' => 'توزيع التقديرات', 'permission' => 'reports.stats.grades', 'central_only' => false, 'class' => GradeBandReport::class],
         'top-students' => ['title' => 'قائمة الأوائل', 'permission' => 'reports.stats.top_students', 'central_only' => false, 'class' => TopStudentsReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'admin.absence' => ['title' => 'تقرير الغياب', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => AbsenceReport::class, 'named_list' => 'with_names'],

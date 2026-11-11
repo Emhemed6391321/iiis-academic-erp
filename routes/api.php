@@ -675,6 +675,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
             'lists/passed' => ['lists.passed', 'reports.stats.lists'],
             'lists/failed' => ['lists.failed', 'reports.stats.lists'],
             'lists/general-result' => ['lists.general-result', 'reports.stats.lists'],
+            'lists/branch-marks' => ['lists.branch-marks', 'reports.stats.lists'],
             'grade-bands' => ['grade-bands', 'reports.stats.grades'],
             'top-students' => ['top-students', 'reports.stats.top_students'],
             'admin/absence' => ['admin.absence', 'reports.stats.admin'],

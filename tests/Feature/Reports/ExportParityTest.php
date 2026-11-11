@@ -42,6 +42,9 @@ class ExportParityTest extends ReportsTestCase
         if ($branch !== null) {
             $q['branch_id'] = $branch->id;
         }
+        if ($code === 'lists.branch-marks') {
+            $q['study_level_id'] = $this->level(1)->id;
+        }
         if (str_starts_with($code, 'comparison.years')) {
             $q = ['year_from' => $this->yearId, 'year_to' => $this->yearId];
         }
@@ -106,6 +109,7 @@ class ExportParityTest extends ReportsTestCase
         return match ($code) {
             'comparison.branches' => 'comparison/branches', 'comparison.years' => 'comparison/years', 'comparison.subjects' => 'comparison/subjects',
             'lists.passed' => 'lists/passed', 'lists.failed' => 'lists/failed', 'lists.general-result' => 'lists/general-result',
+            'lists.branch-marks' => 'lists/branch-marks',
             'reconciliation.post-promotion' => 'reconciliation/post-promotion',
             default => str_starts_with($code, 'admin.') ? 'admin/' . substr($code, 6) : $code,
         };
