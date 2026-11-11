@@ -146,6 +146,13 @@
                     <option value="">اختر النوع</option>
                     <template x-for="t in types" :key="t.code"><option :value="t.code" x-text="t.name"></option></template>
                 </select></label>
+            <label class="text-xs font-bold space-y-1"><span>الدور</span>
+                <select x-model="batch.round" data-od-batch-round class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="FIRST">الدور الأول</option>
+                    <option value="SECOND">الدور الثاني</option>
+                    <option value="SPECIAL">الامتحان الخاص</option>
+                    <option value="SUPPLEMENTARY">امتحان الملحق</option>
+                </select></label>
             <label class="text-xs font-bold space-y-1"><span>العام الدراسي</span>
                 <select x-model="batch.year" data-od-batch-year class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">اختر العام</option>

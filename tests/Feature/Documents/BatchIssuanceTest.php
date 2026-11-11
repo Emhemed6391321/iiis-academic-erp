@@ -133,6 +133,27 @@ class BatchIssuanceTest extends ArchiveTestCase
         $this->assertSame(5, IssuedDocument::withoutGlobalScopes()->count());
     }
 
+    public function test_a_batch_with_the_second_round_issues_second_round_documents(): void
+    {
+        $e = $this->approvedEnrollment(null, 'REGULAR', null, [], 'SECOND');
+        $id = $this->submit([$e->student_id], null, ['round' => 'SECOND'])->assertStatus(202)->json('data.batch_id');
+        $this->assertSame('SECOND', DocumentBatch::find($id)->request['round']);
+        $this->artisan('documents:process-batch')->assertSuccessful();
+
+        $status = $this->actingAs($this->officer)->getJson("/api/v1/documents/batch/{$id}")->json('data');
+        $this->assertSame(1, $status['done']);
+        $this->assertSame('SECOND', IssuedDocument::withoutGlobalScopes()->firstOrFail()->round);
+    }
+
+    public function test_an_invalid_round_is_422_and_an_omitted_round_keeps_the_default(): void
+    {
+        $this->submit($this->students(1), null, ['round' => 'THIRD'])->assertStatus(422);
+        $id = $this->submit($this->students(1))->assertStatus(202)->json('data.batch_id');
+        $this->assertNull(DocumentBatch::find($id)->request['round']);
+        $this->artisan('documents:process-batch')->assertSuccessful();
+        $this->assertSame('FIRST', IssuedDocument::withoutGlobalScopes()->firstOrFail()->round);
+    }
+
     public function test_the_command_is_scheduled_every_minute(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('documents:process-batch')->assertSuccessful();
