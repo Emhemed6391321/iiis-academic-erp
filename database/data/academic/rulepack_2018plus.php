@@ -32,7 +32,7 @@ return [
             'max_consecutive_by_type' => ['REGULAR' => null, 'INTISAB' => null],
             'exceptional_year' => ['enabled' => true, 'count' => 1, 'then' => 'CONVERT_TO_INTISAB'],
         ],
-        'appeals' => ['max_subjects' => 3, 'deadline_days' => 3, 'failed_only' => true, 'day_counting' => 'ANNOUNCEMENT_IS_DAY_1'],
+        'appeals' => ['max_subjects' => 3, 'deadline_days' => 3, 'failed_only' => true],
         'supplementary' => ['enabled' => false, 'max_subjects' => null],
         'exemption' => ['require_medical_report' => true],
         'registration_age' => ['intisab_min_age' => 22],
@@ -63,10 +63,6 @@ return [
         [
             'topic' => 'raise_scope',
             'note' => 'نطاق الرفع: مجموع المقرر وحد الامتحان الأدنى، ويسري في الدور الثاني (C-12).',
-        ],
-        [
-            'topic' => 'day_counting',
-            'note' => 'احتساب أيام التظلم: يوم الإعلان هو اليوم الأول؛ قيمة مسودة قابلة للتعديل (C-3).',
         ],
         [
             'topic' => 'absence_limits',

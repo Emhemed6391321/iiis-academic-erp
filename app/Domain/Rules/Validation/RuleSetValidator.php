@@ -16,6 +16,8 @@ final class RuleSetValidator
     {
         $out = [...(new PolicyShapeValidator())->validate($snapshot->policyRaw)];
 
+        $out = [...$out, ...$this->requiredPolicyChoices($snapshot->policyRaw)];
+
         $topLevel = $snapshot->levels === [] ? -1 : max($snapshot->levels); // the diploma level carries the periodic assessments
         foreach ($snapshot->rules as $level => $bySubject) {
             foreach ($bySubject as $subjectId => $byType) {
@@ -31,6 +33,31 @@ final class RuleSetValidator
         foreach ($snapshot->levels as $level) {
             if (($snapshot->rules[$level] ?? []) === []) {
                 $out[] = new Violation(Violation::WARNING, "levels.{$level}", 'LEVEL_HAS_NO_RULES', "المستوى {$level} لا يحتوي على قواعد مقررات بعد.");
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The studies office must choose these per year; nothing is assumed (publish only; published years are not re-checked).
+     *
+     * @param  array<string, mixed>  $policy
+     * @return Violation[]
+     */
+    private function requiredPolicyChoices(array $policy): array
+    {
+        $fields = [
+            ['appeals', 'day_counting', 'طريقة احتساب أيام التظلم'],
+            ['appeals', 'deadline_days', 'عدد أيام التظلم'],
+            ['second_round', 'excused_absence_treatment', 'معاملة الغياب بعذر'],
+            ['registration_age', 'intisab_min_age', 'الحد الأدنى لسن الانتساب'],
+        ];
+        $out = [];
+        foreach ($fields as [$section, $field, $label]) {
+            $value = $policy[$section][$field] ?? null;
+            if ($value === null || $value === '') {
+                $out[] = new Violation(Violation::ERROR, "{$section}.{$field}", 'POLICY_CHOICE_REQUIRED', "لم يُحدَّد {$label} في قواعد هذا العام. حدّده قبل الاعتماد.");
             }
         }
 

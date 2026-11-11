@@ -74,6 +74,32 @@ class IntisabAgeRuleTest extends EnrollmentChangeTestCase
         $this->assertSame(15, $result['rule']['min_age']);
     }
 
+    public function test_the_registration_rule_uses_the_year_it_is_given(): void
+    {
+        // 19 on the reference date: year B (19) accepts, year A (22) refuses, whatever the current year says
+        $b = Validator::make(['birth' => '2013-09-01'], ['birth' => [new AdmissionAgeRule('INTISAB', 'MALE', $this->branchA->id, false, false, $this->yearBId)]]);
+        $a = Validator::make(['birth' => '2013-09-01'], ['birth' => [new AdmissionAgeRule('INTISAB', 'MALE', $this->branchA->id, false, false, $this->yearId)]]);
+        $this->assertTrue($a->fails());
+        $this->assertStringContainsString('(22)', $a->errors()->first('birth'));
+        $this->assertStringNotContainsString('(22)', (string) $b->errors()->first('birth'));
+        $this->assertSame(22, app(AdmissionRulesService::class)->intisabMinAgeFor($this->yearId));
+        $this->assertSame(19, app(AdmissionRulesService::class)->intisabMinAgeFor($this->yearBId));
+    }
+
+    public function test_a_conversion_to_intisab_is_refused_when_the_target_year_has_no_minimum(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $student = $this->enrollStudent($this->branchA, ['birth_date' => self::NINETEEN_AT_B]);
+        $e = app(EnrollmentLedger::class)->create([
+            'student_id' => $student->id, 'academic_year_id' => $this->yearId, 'study_year_id' => $this->level(1)->id,
+            'branch_id' => $this->branchA->id, 'enrollment_type' => 'REGULAR', 'source' => 'MANUAL',
+        ]);
+        $bare = app(AcademicYearLifecycleService::class)->create(['code' => '2043-2044', 'name' => 'عام 2043-2044', 'start_date' => '2043-09-01', 'end_date' => '2044-06-30'])->id;
+
+        $this->submit('TYPE_CHANGE', $e, ['target_type' => 'INTISAB', 'target_year_id' => $bare])
+            ->assertStatus(422)->assertJsonPath('code', 'intisab_min_age_unset');
+    }
+
     public function test_the_girls_without_an_institute_rule_keeps_its_own_limit(): void
     {
         app(AdmissionRulesService::class)->saveRules([

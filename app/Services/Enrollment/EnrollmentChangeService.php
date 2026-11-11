@@ -252,6 +252,12 @@ class EnrollmentChangeService
         $auto = $suggested !== null && $suggested->origin === Change::ORIGIN_AUTO_SUGGESTED;
         if ($target === 'INTISAB' && ! $auto) {
             $min = $this->policies->forYear((int) $year->id)?->intisabMinAge();
+            if ($min === null) {
+                throw new ResultsException(
+                    'لم يُحدَّد الحد الأدنى لسن الانتساب في قواعد العام المستهدف. حدّده من قواعد ذلك العام ثم أعد المحاولة.',
+                    'intisab_min_age_unset', 422, ['target_year_id' => ['الحد الأدنى لسن الانتساب غير محدد في قواعد العام المستهدف.']],
+                );
+            }
             $birth = $student->birth_date;
             if ($min !== null && $birth !== null) {
                 $age = (int) Carbon::parse($birth)->diffInYears(Carbon::parse($year->start_date), false);
