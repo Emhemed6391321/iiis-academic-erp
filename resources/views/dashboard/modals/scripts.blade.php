@@ -2516,7 +2516,11 @@
                             return;
                         }
                         if (data.success) {
-                            this.showToast(data.message || 'تم حفظ وتثبيت سجل الحضور بنجاح!');
+                            let savedMsg = data.message || 'تم حفظ وتثبيت سجل الحضور بنجاح!';
+                            if (Array.isArray(data.locked) && data.locked.length) {
+                                savedMsg += ' ' + (data.locked_message || '') + ' (' + data.locked.length + ' طالب لم يُعدَّل)';
+                            }
+                            this.showToast(savedMsg);
                             this.loadAttendanceSheet();
                         } else {
                             this.showToast(data.message || 'تعذر حفظ سجل الحضور');
@@ -9619,7 +9623,11 @@ async loadBranchOperations() {
                                     clearStore.clear();
                                     clearTx.oncomplete = () => {
                                         this.offlineSyncPendingCount = 0;
-                                        this.showToast(resData.message || 'تمت مزامنة حركات الحضور بنجاح!', 'success');
+                                        let syncMsg = resData.message || 'تمت مزامنة حركات الحضور بنجاح!';
+                                        if (Array.isArray(resData.locked) && resData.locked.length) {
+                                            syncMsg += ' ' + (resData.locked_message || '') + ' (' + resData.locked.length + ' طالب لم يُعدَّل)';
+                                        }
+                                        this.showToast(syncMsg, 'success');
                                     };
                                 } else {
                                     this.showToast('تعذر استكمال المزامنة: ' + (resData.message || 'خطأ في معالجة الدفعة'), 'error');

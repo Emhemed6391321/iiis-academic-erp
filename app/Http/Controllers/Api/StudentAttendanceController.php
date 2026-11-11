@@ -12,6 +12,7 @@ use App\Models\Department;
 use App\Models\AcademicYear;
 use App\Models\SystemAuditTrail;
 use App\Services\AbsenceCalculationEngineService;
+use App\Services\Attendance\WarningLockGuard;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,27 @@ class StudentAttendanceController extends Controller
     private function localToday(): string
     {
         return $this->localNow()->format('Y-m-d');
+    }
+
+    private function lockGuard(): WarningLockGuard
+    {
+        return app(WarningLockGuard::class);
+    }
+
+    /** 422 answer of the single-record endpoints for a day locked by an absence warning. */
+    private function lockedResponse(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'code'    => WarningLockGuard::CODE,
+            'message' => WarningLockGuard::MESSAGE,
+        ], 422);
+    }
+
+    /** Additive keys of batch answers: the skipped rows and the server message. */
+    private function lockedKeys(array $locked): array
+    {
+        return $locked ? ['locked' => $locked, 'locked_message' => WarningLockGuard::MESSAGE] : ['locked' => []];
     }
 
     /**
@@ -221,6 +243,8 @@ class StudentAttendanceController extends Controller
 
         $records = $request->input('records');
         $savedCount = 0;
+        $locked = [];
+        $guard = $this->lockGuard();
 
         DB::beginTransaction();
         try {
@@ -247,6 +271,13 @@ class StudentAttendanceController extends Controller
                 $existing = StudentAttendance::where('student_id', $student->id)
                     ->forDate($dateStr)
                     ->first();
+
+                $oldStatus = $existing?->status;
+                $decision = $guard->decide($user, $student, $dateStr, $existing?->status, $status);
+                if ($decision === WarningLockGuard::LOCKED) {
+                    $locked[] = $guard->lockedEntry($student, $dateStr);
+                    continue;
+                }
 
                 $attributes = [
                     'branch_id'           => $student->branch_id,
@@ -284,6 +315,9 @@ class StudentAttendanceController extends Controller
                         throw $e;
                     }
                 }
+                if ($decision === WarningLockGuard::OVERRIDE) {
+                    $guard->recordOverride($user, $student, $dateStr, $oldStatus, $status);
+                }
                 $savedCount++;
             }
 
@@ -310,7 +344,7 @@ class StudentAttendanceController extends Controller
                 'success' => true,
                 'message' => "تم حفظ وتثبيت سجل الحضور بنجاح لعدد ({$savedCount}) طالب.",
                 'saved_count' => $savedCount,
-            ]);
+            ] + $this->lockedKeys($locked));
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -343,6 +377,13 @@ class StudentAttendanceController extends Controller
         $existing = StudentAttendance::where('student_id', $student->id)
             ->forDate($dateStr)
             ->first();
+
+        $guard = $this->lockGuard();
+        $oldStatus = $existing?->status;
+        $decision = $guard->decide($user, $student, $dateStr, $oldStatus, $request->input('status'));
+        if ($decision === WarningLockGuard::LOCKED) {
+            return $this->lockedResponse();
+        }
 
         $attributes = [
             'branch_id'           => $student->branch_id,
@@ -384,6 +425,10 @@ class StudentAttendanceController extends Controller
             }
         }
 
+        if ($decision === WarningLockGuard::OVERRIDE) {
+            $guard->recordOverride($user, $student, $dateStr, $oldStatus, $request->input('status'));
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'تم حفظ حركة الحضور للطالب بنجاح.',
@@ -409,6 +454,8 @@ class StudentAttendanceController extends Controller
         $currentTime = $this->localNow()->format('H:i:s');
         $records = $request->input('records');
         $updatedCount = 0;
+        $locked = [];
+        $guard = $this->lockGuard();
 
         DB::beginTransaction();
         try {
@@ -423,6 +470,17 @@ class StudentAttendanceController extends Controller
                     ->first();
 
                 if ($att) {
+                    $student = Student::find($studentId);
+                    $decision = $student
+                        ? $guard->decide($user, $student, $dateStr, $att->departure_status ?? 'NOT_DEPARTED', $departureStatus)
+                        : WarningLockGuard::FREE;
+                    if ($decision === WarningLockGuard::LOCKED) {
+                        $locked[] = $guard->lockedEntry($student, $dateStr);
+                        continue;
+                    }
+                    if ($decision === WarningLockGuard::OVERRIDE) {
+                        $guard->recordOverride($user, $student, $dateStr, $att->departure_status, $departureStatus);
+                    }
                     $att->update([
                         'departure_status' => $departureStatus,
                         'check_out_time'   => $checkOutTime,
@@ -439,7 +497,7 @@ class StudentAttendanceController extends Controller
                 'success' => true,
                 'message' => "تم تسجيل انصراف لعدد ({$updatedCount}) طالب بنجاح.",
                 'updated_count' => $updatedCount,
-            ]);
+            ] + $this->lockedKeys($locked));
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -854,7 +912,7 @@ class StudentAttendanceController extends Controller
                 'unexcused_days_count'  => $unexcusedDays,
                 'total_absence_days'    => $totalAbsence,
                 'absence_percentage'    => $absencePercentage,
-                'notice_date'           => Carbon::today(),
+                'notice_date'           => $this->localToday(),
                 'admin_statement'       => $statement,
                 'delivery_status'       => 'DELIVERED_TO_GUARDIAN',
                 'issued_by'             => $user?->id,
@@ -1147,6 +1205,14 @@ class StudentAttendanceController extends Controller
                 }
             }
 
+            $guard = $this->lockGuard();
+            $scanUser = Auth::user();
+            $oldStatus = $attendance?->status;
+            $decision = $guard->decide($scanUser, $student, $todayStr, $oldStatus, $status);
+            if ($decision === WarningLockGuard::LOCKED) {
+                return $this->lockedResponse();
+            }
+
             if (!$attendance) {
                 $attendance = new StudentAttendance();
                 $attendance->student_id = $student->id;
@@ -1188,6 +1254,10 @@ class StudentAttendanceController extends Controller
                 }
             }
 
+            if ($decision === WarningLockGuard::OVERRIDE) {
+                $guard->recordOverride($scanUser, $student, $todayStr, $oldStatus, $status);
+            }
+
             $msg = $alreadyIn 
                 ? 'تم تحديث توقيت دخول الطالب المسجل مسبقاً' 
                 : ($status === 'LATE' ? "تم تسجيل حضور الطالب (متأخر $lateMinutes دقيقة)" : 'تم تسجيل حضور الطالب في الموعد المحدد');
@@ -1218,6 +1288,14 @@ class StudentAttendanceController extends Controller
             ]);
         } else {
             // CHECK_OUT
+            $guard = $this->lockGuard();
+            $scanUser = Auth::user();
+            $oldDeparture = $attendance ? ($attendance->departure_status ?? 'NOT_DEPARTED') : null;
+            $decision = $guard->decide($scanUser, $student, $todayStr, $oldDeparture, 'DEPARTED');
+            if ($decision === WarningLockGuard::LOCKED) {
+                return $this->lockedResponse();
+            }
+
             if (!$attendance) {
                 $attendance = new StudentAttendance();
                 $attendance->student_id = $student->id;
@@ -1250,6 +1328,10 @@ class StudentAttendanceController extends Controller
                 } else {
                     throw $e;
                 }
+            }
+
+            if ($decision === WarningLockGuard::OVERRIDE) {
+                $guard->recordOverride($scanUser, $student, $todayStr, $oldDeparture, 'DEPARTED');
             }
 
             return response()->json([
@@ -1426,6 +1508,9 @@ class StudentAttendanceController extends Controller
         $processed = 0;
         $errors = [];
         $matched = [];
+        $locked = [];
+        $guard = $this->lockGuard();
+        $bioUser = Auth::user();
 
         foreach ($logs as $item) {
             $userCode = trim($item['user_code']);
@@ -1461,6 +1546,17 @@ class StudentAttendanceController extends Controller
             $attendance = StudentAttendance::where('student_id', $student->id)
                 ->forDate($recordDate)
                 ->first();
+
+            // A scan that only refreshes the device fields changes nothing; a new day or a departure is a change.
+            $isOut = $attendance && ($logType === 'OUT' || ($logType === 'AUTO' && $attendance->check_in_time && $timeStr > $attendance->check_in_time));
+            $decision = !$attendance
+                ? $guard->decide($bioUser, $student, $recordDate, null, 'PRESENT')
+                : ($isOut ? $guard->decide($bioUser, $student, $recordDate, $attendance->departure_status ?? 'NOT_DEPARTED', 'DEPARTED') : WarningLockGuard::FREE);
+            if ($decision === WarningLockGuard::LOCKED) {
+                $locked[] = $guard->lockedEntry($student, $recordDate);
+                continue;
+            }
+            $bioOld = $attendance ? ($attendance->departure_status ?? 'NOT_DEPARTED') : null;
 
             if (!$attendance) {
                 $attendance = new StudentAttendance();
@@ -1504,6 +1600,9 @@ class StudentAttendanceController extends Controller
                     throw $e;
                 }
             }
+            if ($decision === WarningLockGuard::OVERRIDE) {
+                $guard->recordOverride($bioUser, $student, $recordDate, $bioOld, $isOut ? 'DEPARTED' : 'PRESENT');
+            }
             $processed++;
         }
 
@@ -1525,7 +1624,7 @@ class StudentAttendanceController extends Controller
             'message' => "تمت معالجة وتزامن $processed حركة بصمة بنجاح",
             'processed_count' => $processed,
             'errors' => $errors,
-        ]);
+        ] + $this->lockedKeys($locked));
     }
 
     /**
@@ -1554,7 +1653,7 @@ class StudentAttendanceController extends Controller
                 'success' => true,
                 'message' => "تمت معالجة دفعة المزامنة بنجاح: {$results['synced']} جديد/محدث، {$results['duplicates']} مكرر تم تجاهله، {$results['conflicts']} نزاع مسجل، {$results['failed']} إخفاق.",
                 'data'    => $results,
-            ]);
+            ] + $this->lockedKeys($results['locked'] ?? []));
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,

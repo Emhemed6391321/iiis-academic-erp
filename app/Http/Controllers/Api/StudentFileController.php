@@ -21,6 +21,7 @@ use App\Models\AcademicYear;
 use App\Models\Department;
 use App\Models\StudyYear;
 use App\Models\SystemAuditTrail;
+use App\Services\Attendance\WarningLockGuard;
 use App\Services\StudentStateMachineService;
 use App\Services\SecureFileVaultService;
 use App\Services\StudentDocumentService;
@@ -400,6 +401,17 @@ class StudentFileController extends Controller
             'absence_reason' => 'nullable|string',
         ]);
 
+        $guard = app(WarningLockGuard::class);
+        $oldStatus = StudentAttendance::where('student_id', $student->id)->forDate($request->record_date)->value('status');
+        $decision = $guard->decide($user, $student, $request->record_date, $oldStatus, $request->status);
+        if ($decision === WarningLockGuard::LOCKED) {
+            return response()->json([
+                'success' => false,
+                'code'    => WarningLockGuard::CODE,
+                'message' => WarningLockGuard::MESSAGE,
+            ], 422);
+        }
+
         $attendance = StudentAttendance::updateOrCreate(
             ['student_id' => $student->id, 'record_date' => $request->record_date],
             [
@@ -408,6 +420,10 @@ class StudentFileController extends Controller
                 'recorded_by'    => Auth::id(),
             ]
         );
+
+        if ($decision === WarningLockGuard::OVERRIDE) {
+            $guard->recordOverride($user, $student, $request->record_date, $oldStatus, $request->status);
+        }
 
         return response()->json([
             'success'    => true,

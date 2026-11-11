@@ -33,6 +33,7 @@ class BranchManagerPermissionsTest extends TestCase
         'attendance.view',
         'attendance.record',
         'attendance.reports',
+        'attendance.edit_after_warning', // client decision 2026-11-11: only the branch manager edits attendance after an absence warning
         'grades.view',
         'grades.enter_coursework',
         'grades.enter_final',

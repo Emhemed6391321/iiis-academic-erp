@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\SystemAuditTrail;
 use App\Models\User;
+use App\Services\Attendance\WarningLockGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,7 +38,9 @@ class OfflineAttendanceSyncService
             'conflicts'          => 0,
             'failed'             => 0,
             'records_processed'  => [],
+            'locked'             => [],
         ];
+        $guard = app(WarningLockGuard::class);
 
         DB::beginTransaction();
         try {
@@ -120,6 +123,21 @@ class OfflineAttendanceSyncService
                         : (!empty($offlineCheckOut) ? 'DEPARTED' : 'NOT_DEPARTED');
 
                     if ($offlineCheckOut && empty($existingRecord->check_out_time)) {
+                        $decision = $guard->decide($user, $student, $recordDate, $existingRecord->departure_status ?? 'NOT_DEPARTED', $offlineDeparture);
+                    if ($decision === WarningLockGuard::LOCKED) {
+                        $results['locked'][] = $guard->lockedEntry($student, $recordDate);
+                        $results['records_processed'][] = [
+                            'client_uuid' => $clientUuid,
+                            'nonce'       => $syncNonce,
+                            'student_id'  => $student->id,
+                            'status'      => 'locked_after_warning',
+                            'message'     => WarningLockGuard::MESSAGE,
+                        ];
+                        continue;
+                    }
+                        if ($decision === WarningLockGuard::OVERRIDE) {
+                            $guard->recordOverride($user, $student, $recordDate, $existingRecord->departure_status, $offlineDeparture);
+                        }
                         // Merge departure into existing check-in
                         $existingRecord->update([
                             'check_out_time'   => $offlineCheckOut,
@@ -153,6 +171,22 @@ class OfflineAttendanceSyncService
                         continue;
                     }
 
+                    $decision = $guard->decide($user, $student, $recordDate, $existingRecord->status, $offlineStatus);
+                    if ($decision === WarningLockGuard::LOCKED) {
+                        $results['locked'][] = $guard->lockedEntry($student, $recordDate);
+                        $results['records_processed'][] = [
+                            'client_uuid' => $clientUuid,
+                            'nonce'       => $syncNonce,
+                            'student_id'  => $student->id,
+                            'status'      => 'locked_after_warning',
+                            'message'     => WarningLockGuard::MESSAGE,
+                        ];
+                        continue;
+                    }
+                    if ($decision === WarningLockGuard::OVERRIDE) {
+                        $guard->recordOverride($user, $student, $recordDate, $existingRecord->status, $offlineStatus);
+                    }
+
                     // Update existing record if offline sync is more detailed or new state
                     $existingRecord->update([
                         'status'              => $offlineStatus,
@@ -184,6 +218,22 @@ class OfflineAttendanceSyncService
                     $offlineDeparture = in_array($rawDeparture, ['DEPARTED', 'EARLY_DEPARTURE', 'NOT_DEPARTED']) 
                         ? $rawDeparture 
                         : (!empty($item['check_out_time']) ? 'DEPARTED' : 'NOT_DEPARTED');
+
+                    $decision = $guard->decide($user, $student, $recordDate, null, $offlineStatus);
+                    if ($decision === WarningLockGuard::LOCKED) {
+                        $results['locked'][] = $guard->lockedEntry($student, $recordDate);
+                        $results['records_processed'][] = [
+                            'client_uuid' => $clientUuid,
+                            'nonce'       => $syncNonce,
+                            'student_id'  => $student->id,
+                            'status'      => 'locked_after_warning',
+                            'message'     => WarningLockGuard::MESSAGE,
+                        ];
+                        continue;
+                    }
+                    if ($decision === WarningLockGuard::OVERRIDE) {
+                        $guard->recordOverride($user, $student, $recordDate, null, $offlineStatus);
+                    }
 
                     // Create fresh attendance record
                     $attendance = StudentAttendance::create([
