@@ -14,9 +14,9 @@ class BatchAtomicityTest extends MarksTestCase
     use BuildsEntryModes;
     use BuildsSheets;
 
-    public function test_one_invalid_cell_saves_nothing_in_a_sheet_batch_and_in_a_by_student_batch(): void
+    public function test_one_invalid_cell_saves_nothing_in_a_sheet_batch(): void
     {
-        [$user, [$e, $f], $one, $two] = $this->entryWorld(2);
+        [$user, [$e, $f], $one] = $this->entryWorld(2);
         $before = $this->auditCount();
 
         $this->saveSheet($user, $one, [
@@ -24,17 +24,61 @@ class BatchAtomicityTest extends MarksTestCase
             ['mark_id' => $this->markOf($one, $f)->id, 'value' => 9999, 'expected_version' => 1],
         ])->assertStatus(422)->assertJson(['code' => 'limit_exceeded']);
 
-        $this->saveByStudent($user, $e, [
+        $this->assertSame('EMPTY', $this->markOf($one, $e)->entry_status);
+        $this->assertSame($before, $this->auditCount());
+    }
+
+    public function test_by_student_saves_the_valid_cells_and_returns_the_refused_ones_with_reasons(): void
+    {
+        [$user, [$e], $one, $two] = $this->entryWorld(1);
+        $before = $this->auditCount();
+
+        $r = $this->saveByStudent($user, $e, [
             ['mark_id' => $this->markOf($one, $e)->id, 'value' => 10, 'expected_version' => 1],
             ['mark_id' => $this->markOf($two, $e)->id, 'value' => -3, 'expected_version' => 1],
-        ])->assertStatus(422);
+        ]);
 
+        $r->assertOk()->assertJson(['data' => ['saved' => 1]]);
+        $this->assertSame($this->markOf($two, $e)->id, $r->json('data.refused.0.mark_id'));
+        $this->assertNotEmpty($r->json('data.refused.0.message'));
+        $this->assertNotEmpty($r->json('data.refused.0.code'));
+        $this->assertStringContainsString('حُفظت 1 خانة', $r->json('message'));
+        $this->assertSame('10.00', $this->markOf($one, $e)->raw_value);
+        $this->assertSame('EMPTY', $this->markOf($two, $e)->entry_status);
+        $this->assertSame($before + 1, $this->auditCount(), 'audit only for the saved cell');
+        $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'MARK_ENTERED')->count());
+    }
+
+    public function test_by_student_with_every_cell_refused_saves_nothing(): void
+    {
+        [$user, [$e], $one, $two] = $this->entryWorld(1);
+        $before = $this->auditCount();
+
+        $r = $this->saveByStudent($user, $e, [
+            ['mark_id' => $this->markOf($one, $e)->id, 'value' => 9999, 'expected_version' => 1],
+            ['mark_id' => $this->markOf($two, $e)->id, 'value' => -3, 'expected_version' => 1],
+        ]);
+
+        $r->assertOk()->assertJson(['data' => ['saved' => 0]]);
+        $this->assertCount(2, $r->json('data.refused'));
         $this->assertSame('EMPTY', $this->markOf($one, $e)->entry_status);
         $this->assertSame('EMPTY', $this->markOf($two, $e)->entry_status);
         $this->assertSame($before, $this->auditCount());
     }
 
-    public function test_one_stale_cell_in_a_by_student_batch_rolls_back_the_other_sheets_too(): void
+    public function test_by_student_with_every_cell_valid_has_an_empty_refused_list(): void
+    {
+        [$user, [$e], $one, $two] = $this->entryWorld(1);
+
+        $r = $this->saveByStudent($user, $e, [
+            ['mark_id' => $this->markOf($one, $e)->id, 'value' => 10, 'expected_version' => 1],
+            ['mark_id' => $this->markOf($two, $e)->id, 'value' => 11, 'expected_version' => 1],
+        ]);
+
+        $r->assertOk()->assertJson(['message' => 'تم حفظ الدرجات.', 'data' => ['saved' => 2, 'refused' => []]]);
+    }
+
+    public function test_one_stale_cell_in_a_by_student_batch_is_refused_and_the_other_sheets_still_save(): void
     {
         [$user, [$e], $one, $two] = $this->entryWorld(1);
         $this->saveSheet($user, $two, [['mark_id' => $this->markOf($two, $e)->id, 'value' => 7, 'expected_version' => 1]])->assertOk();
@@ -45,10 +89,13 @@ class BatchAtomicityTest extends MarksTestCase
             ['mark_id' => $this->markOf($two, $e)->id, 'value' => 11, 'expected_version' => 1],
         ]);
 
-        $r->assertStatus(409)->assertJson(['code' => 'version_conflict']);
-        $this->assertSame($this->markOf($two, $e)->id, $r->json('errors.conflicts.0.mark_id'));
-        $this->assertSame('EMPTY', $this->markOf($one, $e)->entry_status);
-        $this->assertSame($before, $this->auditCount());
+        $r->assertOk()->assertJson(['data' => ['saved' => 1]]);
+        $this->assertSame($this->markOf($two, $e)->id, $r->json('data.refused.0.mark_id'));
+        $this->assertSame('version_conflict', $r->json('data.refused.0.code'));
+        $this->assertSame(2, (int) $r->json('data.refused.0.server_version'));
+        $this->assertSame('10.00', $this->markOf($one, $e)->raw_value);
+        $this->assertSame('7.00', $this->markOf($two, $e)->raw_value);
+        $this->assertSame($before + 1, $this->auditCount());
     }
 
     public function test_replaying_a_by_student_batch_with_the_same_uuid_applies_it_once_with_one_audit_set(): void
