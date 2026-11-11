@@ -51,6 +51,44 @@ class PrintedListsTest extends MarksTestCase
         $this->assertSame(1, $this->printAudit('CANDIDATES_LIST'));
     }
 
+    public function test_the_candidates_list_leaves_out_suspended_and_deprived_students_and_says_how_many(): void
+    {
+        $this->seatWorld();
+        $ok = $this->named($this->branchA, 'أحمد');
+        $sus = $this->named($this->branchA, 'سالم');
+        $dep = $this->named($this->branchA, 'درويش');
+        $this->generateSeats($this->branchUser('branch_manager'))->assertOk();
+        $sus->forceFill(['annual_status' => 'SUSPENDED'])->save();
+        for ($i = 1; $i <= 12; $i++) {
+            \App\Models\StudentAttendance::create([
+                'student_id' => $dep->student_id, 'branch_id' => $this->branchA->id, 'academic_year_id' => $this->yearId,
+                'record_date' => \Carbon\Carbon::parse('2026-09-01')->addDays($i)->format('Y-m-d'), 'status' => 'ABSENT_UNEXCUSED',
+            ]);
+        }
+
+        $manager = $this->branchUser('branch_manager');
+        $html = $this->actingAs($manager)->get($this->candidatesUrl())->assertOk()->getContent();
+        $this->assertStringContainsString('أحمد', $html);
+        $this->assertStringNotContainsString('سالم', $html);
+        $this->assertStringNotContainsString('درويش', $html);
+        $this->assertStringNotContainsString($this->seatOf($sus), $html);
+        $this->assertStringNotContainsString($this->seatOf($dep), $html);
+        $this->assertStringContainsString('استُثني 2 طالب (موقوف أو محروم بالغياب).', $html);
+
+        $this->assertNotNull($this->seatOf($sus));
+        $this->assertNotNull($this->seatOf($dep));
+        $this->assertSame(3, DB::table('seat_numbers')->where('scope', 'BRANCH')->where('branch_id', $this->branchA->id)->count());
+    }
+
+    public function test_the_candidates_list_has_no_excluded_line_when_everyone_sits(): void
+    {
+        $this->seatWorld();
+        $this->named($this->branchA, 'أحمد');
+        $this->generateSeats($this->branchUser('branch_manager'))->assertOk();
+        $html = $this->actingAs($this->branchUser('branch_manager'))->get($this->candidatesUrl())->assertOk()->getContent();
+        $this->assertStringNotContainsString('استُثني', $html);
+    }
+
     public function test_the_candidates_list_is_refused_without_a_seat_permission(): void
     {
         $this->seatWorld();
