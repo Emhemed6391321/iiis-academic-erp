@@ -24,6 +24,8 @@ final readonly class SubjectMarks
         public bool $cheating,
         public bool $exemptRequested,
         public bool $secondRoundResit = false,
+        /** Second-round sitting of a subject the student was excused from in round one: judged as a first-round sitting, no second-round criteria. */
+        public bool $secondRoundUncapped = false,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -47,6 +49,7 @@ final readonly class SubjectMarks
             cheating: (bool) ($data['cheating'] ?? false),
             exemptRequested: (bool) ($data['exempt_requested'] ?? false),
             secondRoundResit: (bool) ($data['second_round_resit'] ?? false),
+            secondRoundUncapped: (bool) ($data['second_round_uncapped'] ?? false),
         );
     }
 }

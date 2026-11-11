@@ -18,6 +18,7 @@ use App\Services\Academic\MarkLimits;
 use App\Services\Academic\RuleSetResolver;
 use App\Services\Academic\RuleSetVersionService;
 use App\Services\Audit\AuditRecord;
+use App\Services\Results\RoundAssignmentService;
 use App\Support\Database\BusyRetry;
 use App\Support\Marks\MarkSheetKey;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -218,8 +219,13 @@ class SheetFactory
     {
         $now = now();
         $rows = [];
-        foreach ($only ?? $this->roster->enrollmentsFor($key) as $enrollment) {
-            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component), in_array($sheet->period_key, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true), $sheet->period_key);
+        $enrollments = $only ?? $this->roster->enrollmentsFor($key);
+        $secondRound = in_array($sheet->period_key, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true);
+        // an excused-absence sitting of the second round is judged as a first-round sitting, so its cell takes the first-round cap
+        $excused = $secondRound && $key->round === 'SECOND' ? app(RoundAssignmentService::class)->excusedResitSubjects($enrollments->pluck('id')->all()) : [];
+        foreach ($enrollments as $enrollment) {
+            $uncapped = in_array($key->subjectId, $excused[$enrollment->id] ?? [], true);
+            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component), $secondRound && ! $uncapped, $sheet->period_key);
             $rule = $snapshot->rule($levelOrder, $key->subjectId, $enrollment->enrollment_type);
             $exempt = $rule !== null && $rule->isExemptible && (bool) ($enrollment->student?->computer_exempt);
 

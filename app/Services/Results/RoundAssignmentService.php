@@ -182,6 +182,41 @@ class RoundAssignmentService
         return $id === null ? [] : ($this->subjectsOf([$id])[$id] ?? []);
     }
 
+    /**
+     * The single rule behind "this student's second-round sitting of this subject is an excused-absence sitting" (owner decision
+     * 2026-11-12: such a sitting is not capped, it counts as a first-round sitting). True only for a SECOND-round CONFIRMED assignment
+     * of reason EXCUSED_ABSENCE (the year policy routed excused absence to the second round) and a subject whose stored first-round
+     * result is an excused absence. A subject failed in round one stays a capped re-sit; the special exam is never affected.
+     * The engine input and the sheet cell limits both read this.
+     *
+     * @param  int[]  $enrollmentIds
+     * @return array<int, int[]> enrollment id => subject ids sat in the second round because of an excused absence
+     */
+    public function excusedResitSubjects(array $enrollmentIds): array
+    {
+        $out = [];
+        foreach (array_chunk(array_values(array_unique($enrollmentIds)), 400) as $chunk) {
+            $assignments = RoundAssignment::withoutGlobalScopes()->whereIn('enrollment_id', $chunk)
+                ->where('round', RoundAssignment::ROUND_SECOND)->where('status', RoundAssignment::STATUS_CONFIRMED)
+                ->where('reason', RoundAssignment::REASON_EXCUSED_ABSENCE)->get(['id', 'enrollment_id']);
+            if ($assignments->isEmpty()) {
+                continue;
+            }
+            $sat = $this->subjectsOf($assignments->pluck('id')->all());
+            $byEnrollment = $assignments->pluck('id', 'enrollment_id');
+            $rows = SubjectResult::withoutGlobalScopes()->importVisible()->whereIn('enrollment_id', $assignments->pluck('enrollment_id')->all())
+                ->where('round', EnrollmentResult::ROUND_FIRST)->where('outcome', SubjectResult::OUTCOME_ABSENT)->get(['enrollment_id', 'subject_id', 'detail']);
+            foreach ($rows as $r) {
+                $id = $byEnrollment[(int) $r->enrollment_id] ?? null;
+                if ($id !== null && in_array((int) $r->subject_id, $sat[$id] ?? [], true) && in_array('ABSENT_EXCUSED', $r->detail['reason_codes'] ?? [], true)) {
+                    $out[(int) $r->enrollment_id][] = (int) $r->subject_id;
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** @return array<int, int[]> assignment id => sorted subject ids */
     public function subjectsOf(array $assignmentIds): array
     {

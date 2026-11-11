@@ -239,6 +239,7 @@ class ResultComputationService
             $ruled[$rule->subjectId] = $rule;
         }
 
+        $excusedResit = $round === EnrollmentResult::ROUND_SECOND ? ($this->assignments->excusedResitSubjects([$enrollmentId])[$enrollmentId] ?? []) : [];
         foreach (self::LATER_ROUNDS as $laterRound) {
             $subjects = $laterRound === $round ? $resit : $this->assignments->confirmedSubjects($enrollmentId, $laterRound);
             if ($subjects === []) {
@@ -258,7 +259,7 @@ class ResultComputationService
                     $excluded[$subject] ??= $this->firstExamOf($inputs[$subject] ?? []);
                     $excluded[$subject]['replaced_by'] = $roundMarks[$subject]['status'] === Mark::VALUE && $roundMarks[$subject]['value'] !== null ? (int) round($roundMarks[$subject]['value'] * Decimal::MARK_SCALE) : null;
                     $excluded[$subject]['replaced_by_round'] = $laterRound;
-                    $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject], $laterRound === EnrollmentResult::ROUND_SECOND);
+                    $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject], $laterRound === EnrollmentResult::ROUND_SECOND, $laterRound === $round && in_array($subject, $excusedResit, true));
                 } elseif ($laterRound === $round) {
                     unset($cells[$subject]); // a re-sit subject without an approved round mark is missing, whatever the first round held
                 }
@@ -297,7 +298,7 @@ class ResultComputationService
      * @param  array<int, array<string, array{status: string, value: ?float}>>  $cells
      * @param  array{status: string, value: ?float}  $mark
      */
-    private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark, bool $secondRoundResit = false): void
+    private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark, bool $secondRoundResit = false, bool $uncapped = false): void
     {
         $subject = $rule->subjectId;
         $terms = [];
@@ -306,7 +307,10 @@ class ResultComputationService
                 $terms[$term]['coursework'] = $fields['coursework'];
             }
         }
-        $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false, 'second_round_resit' => $secondRoundResit];
+        $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false, 'second_round_resit' => $secondRoundResit && ! $uncapped];
+        if ($uncapped) {
+            $input['second_round_uncapped'] = true; // excused-absence sitting: judged as a first-round sitting
+        }
 
         if ($mark['status'] === Mark::VALUE && $mark['value'] !== null) {
             $left = (int) round($mark['value'] * Decimal::MARK_SCALE);
@@ -444,6 +448,10 @@ class ResultComputationService
             if ($s->mark !== null && $s->max > 0) {
                 $detail['percentage'] = Decimal::format(Rounding::basisPoints($s->mark, $s->max));
                 $detail['grade_band'] = BandResolver::resolve($snapshot->policy, $s->mark, $s->max)?->key;
+            }
+            if (in_array('SECOND_ROUND_UNCAPPED', array_column($s->trace, 'code'), true)) {
+                $detail['second_round_uncapped'] = true;
+                $detail['second_round_uncapped_reason'] = 'EXCUSED_ABSENCE';
             }
             if (isset($excludedExams[$s->subjectKey])) {
                 $detail['first_round_exam'] = $excludedExams[$s->subjectKey]; // M-13: recorded and displayed, never counted

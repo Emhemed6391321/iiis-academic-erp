@@ -81,6 +81,9 @@ final class SubjectEvaluator
         }
 
         // Second-round criteria apply only to a subject the student actually re-sat; an empty value keeps the first-round one.
+        if ($marks->secondRoundUncapped) {
+            $trace->add('SECOND_ROUND_UNCAPPED', $key, [], 'جلس الطالب هذا المقرر في الدور الثاني لغياب بعذر: يُحتسب كجلسة الدور الأول بلا سقف الدور الثاني.');
+        }
         $minMark = $marks->secondRoundResit && $rule->secondRoundMinMark !== null ? $rule->secondRoundMinMark : $rule->minMark;
         $examMin = $marks->secondRoundResit && $rule->secondRoundExamMin !== null ? $rule->secondRoundExamMin : $this->examMinimum($rule, $trace);
         $examRequired = $rule->requireExamMin && $examMin !== null;
@@ -91,7 +94,7 @@ final class SubjectEvaluator
         $raised = false;
         $raiseDetail = null;
         if (! $pass) {
-            [$pass, $total, $exam, $raised, $raiseDetail] = $this->raise($rule, $ctx, $total, $exam, $examMin, $minMark, $totalOk, $examOk, $trace, $reasons);
+            [$pass, $total, $exam, $raised, $raiseDetail] = $this->raise($rule, $ctx, $total, $exam, $examMin, $minMark, $totalOk, $examOk, $trace, $reasons, $marks->secondRoundUncapped);
             if ($raised) {
                 $totalOk = true;
                 $examOk = $examRequired ? true : null;
@@ -227,7 +230,7 @@ final class SubjectEvaluator
      * @param  Reason[]  $reasons  appended with RAISE_* codes (by reference)
      * @return array{0: bool, 1: int, 2: ?int, 3: bool, 4: ?array<string, mixed>}
      */
-    private function raise(SubjectRuleSnapshot $rule, EvaluationContext $ctx, int $total, ?int $exam, ?int $examMin, int $minMark, bool $totalOk, ?bool $examOk, Trace $trace, array &$reasons): array
+    private function raise(SubjectRuleSnapshot $rule, EvaluationContext $ctx, int $total, ?int $exam, ?int $examMin, int $minMark, bool $totalOk, ?bool $examOk, Trace $trace, array &$reasons, bool $firstRoundSitting = false): array
     {
         $key = $rule->subjectId;
         $points = $rule->raisePoints;
@@ -246,7 +249,7 @@ final class SubjectEvaluator
 
             return $unchanged;
         }
-        if ($ctx->round !== 'FIRST' && ! $rule->raiseInSecondRound) {
+        if ($ctx->round !== 'FIRST' && ! $firstRoundSitting && ! $rule->raiseInSecondRound) {
             $reasons[] = Reason::RAISE_NOT_APPLICABLE_ROUND;
             $trace->add('RAISE_NOT_APPLICABLE_ROUND', $key, ['points' => $points], 'قاعدة الرفع لا تُطبق في هذه الدورة.');
 
