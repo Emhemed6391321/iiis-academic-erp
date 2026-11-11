@@ -224,7 +224,8 @@ class SheetFactory
         // an excused-absence sitting of the second round is judged as a first-round sitting, so its cell takes the first-round cap
         $excused = $secondRound && $key->round === 'SECOND' ? app(RoundAssignmentService::class)->excusedResitSubjects($enrollments->pluck('id')->all()) : [];
         foreach ($enrollments as $enrollment) {
-            $uncapped = in_array($key->subjectId, $excused[$enrollment->id] ?? [], true);
+            // the special exam is a first-round sitting held later: the engine applies no second-round criteria to it, so neither does its cell
+            $uncapped = $key->round === 'SPECIAL' || in_array($key->subjectId, $excused[$enrollment->id] ?? [], true);
             $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component), $secondRound && ! $uncapped, $sheet->period_key);
             $rule = $snapshot->rule($levelOrder, $key->subjectId, $enrollment->enrollment_type);
             $exempt = $rule !== null && $rule->isExemptible && (bool) ($enrollment->student?->computer_exempt);

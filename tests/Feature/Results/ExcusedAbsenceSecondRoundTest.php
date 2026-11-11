@@ -146,4 +146,19 @@ class ExcusedAbsenceSecondRoundTest extends ResultsTestCase
         $this->assertSame('SPECIAL', $this->assignment($e, 'SPECIAL')->round);
         $this->assertSame([], app(RoundAssignmentService::class)->excusedResitSubjects([$e->id]), 'only SECOND-round assignments count');
     }
+
+    public function test_the_special_exam_cell_takes_the_first_round_cap(): void
+    {
+        $base = $this->policyB();
+        $this->publishRulesFor($this->yearBId, fn (array $raw): array => RuleFixtures::setRule($base($raw), 1101, 'REGULAR', 'second_round_max_exam', 50));
+        $e = $this->firstRound($this->branchA, ['x' => 'absent_excused'], $this->yearBId)['x'];
+        $this->confirmAll($this->branchA, $this->yearBId);
+        $this->openMarksModule();
+        $this->openPeriod('SECOND_ROUND', $this->yearBId);
+
+        $sheet = $this->sheetFor($this->branchUser('branch_manager'), $this->sheetPayload('SECOND_ROUND', 1, 1101, ['round' => 'SPECIAL', 'academic_year_id' => $this->yearBId]));
+
+        $cell = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)->firstOrFail();
+        $this->assertEquals($this->examMax(1101, $this->yearBId), (float) $cell->max_value);
+    }
 }
