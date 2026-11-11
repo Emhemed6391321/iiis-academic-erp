@@ -53,6 +53,16 @@ class ReportsScreenRenderTest extends ReportsTestCase
         $this->assertStringContainsString("'gender': ['year', 'branch', 'level', 'round', 'gender', 'type', 'prelim']", $html);
     }
 
+    public function test_the_branch_marks_sheet_is_wired_into_the_screen(): void
+    {
+        $html = $this->page('super_admin');
+
+        $this->assertStringContainsString("'lists.branch-marks': ['year', 'branch', 'level', 'round', 'prelim']", $html);
+        $this->assertStringContainsString("'lists.branch-marks': 'lists/branch-marks'", $html);
+        $titles = collect($this->getJson('/api/v1/reports/catalog')->assertOk()->json('data.reports'))->pluck('title')->all();
+        $this->assertContains('كشف درجات الفرع', $titles);
+    }
+
     public function test_users_without_a_report_permission_get_nothing(): void
     {
         $html = $this->page('hq_it_office');
