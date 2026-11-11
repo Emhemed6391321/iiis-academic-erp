@@ -72,6 +72,9 @@ class ByStudentPageRenderTest extends MarksTestCase
         $this->assertSame(1, $xp->query('//div[@x-data]')->length);
         $this->assertSame(1, $xp->query('//div[@x-data]//table[@id="student-grid"]')->length, 'the grid lives inside the Alpine root');
         $this->assertStringContainsString('/api/v1/marks/by-student', $html);
+        $this->assertStringContainsString('اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.', $html);
+        $this->assertStringContainsString("'غ': 'ABSENT_UNEXCUSED', 'ع': 'ABSENT_EXCUSED', 'غش': 'CHEATING'", $html);
+        $this->assertStringContainsString('onCommit(cell)', $html);
     }
 
     public function test_the_by_student_view_is_balanced_and_shows_no_raw_codes(): void

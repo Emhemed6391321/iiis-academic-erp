@@ -129,7 +129,7 @@
                             <td class="num">
                                 <input class="val" type="text" inputmode="decimal" autocomplete="off"
                                        x-model="cell.input" :disabled="!cell.editable || cell.status !== 'VALUE'"
-                                       @input="onInput(cell)" @keydown.enter.prevent="save()">
+                                       @input="onInput(cell)" @change="onCommit(cell)" @keydown.enter.prevent="onCommit(cell); save()">
                             </td>
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
                         </tr>
@@ -139,6 +139,7 @@
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا توجد كشوف مفتوحة لهذا الطالب بعد.</div>
         <div class="small" style="margin-top:8px">تُحفظ الخانات الصحيحة وتبقى المرفوضة معلَّمة بسببها لتصحّحها. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
+        <div class="small" style="margin-top:4px">اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
     </div>
 </div>
 
@@ -207,7 +208,16 @@ function marksByStudentPage(enrollmentId) {
 
         onInput(cell) {
             cell.dirty = true; cell.conflict = false; cell.bad = false; cell.message = '';
+            if (cell.status === 'VALUE' && ['غ', 'ع', 'غش'].includes(String(cell.input).trim())) { return; }
             this.schedule();
+        },
+        // typed codes set the status; applied on commit (blur, Tab, Enter) so that the ghain of the cheating code is not taken for the lone absence code
+        onCommit(cell) {
+            if (cell.status !== 'VALUE') { return; }
+            const code = ({ 'غ': 'ABSENT_UNEXCUSED', 'ع': 'ABSENT_EXCUSED', 'غش': 'CHEATING' })[String(cell.input === null || cell.input === undefined ? '' : cell.input).trim()];
+            if (!code) { return; }
+            cell.status = code;
+            this.onStatus(cell);
         },
         onStatus(cell) {
             if (cell.status !== 'VALUE') { cell.input = ''; }
