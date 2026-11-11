@@ -105,11 +105,21 @@ class OperationalSheetService
             ->with('enrollment')->orderBy('sequence')->get();
         $students = Student::query()->whereIn('id', $seats->pluck('enrollment.student_id'))->get()->keyBy('id');
 
+        // Not sitting: the enrollment is not active (suspended, discontinued, provisional or voided: the same rule as the secret-number
+        // roster) or the student is deprived by absence (AbsenceCalculationEngineService, 20% unexcused).
+        $deprived = app(\App\Services\AbsenceCalculationEngineService::class)->evaluateStudents($students->values(), $yearId);
+        $excluded = 0;
         $rows = [];
-        foreach ($seats as $i => $seat) {
+        foreach ($seats as $seat) {
             $student = $students[$seat->enrollment->student_id] ?? null;
+            if ($seat->enrollment->annual_status !== 'ENROLLED' || $seat->enrollment->voided_at !== null
+                || ($student && ($deprived[$student->id]['is_deprived'] ?? false))) {
+                $excluded++;
+
+                continue;
+            }
             $rows[] = [
-                'index' => $i + 1, 'seat_number' => $seat->seat_number, 'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
+                'index' => count($rows) + 1, 'seat_number' => $seat->seat_number, 'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
                 'enrollment_type' => \App\Services\Results\ResultLabels::enrollmentType($seat->enrollment->enrollment_type),
             ];
         }
@@ -122,12 +132,12 @@ class OperationalSheetService
                 'level' => StudyYear::find($levelId)?->name, 'year' => AcademicYear::find($yearId)?->name,
                 'branch' => $branch?->name, 'scope' => $scope === SeatNumber::SCOPE_CENTRAL ? 'مركزي (الدبلوم)' : 'الفرع',
             ],
-            'rows' => $rows,
+            'rows' => $rows, 'excluded' => $excluded,
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "candidates:{$yearId}:{$levelId}:" . ($branchId ?? 0), 'طباعة قائمة المرشحين', [
-            'sheet' => 'CANDIDATES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'scope' => $scope, 'rows' => count($rows),
+            'sheet' => 'CANDIDATES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'scope' => $scope, 'rows' => count($rows), 'excluded' => $excluded,
         ]);
 
         return $payload;

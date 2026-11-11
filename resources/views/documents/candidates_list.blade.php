@@ -7,6 +7,9 @@
         <td>{{ $p['context']['branch'] ? 'الفرع: ' . $p['context']['branch'] : $p['context']['scope'] }}</td>
     </tr>
 </table>
+@if (($p['excluded'] ?? 0) > 0)
+    <p style="margin-top: 6px;">استُثني {{ $p['excluded'] }} طالب (موقوف أو محروم بالغياب).</p>
+@endif
 @endsection
 @section('body')
 <table class="grid" style="margin-top: 8px;">
@@ -19,4 +22,7 @@
         @endforelse
     </tbody>
 </table>
+@if (($p['excluded'] ?? 0) > 0)
+    <p style="margin-top: 6px;">استُثني {{ $p['excluded'] }} طالب (موقوف أو محروم بالغياب).</p>
+@endif
 @endsection
