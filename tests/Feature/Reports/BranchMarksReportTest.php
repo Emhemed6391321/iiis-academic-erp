@@ -148,6 +148,17 @@ class BranchMarksReportTest extends ReportsTestCase
         $this->actingAs($this->hq())->get('/api/v1/reports/lists.branch-marks/export?format=print&' . $this->q())->assertOk();
     }
 
+    public function test_printing_the_sheet_is_audited_as_a_named_list(): void
+    {
+        $this->fixture();
+
+        $this->actingAs($this->hq())->get('/api/v1/reports/lists.branch-marks/export?format=print&' . $this->q())->assertOk();
+
+        $run = \App\Models\ReportRun::where('report_code', 'lists.branch-marks')->sole();
+        $this->assertTrue($run->is_named_list);
+        $this->assertSame('REPORT_NAMED_LIST_EXPORTED', DB::table('system_audit_trails')->where('id', $run->audit_entry_id)->value('event_type'));
+    }
+
     public function test_long_sheets_are_paged(): void
     {
         $this->fixture();
