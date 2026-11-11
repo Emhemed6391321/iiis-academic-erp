@@ -42,6 +42,8 @@ class SheetReviewPrintBuilder
     {
         $marks = Mark::withoutGlobalScopes()->importVisible()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->orderBy('id')->get();
         $enrollments = StudentEnrollment::withoutGlobalScopes()->importVisible()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
+        $enrollments = SectionScope::onlyMine($enrollments, $printer)->keyBy('id'); // a section user prints only their students
+        $marks = $marks->filter(fn (Mark $m) => $enrollments->has($m->enrollment_id))->values();
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
         $profile = AdminSettingsService::getInstituteProfile();
         $signatories = AdminSettingsService::getSignatoriesFor(self::DOCUMENT_CODE, $sheet->branch_id);

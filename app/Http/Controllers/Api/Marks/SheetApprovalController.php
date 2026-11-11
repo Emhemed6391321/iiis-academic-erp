@@ -28,6 +28,9 @@ class SheetApprovalController extends Controller
     {
         $user = $request->user();
         $sheet = $this->visibleSheet($request, $id);
+        if (\App\Services\Marks\SectionScope::sheetHasForeign($sheet, $user)) {
+            return response()->json(['success' => false, 'status' => 'error', 'code' => 'forbidden', 'message' => \App\Services\Marks\SectionScope::APPROVE_REFUSED], 403);
+        }
 
         $approved = $this->machine->approveBranch($sheet, $user, (int) $request->input('version'), $request->input('note'));
 
@@ -41,6 +44,9 @@ class SheetApprovalController extends Controller
     public function reapprove(ReapproveSheetRequest $request, int $id): JsonResponse
     {
         $sheet = $this->visibleSheet($request, $id);
+        if (\App\Services\Marks\SectionScope::sheetHasForeign($sheet, $request->user())) {
+            return response()->json(['success' => false, 'status' => 'error', 'code' => 'forbidden', 'message' => \App\Services\Marks\SectionScope::APPROVE_REFUSED], 403);
+        }
 
         $locked = $this->machine->reapprove(
             $sheet, $request->user(), (int) $request->input('version'), $request->input('note'),

@@ -59,7 +59,8 @@ class UserController extends Controller
             'branch',
             'currentPlacement.jobPosition',
             'currentPlacement.organizationalUnit',
-            'directPermissions'
+            'directPermissions',
+            'sections:departments.id',
         ]);
 
         // 1. تطبيق عزل الفروع: مستخدمو الفروع يشاهدون فقط مستخدمي فرعهم
@@ -116,6 +117,8 @@ class UserController extends Controller
             'roles'         => Role::with('permissions')->get(),
             'branches'      => Branch::all(['id', 'code', 'name', 'city']),
             'job_positions' => JobPosition::where('is_active', true)->get(['id', 'code', 'title', 'organizational_unit_id']),
+            // sections can be handed out by the general administration only
+            'sections'      => ($currentUser && $currentUser->hasGlobalAccessScope()) ? \App\Models\Department::where('is_active', true)->orderBy('name')->get(['id', 'name']) : [],
             'stats'         => $stats,
         ]);
     }
@@ -168,6 +171,44 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * Sections (شعب) of an account: only the general administration may set them. A branch manager's value is ignored,
+     * the same way the branch field is forced for them. Returns an error response, or null when nothing is wrong.
+     */
+    private function checkSections(Request $request, ?User $actor): ?JsonResponse
+    {
+        if (!$actor || !$actor->hasGlobalAccessScope() || !$request->has('section_ids')) {
+            return null;
+        }
+        $ids = array_values(array_unique(array_map('intval', (array) $request->input('section_ids', []))));
+        if ($ids !== [] && \App\Models\Department::whereIn('id', $ids)->where('is_active', true)->count() !== count($ids)) {
+            return response()->json(['success' => false, 'message' => 'إحدى الشعب المختارة غير موجودة أو غير مفعّلة.', 'errors' => ['section_ids' => ['إحدى الشعب المختارة غير موجودة أو غير مفعّلة.']]], 422);
+        }
+
+        return null;
+    }
+
+    private function syncSections(Request $request, ?User $actor, User $user, bool $isNew): void
+    {
+        if (!$actor || !$actor->hasGlobalAccessScope() || !$request->has('section_ids')) {
+            return;
+        }
+        $ids = array_values(array_unique(array_map('intval', (array) $request->input('section_ids', []))));
+        $old = $user->sections()->pluck('departments.id')->map(fn ($i) => (int) $i)->sort()->values()->all();
+        $new = collect($ids)->sort()->values()->all();
+        if ($old === $new) {
+            return;
+        }
+        $user->sections()->sync($ids);
+        $user->forgetSectionIds();
+        $this->logAudit(
+            'USER_SECTIONS_CHANGED',
+            "تغيير شعب المستخدم: {$user->name} ({$user->email})",
+            $user->branch_id,
+            ['user_id' => $user->id, 'old_section_ids' => $old, 'new_section_ids' => $new]
+        );
+    }
+
     public function store(Request $request): JsonResponse
     {
         $currentUser = Auth::user();
@@ -200,7 +241,12 @@ class UserController extends Controller
         $jobPositionId = $validated['job_position_id'] ?? null;
         unset($validated['job_position_id']);
 
+        if ($bad = $this->checkSections($request, $currentUser)) {
+            return $bad;
+        }
+
         $user = User::create($validated);
+        $this->syncSections($request, $currentUser, $user, true);
 
         // ربط التسكين الإداري للموظف إن وجد
         if ($jobPositionId) {
@@ -310,7 +356,12 @@ class UserController extends Controller
         $jobPositionId = $validated['job_position_id'] ?? null;
         unset($validated['job_position_id']);
 
+        if ($bad = $this->checkSections($request, $currentUser)) {
+            return $bad;
+        }
+
         $user->update($validated);
+        $this->syncSections($request, $currentUser, $user, false);
 
         if (($passwordChanged && !$editingSelf) || !$user->is_active) {
             $user->setRememberToken(\Illuminate\Support\Str::random(60));
@@ -351,7 +402,7 @@ class UserController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث بيانات المستخدم بنجاح.',
-            'user'    => $user->fresh(['role', 'branch', 'currentPlacement.jobPosition', 'directPermissions']),
+            'user'    => $user->fresh(['role', 'branch', 'currentPlacement.jobPosition', 'directPermissions', 'sections:departments.id']),
         ]);
     }
 

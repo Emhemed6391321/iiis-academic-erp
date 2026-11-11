@@ -1135,6 +1135,7 @@
                 rolesList: [],
                 usersList: [],
                 usersBranchesList: [],
+                usersSectionsList: [],
                 usersJobPositionsList: [],
                 usersStats: { total_users: 0, active_users: 0, inactive_users: 0, branches_count: 0 },
                 userSearchQuery: '',
@@ -4815,6 +4816,7 @@ async loadBranchOperations() {
                             this.usersList = data.users || data.data || [];
                             if (data.roles) this.rolesList = data.roles;
                             if (data.branches) this.usersBranchesList = data.branches;
+                            if (data.sections) this.usersSectionsList = data.sections;
                             if (data.job_positions) this.usersJobPositionsList = data.job_positions;
                             if (data.stats) this.usersStats = data.stats;
                         }
@@ -4834,6 +4836,7 @@ async loadBranchOperations() {
                         if (data.success) {
                             if (data.roles) this.rolesList = data.roles;
                             if (data.branches) this.usersBranchesList = data.branches;
+                            if (data.sections) this.usersSectionsList = data.sections;
                             if (data.job_positions) this.usersJobPositionsList = data.job_positions;
                         }
                     } catch (e) {
@@ -4854,6 +4857,7 @@ async loadBranchOperations() {
                         role_id: this.rolesList.length ? this.rolesList[0].id : '',
                         branch_id: '',
                         job_position_id: '',
+                        section_ids: [],
                         is_active: true,
                     };
                     this.showUserModal = true;
@@ -4872,6 +4876,7 @@ async loadBranchOperations() {
                         role_id: u.role_id,
                         branch_id: u.branch_id || '',
                         job_position_id: u.current_placement ? u.current_placement.job_position_id : '',
+                        section_ids: (u.sections || []).map(x => x.id),
                         is_active: !!u.is_active,
                     };
                     this.showUserModal = true;

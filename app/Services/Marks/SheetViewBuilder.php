@@ -55,6 +55,17 @@ class SheetViewBuilder
     {
         $marks = Mark::withoutGlobalScopes()->importVisible()->where('mark_sheet_id', $sheet->id)->orderBy('id')->get();
         $enrollments = \App\Models\StudentEnrollment::withoutGlobalScopes()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
+        // a user limited to sections sees only their students; counters and totals below describe what they see
+        $restricted = $actor->isSectionRestricted();
+        $hasForeign = false;
+        if ($restricted) {
+            $mine = $actor->sectionIds();
+            $inScope = fn (Mark $m) => in_array((int) ($enrollments[$m->enrollment_id]->department_id ?? 0), $mine, true);
+            $hasForeign = $marks->contains(fn (Mark $m) => ! $inScope($m));
+            $marks = $marks->filter($inScope)->values();
+            $keep = array_flip($marks->pluck('enrollment_id')->all());
+            $enrollments = $enrollments->filter(fn ($e, $id) => isset($keep[$id]));
+        }
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
         $level = StudyYear::find($sheet->study_level_id);
         $levelOrder = (int) ($level?->level_order ?? 1);
@@ -116,9 +127,10 @@ class SheetViewBuilder
                 'filled_required' => $required->where('entry_status', '!=', Mark::EMPTY)->count(),
             ],
             'can_enter' => $canEnter,
-            'can_reapprove' => $actor->hasPermission('marks.approve_branch') && $marks->whereNotNull('unlock_request_id')->isNotEmpty(), // US5
+            'can_reapprove' => ! $hasForeign && $actor->hasPermission('marks.approve_branch') && $marks->whereNotNull('unlock_request_id')->isNotEmpty(), // US5
             'groups' => $groups,
-            'can_approve' => $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,
+            'section_restricted' => $restricted,
+            'can_approve' => ! $hasForeign && $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,
             'cells' => $cells,
         ];
     }

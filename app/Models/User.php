@@ -100,6 +100,51 @@ class User extends Authenticatable
         return $this->isHQ();
     }
 
+    public function sections(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Department::class, 'user_sections', 'user_id', 'department_id')->withTimestamps();
+    }
+
+    /** @var int[]|null */
+    private ?array $sectionIdsCache = null;
+
+    /**
+     * The sections this user is limited to. An empty list means unrestricted (the whole branch);
+     * a global-scope user is never restricted, even if rows exist.
+     *
+     * @return int[]
+     */
+    public function sectionIds(): array
+    {
+        if ($this->sectionIdsCache !== null) {
+            return $this->sectionIdsCache;
+        }
+        if ($this->hasGlobalAccessScope() || ! \Illuminate\Support\Facades\Schema::hasTable('user_sections')) {
+            return $this->sectionIdsCache = [];
+        }
+
+        return $this->sectionIdsCache = \Illuminate\Support\Facades\DB::table('user_sections')
+            ->where('user_id', $this->id)->pluck('department_id')->map(fn ($i) => (int) $i)->all();
+    }
+
+    public function forgetSectionIds(): void
+    {
+        $this->sectionIdsCache = null;
+    }
+
+    public function isSectionRestricted(): bool
+    {
+        return $this->sectionIds() !== [];
+    }
+
+    /** True when the user may see/enter this enrollment (unrestricted, or its section is one of theirs). */
+    public function canSeeEnrollmentSection(?int $departmentId): bool
+    {
+        $ids = $this->sectionIds();
+
+        return $ids === [] || ($departmentId !== null && in_array($departmentId, $ids, true));
+    }
+
     /**
      * فحص الصلاحية مع احترام الترتيب الأمني:
      * 1. المدير العام يمتلك كافة الصلاحيات حكماً.
