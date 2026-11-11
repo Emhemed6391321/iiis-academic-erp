@@ -90,6 +90,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/enrollment-changes', [\App\Http\Controllers\Results\EnrollmentChangesPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:enrollment_changes.request|enrollment_changes.decide|enrollment_changes.apply_suspension|admin_requests.decide.exceptional_year'])->name('enrollment-changes.index');
 
+    // Manual change of the annual status (head of the studies and exams office); data and action use /api/v1/enrollment-status.
+    Route::get('/enrollment-status', [\App\Http\Controllers\Results\EnrollmentStatusPageController::class, 'index'])
+        ->middleware(['module.closed:results_rollover', 'permission:enrollments.change_status'])->name('enrollment-status.index');
+
     // Feature 005 US7: the yearly rollover console (dry run, blocked list, progress, reconciliation, revert), the HQ overdue board and the year close box.
     Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:rollover.plan|enrollment_changes.request'])->name('rollover.index');
