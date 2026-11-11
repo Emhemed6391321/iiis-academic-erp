@@ -44,6 +44,15 @@ class ByStudentPageRenderTest extends MarksTestCase
         }
     }
 
+    public function test_the_by_student_page_handles_the_refused_cells_list(): void
+    {
+        $html = $this->page();
+
+        $this->assertStringContainsString('data.refused', $html);
+        $this->assertStringContainsString('ورُفضت', $html);
+        $this->assertStringContainsString('/api/v1/marks/by-student', $html);
+    }
+
     public function test_the_by_student_page_renders_rtl_arabic_with_its_key_elements_visible(): void
     {
         $html = $this->page();

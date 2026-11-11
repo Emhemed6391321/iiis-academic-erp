@@ -59,7 +59,7 @@ class MarkEntryController extends Controller
         return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $data]);
     }
 
-    /** By-student entry: cells of ONE student over several sheets, all-or-nothing. */
+    /** By-student entry: cells of ONE student over several sheets; a refused cell is listed in data.refused and the rest save. */
     public function saveByStudent(SaveByStudentRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -100,8 +100,10 @@ class MarkEntryController extends Controller
         }
 
         $result = $this->writer->saveAcrossSheets(array_values($groups), $user, $request->input('batch_uuid'), $request->input('reason'));
+        $refused = count($result['refused']);
+        $message = $refused === 0 ? 'تم حفظ الدرجات.' : 'حُفظت ' . $result['saved'] . ' خانة، ورُفضت ' . $refused . '.';
 
-        return response()->json(['success' => true, 'status' => 'success', 'message' => 'تم حفظ الدرجات.', 'data' => $result]);
+        return response()->json(['success' => true, 'status' => 'success', 'message' => $message, 'data' => $result]);
     }
 
     /** Add late enrollments, exclude exits; idempotent. */

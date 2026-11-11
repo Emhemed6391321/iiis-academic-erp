@@ -51,23 +51,26 @@ class MarkWriter
         // (3) shape and limits, (4) editability
         $normalised = $this->validate($sheet, $cells);
 
-        return BusyRetry::run(fn () => DB::transaction(fn () => $this->apply($sheet, $actor, $normalised, $batchUuid, $reason, $override, $levelOrder, $unlockBypass)));
+        $out = BusyRetry::run(fn () => DB::transaction(fn () => $this->apply($sheet, $actor, $normalised, $batchUuid, $reason, $override, $levelOrder, $unlockBypass)));
+        unset($out['conflicts']);
+
+        return $out;
 
     }
 
     // ---- US2 (T042/T043): several sheets in ONE transaction, same validation and same apply() as save() -----------------
 
     /**
-     * By-student entry: the cells of one student spread over several sheets, saved all-or-nothing.
-     * Every sheet is gated and validated first (the first problem aborts before any write); then all of them are applied
-     * in one short transaction, so a conflict, an audit failure or a busy database leaves every sheet untouched.
+     * By-student entry: the cells of one student spread over several sheets. Sheet-level problems (closed period, locked
+     * sheet, shape) refuse the whole request before any write. A refused CELL (limit, status, stale version, student
+     * out of the sheet) is returned in `refused` and the other cells still save, in one short transaction; an audit
+     * failure or a busy database still leaves every sheet untouched.
      *
      * @param  array<int, array{sheet: MarkSheet, cells: array<int, array<string, mixed>>}>  $groups
-     * @return array{saved: int, cells: array<int, array{mark_id: int, version: int}>}
+     * @return array{saved: int, cells: array<int, array{mark_id: int, version: int}>, refused: array<int, array<string, mixed>>}
      *
      * @throws InvalidMarkInput
      * @throws SheetLockedException
-     * @throws VersionConflictException
      */
     public function saveAcrossSheets(array $groups, User $actor, ?string $batchUuid = null, ?string $reason = null): array
     {
@@ -77,29 +80,28 @@ class MarkWriter
         }
 
         $prepared = [];
+        $refused = []; // cells the rules refuse one by one; the other cells of the same request still save
         foreach ($groups as $group) {
             [$levelOrder, $override, $unlockBypass] = $this->periodState($group['sheet'], $actor, $reason, $this->markIdsOf($group['cells']));
-            $prepared[] = ['sheet' => $group['sheet'], 'levelOrder' => $levelOrder, 'override' => $override, 'unlockBypass' => $unlockBypass, 'cells' => $this->validate($group['sheet'], $group['cells'])];
+            $prepared[] = ['sheet' => $group['sheet'], 'levelOrder' => $levelOrder, 'override' => $override, 'unlockBypass' => $unlockBypass, 'cells' => $this->validate($group['sheet'], $group['cells'], $refused)];
         }
 
-        return BusyRetry::run(fn () => DB::transaction(function () use ($prepared, $actor, $batchUuid, $reason): array {
+        return BusyRetry::run(fn () => DB::transaction(function () use ($prepared, $actor, $batchUuid, $reason, $refused): array {
             $saved = 0;
             $cells = [];
-            $conflicts = [];
             foreach ($prepared as $p) {
-                try {
-                    $one = $this->apply($p['sheet'], $actor, $p['cells'], $batchUuid, $reason, $p['override'], $p['levelOrder'], $p['unlockBypass']);
-                    $saved += $one['saved'];
-                    array_push($cells, ...$one['cells']);
-                } catch (VersionConflictException $e) {
-                    array_push($conflicts, ...$e->errors['conflicts']);
+                if ($p['cells'] === []) {
+                    continue;
+                }
+                $one = $this->apply($p['sheet'], $actor, $p['cells'], $batchUuid, $reason, $p['override'], $p['levelOrder'], $p['unlockBypass'], true);
+                $saved += $one['saved'];
+                array_push($cells, ...$one['cells']);
+                foreach ($one['conflicts'] as $c) {
+                    $refused[] = $c + ['code' => 'version_conflict', 'message' => 'عدّلها مستخدم آخر. القيمة الحالية ظاهرة الآن، أعد إدخال تعديلك إن لزم.'];
                 }
             }
-            if ($conflicts !== []) {
-                throw new VersionConflictException($conflicts); // rolls back every sheet
-            }
 
-            return ['saved' => $saved, 'cells' => $cells];
+            return ['saved' => $saved, 'cells' => $cells, 'refused' => $refused];
         }));
     }
 
@@ -156,7 +158,7 @@ class MarkWriter
      * @param  array<int, array<string, mixed>>  $cells
      * @return array<int, array{mark: Mark, status: string, value: ?string, expected: int}>
      */
-    private function validate(MarkSheet $sheet, array $cells): array
+    private function validate(MarkSheet $sheet, array $cells, ?array &$refused = null): array
     {
         $ids = [];
         foreach ($cells as $cell) {
@@ -187,6 +189,16 @@ class MarkWriter
                 $errors[] = ['mark_id' => $id ?: null, 'code' => $e->errorCode, 'message' => $e->getMessage()];
             }
         }
+        if ($errors !== [] && $refused !== null) {
+            // by-student: refuse these cells one by one, keep the rest
+            $bad = [];
+            foreach ($errors as $e) {
+                $refused[] = $e;
+                $bad[$e['mark_id']] = true;
+            }
+            $out = array_values(array_filter($out, fn ($c) => ! isset($bad[$c['mark']->id])));
+            $errors = [];
+        }
         if ($errors !== []) {
             $codes = array_column($errors, 'code');
             $code = in_array(InvalidMarkInput::DERIVED, $codes, true) ? InvalidMarkInput::DERIVED
@@ -196,8 +208,14 @@ class MarkWriter
         }
 
         $open = in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY;
-        foreach ($out as $cell) {
+        foreach ($out as $k => $cell) {
             if ($cell['mark']->roster_state !== Mark::ROSTER_ACTIVE) {
+                if ($refused !== null) {
+                    $refused[] = ['mark_id' => $cell['mark']->id, 'code' => 'validation', 'message' => 'الطالب خارج الكشف (نُقل أو أُوقف قيده) ولا تُعدَّل درجته.'];
+                    unset($out[$k]);
+
+                    continue;
+                }
                 throw new InvalidMarkInput('هذا الطالب خارج الكشف (نُقل أو أُوقف قيده) ولا تُعدَّل درجته.', InvalidMarkInput::VALIDATION, ['cells' => [['mark_id' => $cell['mark']->id, 'code' => 'validation', 'message' => 'الطالب خارج الكشف.']]]);
             }
             if (! $open && $cell['mark']->unlock_request_id === null) {
@@ -205,18 +223,24 @@ class MarkWriter
             }
             // US2: a cell opened by an unlock request may change value or status, never go back to EMPTY (that would reopen an approved sheet)
             if (! $open && $cell['status'] === Mark::EMPTY) {
+                if ($refused !== null) {
+                    $refused[] = ['mark_id' => $cell['mark']->id, 'code' => 'validation', 'message' => 'لا تُفرَّغ الدرجة في كشف معتمد؛ أدخل الدرجة الصحيحة أو حالة غياب أو غش.'];
+                    unset($out[$k]);
+
+                    continue;
+                }
                 throw new InvalidMarkInput('لا تُفرَّغ الدرجة في كشف معتمد؛ أدخل الدرجة الصحيحة أو حالة غياب أو غش.', InvalidMarkInput::VALIDATION, ['cells' => [['mark_id' => $cell['mark']->id, 'code' => 'validation', 'message' => 'لا تُفرَّغ الدرجة في كشف معتمد.']]]);
             }
         }
 
-        return $out;
+        return array_values($out);
     }
 
     /**
      * @param  array<int, array{mark: Mark, status: string, value: ?string, expected: int}>  $cells
      * @return array{saved: int, cells: array<int, array{mark_id: int, version: int}>}
      */
-    private function apply(MarkSheet $sheet, User $actor, array $cells, ?string $batchUuid, ?string $reason, bool $override, int $levelOrder, ?array $unlockBypass = null): array
+    private function apply(MarkSheet $sheet, User $actor, array $cells, ?string $batchUuid, ?string $reason, bool $override, int $levelOrder, ?array $unlockBypass = null, bool $partial = false): array
     {
         if ($override) {
             $this->gate->assertOpen($sheet->period_key, $sheet->branch_id, $sheet->academic_year_id, $levelOrder, $actor, $reason);
@@ -249,7 +273,7 @@ class MarkWriter
             $changes[] = ['current' => $current] + $cell;
             $result[] = ['mark_id' => $current->id, 'version' => (int) $current->version + 1];
         }
-        if ($conflicts !== []) {
+        if ($conflicts !== [] && ! $partial) {
             throw new VersionConflictException($conflicts);
         }
 
@@ -289,7 +313,7 @@ class MarkWriter
             }
         }
 
-        return ['saved' => count($changes), 'cells' => $result];
+        return ['saved' => count($changes), 'cells' => $result, 'conflicts' => $conflicts];
     }
 
     /** @param  \Illuminate\Support\Collection<int, Mark>  $fresh */

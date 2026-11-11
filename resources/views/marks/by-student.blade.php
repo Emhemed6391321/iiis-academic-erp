@@ -87,7 +87,7 @@
             </div>
             <div>
                 <button type="button" class="btn sec" @click="load()" :disabled="saving">تحديث</button>
-                <button type="button" class="btn" @click="save()" :disabled="saving || dirtyCount() === 0" x-text="saving ? 'جارٍ الحفظ...' : 'حفظ الآن'"></button>
+                <button type="button" class="btn" @click="save()" :disabled="saving || pendingCount() === 0" x-text="saving ? 'جارٍ الحفظ...' : 'حفظ الآن'"></button>
             </div>
         </div>
 
@@ -106,7 +106,7 @@
                 </thead>
                 <tbody>
                     <template x-for="(cell, idx) in cells" :key="cell.mark_id">
-                        <tr :class="{ dirty: cell.dirty, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE' }">
+                        <tr :class="{ dirty: cell.dirty && !cell.bad, conflict: cell.conflict || cell.bad, excluded: cell.roster_state !== 'ACTIVE' }">
                             <td class="num" x-text="idx + 1"></td>
                             <td>
                                 <span x-text="cell.subject_name || '-'"></span>
@@ -138,7 +138,7 @@
             </table>
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا توجد كشوف مفتوحة لهذا الطالب بعد.</div>
-        <div class="small" style="margin-top:8px">تُحفظ تعديلات الطالب كلها في عملية واحدة: إما أن تُحفظ جميعاً أو لا يُحفظ شيء. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
+        <div class="small" style="margin-top:8px">تُحفظ الخانات الصحيحة وتبقى المرفوضة معلَّمة بسببها لتصحّحها. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
     </div>
 </div>
 
@@ -173,17 +173,20 @@ function marksByStudentPage(enrollmentId) {
 
         periodLabel(key) { return PERIODS[key] || '...'; },
         roundLabel(key) { return ROUNDS[key] || '...'; },
+        // refused cells stay dirty (they are not saved) but are not sent again until the clerk edits them
         dirtyCount() { return this.cells.filter(c => c.dirty).length; },
+        pendingCount() { return this.cells.filter(c => c.dirty && !c.bad).length; },
 
         decorate(c) {
             return Object.assign({}, c, {
                 input: c.value === null || c.value === undefined ? '' : String(c.value),
-                dirty: false, conflict: false, message: ''
+                dirty: false, conflict: false, bad: false, message: ''
             });
         },
 
         async load() {
-            if (this.dirtyCount() > 0 && !this.saving) { await this.save(); }
+            if (this.pendingCount() > 0 && !this.saving) { await this.save(); }
+            if (this.cells.some(c => c.bad) && !confirm('توجد خانات مرفوضة لم تُحفظ وستضيع قيمها عند التحديث. متابعة؟')) { return; }
             this.loading = true;
             this.errorMessage = '';
             try {
@@ -203,7 +206,7 @@ function marksByStudentPage(enrollmentId) {
         },
 
         onInput(cell) {
-            cell.dirty = true; cell.conflict = false; cell.message = '';
+            cell.dirty = true; cell.conflict = false; cell.bad = false; cell.message = '';
             this.schedule();
         },
         onStatus(cell) {
@@ -223,7 +226,7 @@ function marksByStudentPage(enrollmentId) {
 
         async save() {
             clearTimeout(this.timer);
-            const dirty = this.cells.filter(c => c.dirty && c.editable);
+            const dirty = this.cells.filter(c => c.dirty && !c.bad && c.editable);
             if (this.saving || dirty.length === 0) { return; }
             this.saving = true;
             this.errorMessage = '';
@@ -238,15 +241,31 @@ function marksByStudentPage(enrollmentId) {
                 if (res.ok) {
                     const versions = {};
                     body.data.cells.forEach(c => { versions[c.mark_id] = c.version; });
+                    const refused = {};
+                    (body.data.refused || []).forEach(r => { refused[r.mark_id] = r; });
                     // a cell edited while the request was in flight stays dirty and is saved again
                     let again = false;
                     sent.forEach(x => {
+                        const r = refused[x.c.mark_id];
+                        if (r) {
+                            // refused: the typed value stays in the input, marked with the server's reason
+                            x.c.bad = true; x.c.message = r.message || 'رُفضت هذه الخانة.';
+                            if (r.code === 'version_conflict') {
+                                x.c.version = r.server_version; x.c.conflict = true;
+                            }
+                            return;
+                        }
                         x.c.version = versions[x.c.mark_id] || x.c.version;
-                        if (x.c.input === x.input && x.c.status === x.status) { x.c.dirty = false; x.c.message = ''; } else { again = true; }
+                        if (x.c.input === x.input && x.c.status === x.status) { x.c.dirty = false; x.c.message = ''; x.c.bad = false; } else { again = true; }
                     });
                     if (again) { this.schedule(); }
-                    this.savedAt = new Date().toLocaleTimeString('ar-LY');
-                    this.notice = 'تم حفظ الدرجات.';
+                    const nRefused = Object.keys(refused).length;
+                    if (nRefused === 0) {
+                        this.savedAt = new Date().toLocaleTimeString('ar-LY');
+                        this.notice = 'تم حفظ الدرجات.';
+                    } else {
+                        this.notice = 'حُفظت ' + body.data.saved + ' خانة، ورُفضت ' + nRefused + '.';
+                    }
                     await this.refreshAbsence();
                 } else if (res.status === 409) {
                     this.applyConflicts(body);
