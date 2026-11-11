@@ -296,7 +296,7 @@ class RolloverPlanner
         $base['result_outcome'] = $best->outcome;
         $base['result_round'] = $best->round;
         $level = (int) $e->study_year_id;
-        $base['history_unknown'] = $e->previous_enrollment_id === null && in_array($e->source, ['BACKFILL', 'IMPORT'], true) && ($order[$level] ?? $firstOrder) > $firstOrder;
+        $base['history_unknown'] = $e->previous_enrollment_id === null && in_array($e->source, ['BACKFILL', 'IMPORT'], true) && ($order[$level] ?? $firstOrder) > $firstOrder && ! $this->history->hasEarlierEnrollment($e);
 
         if ($best->outcome === EnrollmentResult::OUTCOME_GRADUATED) {
             return ['outcome' => RolloverItem::OUTCOME_GRADUATE] + $base;
