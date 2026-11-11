@@ -100,7 +100,7 @@ class ConfidentialNumberTest extends MarksTestCase
     {
         $paths = collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())->map->uri()->filter(fn ($u) => str_starts_with($u, 'api/') && str_contains($u, 'marks/confidential'))->values()->all();
         sort($paths);
-        $this->assertSame(['api/v1/marks/confidential', 'api/v1/marks/confidential/{enrollment}'], $paths);
+        $this->assertSame(['api/v1/marks/confidential', 'api/v1/marks/confidential/sheet', 'api/v1/marks/confidential/{enrollment}'], $paths);
     }
 
     public function test_setting_a_code_is_audited_without_leaking_the_value_into_the_ledger(): void
