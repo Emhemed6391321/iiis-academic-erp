@@ -95,6 +95,16 @@ class EloquentResultsReadModel implements ResultsReadModel
         }
     }
 
+    public function totalsOf(int $enrollmentId, string $round): array
+    {
+        $result = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('enrollment_id', $enrollmentId)->where('round', $round)->first();
+        if ($result === null || $result->import_voided_at !== null) {
+            return [];
+        }
+
+        return array_intersect_key($result->detail ?? [], ['total_mark' => 1, 'total_max' => 1]);
+    }
+
     private function releaseOf(int $enrollmentId, string $round): ?ResultRelease
     {
         $enrollment = StudentEnrollment::withoutGlobalScopes()->find($enrollmentId);

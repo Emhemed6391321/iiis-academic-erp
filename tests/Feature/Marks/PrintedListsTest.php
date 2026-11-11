@@ -27,6 +27,7 @@ class PrintedListsTest extends MarksTestCase
         return DB::table('system_audit_trails')->where('event_type', 'DOCUMENT_SHEET_PRINTED')->where('new_values', 'like', "%{$sheet}%")->count();
     }
 
+    /** @isolates GET api/v1/marks/seats/candidates-sheet */
     public function test_the_candidates_list_shows_seat_name_number_and_type_in_seat_order_and_is_branch_isolated(): void
     {
         $this->seatWorld();
@@ -58,6 +59,7 @@ class PrintedListsTest extends MarksTestCase
         $this->actingAs($this->userWithRole('hq_it_office'))->getJson($this->candidatesUrl())->assertStatus(403);
     }
 
+    /** @isolates GET api/v1/marks/confidential/sheet */
     public function test_the_secret_list_pairs_seat_with_secret_for_the_committee_only_and_audits_without_values(): void
     {
         $this->seatWorld();

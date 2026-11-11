@@ -119,6 +119,7 @@ class RebuildTriggersTest extends ReportsTestCase
             public function forDocument(int $enrollmentId, string $round): \App\Contracts\Results\ResultView { throw new RuntimeException('x'); }
             public function slice(int $yearId, ?int $branchId, ?int $levelId, string $round): iterable { throw new RuntimeException('boom'); }
             public function subjectRows(int $enrollmentId, string $round): iterable { return []; }
+            public function totalsOf(int $enrollmentId, string $round): array { return []; }
         });
 
         Event::dispatch($this->approvedEvent()); // must not throw
@@ -158,6 +159,7 @@ class RebuildTriggersTest extends ReportsTestCase
             public function forDocument(int $enrollmentId, string $round): \App\Contracts\Results\ResultView { throw new RuntimeException('x'); }
             public function slice(int $yearId, ?int $branchId, ?int $levelId, string $round): iterable { throw new RuntimeException('boom'); }
             public function subjectRows(int $enrollmentId, string $round): iterable { return []; }
+            public function totalsOf(int $enrollmentId, string $round): array { return []; }
         });
 
         $this->artisan('reports:rebuild-aggregates', ['--stale' => true])->assertExitCode(1);

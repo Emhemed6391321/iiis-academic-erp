@@ -49,6 +49,11 @@ final class FakeResultsReadModel implements ResultsReadModel
         }
     }
 
+    public function totalsOf(int $enrollmentId, string $round): array
+    {
+        return [];
+    }
+
     public function subjectRows(int $enrollmentId, string $round): iterable
     {
         $this->subjectCalls++;

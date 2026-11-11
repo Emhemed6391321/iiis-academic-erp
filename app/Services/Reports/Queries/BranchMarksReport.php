@@ -8,8 +8,6 @@ use App\Exceptions\Reports\ReportException;
 use App\Exceptions\Results\GateDenied;
 use App\Models\AcademicYear;
 use App\Models\Branch;
-use App\Models\Results\EnrollmentResult;
-use App\Models\Results\SubjectResult;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
@@ -24,7 +22,7 @@ use App\Services\Results\ResultLabels;
 
 /**
  * The branch marks sheet: one (year, branch, level, round), every student of the branch as a row and every subject of the level as a
- * column, each cell the subject's final mark as the results engine stored it (subject_results.detail.mark), then the level total, the
+ * column, each cell the subject's final mark as the results engine stored it, then the level total, the
  * percentage and the result. Nothing is recomputed here. Only centrally approved results are shown; with the preliminary option the
  * branch-final ones are shown too, marked. Rows are ordered by name then academic number.
  */
@@ -64,25 +62,10 @@ class BranchMarksReport implements ReportQuery
         $order = array_keys($people);
         $total = count($order);
 
-        // columns: the subjects of the level plus any other subject that carries a result in this sheet
+        // columns: the subjects of the level plus any other subject that carries a result on this page
         $subjectIds = Subject::query()->where('study_year_id', $level)->where('is_active', true)->pluck('id')->map(fn ($v) => (int) $v)->all();
-        foreach (array_chunk($order, 500) as $chunk) {
-            foreach (SubjectResult::withoutGlobalScopes()->whereIn('enrollment_id', $chunk)->where('round', $round)->distinct()->pluck('subject_id') as $sid) {
-                $subjectIds[] = (int) $sid;
-            }
-        }
-        $subjectIds = array_values(array_unique($subjectIds));
-        sort($subjectIds);
-        $names = $this->marks->subjectNames($year);
-        $defaults = Subject::query()->whereIn('id', $subjectIds)->pluck('default_name', 'id')->all();
-
         [$page, $per, $offset] = $this->marks->paging($filters);
         $slice = array_slice($order, $offset, $per);
-
-        $details = [];
-        foreach (EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $slice)->where('round', $round)->get(['enrollment_id', 'detail']) as $er) {
-            $details[(int) $er->enrollment_id] = $er->detail ?? [];
-        }
 
         $rows = [];
         $anyPreliminary = false;
@@ -91,13 +74,19 @@ class BranchMarksReport implements ReportQuery
             $line = ['serial' => $offset + $i + 1, 'student_name' => $people[$id][0] ?: null, 'academic_number' => $people[$id][1] ?: null];
             foreach ($this->results->subjectRows($id, $round) as $s) {
                 $d = (array) $s['detail'];
+                $subjectIds[] = (int) $s['subject_id'];
                 $line['s' . $s['subject_id']] = isset($d['mark']) ? Decimal::format((int) $d['mark']) : ResultLabels::subjectOutcome($s['outcome']);
             }
-            $sum = $details[$id]['total_mark'] ?? null;
+            $sum = $this->results->totalsOf($id, $round)['total_mark'] ?? null;
             $line += ['total' => $sum === null ? null : Decimal::format((int) $sum), 'percentage' => $r->percentage, 'outcome' => ReportLabels::outcome($r->stat_outcome), 'state' => $r->approval_state];
             $anyPreliminary = $anyPreliminary || $r->approval_state !== 'APPROVED';
             $rows[] = $line;
         }
+
+        $subjectIds = array_values(array_unique($subjectIds));
+        sort($subjectIds);
+        $names = $this->marks->subjectNames($year);
+        $defaults = Subject::query()->whereIn('id', $subjectIds)->pluck('default_name', 'id')->all();
 
         $columns = [['key' => 'serial', 'label' => 'م', 'type' => 'int'], ['key' => 'student_name', 'label' => 'اسم الطالب'], ['key' => 'academic_number', 'label' => 'الرقم الأكاديمي']];
         foreach ($subjectIds as $sid) {

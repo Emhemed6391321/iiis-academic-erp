@@ -31,6 +31,9 @@ class ReportException extends RuntimeException
         return new self($message, 'validation', 422, [$field => [$message]]);
     }
 
+    /** An expected refusal shown to the user, never a system error: it is not written to the error log. */
+    public function report(): void {}
+
     public function render($request)
     {
         return response()->json(array_filter([

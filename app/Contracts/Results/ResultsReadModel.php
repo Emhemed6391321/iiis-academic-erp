@@ -23,4 +23,9 @@ interface ResultsReadModel
      * @return iterable<array<string, mixed>> subject lines of one enrollment and round
      */
     public function subjectRows(int $enrollmentId, string $round): iterable;
+
+    /**
+     * @return array<string, mixed> the stored totals of one enrollment and round (total_mark, total_max), empty when there is none
+     */
+    public function totalsOf(int $enrollmentId, string $round): array;
 }

@@ -46,6 +46,11 @@ class FakeResultsReadModel implements ResultsReadModel
         return [];
     }
 
+    public function totalsOf(int $enrollmentId, string $round): array
+    {
+        return [];
+    }
+
     public function subjectRows(int $enrollmentId, string $round): iterable
     {
         return $this->views[$enrollmentId . '|' . $round]->subjects ?? [];
