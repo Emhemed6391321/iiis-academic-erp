@@ -638,6 +638,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/preflight', [$docs, 'preflight'])->middleware($issuer);
         Route::post('/issue', [$docs, 'issue'])->middleware($issuer);
         Route::post('/batch', [$docs, 'batch'])->middleware($issuer);
+        Route::get('/batch-candidates', [$docs, 'batchCandidates'])->middleware($issuer);
         Route::get('/batch/{id}', [$docs, 'batchStatus'])->whereNumber('id')->middleware($issuer);
         // US6: template versions (central reference data). Static paths first so they never meet the numeric {id} routes.
         $templates = \App\Http\Controllers\Api\DocumentTemplateController::class;

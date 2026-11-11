@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DocumentBatch;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
+use App\Models\StudentEnrollment;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
 use App\Services\Documents\DocumentIssuanceService;
 use App\Services\Documents\Exceptions\IssuanceBlocked;
@@ -271,6 +272,27 @@ class OfficialDocumentController extends Controller
         ]);
 
         return response()->json(['success' => true, 'message' => 'أُضيفت الدفعة وستُعالج خلال دقيقة.', 'data' => ['batch_id' => $batch->id]], 202);
+    }
+
+    /**
+     * Students for the batch screen: active enrollments of one year and level (the branch scope limits a branch user to the own branch;
+     * a central user may narrow by branch_id). At most 500 rows are returned with the real total, so the screen can say "showing N of M".
+     */
+    public function batchCandidates(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'year' => 'required|integer|exists:academic_years,id',
+            'level' => 'required|integer|exists:study_years,id',
+            'branch_id' => 'nullable|integer',
+        ]);
+        $query = StudentEnrollment::query()->active()->with('student')
+            ->where('academic_year_id', (int) $data['year'])->where('study_year_id', (int) $data['level'])
+            ->when(! empty($data['branch_id']) && $request->user()->hasGlobalAccessScope(), fn ($q) => $q->where('branch_id', (int) $data['branch_id']));
+        $total = (clone $query)->count();
+        $rows = $query->orderBy('id')->limit(500)->get()->filter(fn (StudentEnrollment $e) => $e->student !== null)
+            ->map(fn (StudentEnrollment $e) => ['student_id' => $e->student_id, 'full_name' => $e->student->full_name, 'academic_number' => $e->student->academic_number])->values();
+
+        return response()->json(['success' => true, 'data' => $rows, 'meta' => ['total' => $total, 'shown' => $rows->count()]]);
     }
 
     /** Progress of a batch: only its requester (or a super admin) sees it; anyone else gets a plain 404. */
