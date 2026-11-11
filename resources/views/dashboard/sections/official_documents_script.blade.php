@@ -16,6 +16,7 @@
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
+            batch: { type: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
             archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
@@ -103,6 +104,46 @@
                 if (!this.sheets.list.length) this.sheets.message = 'لا توجد كشوف رصد لهذه المرحلة.';
             },
             printMarkSheet(m) { window.open('/api/v1/documents/sheets/mark-sheet/' + m.id, '_blank'); },
+            // bulk issue: the server queues the batch and a scheduled job issues it, so the status is read on demand
+            async batchLoad() {
+                const b = this.batch;
+                b.message = ''; b.busy = true; b.loaded = false; b.selected = []; b.status = null; b.id = null;
+                let url = '/api/v1/documents/batch-candidates?year=' + encodeURIComponent(b.year) + '&level=' + encodeURIComponent(b.level);
+                if (b.branch) url += '&branch_id=' + encodeURIComponent(b.branch);
+                const r = await call('GET', url);
+                b.busy = false;
+                if (!r.ok) { b.message = r.data.message || 'تعذّر تحميل الطلاب.'; return; }
+                b.list = r.data.data || []; b.total = (r.data.meta && r.data.meta.total) || b.list.length; b.loaded = true;
+                if (!b.list.length) b.message = 'لا يوجد طلاب مقيدون لهذا العام والمرحلة.';
+            },
+            batchSelectAll() { this.batch.selected = this.batch.list.slice(0, 200).map((s) => s.student_id); },
+            batchName(id) { const s = this.batch.list.find((x) => x.student_id === id); return s ? s.full_name : 'طالب'; },
+            batchStatusLine() {
+                const s = this.batch.status;
+                if (!s) return '';
+                if (s.status === 'DONE') return 'اكتملت الدفعة: صدرت ' + s.done + ' من ' + s.total + (s.failed.length ? ' ورُفض ' + s.failed.length : '') + '.';
+                return (s.status === 'PROCESSING' ? 'الدفعة قيد المعالجة: ' : 'الدفعة بانتظار المعالجة: ') + s.done + ' من ' + s.total + '. اضغط تحديث بعد قليل.';
+            },
+            async batchSubmit() {
+                const b = this.batch;
+                if (!b.selected.length || b.selected.length > 200) { b.message = 'اختر من 1 إلى 200 طالب.'; return; }
+                b.message = ''; b.busy = true; b.status = null;
+                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, student_ids: b.selected.slice() });
+                b.busy = false;
+                if (!r.ok) { b.message = r.data.message || 'تعذّر إرسال الدفعة.'; return; }
+                b.id = r.data.data.batch_id;
+                await this.batchRefresh();
+            },
+            async batchRefresh() {
+                const b = this.batch;
+                if (!b.id) return;
+                b.message = ''; b.busy = true;
+                const r = await call('GET', '/api/v1/documents/batch/' + b.id);
+                b.busy = false;
+                if (!r.ok) { b.message = r.data.message || 'تعذّر تحميل حالة الدفعة.'; return; }
+                b.status = r.data.data;
+                if (b.status.status === 'DONE') await this.loadArchive();
+            },
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;
             },

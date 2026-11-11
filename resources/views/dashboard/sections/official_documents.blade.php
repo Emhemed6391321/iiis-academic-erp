@@ -133,6 +133,89 @@
     </div>
     @endif
 
+    @if(auth()->user()->hasPermission('documents.issue_branch|documents.issue_central'))
+    {{-- Bulk issue: the server queues the batch (up to 200 students of one type) and the scheduled job issues it within a minute. --}}
+    <div class="p-6 md:p-8 rounded-[20px] border space-y-4" data-od-batch :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+        <div class="pb-4 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+            <h3 class="text-xl font-black tracking-tight" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">إصدار بالجملة</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">اختر النوع والعام والمرحلة ثم حدّد الطلاب. الحد الأقصى 200 طالب في الدفعة الواحدة. تُعالج الدفعة خلال دقيقة، ويُرفض كل طالب لا تنطبق عليه شروط الإصدار مع بيان السبب.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <label class="text-xs font-bold space-y-1"><span>نوع الوثيقة</span>
+                <select x-model="batch.type" data-od-batch-type class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر النوع</option>
+                    <template x-for="t in types" :key="t.code"><option :value="t.code" x-text="t.name"></option></template>
+                </select></label>
+            <label class="text-xs font-bold space-y-1"><span>العام الدراسي</span>
+                <select x-model="batch.year" data-od-batch-year class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر العام</option>
+                    @foreach(\App\Models\AcademicYear::query()->orderByDesc('id')->get(['id', 'name']) as $y)
+                    <option value="{{ $y->id }}">{{ $y->name }}</option>
+                    @endforeach
+                </select></label>
+            <label class="text-xs font-bold space-y-1"><span>المرحلة الدراسية</span>
+                <select x-model="batch.level" data-od-batch-level class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">اختر المرحلة</option>
+                    @foreach(\App\Models\StudyYear::query()->orderBy('id')->get(['id', 'name']) as $l)
+                    <option value="{{ $l->id }}">{{ $l->name }}</option>
+                    @endforeach
+                </select></label>
+            @if(auth()->user()->hasGlobalAccessScope())
+            <label class="text-xs font-bold space-y-1"><span>الفرع</span>
+                <select x-model="batch.branch" data-od-batch-branch class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الفروع</option>
+                    @foreach(\App\Models\Branch::query()->orderBy('name')->get(['id', 'name']) as $b)
+                    <option value="{{ $b->id }}">{{ $b->name }}</option>
+                    @endforeach
+                </select></label>
+            @endif
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+            <button type="button" data-od-action="batch-load" @click="batchLoad()" :disabled="batch.busy || !batch.year || !batch.level" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">عرض الطلاب</button>
+        </div>
+        <div x-show="batch.loaded" class="space-y-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+                <button type="button" data-od-action="batch-select-all" @click="batchSelectAll()" class="px-3 py-1 rounded-lg border text-[11px] font-bold">تحديد الكل</button>
+                <button type="button" data-od-action="batch-clear" @click="batch.selected = []" class="px-3 py-1 rounded-lg border text-[11px] font-bold">إلغاء التحديد</button>
+                <span data-od-batch-count x-text="'المحدد ' + batch.selected.length + ' من ' + batch.list.length + ' (الحد الأقصى 200)'"></span>
+                <span x-show="batch.total > batch.list.length" x-text="'المعروض ' + batch.list.length + ' من ' + batch.total + ' طالب'"></span>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border max-h-96 overflow-y-auto" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                <table class="w-full text-xs text-right">
+                    <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'"><tr><th class="px-3 py-2.5"></th><th class="px-3 py-2.5 font-black">الطالب</th><th class="px-3 py-2.5 font-black">الرقم الأكاديمي</th></tr></thead>
+                    <tbody>
+                        <template x-for="s in batch.list" :key="s.student_id">
+                            <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                                <td class="px-3 py-2"><input type="checkbox" :value="s.student_id" x-model.number="batch.selected" :disabled="!batch.selected.includes(s.student_id) && batch.selected.length >= 200"></td>
+                                <td class="px-3 py-2 font-bold" x-text="s.full_name"></td>
+                                <td class="px-3 py-2 font-mono" x-text="s.academic_number || '—'"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+                <button type="button" data-od-action="batch-submit" @click="batchSubmit()" :disabled="batch.busy || !batch.type || !batch.selected.length || batch.selected.length > 200" class="px-5 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">إصدار للمحددين</button>
+            </div>
+        </div>
+        <div x-show="batch.status" class="rounded-xl border border-blue-300 bg-blue-50 text-blue-900 p-3 text-xs font-bold space-y-2" data-od-batch-status>
+            <div x-text="batchStatusLine()"></div>
+            <button type="button" data-od-action="batch-refresh" @click="batchRefresh()" :disabled="batch.busy" class="px-4 py-1.5 rounded-lg border border-blue-400 text-[11px] font-black disabled:opacity-50">تحديث</button>
+            <ul class="space-y-1" x-show="batch.status && batch.status.documents.length">
+                <template x-for="d in (batch.status ? batch.status.documents : [])" :key="'ok' + d.student_id">
+                    <li x-text="batchName(d.student_id) + ': صدرت الوثيقة ' + (d.serial_label || '')"></li>
+                </template>
+            </ul>
+            <ul class="space-y-1 text-rose-800" x-show="batch.status && batch.status.failed.length">
+                <template x-for="f in (batch.status ? batch.status.failed : [])" :key="'no' + f.student_id">
+                    <li x-text="batchName(f.student_id) + ': رُفض. ' + (f.message || '')"></li>
+                </template>
+            </ul>
+        </div>
+        <div x-show="batch.message" class="text-xs font-bold text-rose-700" data-od-batch-message x-text="batch.message"></div>
+    </div>
+    @endif
+
     @if(auth()->user()->hasPermission('documents.archive.view'))
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" data-od-archive :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
