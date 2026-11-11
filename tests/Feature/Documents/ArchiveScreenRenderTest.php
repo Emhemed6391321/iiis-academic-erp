@@ -41,4 +41,13 @@ class ArchiveScreenRenderTest extends DocumentsTestCase
         $this->assertStringNotContainsString('data-od-archive-table', $html, 'B-branch');
         $this->assertStringNotContainsString('data-od-screen', $this->home($this->userWithRole('hq_it_office')));
     }
+
+    public function test_the_stale_list_is_paged_through_the_archive_pager(): void
+    {
+        $this->openModule();
+        $html = $this->home($this->userWithRole('hq_studies_exams_office_director'));
+        foreach (['/api/v1/documents/stale?per_page=50&page=', 'data-od-archive-pager', 'stale.data.meta.total'] as $needle) {
+            $this->assertStringContainsString($needle, $html, $needle);
+        }
+    }
 }

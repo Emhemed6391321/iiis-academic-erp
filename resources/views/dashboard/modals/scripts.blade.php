@@ -1550,7 +1550,7 @@
                                 errors_count: data.failed_count || (data.errors || []).length,
                                 created_branches: data.created_branches || [],
                                 imported_students: data.imported_students || data.imported || [],
-                                errors: data.errors || []
+                                errors: (data.errors || []).slice(0, 200)
                             };
 
                             let msg = data.message || `تم بنجاح استيراد وقيد ${data.imported_count} طالب وتوليد أرقام قيدهم الرسمية!`;
@@ -1581,7 +1581,7 @@
                                     errors_count: data.errors.length,
                                     created_branches: data.created_branches || [],
                                     imported_students: data.imported_students || data.imported || [],
-                                    errors: data.errors
+                                    errors: data.errors.slice(0, 200)
                                 };
                             }
                         }
@@ -4654,7 +4654,7 @@ async loadBranchOperations() {
                             body: JSON.stringify(payload)
                         });
 
-                        const data = await res.json();
+                        const data = await res.json().catch(() => ({}));
                         if (res.ok && (data.status === 'success' || data.success)) {
                             this.showToast('تم تسجيل وتوثيق العقد بنجاح 📑');
                             this.showNewContractModal = false;
@@ -4688,7 +4688,7 @@ async loadBranchOperations() {
                                 'X-CSRF-TOKEN': csrfToken
                             }
                         });
-                        const data = await res.json();
+                        const data = await res.json().catch(() => ({}));
                         if (res.ok && (data.status === 'success' || data.success)) {
                             this.showToast('تم اعتماد العقد وتفعيله');
                             if (this.selectedContractDetails && this.selectedContractDetails.id === contractId) {
@@ -4718,7 +4718,7 @@ async loadBranchOperations() {
                                 'X-CSRF-TOKEN': csrfToken
                             }
                         });
-                        const data = await res.json();
+                        const data = await res.json().catch(() => ({}));
                         if (res.ok && (data.status === 'success' || data.success)) {
                             this.showToast('تم حذف العقد بنجاح');
                             this.showContractModal = false;

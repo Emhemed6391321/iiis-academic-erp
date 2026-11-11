@@ -231,12 +231,17 @@ class OfficialDocumentController extends Controller
     }
 
     /** VALID documents whose source results changed after issuing: candidates for reissue. */
-    public function stale(): JsonResponse
+    public function stale(Request $request): JsonResponse
     {
-        $rows = IssuedDocument::query()->with(['type', 'student'])->where('status', IssuedDocument::STATUS_VALID)
-            ->whereNotNull('source_changed_at')->orderByDesc('source_changed_at')->limit(500)->get();
+        $page = IssuedDocument::query()->with(['type', 'student'])->where('status', IssuedDocument::STATUS_VALID)
+            ->whereNotNull('source_changed_at')->orderByDesc('source_changed_at')->orderByDesc('id')
+            ->paginate(min(200, max(1, (int) $request->input('per_page', 50))));
 
-        return response()->json(['success' => true, 'data' => $rows->map(fn (IssuedDocument $d) => $this->present($d))->values()]);
+        return response()->json([
+            'success' => true,
+            'data' => $page->getCollection()->map(fn (IssuedDocument $d) => $this->present($d))->values(),
+            'meta' => ['total' => $page->total(), 'per_page' => $page->perPage(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage()],
+        ]);
     }
 
     /**

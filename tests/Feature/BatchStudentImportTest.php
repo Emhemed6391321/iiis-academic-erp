@@ -240,4 +240,27 @@ class BatchStudentImportTest extends TestCase
             'is_active' => true,
         ]);
     }
+
+    public function test_rejected_rows_come_back_with_row_name_and_arabic_reason()
+    {
+        $branch = Branch::first() ?? Branch::create(['name' => 'طرابلس', 'code' => 'B01', 'city' => 'طرابلس', 'is_active' => true]);
+        $dept = Department::first() ?? Department::create(['name' => 'الشريعة', 'code' => 'SH']);
+        $studyYear = StudyYear::first() ?? StudyYear::create(['name' => 'السنة الأولى', 'year_number' => 1]);
+        $adminRole = Role::firstOrCreate(['name' => 'super_admin'], ['display_name' => 'مدير عام', 'scope_type' => 'GLOBAL_SCOPE']);
+        $this->actingAs(User::factory()->create(['role_id' => $adminRole->id, 'branch_id' => null]));
+
+        $response = $this->postJson('/api/v1/students/import-batch', [
+            'default_branch_id' => $branch->id,
+            'default_department_id' => $dept->id,
+            'default_study_year_id' => $studyYear->id,
+            'students' => [['first_name' => 'سالم', 'family_name' => 'المبروك', 'national_id' => '123', 'gender' => 'ذكر']],
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('failed_count', 1);
+        $err = $response->json('errors.0');
+        $this->assertSame(1, $err['row']);
+        $this->assertSame('سالم المبروك', $err['name']);
+        $this->assertNotSame('', trim($err['error']));
+    }
 }

@@ -116,14 +116,14 @@
                 if (this.filters.student) q.set('student', this.filters.student);
                 if (this.filters.status) q.set('status', this.filters.status);
                 const [list, stale] = await Promise.all([
-                    call('GET', this.filters.stale ? '/api/v1/documents/stale' : '/api/v1/documents?' + q.toString()),
-                    call('GET', '/api/v1/documents/stale'),
+                    call('GET', this.filters.stale ? '/api/v1/documents/stale?per_page=50&page=' + this.archivePage : '/api/v1/documents?' + q.toString()),
+                    call('GET', '/api/v1/documents/stale?per_page=1'),
                 ]);
                 this.archiveBusy = false;
                 if (!list.ok) { this.archiveMessage = list.data.message || 'تعذّر تحميل الأرشيف.'; return; }
                 this.archive = list.data.data || [];
                 this.archiveLast = (list.data.meta && list.data.meta.last_page) || 1;
-                this.staleCount = stale.ok ? (stale.data.data || []).length : 0;
+                this.staleCount = stale.ok ? ((stale.data.meta && stale.data.meta.total) || (stale.data.data || []).length) : 0;
             },
             // K-10: the first print is the original issue (no reason); every later print is a reprint with a written reason (audited).
             reprint(doc) {
