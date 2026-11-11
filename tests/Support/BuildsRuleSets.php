@@ -49,6 +49,7 @@ trait BuildsRuleSets
                 'require_total_min' => $rule['require_total_min'], 'require_exam_min' => $rule['require_exam_min'],
                 'raise_points' => $rule['raise_points'], 'raise_scope' => $rule['raise_scope'],
                 'raise_in_second_round' => $rule['raise_in_second_round'], 'second_round_max_exam' => $rule['second_round_max_exam'],
+                'second_round_min_mark' => $rule['second_round_min_mark'] ?? null, 'second_round_exam_min' => $rule['second_round_exam_min'] ?? null,
                 'is_exemptible' => $rule['is_exemptible'], 'term_scheme' => $rule['term_scheme'],
                 'combine_method' => $rule['combine_method'], 'terms' => json_encode($rule['terms']),
                 'row_version' => 1, 'created_at' => now(), 'updated_at' => now(),
