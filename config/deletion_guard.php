@@ -76,6 +76,7 @@ return [
                 ['table' => 'courses', 'fk' => 'department_id', 'label' => 'مقررات'],
                 ['table' => 'students', 'fk' => 'department_id', 'label' => 'طلاب'],
                 ['table' => 'student_enrollments', 'fk' => 'department_id', 'label' => 'سجلات قيد سنوي'],
+                ['table' => 'user_sections', 'fk' => 'department_id', 'label' => 'مستخدمون مُسندة إليهم الشعبة'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل القسم'],
