@@ -576,7 +576,11 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/releases/{id}/approve-central', [$release, 'approveCentral'])->whereNumber('id')->middleware('permission:results.approve_release');
         Route::post('/releases/{id}/announce', [$release, 'announce'])->whereNumber('id')->middleware('permission:results.announce');
         // Student lookup for the appeal and enrollment-change filing forms (read only, same branch scope as the pages).
-        Route::get('/enrollment-lookup', [\App\Http\Controllers\Api\Results\EnrollmentLookupController::class, 'index'])->middleware('permission:appeals.file|enrollment_changes.request');
+        Route::get('/enrollment-lookup', [\App\Http\Controllers\Api\Results\EnrollmentLookupController::class, 'index'])->middleware('permission:appeals.file|enrollment_changes.request|enrollments.change_status');
+
+        // Manual change of the annual status by the head of the studies and exams office (reason required, audited).
+        Route::get('/enrollment-status/{enrollment}', [\App\Http\Controllers\Api\Results\EnrollmentStatusController::class, 'show'])->whereNumber('enrollment')->middleware('permission:enrollments.change_status');
+        Route::post('/enrollment-status/{enrollment}', [\App\Http\Controllers\Api\Results\EnrollmentStatusController::class, 'change'])->whereNumber('enrollment')->middleware('permission:enrollments.change_status');
 
         // US4: appeals. Filing is gated by the release (ANNOUNCED and before the stored deadline); review and decision are separate permissions.
         $appeal = \App\Http\Controllers\Api\Results\AppealController::class;

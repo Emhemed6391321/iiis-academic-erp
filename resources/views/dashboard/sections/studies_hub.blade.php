@@ -42,7 +42,7 @@
         // Coming back from one of the service pages lands on this page, not on the general dashboard.
         var from = '';
         try { from = new URL(document.referrer).pathname; } catch (e) {}
-        var cameFromService = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|rollover)(\/|$)/.test(from);
+        var cameFromService = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover)(\/|$)/.test(from);
         // The dashboard reads its starting page from the address, so the return is a plain redirect.
         if (cameFromService && location.search.indexOf('section=') === -1) {
             location.replace('/?section=studies_hub');
