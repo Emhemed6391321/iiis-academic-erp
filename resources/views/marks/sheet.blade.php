@@ -552,6 +552,7 @@ function marksSheetPage(sheetId) {
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return false; }
                 this.groups = body.data.groups || []; // US2
                 this.sheet = body.data.sheet;
+                this.sheet.can_approve = !!body.data.can_approve; // the server sends it beside the sheet, the button reads it from the sheet
                 this.period = body.data.period;
                 this.windowClosesAt = body.data.window_closes_at || null; // US7
                 if (!this.tickTimer) { this.tickTimer = setInterval(() => { this.nowTick = Date.now(); }, 30000); } // US7

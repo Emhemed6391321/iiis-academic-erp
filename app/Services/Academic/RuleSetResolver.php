@@ -20,6 +20,14 @@ final class RuleSetResolver
     /** Sheets of these periods are always approved centrally, whatever the year policy lists (INTEGRATION 4.2). */
     private const ALWAYS_CENTRAL_PERIOD_KEYS = ['DIPLOMA_FINAL', 'SECOND_ROUND_DIPLOMA'];
 
+    /** period_key => [rule term key, field]; the same mapping the result computation uses. */
+    private const TERM_OF_PERIOD = [
+        'S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'],
+        'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam'],
+        'P1_COURSEWORK' => ['P1', 'coursework'], 'P2_COURSEWORK' => ['P2', 'coursework'],
+        'DIPLOMA_FINAL' => ['FINAL', 'exam'],
+    ];
+
     public function __construct(private readonly RuleSetSnapshotBuilder $builder) {}
 
     /** The effective version: the highest version number among PUBLISHED and FROZEN versions of the year. */
@@ -64,7 +72,7 @@ final class RuleSetResolver
      *
      * @throws InvalidArgumentException for an unknown component
      */
-    public function limitsFor(RuleSetSnapshot $snapshot, int $subjectId, string $enrollmentType, string $component, bool $secondRound = false): ?MarkLimits
+    public function limitsFor(RuleSetSnapshot $snapshot, int $subjectId, string $enrollmentType, string $component, bool $secondRound = false, ?string $periodKey = null): ?MarkLimits
     {
         if (! in_array($component, self::COMPONENTS, true)) {
             throw new InvalidArgumentException("مكوّن الدرجة غير معروف: {$component}");
@@ -72,6 +80,18 @@ final class RuleSetResolver
         $rule = $this->ruleOf($snapshot, $subjectId, $enrollmentType);
         if ($rule === null) {
             return null;
+        }
+
+        // A sheet of one term is bounded by that term's cap (the engine refuses a mark above it), not by the whole-year cap.
+        $term = $secondRound ? null : $this->termOf($rule, $periodKey);
+        if ($term !== null) {
+            [$termRule, $field] = $term;
+            if ($field === 'coursework' && $termRule->maxCoursework !== null && in_array($component, ['COURSEWORK', 'PERIOD'], true)) {
+                return new MarkLimits($component === 'PERIOD' && $rule->maxPeriod !== null ? min($rule->maxPeriod, $termRule->maxCoursework) : $termRule->maxCoursework);
+            }
+            if ($field === 'exam' && $termRule->maxExam !== null && $component === 'EXAM') {
+                return new MarkLimits($termRule->maxExam, $termRule->minExam);
+            }
         }
 
         return match ($component) {
@@ -93,6 +113,22 @@ final class RuleSetResolver
     {
         return in_array($periodKey, self::ALWAYS_CENTRAL_PERIOD_KEYS, true)
             || in_array($periodKey, $snapshot->policy->centralPeriodKeys, true);
+    }
+
+    /** @return array{0: \App\Domain\Rules\Snapshot\TermRule, 1: string}|null the rule term a period's sheet feeds and the field it fills */
+    private function termOf(SubjectRuleSnapshot $rule, ?string $periodKey): ?array
+    {
+        $map = self::TERM_OF_PERIOD[$periodKey ?? ''] ?? null;
+        if ($map === null) {
+            return null;
+        }
+        foreach ($rule->terms as $termRule) {
+            if ($termRule->key === $map[0]) {
+                return [$termRule, $map[1]];
+            }
+        }
+
+        return null;
     }
 
     private function ruleOf(RuleSetSnapshot $snapshot, int $subjectId, string $enrollmentType): ?SubjectRuleSnapshot

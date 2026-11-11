@@ -3254,8 +3254,8 @@
                             </table>
                         </div>
                         <div class="mt-1.5 text-[11px] font-bold text-slate-500" data-import-errors-count
-                             x-show="batchImportModal.results.errors_count > batchImportModal.results.errors.length"
-                             x-text="'عرض ' + batchImportModal.results.errors.length + ' من ' + batchImportModal.results.errors_count + ' صف مرفوض'"></div>
+                             x-show="batchImportModal.results && batchImportModal.results.errors && batchImportModal.results.errors_count > batchImportModal.results.errors.length"
+                             x-text="batchImportModal.results && batchImportModal.results.errors ? ('عرض ' + batchImportModal.results.errors.length + ' من ' + batchImportModal.results.errors_count + ' صف مرفوض') : ''"></div>
                     </div>
                 </div>
 
