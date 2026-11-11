@@ -16,7 +16,7 @@
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
-            batch: { type: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
+            batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
             archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
@@ -121,16 +121,18 @@
             batchStatusLine() {
                 const s = this.batch.status;
                 if (!s) return '';
-                if (s.status === 'DONE') return 'اكتملت الدفعة: صدرت ' + s.done + ' من ' + s.total + (s.failed.length ? ' ورُفض ' + s.failed.length : '') + '.';
-                return (s.status === 'PROCESSING' ? 'الدفعة قيد المعالجة: ' : 'الدفعة بانتظار المعالجة: ') + s.done + ' من ' + s.total + '. اضغط تحديث بعد قليل.';
+                const rn = this.batch.roundName ? ' (' + this.batch.roundName + ')' : '';
+                if (s.status === 'DONE') return 'اكتملت الدفعة' + rn + ': صدرت ' + s.done + ' من ' + s.total + (s.failed.length ? ' ورُفض ' + s.failed.length : '') + '.';
+                return (s.status === 'PROCESSING' ? 'الدفعة قيد المعالجة' : 'الدفعة بانتظار المعالجة') + rn + ': ' + s.done + ' من ' + s.total + '. اضغط تحديث بعد قليل.';
             },
             async batchSubmit() {
                 const b = this.batch;
                 if (!b.selected.length || b.selected.length > 200) { b.message = 'اختر من 1 إلى 200 طالب.'; return; }
                 b.message = ''; b.busy = true; b.status = null;
-                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, student_ids: b.selected.slice() });
+                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, student_ids: b.selected.slice() });
                 b.busy = false;
                 if (!r.ok) { b.message = r.data.message || 'تعذّر إرسال الدفعة.'; return; }
+                b.roundName = ({ FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'الامتحان الخاص', SUPPLEMENTARY: 'امتحان الملحق' })[b.round] || '';
                 b.id = r.data.data.batch_id;
                 await this.batchRefresh();
             },

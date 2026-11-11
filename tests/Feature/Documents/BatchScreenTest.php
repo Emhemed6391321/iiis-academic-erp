@@ -10,7 +10,7 @@ class BatchScreenTest extends PassFormTestCase
         $this->openModule();
         $html = $this->actingAs($this->userWithRole('branch_exams_officer', $this->branchA))->get('/')->assertOk()->getContent();
 
-        foreach (['data-od-batch', 'إصدار بالجملة', 'الحد الأقصى 200', 'تحديد الكل', 'data-od-action="batch-refresh"', '/api/v1/documents/batch-candidates', "'/api/v1/documents/batch'"] as $needle) {
+        foreach (['data-od-batch', 'data-od-batch-round', 'إصدار بالجملة', 'الحد الأقصى 200', 'تحديد الكل', 'data-od-action="batch-refresh"', '/api/v1/documents/batch-candidates', "'/api/v1/documents/batch'"] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
         $this->assertStringNotContainsString('data-od-batch-branch', $html);
