@@ -11,6 +11,7 @@ use App\Services\Documents\Exceptions\DocumentActionRefused;
 use App\Services\Documents\DocumentIssuanceService;
 use App\Services\Documents\Exceptions\IssuanceBlocked;
 use App\Services\Documents\IssueRequest;
+use App\Services\Documents\StudentSectionGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -48,7 +49,12 @@ class OfficialDocumentController extends Controller
             'params' => 'nullable|array',
         ]);
 
-        return new IssueRequest($data['document_type'], (int) $data['student_id'], isset($data['enrollment_id']) ? (int) $data['enrollment_id'] : null, $data['round'] ?? null, $data['params'] ?? []);
+        $enrollmentId = isset($data['enrollment_id']) ? (int) $data['enrollment_id'] : null;
+        if (! StudentSectionGate::canSeeStudent($request->user(), (int) $data['student_id'], null, $enrollmentId)) {
+            abort(404); // a student outside the user's sections is a plain 404, like a foreign branch
+        }
+
+        return new IssueRequest($data['document_type'], (int) $data['student_id'], $enrollmentId, $data['round'] ?? null, $data['params'] ?? []);
     }
 
     public function issue(Request $request): JsonResponse
@@ -113,7 +119,12 @@ class OfficialDocumentController extends Controller
     /** The branch scope turns a foreign branch's document into a plain 404. */
     private function find(int $id): IssuedDocument
     {
-        return IssuedDocument::query()->with(['type', 'student'])->findOrFail($id);
+        $document = IssuedDocument::query()->with(['type', 'student'])->findOrFail($id);
+        if (! StudentSectionGate::canSeeDocument(request()->user(), $document)) {
+            abort(404);
+        }
+
+        return $document;
     }
 
     private function refused(DocumentActionRefused $e): JsonResponse
@@ -140,6 +151,7 @@ class OfficialDocumentController extends Controller
                 $q->whereIn('student_id', \App\Models\Student::withoutGlobalScopes()->whereNameMatches(trim((string) $request->input('student')))->select('id'));
             })
             ->orderByDesc('id');
+        StudentSectionGate::restrictDocuments($query, $request->user());
 
         $page = $query->paginate(min(100, max(1, (int) $request->input('per_page', 25))));
 
@@ -234,8 +246,9 @@ class OfficialDocumentController extends Controller
     /** VALID documents whose source results changed after issuing: candidates for reissue. */
     public function stale(Request $request): JsonResponse
     {
-        $page = IssuedDocument::query()->with(['type', 'student'])->where('status', IssuedDocument::STATUS_VALID)
-            ->whereNotNull('source_changed_at')->orderByDesc('source_changed_at')->orderByDesc('id')
+        $query = IssuedDocument::query()->with(['type', 'student'])->where('status', IssuedDocument::STATUS_VALID)
+            ->whereNotNull('source_changed_at')->orderByDesc('source_changed_at')->orderByDesc('id');
+        $page = StudentSectionGate::restrictDocuments($query, $request->user())
             ->paginate(min(200, max(1, (int) $request->input('per_page', 50))));
 
         return response()->json([
@@ -287,7 +300,8 @@ class OfficialDocumentController extends Controller
         ]);
         $query = StudentEnrollment::query()->active()->with('student')
             ->where('academic_year_id', (int) $data['year'])->where('study_year_id', (int) $data['level'])
-            ->when(! empty($data['branch_id']) && $request->user()->hasGlobalAccessScope(), fn ($q) => $q->where('branch_id', (int) $data['branch_id']));
+            ->when(! empty($data['branch_id']) && $request->user()->hasGlobalAccessScope(), fn ($q) => $q->where('branch_id', (int) $data['branch_id']))
+            ->when($request->user()->isSectionRestricted(), fn ($q) => $q->whereIn('department_id', $request->user()->sectionIds()));
         $total = (clone $query)->count();
         $rows = $query->orderBy('id')->limit(500)->get()->filter(fn (StudentEnrollment $e) => $e->student !== null)
             ->map(fn (StudentEnrollment $e) => ['student_id' => $e->student_id, 'full_name' => $e->student->full_name, 'academic_number' => $e->student->academic_number])->values();

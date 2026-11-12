@@ -17,6 +17,7 @@ use App\Services\AdminSettingsService;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
+use App\Services\Marks\SectionScope;
 use App\Services\Marks\SheetReviewPrintBuilder;
 
 /**
@@ -53,6 +54,7 @@ class OperationalSheetService
             ->when($scope === SeatNumber::SCOPE_BRANCH, fn ($q) => $q->where('branch_id', $branchId))
             ->whereHas('enrollment') // StudentEnrollment keeps its branch + NotVoided scopes: a voided enrollment drops out
             ->with('enrollment')->orderBy('sequence')->get();
+        $seats = $this->onlyMySeats($seats, $user); // a section user prints only their students
         $students = Student::query()->whereIn('id', $seats->pluck('enrollment.student_id'))->get()->keyBy('id');
 
         $rows = [];
@@ -103,6 +105,7 @@ class OperationalSheetService
             ->when($scope === SeatNumber::SCOPE_BRANCH, fn ($q) => $q->where('branch_id', $branchId))
             ->whereHas('enrollment')
             ->with('enrollment')->orderBy('sequence')->get();
+        $seats = $this->onlyMySeats($seats, $user);
         $students = Student::query()->whereIn('id', $seats->pluck('enrollment.student_id'))->get()->keyBy('id');
 
         // Not sitting: the enrollment is not active (suspended, discontinued, provisional or voided: the same rule as the secret-number
@@ -206,7 +209,7 @@ class OperationalSheetService
         $sheet = MarkSheet::query()->findOrFail($sheetId); // BranchScope + NotVoided: a foreign or voided sheet is a 404
 
         $marks = Mark::query()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->orderBy('id')->get();
-        $enrollments = StudentEnrollment::query()->whereIn('id', $marks->pluck('enrollment_id'))->get()->keyBy('id');
+        $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->whereIn('id', $marks->pluck('enrollment_id'))->get(), $user)->keyBy('id'); // a section user prints only their students
         $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
 
         $rows = [];
@@ -249,6 +252,16 @@ class OperationalSheetService
         ]);
 
         return $payload;
+    }
+
+    /** @param  \Illuminate\Support\Collection  $seats seat rows with their enrollment loaded */
+    private function onlyMySeats($seats, User $user)
+    {
+        if (! $user->isSectionRestricted()) {
+            return $seats;
+        }
+
+        return $seats->filter(fn ($seat) => $user->canSeeEnrollmentSection($seat->enrollment->department_id !== null ? (int) $seat->enrollment->department_id : null))->values();
     }
 
     /** A branch user prints only their own branch; a central user must name the branch. */

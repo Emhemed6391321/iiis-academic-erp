@@ -47,11 +47,20 @@ class DocumentIssuanceService
      */
     public function preflight(IssueRequest $request, User $actor): GateResult
     {
+        $this->assertSectionAllowed($request, $actor);
         $type = DocumentType::query()->where('code', $request->documentType)->firstOrFail();
         $student = Student::withoutGlobalScopes()->findOrFail($request->studentId);
         $enrollment = $request->enrollmentId ? StudentEnrollment::withoutGlobalScopes()->findOrFail($request->enrollmentId) : null;
 
         return $this->gate->check($type, $student, $enrollment, $request->round, $actor);
+    }
+
+    /** A section user issues only for students of their sections (the controller answers 404 first; a batch lists the student as refused). */
+    private function assertSectionAllowed(IssueRequest $request, User $actor): void
+    {
+        if (! StudentSectionGate::canSeeStudent($actor, $request->studentId, null, $request->enrollmentId)) {
+            throw new Exceptions\IssuanceBlocked('SCOPE_FORBIDDEN', StudentSectionGate::REFUSED);
+        }
     }
 
     /**
@@ -64,6 +73,7 @@ class DocumentIssuanceService
             throw new RuntimeException('DOCUMENT_SIGNATURE_KEY is not defined; official documents cannot be signed.');
         }
 
+        $this->assertSectionAllowed($request, $actor);
         $type = DocumentType::query()->where('code', $request->documentType)->firstOrFail();
         $student = Student::withoutGlobalScopes()->findOrFail($request->studentId);
         $enrollment = $request->enrollmentId ? StudentEnrollment::withoutGlobalScopes()->findOrFail($request->enrollmentId) : null;

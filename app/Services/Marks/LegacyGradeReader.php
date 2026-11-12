@@ -55,11 +55,13 @@ class LegacyGradeReader
     }
 
     /** @return list<array<string, mixed>> */
-    public function years(?int $branchId): array
+    public function years(?int $branchId, array $sectionIds = []): array
     {
         $systems = DB::table('academic_year_grade_systems')->pluck('system', 'academic_year_id');
         $counts = DB::table('grade_batches')
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            // a section user counts only the batches that hold a grade of a student of their sections
+            ->when($sectionIds !== [], fn ($q) => $q->whereExists(fn ($e) => $this->mineOnly($e->select(DB::raw(1))->from('student_grades as g')->whereColumn('g.grade_batch_id', 'grade_batches.id'), $sectionIds, 'grade_batches.academic_year_id')))
             ->selectRaw('academic_year_id, COUNT(*) as c')->groupBy('academic_year_id')->pluck('c', 'academic_year_id');
 
         $out = [];
@@ -81,12 +83,15 @@ class LegacyGradeReader
      *
      * @return array{rows: list<array<string, mixed>>, total: int}
      */
-    public function grades(int $yearId, ?int $branchId, int $page, int $perPage): array
+    public function grades(int $yearId, ?int $branchId, int $page, int $perPage, array $sectionIds = []): array
     {
         $base = DB::table('student_grades as g')
             ->join('grade_batches as b', 'b.id', '=', 'g.grade_batch_id')
             ->where('b.academic_year_id', $yearId)
             ->when($branchId !== null, fn ($q) => $q->where('b.branch_id', $branchId));
+        if ($sectionIds !== []) {
+            $this->mineOnly($base, $sectionIds, 'b.academic_year_id');
+        }
         $total = (clone $base)->count('g.id');
 
         $columns = array_map(fn ($c) => "g.{$c}", array_keys(self::COLUMN_MAP));
@@ -102,6 +107,14 @@ class LegacyGradeReader
             ], $columns));
 
         return ['rows' => $rows->map(fn ($r) => $this->mapRow($r))->all(), 'total' => $total];
+    }
+
+    /** Keeps the grade rows (alias g) whose student is enrolled, in that batch's year, in one of the given sections. */
+    private function mineOnly($query, array $sectionIds, string $yearColumn)
+    {
+        return $query->whereExists(fn ($e) => $e->select(DB::raw(1))->from('student_enrollments as se')
+            ->whereColumn('se.student_id', 'g.student_id')->whereColumn('se.academic_year_id', $yearColumn)
+            ->whereNull('se.voided_at')->whereNull('se.import_voided_at')->whereIn('se.department_id', $sectionIds));
     }
 
     /** @return array<string, mixed> */

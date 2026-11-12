@@ -12,6 +12,7 @@ use App\Models\Course;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\ForensicGradeLoggerService;
+use App\Services\Documents\StudentSectionGate;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -127,6 +128,11 @@ class FastGradeEntryController extends Controller
             ->where('grade_batch_id', $batch->id)
             ->where('course_id', $course->id)
             ->get();
+        // A section user sees only the students of their sections (the rows above stay for everyone else).
+        if ($user && $user->isSectionRestricted()) {
+            $mine = StudentSectionGate::visibleStudentIds($user, $grades->pluck('student_id')->all(), (int) $batch->academic_year_id);
+            $grades = $grades->filter(fn ($g) => in_array((int) $g->student_id, $mine, true))->values();
+        }
 
         // List of courses for this study year
         $availableCourses = Course::forAcademicYear($academicYearId)->where('study_year_id', $studyYearId)
@@ -297,6 +303,10 @@ class FastGradeEntryController extends Controller
                     continue;
                 }
 
+                if ($user && ! StudentSectionGate::canSeeStudent($user, (int) $grade->student_id, (int) $batch->academic_year_id)) {
+                    throw new \Exception('❌ غير مصرح: لا يمكنك رصد درجات طالب من خارج شعبك.');
+                }
+
                 $course = $grade->course;
 
                 // Map aliases if sent from shorthand frontend
@@ -366,6 +376,12 @@ class FastGradeEntryController extends Controller
                     'success' => false,
                     'message' => '❌ غير مصرح: لا يمكنك رفع كشوف درجات لفرع آخر للإدارة العامة.',
                 ], 403);
+            }
+        }
+        if ($user && $user->isSectionRestricted()) {
+            $ids = $batch->studentGrades()->pluck('student_id')->all();
+            if (count(StudentSectionGate::visibleStudentIds($user, $ids, (int) $batch->academic_year_id)) !== count(array_unique($ids))) {
+                return response()->json(['success' => false, 'message' => 'لا يمكنك رفع كشف فيه طلاب من خارج شعبك.'], 403);
             }
         }
         $batch->update([

@@ -13,6 +13,9 @@ class TranscriptEngineController extends Controller
 {
     public function generate(Request $request, Student $student): JsonResponse
     {
+        if (! \App\Services\Documents\StudentSectionGate::canSeeStudent(auth()->user(), (int) $student->id)) {
+            abort(404); // a student outside the user's sections is a plain 404
+        }
         $student->load(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear']);
 
         $grades = StudentGrade::with('course')

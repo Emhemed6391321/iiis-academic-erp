@@ -22,6 +22,15 @@ class ExamApprovalController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
+        // A section user sees only the grades of the students of their sections.
+        $user = auth()->user();
+        if ($user && $user->isSectionRestricted()) {
+            foreach ($batches as $b) {
+                $mine = \App\Services\Documents\StudentSectionGate::visibleStudentIds($user, $b->studentGrades->pluck('student_id')->all(), (int) $b->academic_year_id);
+                $b->setRelation('studentGrades', $b->studentGrades->filter(fn ($g) => in_array((int) $g->student_id, $mine, true))->values());
+            }
+        }
+
         return response()->json([
             'success' => true,
             'batches' => $batches,
