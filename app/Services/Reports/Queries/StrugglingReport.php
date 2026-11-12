@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Reports\ReportFilters;
 use App\Services\Reports\ReportQuery;
 use App\Services\Reports\ReportResult;
+use App\Services\Reports\SectionReportScope;
 use App\Services\Reports\Sources\MarksSource;
 use App\Services\Results\ResultGate;
 
@@ -40,9 +41,10 @@ class StrugglingReport implements ReportQuery
             throw ReportException::notCentrallyApproved();
         }
 
+        $mine = SectionReportScope::allowedEnrollments($user);
         $found = [];
         foreach ($this->results->slice((int) $year, $branch, $level === null ? null : (int) $level, $round) as $row) {
-            if ($row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
+            if (($mine !== null && ! isset($mine[$row->enrollment_id])) || $row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
                 continue;
             }
             if (($filters['enrollment_type'] ?? null) !== null && $row->enrollment_type !== $filters['enrollment_type']) {

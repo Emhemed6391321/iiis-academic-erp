@@ -42,7 +42,7 @@ final class ReportRegistry
         'subjects' => ['title' => 'نسب النجاح في المقررات', 'permission' => 'reports.stats.subjects', 'central_only' => false, 'class' => SubjectReport::class, 'variant' => 'subjects', 'cache' => true],
         'lists.passed' => ['title' => 'قائمة الناجحين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'passed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'lists.failed' => ['title' => 'قائمة الراسبين', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => PassFailListReport::class, 'variant' => 'failed', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
-        'lists.general-result' => ['title' => 'الكشف العام للنتيجة', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => GeneralResultReport::class, 'gate' => 'GENERAL_SHEET', 'named_list' => false],
+        'lists.general-result' => ['title' => 'الكشف العام للنتيجة', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => GeneralResultReport::class, 'gate' => 'GENERAL_SHEET', 'named_list' => false, 'per_student' => true],
         'lists.branch-marks' => ['title' => 'كشف درجات الفرع', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => BranchMarksReport::class, 'named_list' => true],
         'grade-bands' => ['title' => 'توزيع التقديرات', 'permission' => 'reports.stats.grades', 'central_only' => false, 'class' => GradeBandReport::class],
         'top-students' => ['title' => 'قائمة الأوائل', 'permission' => 'reports.stats.top_students', 'central_only' => false, 'class' => TopStudentsReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
@@ -76,6 +76,9 @@ final class ReportRegistry
             if (! $user->hasPermission($d['permission']) || ($d['central_only'] && ! $user->hasGlobalAccessScope())) {
                 continue;
             }
+            if ($user->isSectionRestricted() && ! SectionReportScope::isPerStudent($d)) {
+                continue; // whole-branch reports are not offered to a section-restricted user
+            }
             $out[] = [
                 'code' => $code, 'title' => $d['title'], 'permission' => $d['permission'], 'scope' => $d['central_only'] ? 'central' : 'branch',
                 'named_list' => ($d['named_list'] ?? false) === true, 'named_drilldown' => ($d['named_list'] ?? false) === 'with_names', 'requires_central_approval' => ($d['gate'] ?? null) === 'PASS_FAIL_LISTS',
@@ -98,10 +101,18 @@ final class ReportRegistry
     {
         $d = $this->find($code);
         abort_unless($user->hasPermission($d['permission']), 403, 'لا تملك صلاحية هذا التقرير.');
+        SectionReportScope::assertAllowed($d, $filters, $user);
         $query = app()->make($d['class'], isset($d['variant']) ? ['variant' => $d['variant']] : []);
 
         if (! ($d['cache'] ?? false)) {
-            return $query->run($filters, $user);
+            $result = $query->run($filters, $user);
+            if (! $user->isSectionRestricted()) {
+                return $result;
+            }
+            $meta = $result->meta;
+            $meta['notes'] = array_values(array_merge((array) ($meta['notes'] ?? []), [SectionReportScope::NOTE]));
+
+            return new ReportResult($result->report, $result->title, $result->columns, $result->rows, $result->totals, $meta, $result->pagination);
         }
 
         $source = app(AggregateSource::class);
