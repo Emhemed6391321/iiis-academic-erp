@@ -10,6 +10,7 @@ use App\Models\Results\ResultRelease;
 use App\Services\Results\ReleaseListingService;
 use App\Services\Results\ReleaseScopeResolver;
 use App\Services\Results\ReleaseService;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,7 @@ class ReleaseController extends Controller
 
     public function request(Request $request): JsonResponse
     {
+        ResultSectionScope::refuseBranchWide($request->user());
         $data = $request->validate([
             'year' => ['required', 'integer', 'exists:academic_years,id'],
             'round' => ['required', 'string', Rule::in(ReleaseScopeResolver::rounds())],
@@ -45,21 +47,21 @@ class ReleaseController extends Controller
     {
         ['branch' => $b, 'year' => $y, 'round' => $r] = $this->scope->resolve($request);
 
-        return $this->ok('', $this->listings->generalSheet($b, $y, $r));
+        return $this->ok('', $this->listings->generalSheet($b, $y, $r, $request->user()));
     }
 
     public function lists(Request $request): JsonResponse
     {
         ['branch' => $b, 'year' => $y, 'round' => $r] = $this->scope->resolve($request);
 
-        return $this->ok('', $this->listings->passFailLists($b, $y, $r));
+        return $this->ok('', $this->listings->passFailLists($b, $y, $r, $request->user()));
     }
 
     public function successSheets(Request $request): JsonResponse
     {
         ['branch' => $b, 'year' => $y, 'round' => $r] = $this->scope->resolve($request);
 
-        return $this->ok('', $this->listings->successSheets($b, $y, $r));
+        return $this->ok('', $this->listings->successSheets($b, $y, $r, $request->user()));
     }
 
     public function approveCentral(Request $request, int $id): JsonResponse
@@ -75,6 +77,7 @@ class ReleaseController extends Controller
 
     public function announce(Request $request, int $id): JsonResponse
     {
+        ResultSectionScope::refuseBranchWide($request->user());
         $release = $this->releases->announce($request->user(), ResultRelease::findOrFail($id));
 
         return $this->ok('أُعلنت النتائج وبدأت مهلة الطعون.', $this->summary($release));

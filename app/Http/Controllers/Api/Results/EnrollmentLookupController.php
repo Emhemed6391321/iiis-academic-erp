@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use Illuminate\Http\JsonResponse;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\Request;
 
 /**
@@ -32,6 +33,7 @@ class EnrollmentLookupController extends Controller
             ->where('academic_year_id', $yearId)
             ->whereHas('student', fn ($s) => $s->where(fn ($w) => $w->whereNameMatches($term)->orWhere('academic_number', 'like', '%' . $term . '%')));
 
+        ResultSectionScope::limit($query, $request->user(), 'student_enrollments.id');
         $total = (clone $query)->count();
         $rows = $query->orderBy('id')->limit(self::LIMIT)->get();
         $branches = Branch::withoutGlobalScopes()->whereIn('id', $rows->pluck('branch_id')->unique())->pluck('name', 'id');

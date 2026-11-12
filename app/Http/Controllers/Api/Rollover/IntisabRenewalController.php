@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\StudentEnrollment;
 use App\Services\Rollover\IntisabRenewalService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,13 +21,14 @@ class IntisabRenewalController extends Controller
 {
     public function __construct(private readonly IntisabRenewalService $renewals) {}
 
-    public function pending(): JsonResponse
+    public function pending(Request $request): JsonResponse
     {
-        return $this->ok('', $this->renewals->pending());
+        return $this->ok('', ResultSectionScope::filterRenewals($this->renewals->pending(), $request->user()));
     }
 
     public function confirm(Request $request, int $id): JsonResponse
     {
+        ResultSectionScope::assertVisible($request->user(), $id);
         $e = $this->renewals->confirm($request->user(), StudentEnrollment::withoutGlobalScopes()->findOrFail($id));
 
         return $this->ok('أُكِّد تجديد قيد المنتسب.', ['enrollment_id' => (int) $e->id, 'annual_status' => $e->annual_status]);
@@ -40,11 +42,12 @@ class IntisabRenewalController extends Controller
         $failed = [];
         foreach (array_unique($data['ids']) as $id) {
             try {
+                ResultSectionScope::assertVisible($request->user(), (int) $id);
                 $this->renewals->confirm($request->user(), StudentEnrollment::withoutGlobalScopes()->findOrFail((int) $id));
                 $confirmed[] = (int) $id;
             } catch (ResultsException $e) {
                 $failed[] = ['enrollment_id' => (int) $id, 'message' => $e->getMessage()];
-            } catch (ModelNotFoundException) {
+            } catch (ModelNotFoundException|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
                 $failed[] = ['enrollment_id' => (int) $id, 'message' => 'القيد غير موجود.'];
             }
         }

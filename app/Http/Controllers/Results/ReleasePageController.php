@@ -48,7 +48,7 @@ class ReleasePageController extends Controller
         if ($branchId !== null && $years->contains('id', $yearId)) {
             $summary = $this->listings->releaseSummary($branchId, $yearId, $round);
             if ($this->gate->allows($branchId, $yearId, $round, ResultGate::GENERAL_SHEET)) {
-                $sheet = $this->listings->generalSheet($branchId, $yearId, $round);
+                $sheet = $this->listings->generalSheet($branchId, $yearId, $round, $user);
             }
         }
         $rows = $sheet['rows'] ?? [];
@@ -63,8 +63,9 @@ class ReleasePageController extends Controller
             'rows' => $rows,
             'totals' => ['all' => count($rows), 'passed' => count(array_filter($rows, fn ($r) => $r['stat_outcome'] === 'PASSED')), 'failed' => count(array_filter($rows, fn ($r) => $r['stat_outcome'] === 'FAILED'))],
             'approvalState' => $sheet['approval_state'] ?? null,
-            'canRequest' => $summary !== null && $summary['state'] === ResultRelease::STATE_NONE && $user->hasPermission('results.request_release'),
-            'canAnnounce' => $summary !== null && $summary['state'] === ResultRelease::STATE_CENTRAL_APPROVED && $user->hasPermission('results.announce'),
+            'sectionNote' => $user->isSectionRestricted() ? \App\Services\Results\ResultSectionScope::ONLY_MINE_NOTE : null,
+            'canRequest' => ! $user->isSectionRestricted() && $summary !== null && $summary['state'] === ResultRelease::STATE_NONE && $user->hasPermission('results.request_release'),
+            'canAnnounce' => ! $user->isSectionRestricted() && $summary !== null && $summary['state'] === ResultRelease::STATE_CENTRAL_APPROVED && $user->hasPermission('results.announce'),
             'states' => collect(ResultRelease::STATES)->mapWithKeys(fn ($s) => [$s => ReleaseLabels::state($s)])->all(),
         ]);
     }

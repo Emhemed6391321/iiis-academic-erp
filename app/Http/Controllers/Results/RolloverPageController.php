@@ -57,7 +57,7 @@ class RolloverPageController extends Controller
         $progress = null;
         $report = null;
         // Client decision 2026-11-10: the rollover is general administration only; other holders of this page get the renewals list alone.
-        if ($user->hasPermission('rollover.plan') && $valid && $branchId !== null) {
+        if ($user->hasPermission('rollover.plan') && ! $user->isSectionRestricted() && $valid && $branchId !== null) {
             $run = RolloverRun::query()->where(['branch_id' => $branchId, 'from_year_id' => $from, 'to_year_id' => $to])->first();
             try {
                 if ($run !== null && ! in_array($run->status, [RolloverRun::STATUS_PLANNED, RolloverRun::STATUS_CANCELLED, RolloverRun::STATUS_REVERTED], true)) {
@@ -86,9 +86,9 @@ class RolloverPageController extends Controller
             'branches' => $hq ? Branch::orderBy('name')->get(['id', 'name']) : collect(),
             'run' => $run, 'plan' => $plan, 'rows' => $rows, 'progress' => $progress, 'report' => $report, 'blockedMessage' => $blockedMessage,
             'labels' => ReconciliationReporter::LABELS, 'outcomes' => RolloverLabels::outcomes(),
-            'canRun' => $user->hasPermission('rollover.run'), 'canPlan' => $user->hasPermission('rollover.plan'),
-            'renewals' => $this->renewals->pending(), 'canConfirmRenewal' => $user->hasPermission('enrollment_changes.request|enrollment_changes.decide'),
-            'canRevert' => $user->hasPermission('rollover.override'), 'canMovementException' => $hq && $user->hasPermission('rollover.override'), 'canClose' => $hq && $user->hasPermission('year.close'),
+            'canRun' => ! $user->isSectionRestricted() && $user->hasPermission('rollover.run'), 'canPlan' => ! $user->isSectionRestricted() && $user->hasPermission('rollover.plan'),
+            'renewals' => \App\Services\Results\ResultSectionScope::filterRenewals($this->renewals->pending(), $user), 'canConfirmRenewal' => $user->hasPermission('enrollment_changes.request|enrollment_changes.decide'),
+            'canRevert' => ! $user->isSectionRestricted() && $user->hasPermission('rollover.override'), 'canMovementException' => $hq && $user->hasPermission('rollover.override'), 'canClose' => $hq && $user->hasPermission('year.close'),
             'overdue' => $hq ? $this->runs->overdue()->map(fn (RolloverRun $r) => [
                 'branch' => Branch::withoutGlobalScopes()->whereKey($r->branch_id)->value('name'), 'status' => RolloverLabels::runStatus($r->status),
                 'deadline' => $r->deadline_at?->format('Y-m-d'), 'days' => (int) $r->deadline_at->diffInDays(now()),

@@ -7,6 +7,7 @@ use App\Models\Results\EnrollmentChangeRequest;
 use App\Models\StudentEnrollment;
 use App\Services\Enrollment\EnrollmentChangeService;
 use App\Services\Results\ReleaseScopeResolver;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,7 @@ class EnrollmentChangeController extends Controller
         ]);
 
         $enrollment = StudentEnrollment::findOrFail((int) $data['enrollment_id']); // BranchScope: a foreign enrollment is a 404
+        ResultSectionScope::assertVisible($request->user(), (int) $enrollment->id);
         $change = $this->changes->submit($request->user(), $data['type'], $enrollment, $data);
 
         return $this->ok('قُدِّم الطلب برقم ' . $change->request_number . ' وينتظر قرار الإدارة العامة.', $this->one($change), 201);
@@ -67,17 +69,27 @@ class EnrollmentChangeController extends Controller
             $data['branch'] = $this->scope->branchFor($request->user(), $data['branch']); // a foreign branch is a 404
         }
 
-        return $this->changes->list($data);
+        $rows = $this->changes->list($data);
+        if ($request->user()->isSectionRestricted()) {
+            $keep = array_flip(ResultSectionScope::visibleIds($request->user(), $rows->pluck('enrollment_id')->map(fn ($i) => (int) $i)->all()));
+            $rows = $rows->filter(fn ($c) => isset($keep[(int) $c->enrollment_id]))->values();
+        }
+
+        return $rows;
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        return $this->ok('', $this->one(EnrollmentChangeRequest::findOrFail($id)));
+        $change = EnrollmentChangeRequest::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $change);
+
+        return $this->ok('', $this->one($change));
     }
 
     public function decide(Request $request, int $id): JsonResponse
     {
         $change = EnrollmentChangeRequest::findOrFail($id); // a foreign request is a 404 before the input is looked at
+        ResultSectionScope::assertModelVisible($request->user(), $change);
         $data = $request->validate([
             'outcome' => ['required', Rule::in(['APPROVED', 'REJECTED'])],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -91,6 +103,7 @@ class EnrollmentChangeController extends Controller
     public function apply(Request $request, int $id): JsonResponse
     {
         $change = EnrollmentChangeRequest::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $change);
         $change = $this->changes->apply($request->user(), $change);
 
         return $this->ok('نُفِّذ الطلب بقرار الإدارة العامة.', $this->one($change));
@@ -99,6 +112,7 @@ class EnrollmentChangeController extends Controller
     public function cancel(Request $request, int $id): JsonResponse
     {
         $change = EnrollmentChangeRequest::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $change);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], ['reason.required' => 'سبب الإلغاء مطلوب.', 'reason.min' => 'سبب الإلغاء 5 أحرف على الأقل.']);
 
         return $this->ok('أُلغي الطلب.', $this->one($this->changes->cancel($request->user(), $change, $data['reason'])));
