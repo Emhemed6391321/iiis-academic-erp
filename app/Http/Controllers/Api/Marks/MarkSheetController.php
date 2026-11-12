@@ -87,8 +87,28 @@ class MarkSheetController extends Controller
             $request->boolean('blind'),
         );
         $payload['can_blind'] = \App\Services\Marks\SheetIdentityOverlay::mayBlind($request->user()); // E8
+        $this->auditView($request, $sheet, $group);
 
         return $this->ok('', $payload);
+    }
+
+    /** Opening a sheet is audited, once per user and sheet within VIEW_AUDIT_MINUTES so the reloads after each save add nothing. */
+    public const VIEW_AUDIT_MINUTES = 30;
+
+    private function auditView(Request $request, MarkSheet $sheet, ?int $group): void
+    {
+        $user = $request->user();
+        $key = "marks.sheet_viewed.{$user->id}.{$sheet->id}";
+        if (\Illuminate\Support\Facades\Cache::has($key)) {
+            return;
+        }
+        // written first: if the audit fails the request fails (Constitution IV), and nothing is cached
+        app(\App\Services\Audit\AuditLedger::class)->record(new \App\Services\Audit\AuditRecord(
+            eventType: 'MARK_SHEET_VIEWED', entityType: 'mark_sheet', entityId: $sheet->id,
+            new: ['group' => $group, 'blind' => $request->boolean('blind')],
+            actorId: $user->id, branchId: (int) $sheet->branch_id, description: 'فتح كشف رصد',
+        ));
+        \Illuminate\Support\Facades\Cache::put($key, 1, now()->addMinutes(self::VIEW_AUDIT_MINUTES));
     }
 
     /** A branch user always works in their own branch (naming another one is a 404); HQ must name the branch. */

@@ -104,7 +104,9 @@ class SheetCreationTest extends MarksTestCase
         $this->assertSame($e->id, $r->json('data.cells.0.enrollment_id'));
         $this->assertFalse($r->json('data.cells.0.editable'), 'a viewer without marks.enter cannot edit');
 
+        $before[2]++; // the only write: the audit entry for opening the sheet (owner decision 2026-11-12)
         $this->assertSame($before, [DB::table('mark_sheets')->count(), DB::table('marks')->count(), DB::table('system_audit_trails')->count()]);
+        $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'MARK_SHEET_VIEWED')->count());
     }
 
     public function test_roster_is_active_enrollments_only(): void

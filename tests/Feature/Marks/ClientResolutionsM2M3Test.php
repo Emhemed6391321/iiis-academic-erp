@@ -81,7 +81,8 @@ class ClientResolutionsM2M3Test extends MarksTestCase
         $audit = DB::table('system_audit_trails')->count();
         $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$one->id}")->assertOk();
         $this->assertSame($marks, Mark::withoutGlobalScopes()->where('mark_sheet_id', $one->id)->count(), 'GET stays side-effect free');
-        $this->assertSame($audit, DB::table('system_audit_trails')->count());
+        $this->assertSame($audit + 1, DB::table('system_audit_trails')->count(), 'opening the sheet writes only its view entry');
+        $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'MARK_SHEET_VIEWED')->count());
 
         $this->actingAs($user)->postJson("/api/v1/marks/sheets/{$one->id}/sync-roster")->assertOk()->assertJson(['data' => ['added' => 1]]);
         $this->assertSame($marks + 1, Mark::withoutGlobalScopes()->where('mark_sheet_id', $one->id)->count());

@@ -142,6 +142,7 @@ return [
         // feature 004 (grade entry and staged approval), tasks T004
         'MARK_ENTERED',
         'MARK_CHANGED',
+        'MARK_SHEET_VIEWED', // owner decision 2026-11-12: opening a sheet is audited (once per user and sheet every 30 minutes)
         'SHEET_BRANCH_APPROVED',
         'SHEET_CENTRAL_APPROVED',
         'SHEET_RETURNED',
