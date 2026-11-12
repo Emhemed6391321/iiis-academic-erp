@@ -10,6 +10,7 @@ use App\Models\AcademicYear;
 use App\Models\RuleSet;
 use App\Models\RuleSetVersion;
 use App\Services\Academic\RuleSetComparer;
+use App\Services\Academic\RulesFormImporter;
 use App\Services\Academic\RuleSetSnapshotBuilder;
 use App\Services\Academic\RuleSetVersionService;
 use Closure;
@@ -18,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * contracts/api.md "حزم القواعد": rule sets and their versions. Reads need rules.view, creating a draft rules.edit,
@@ -27,6 +29,8 @@ use Illuminate\Support\Facades\Validator;
 class RuleSetController extends Controller
 {
     /** state conflicts that are a 409 rather than a 422 */
+    private const CENTRAL_ONLY = 'استيراد نموذج المقررات متاح للإدارة العامة المركزية فقط.';
+
     private const CONFLICT_CODES = ['STALE_ROW_VERSION', 'FROZEN_IMMUTABLE', 'VERSION_NOT_EDITABLE', 'ALREADY_USED', 'NOT_DRAFT', 'NOT_PUBLISHED'];
 
     public function __construct(
@@ -152,6 +156,45 @@ class RuleSetController extends Controller
                 ], $saved),
                 'validation' => $this->validation($version),
             ]);
+        });
+    }
+
+    /** GET rule-versions/{id}/import-template: the courses and rules form, filled with the version's current rules. */
+    public function importTemplate(Request $request, int $id, RulesFormImporter $form)
+    {
+        $version = RuleSetVersion::findOrFail($id);
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->fail(self::CENTRAL_ONLY, 403);
+        }
+        $name = $form->fileName($version);
+        $ascii = 'rules-form-' . (trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', substr($name, 0, -5)), '-') ?: $version->id) . '.xlsx';
+
+        return response($form->template($version), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, str_replace('%', '', $ascii)),
+        ]);
+    }
+
+    /** POST rule-versions/{id}/import (multipart file): adds the year's missing courses and writes the rules into the DRAFT. */
+    public function importForm(Request $request, int $id, RulesFormImporter $form): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->fail(self::CENTRAL_ONLY, 403);
+        }
+        $validator = Validator::make($request->all(), ['file' => 'required|file|extensions:xlsx|max:2048'], [
+            'file.required' => 'اختر ملف النموذج.', 'file.file' => 'الملف المرفوع غير صالح.',
+            'file.extensions' => 'الملف يجب أن يكون بصيغة xlsx.', 'file.max' => 'حجم الملف أكبر من 2 ميغابايت.',
+        ]);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+
+        return $this->guarded(function () use ($request, $version, $form): JsonResponse {
+            $file = $request->file('file');
+            $done = $form->import($version, $file->getRealPath(), $file->getClientOriginalName());
+
+            return $this->ok('تم الاستيراد. راجع القواعد ثم انشرها.', $done + ['validation' => $this->validation($version)]);
         });
     }
 

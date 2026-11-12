@@ -212,57 +212,11 @@ class CourseController extends Controller
             ], 422);
         }
 
-        $studyYearId = (int) $request->study_year_id;
-        $weeklyHours = (int) $request->weekly_hours;
-
-        // Auto-assign assessment system matching Grading Control page
-        $assessmentSystem = $request->assessment_system;
-        if (!$assessmentSystem) {
-            $assessmentSystem = ($studyYearId === 3) ? 'ANNUAL_PERIODS_SYSTEM' : 'SEMESTER_SYSTEM';
-        }
-
-        // Standard grading defaults aligned with Grading Sheet
-        $maxScore = $request->filled('max_score') ? floatval($request->max_score) : ($weeklyHours === 1 ? 40 : 80);
-        $passMinScore = $request->filled('pass_min_score') ? floatval($request->pass_min_score) : ($maxScore * 0.5);
-        $secondRoundMax = $request->filled('second_round_max') ? floatval($request->second_round_max) : ($maxScore * 0.5);
-
-        // Mandatory 40% rule threshold
-        if ($request->filled('min_final_exam_score')) {
-            $minFinalExamScore = floatval($request->min_final_exam_score);
-        } else {
-            if ($assessmentSystem === 'ANNUAL_PERIODS_SYSTEM') {
-                $minFinalExamScore = ($weeklyHours === 1) ? 9.6 : 19.2;
-            } else {
-                $minFinalExamScore = ($weeklyHours === 1) ? 11.2 : 22.4;
-            }
-        }
-
-        $maxCoursework = $request->filled('max_coursework_grade') ? floatval($request->max_coursework_grade) : ($maxScore * 0.5);
-        $maxMidterm = $request->filled('max_midterm_grade') ? floatval($request->max_midterm_grade) : ($weeklyHours === 1 ? 6 : 12);
-        $maxFinal = $request->filled('max_final_grade') ? floatval($request->max_final_grade) : ($maxScore * 0.5);
-
-        $course = new Course();
-        $course->academic_year_id = $yearId;
-        $course->name = $request->name;
-        $course->code = strtoupper(trim($request->code));
-        $course->department_id = (int) $request->department_id;
-        $course->study_year_id = $studyYearId;
-        $course->semester = (int) ($request->semester ?? 1);
-        $course->weekly_hours = $weeklyHours;
-        $course->credit_hours = $weeklyHours;
-        $course->assessment_system = $assessmentSystem;
-        $course->max_score = $maxScore;
-        $course->pass_min_score = $passMinScore;
-        $course->pass_grade = $passMinScore;
-        $course->second_round_max = $secondRoundMax;
-        $course->min_final_exam_score = $minFinalExamScore;
-        $course->max_coursework_grade = $maxCoursework;
-        $course->max_midterm_grade = $maxMidterm;
-        $course->max_final_grade = $maxFinal;
-        $course->course_type = $request->course_type ?? 'SPECIALIZED';
-        $course->difficulty_level = (int) ($request->difficulty_level ?? 5);
-        $course->is_active = $request->boolean('is_active', true);
-        $course->save();
+        $course = app(\App\Services\Academic\CourseCreator::class)->create($yearId, $request->only([
+            'name', 'code', 'department_id', 'study_year_id', 'weekly_hours', 'assessment_system', 'max_score', 'pass_min_score',
+            'second_round_max', 'min_final_exam_score', 'max_coursework_grade', 'max_midterm_grade', 'max_final_grade',
+            'semester', 'course_type', 'difficulty_level',
+        ]) + ['is_active' => $request->boolean('is_active', true)]);
         // Feature 003: auto-link the course to the stable catalogue (never guesses; unmatched -> review item).
         app(\App\Services\Academic\CourseSubjectLinker::class)->linkCourse($course);
 

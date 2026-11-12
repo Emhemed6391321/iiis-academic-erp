@@ -256,7 +256,7 @@
                 ed: {
                     versionId: null, summary: null, policy: null, policyOrig: '', policyReason: '', levels: {}, validation: { errors: [], warnings: [] },
                     level: 1, type: 'REGULAR', rows: [], cellErrors: {}, generalErrors: [], expanded: null, newSubjectId: '', policyErrors: [],
-                    tab: 'rules', subjectsForLevel: {}, confirmDelete: null
+                    tab: 'rules', subjectsForLevel: {}, confirmDelete: null, importFile: null, importErrors: []
                 }
             },
 
@@ -341,6 +341,7 @@
             acTermFields: function () { return TERM_FIELDS; },
             acPolicySections: function () { return POLICY_SECTIONS; },
             acPrintUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/print'; },
+            acImportTemplateUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/import-template'; },
             acCan: function (code) { return this.hasPermission(code); },
 
             acMsg: function (res, fallback) {
@@ -903,11 +904,43 @@
                 ed.cellErrors = {};
                 ed.generalErrors = [];
                 ed.policyErrors = [];
+                ed.importErrors = [];
                 ed.expanded = null;
                 var levelKeys = Object.keys(ed.levels).map(Number).sort();
                 if (levelKeys.length && levelKeys.indexOf(Number(ed.level)) === -1) ed.level = levelKeys[0];
                 ed.rows = this.acBuildRows(ed.levels);
                 await this.acLoadSubjectsForGrid();
+            },
+            // The courses and rules form: upload the filled Excel file; on a refusal the listed rows are shown and nothing is saved.
+            acUploadRulesForm: async function () {
+                var ed = this.ac.ed;
+                if (!ed.importFile || !ed.versionId) return;
+                this.acBegin('editor');
+                ed.importErrors = [];
+                var body = new FormData();
+                body.append('file', ed.importFile);
+                var response;
+                var data = {};
+                try {
+                    response = await fetch(BASE + '/rule-versions/' + ed.versionId + '/import', { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', body: body });
+                    data = await response.json();
+                } catch (e) {
+                    this.acEnd('editor');
+                    this.ac.err.editor = 'تعذر الاتصال بالخادم؛ تحقق من الشبكة ثم أعد المحاولة.';
+                    return;
+                }
+                this.acEnd('editor');
+                var res = { ok: response.ok && data.status !== 'error', status: response.status, data: data };
+                if (!res.ok) {
+                    ed.importErrors = (data.errors || []).filter(function (e) { return e && e.row !== undefined; });
+                    this.acFail('editor', res, 'تعذر رفع النموذج.');
+                    return;
+                }
+                this.acDone('editor', res, 'تم الاستيراد. راجع القواعد ثم انشرها.');
+                ed.importFile = null;
+                var input = document.querySelector('[data-ac-import-file]');
+                if (input) input.value = '';
+                await this.acLoadEditor(ed.versionId);
             },
             acBuildRows: function (levels) {
                 var rows = [];

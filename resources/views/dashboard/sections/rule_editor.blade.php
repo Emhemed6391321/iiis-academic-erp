@@ -60,6 +60,23 @@
                     @endif
                 </div>
 
+                @if($canEditRules)
+                <div x-show="acEditable()" x-cloak data-ac-import class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'border-slate-700 bg-slate-800/40' : 'border-slate-200 bg-slate-50'">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a :href="acImportTemplateUrl(ac.ed.versionId)" data-ac-action="import-template" class="px-4 py-2 rounded-xl border text-xs font-bold">تنزيل نموذج المقررات</a>
+                        <input type="file" accept=".xlsx" data-ac-import-file @change="ac.ed.importFile = $event.target.files[0] || null" class="text-xs">
+                        <button type="button" data-ac-write="rules-import" @click="acUploadRulesForm()" :disabled="ac.busy.editor || !ac.ed.importFile" class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">رفع النموذج</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-bold">نزّل النموذج واملأه ثم ارفعه. تُضاف مقررات العام الناقصة وتُكتب القواعد في هذه المسودة، ولا يُنشر شيء تلقائياً.</p>
+                    <div x-show="ac.ed.importErrors.length" x-cloak data-ac-import-errors class="overflow-x-auto rounded-xl border border-rose-200 bg-rose-50">
+                        <table class="text-xs text-right min-w-full">
+                            <thead class="text-rose-900"><tr><th class="px-3 py-2 w-24">رقم الصف</th><th class="px-3 py-2">الخطأ</th></tr></thead>
+                            <tbody><template x-for="(e, i) in ac.ed.importErrors" :key="i"><tr class="border-t border-rose-200 text-rose-800"><td class="px-3 py-1.5 font-mono" x-text="e.row || '—'"></td><td class="px-3 py-1.5" x-text="e.message"></td></tr></template></tbody>
+                        </table>
+                    </div>
+                </div>
+                @endif
+
                 <div x-show="ac.ed.generalErrors.length" x-cloak class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs space-y-1" data-ac-general-errors>
                     <template x-for="m in ac.ed.generalErrors" :key="m"><div x-text="m"></div></template>
                 </div>

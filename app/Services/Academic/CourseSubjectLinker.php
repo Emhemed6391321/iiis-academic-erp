@@ -65,6 +65,19 @@ final class CourseSubjectLinker
         return $result['subject_id'];
     }
 
+    /**
+     * Read-only matcher for callers that resolve many rows (the rules form import): the catalogue is loaded once.
+     *
+     * @return \Closure(string, int, string): array{status: string, subject_id?: int, method?: string}
+     */
+    public function resolver(): \Closure
+    {
+        $matcher = $this->matcher();
+        $catalogue = $this->catalogue();
+
+        return fn (string $code, int $level, string $name): array => $matcher->match($code, $level, $name, $catalogue);
+    }
+
     private function recordOpen(string $status, int $courseId, string $code, string $name): void
     {
         $kind = $status === 'AMBIGUOUS' ? 'COURSE_SUBJECT_AMBIGUOUS' : 'COURSE_SUBJECT_UNMATCHED';
