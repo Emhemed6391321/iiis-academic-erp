@@ -9,6 +9,7 @@ use App\Models\Results\ResultRelease;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
+use App\Models\User;
 use App\Services\Academic\NoEffectiveRuleSet;
 use App\Services\Academic\RuleSetResolver;
 
@@ -21,34 +22,34 @@ class ReleaseListingService
     public function __construct(private readonly ResultsReadModel $results, private readonly RuleSetResolver $rules) {}
 
     /** @return array{release: array<string,mixed>, approval_state: string, rows: list<array<string,mixed>>} */
-    public function generalSheet(int $branchId, int $yearId, string $round): array
+    public function generalSheet(int $branchId, int $yearId, string $round, ?User $viewer = null): array
     {
-        $rows = $this->rows($branchId, $yearId, $round);
+        $rows = $this->rows($branchId, $yearId, $round, $viewer);
 
-        return [
+        return $this->mark($viewer, [
             'release' => $this->releaseSummary($branchId, $yearId, $round),
             'approval_state' => $rows === [] ? $this->approvalOf($branchId, $yearId, $round) : $rows[0]['approval_state'],
             'rows' => $rows,
-        ];
+        ]);
     }
 
     /** @return array{release: array<string,mixed>, passed: list<array<string,mixed>>, failed: list<array<string,mixed>>, other: list<array<string,mixed>>} */
-    public function passFailLists(int $branchId, int $yearId, string $round): array
+    public function passFailLists(int $branchId, int $yearId, string $round, ?User $viewer = null): array
     {
-        $rows = $this->rows($branchId, $yearId, $round);
+        $rows = $this->rows($branchId, $yearId, $round, $viewer);
 
-        return [
+        return $this->mark($viewer, [
             'release' => $this->releaseSummary($branchId, $yearId, $round),
             'passed' => $this->only($rows, fn ($r) => $r['stat_outcome'] === 'PASSED'),
             'failed' => $this->only($rows, fn ($r) => $r['stat_outcome'] === 'FAILED'),
             'other' => $this->only($rows, fn ($r) => ! in_array($r['stat_outcome'], ['PASSED', 'FAILED'], true)),
-        ];
+        ]);
     }
 
     /** @return array{release: array<string,mixed>, levels: list<array<string,mixed>>} */
-    public function successSheets(int $branchId, int $yearId, string $round): array
+    public function successSheets(int $branchId, int $yearId, string $round, ?User $viewer = null): array
     {
-        $passed = $this->only($this->rows($branchId, $yearId, $round), fn ($r) => $r['stat_outcome'] === 'PASSED');
+        $passed = $this->only($this->rows($branchId, $yearId, $round, $viewer), fn ($r) => $r['stat_outcome'] === 'PASSED');
         $levels = [];
         foreach (collect($passed)->groupBy('level_order')->sortKeys() as $order => $group) {
             // owner decision 2026-11-11: by name (rows() already orders by name, then academic number)
@@ -59,7 +60,13 @@ class ReleaseListingService
             ];
         }
 
-        return ['release' => $this->releaseSummary($branchId, $yearId, $round), 'levels' => $levels];
+        return $this->mark($viewer, ['release' => $this->releaseSummary($branchId, $yearId, $round), 'levels' => $levels]);
+    }
+
+    /** A user limited to sections is told the listing is theirs only. @param array<string,mixed> $payload @return array<string,mixed> */
+    private function mark(?User $viewer, array $payload): array
+    {
+        return $viewer !== null && $viewer->isSectionRestricted() ? $payload + ['section_restricted' => true, 'section_note' => ResultSectionScope::ONLY_MINE_NOTE] : $payload;
     }
 
     /** @return array<string, mixed> */
@@ -91,9 +98,13 @@ class ReleaseListingService
     }
 
     /** @return list<array<string,mixed>> */
-    private function rows(int $branchId, int $yearId, string $round): array
+    private function rows(int $branchId, int $yearId, string $round, ?User $viewer = null): array
     {
         $slice = iterator_to_array($this->results->slice($yearId, $branchId, null, $round), false);
+        if ($viewer !== null && $viewer->isSectionRestricted() && $slice !== []) {
+            $mine = array_flip(ResultSectionScope::visibleIds($viewer, array_map(fn (ResultRow $r) => $r->enrollment_id, $slice)));
+            $slice = array_values(array_filter($slice, fn (ResultRow $r) => isset($mine[$r->enrollment_id])));
+        }
         if ($slice === []) {
             return [];
         }

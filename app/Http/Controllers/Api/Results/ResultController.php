@@ -16,6 +16,7 @@ use App\Services\Academic\NoEffectiveRuleSet;
 use App\Services\Results\Dto\Incomplete;
 use App\Services\Results\ResultComputationService;
 use App\Services\Results\ResultHistoryReader;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,6 +39,7 @@ class ResultController extends Controller
 
     public function compute(Request $request): JsonResponse
     {
+        ResultSectionScope::refuseBranchWide($request->user());
         $data = $request->validate([
             'year' => ['required', 'integer', 'exists:academic_years,id'],
             'round' => ['required', 'string', Rule::in(ResultComputationService::SUPPORTED_ROUNDS)],
@@ -89,6 +91,7 @@ class ResultController extends Controller
             ->when(isset($data['level']), fn ($q) => $q->whereIn('enrollment_results.enrollment_id',
                 StudentEnrollment::withoutGlobalScopes()->whereIn('study_year_id', StudyYear::where('level_order', $data['level'])->pluck('id'))->select('id')))
             ->orderBy('enrollment_results.id');
+        ResultSectionScope::limit($query, $request->user(), 'enrollment_results.enrollment_id');
 
         $total = (clone $query)->count();
         $rows = $query->forPage((int) ($data['page'] ?? 1), $perPage)->get();
@@ -127,6 +130,7 @@ class ResultController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $enrollment = StudentEnrollment::findOrFail($id); // BranchScope: a foreign branch id is a 404
+        ResultSectionScope::assertVisible($request->user(), (int) $enrollment->id);
         $student = Student::withoutGlobalScopes()->find($enrollment->student_id);
         $level = StudyYear::find($enrollment->study_year_id);
 

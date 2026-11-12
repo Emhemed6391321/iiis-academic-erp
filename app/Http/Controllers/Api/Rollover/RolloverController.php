@@ -18,6 +18,7 @@ use App\Services\Rollover\RolloverGate;
 use App\Services\Rollover\RolloverLabels;
 use App\Services\Rollover\RolloverPlanner;
 use App\Services\Rollover\RolloverRunService;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,8 +29,18 @@ use Illuminate\Validation\Rule;
  * value: the plan is derived from the stored, centrally approved results. Permissions: rollover.plan (preview, read),
  * rollover.run (start / advance / pause / cancel / retry / exceptional), rollover.override (revert, movement exception).
  */
-class RolloverController extends Controller
+class RolloverController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    /** The rollover works on the whole branch, so a user limited to sections is refused every route here. */
+    public static function middleware(): array
+    {
+        return [function (Request $request, \Closure $next) {
+            ResultSectionScope::refuseBranchWide($request->user());
+
+            return $next($request);
+        }];
+    }
+
     public function __construct(
         private readonly RolloverPlanner $planner,
         private readonly RolloverRunService $runs,

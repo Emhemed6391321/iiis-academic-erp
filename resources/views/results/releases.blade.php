@@ -126,6 +126,7 @@
 
         @if($approvalState !== null)
             <div class="card">
+                @if(! empty($sectionNote))<p class="small">{{ $sectionNote }}</p>@endif
                 <h2>الكشف العام <span class="badge {{ $approvalState === 'APPROVED' ? 'ok' : 'warn' }}">{{ $approvalState === 'APPROVED' ? 'معتمد' : 'مبدئي' }}</span></h2>
                 <div class="facts"><span><b>عدد الطلبة:</b> {{ $totals['all'] }}</span><span><b>الناجحون:</b> {{ $totals['passed'] }}</span><span><b>الراسبون:</b> {{ $totals['failed'] }}</span></div>
                 <div class="wrap">
@@ -244,6 +245,7 @@
         function head(title, data) {
             const d = el('div');
             d.appendChild(el('h2', title + ' - ' + (data.release.round_label || '')));
+            if (data.section_note) d.appendChild(el('p', data.section_note, 'small'));
             if (data.release.decision_number) d.appendChild(el('p', 'رقم قرار الاعتماد: ' + data.release.decision_number, 'small'));
             return d;
         }

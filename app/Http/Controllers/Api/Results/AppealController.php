@@ -10,6 +10,7 @@ use App\Services\Results\AppealLabels;
 use App\Services\Results\AppealPresenter;
 use App\Services\Results\AppealService;
 use App\Services\Results\ReleaseScopeResolver;
+use App\Services\Results\ResultSectionScope;
 use App\Services\SecureFileVaultService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ class AppealController extends Controller
         ]);
 
         $enrollment = StudentEnrollment::findOrFail((int) $data['enrollment_id']); // BranchScope: a foreign enrollment is a 404
+        ResultSectionScope::assertVisible($request->user(), (int) $enrollment->id);
         $appeal = $this->appeals->file($request->user(), $enrollment, $data['round'], $data['subject_ids'], $data['reason']);
 
         return $this->ok('قُدِّم الطعن برقم ' . $appeal->appeal_number . '.', $this->presenter->one($appeal), 201);
@@ -65,24 +67,31 @@ class AppealController extends Controller
     {
         $branchId = isset($data['branch']) ? $this->scope->branchFor($request->user(), $data['branch']) : null; // a foreign branch is a 404
 
-        return Appeal::query()
+        $query = Appeal::query()
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->when(! empty($data['status']), fn ($q) => $q->where('status', $data['status']))
             ->when(! empty($data['round']), fn ($q) => $q->where('round', $data['round']))
             ->when(! empty($data['enrollment_id']), fn ($q) => $q->where('enrollment_id', $data['enrollment_id']))
             ->when(! empty($data['year']), fn ($q) => $q->whereIn('enrollment_id', StudentEnrollment::withoutGlobalScopes()->where('academic_year_id', $data['year'])->select('id')))
-            ->orderByDesc('id')->limit(500)->get();
+            ->orderByDesc('id')->limit(500);
+        ResultSectionScope::limit($query, $request->user(), 'enrollment_id');
+
+        return $query->get();
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        return $this->ok('', $this->presenter->one(Appeal::findOrFail($id)));
+        $appeal = Appeal::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $appeal);
+
+        return $this->ok('', $this->presenter->one($appeal));
     }
 
     public function eligible(Request $request): JsonResponse
     {
         $data = $request->validate(['enrollment_id' => ['required', 'integer'], 'round' => ['required', Rule::in(AppealService::APPEALABLE_ROUNDS)]]);
         $enrollment = StudentEnrollment::findOrFail((int) $data['enrollment_id']);
+        ResultSectionScope::assertVisible($request->user(), (int) $enrollment->id);
         $info = $this->appeals->eligible($enrollment, $data['round']);
         $names = \App\Models\Subject::query()->whereIn('id', array_column($info['subjects'], 'id'))->get()->keyBy('id');
         $info['subjects'] = array_map(fn (array $s) => $s + [
@@ -96,6 +105,7 @@ class AppealController extends Controller
     public function review(Request $request, int $id): JsonResponse
     {
         $appeal = Appeal::findOrFail($id); // a foreign appeal is a 404 before the input is looked at
+        ResultSectionScope::assertModelVisible($request->user(), $appeal);
         $data = $request->validate([
             'notes' => ['required', 'string', 'min:5', 'max:1000'],
             'subjects' => ['required', 'array', 'min:1'],
@@ -120,6 +130,7 @@ class AppealController extends Controller
     public function submitReport(Request $request, int $id): JsonResponse
     {
         $appeal = Appeal::findOrFail($id); // a foreign appeal is a 404 before the upload is looked at
+        ResultSectionScope::assertModelVisible($request->user(), $appeal);
         $data = $request->validate([
             'report' => ['required', 'file', 'max:10240'],
             'branch_report' => ['required', 'string', 'min:5', 'max:5000'],
@@ -136,6 +147,7 @@ class AppealController extends Controller
     public function decide(Request $request, int $id): JsonResponse
     {
         $appeal = Appeal::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $appeal);
         $data = $request->validate([
             'decision' => ['required', Rule::in([AppealSubject::REVIEW_CONFIRMED, AppealSubject::REVIEW_CORRECTION])],
             'notes' => ['required', 'string', 'min:5', 'max:1000'],
@@ -149,9 +161,10 @@ class AppealController extends Controller
     }
 
     /** The branch report: decrypted from the private vault for staff only, never through a public URL. */
-    public function report(int $id): Response
+    public function report(Request $request, int $id): Response
     {
         $appeal = Appeal::findOrFail($id);
+        ResultSectionScope::assertModelVisible($request->user(), $appeal);
         $bytes = $appeal->report_file_path === null ? null : app(SecureFileVaultService::class)->retrieveDecrypted($appeal->report_file_path);
         abort_if($bytes === null, 404, 'لا يوجد تقرير مرفوع لهذا الطعن.');
 

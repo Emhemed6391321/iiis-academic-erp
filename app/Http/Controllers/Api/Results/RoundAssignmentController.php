@@ -12,6 +12,7 @@ use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Models\Subject;
 use App\Services\Results\RoundAssignmentService;
+use App\Services\Results\ResultSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,12 +36,14 @@ class RoundAssignmentController extends Controller
             'branch' => ['nullable', 'integer'],
         ]);
 
-        $rows = RoundAssignment::query() // BranchScope: a branch user sees only their own rows
+        $query = RoundAssignment::query() // BranchScope: a branch user sees only their own rows
             ->where('academic_year_id', $data['year'])
             ->when(isset($data['round']), fn ($q) => $q->where('round', $data['round']))
             ->when(isset($data['status']), fn ($q) => $q->where('status', $data['status']))
             ->when(isset($data['branch']), fn ($q) => $q->where('branch_id', $this->branchesFor($request, $data['branch'])[0]))
-            ->orderBy('round')->orderBy('id')->get();
+            ->orderBy('round')->orderBy('id');
+        ResultSectionScope::limit($query, $request->user(), 'enrollment_id');
+        $rows = $query->get();
 
         $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $rows->pluck('enrollment_id'))->get()->keyBy('id');
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
@@ -73,6 +76,7 @@ class RoundAssignmentController extends Controller
 
     public function propose(Request $request): JsonResponse
     {
+        ResultSectionScope::refuseBranchWide($request->user());
         $data = $request->validate([
             'year' => ['required', 'integer', 'exists:academic_years,id'],
             'branch' => ['nullable', 'integer'],
@@ -91,6 +95,7 @@ class RoundAssignmentController extends Controller
 
     public function confirm(Request $request): JsonResponse
     {
+        ResultSectionScope::refuseBranchWide($request->user());
         $data = $request->validate([
             'year' => ['required', 'integer', 'exists:academic_years,id'],
             'round' => ['nullable', 'string', Rule::in(RoundAssignment::ROUNDS)],
