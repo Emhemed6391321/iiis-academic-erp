@@ -33,6 +33,11 @@ class MarksSource
             ->whereRaw("coalesce(marks.import_voided_at, '') = ''")->whereRaw("coalesce(mark_sheets.import_voided_at, '') = ''")
             ->where('marks.roster_state', 'ACTIVE');
 
+        $sections = $user->sectionIds();
+        if ($sections !== []) { // a section-restricted user sees only the students of the own sections (a student with no section is hidden)
+            $q->whereIn('marks.enrollment_id', DB::table('student_enrollments')->whereIn('department_id', $sections)->select('id'));
+        }
+
         return $this->scope($q, $filters, $user, 'mark_sheets');
     }
 

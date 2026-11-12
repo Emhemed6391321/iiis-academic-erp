@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Reports\ReportLabels;
 use App\Services\Reports\ReportQuery;
 use App\Services\Reports\ReportResult;
+use App\Services\Reports\SectionReportScope;
 use App\Services\Reports\Sources\MarksSource;
 use App\Services\Results\ResultGate;
 use App\Services\Results\ResultLabels;
@@ -44,9 +45,10 @@ class BranchMarksReport implements ReportQuery
             throw $preliminary ? ReportException::notFinalized() : ReportException::notCentrallyApproved();
         }
 
+        $mine = SectionReportScope::allowedEnrollments($user);
         $kept = [];
         foreach ($this->results->slice($year, $branch, $level, $round) as $row) {
-            if ($row->approval_state === 'APPROVED' || $preliminary) {
+            if (($mine === null || isset($mine[$row->enrollment_id])) && ($row->approval_state === 'APPROVED' || $preliminary)) {
                 $kept[$row->enrollment_id] = $row;
             }
         }

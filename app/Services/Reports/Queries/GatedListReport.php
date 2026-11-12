@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Reports\ReportLabels;
 use App\Services\Reports\ReportQuery;
 use App\Services\Reports\ReportResult;
+use App\Services\Reports\SectionReportScope;
 use App\Services\Results\ResultGate;
 use App\Services\Results\ResultLabels;
 
@@ -69,9 +70,10 @@ abstract class GatedListReport implements ReportQuery
         $this->ranked = false;
         $this->notes = [];
         $levels = StudyYear::query()->get()->keyBy('id');
+        $mine = SectionReportScope::allowedEnrollments($user);
         $rows = [];
         foreach ($this->results->slice((int) $year, (int) $branch, $level === null ? null : (int) $level, $round) as $row) {
-            if ($this->keep($row) && (($filters['enrollment_type'] ?? null) === null || $row->enrollment_type === $filters['enrollment_type'])) {
+            if (($mine === null || isset($mine[$row->enrollment_id])) && $this->keep($row) && (($filters['enrollment_type'] ?? null) === null || $row->enrollment_type === $filters['enrollment_type'])) {
                 $rows[] = $row;
             }
         }
