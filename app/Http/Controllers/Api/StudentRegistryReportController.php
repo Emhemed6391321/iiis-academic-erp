@@ -336,6 +336,9 @@ class StudentRegistryReportController extends Controller
      */
     public function getEnrollmentCertificate(Student $student): JsonResponse
     {
+        if (! \App\Services\Documents\StudentSectionGate::canSeeStudent(auth()->user(), (int) $student->id)) {
+            abort(404); // a student outside the user's sections is a plain 404
+        }
         if (($delegated = $this->delegateToNewIssuance($student, 'STUDENT_ID_LETTER')) !== null) {
             return $delegated;
         }
@@ -442,6 +445,9 @@ class StudentRegistryReportController extends Controller
      */
     public function getGoodConductCertificate(Student $student): JsonResponse
     {
+        if (! \App\Services\Documents\StudentSectionGate::canSeeStudent(auth()->user(), (int) $student->id)) {
+            abort(404); // a student outside the user's sections is a plain 404
+        }
         if (($delegated = $this->delegateToNewIssuance($student, 'CONDUCT_CERTIFICATE')) !== null) {
             return $delegated;
         }
@@ -555,6 +561,9 @@ class StudentRegistryReportController extends Controller
      */
     public function getConfidentialReport(Student $student): JsonResponse
     {
+        if (! \App\Services\Documents\StudentSectionGate::canSeeStudent(auth()->user(), (int) $student->id)) {
+            abort(404); // a student outside the user's sections is a plain 404
+        }
         $user = Auth::user();
 
         // 1. تسجيل الوصول في سجل التدقيق الأمني الموثق بالسلسلة الرقمية

@@ -24,7 +24,7 @@ class LegacyGradesController extends Controller
         $user = $request->user();
         $branchId = $user->hasGlobalAccessScope() ? null : (int) ($user->branch_id ?? -1);
 
-        return response()->json(['success' => true, 'status' => 'ok', 'data' => $this->reader->years($branchId)]);
+        return response()->json(['success' => true, 'status' => 'ok', 'data' => $this->reader->years($branchId, $user->sectionIds())]);
     }
 
     public function grades(Request $request): JsonResponse
@@ -57,7 +57,7 @@ class LegacyGradesController extends Controller
 
         $page = (int) ($v['page'] ?? 1);
         $perPage = (int) ($v['per_page'] ?? 200);
-        $result = $this->reader->grades($yearId, $branchId, $page, $perPage);
+        $result = $this->reader->grades($yearId, $branchId, $page, $perPage, $user->sectionIds());
         $system = $this->reader->systemOf($yearId);
 
         return response()->json([
