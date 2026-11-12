@@ -575,9 +575,10 @@ class EnrollmentChangeService
     // ------------------------------------------------------------------ reads
 
     /** @param array<string, mixed> $filters @return Collection<int, Change> */
-    public function list(array $filters = []): Collection
+    public function list(array $filters = [], ?\Closure $scope = null): Collection
     {
         return Change::query()
+            ->when($scope !== null, $scope) // e.g. the viewer's sections, applied before the cap so the cap counts visible rows only
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->when(! empty($filters['type']), fn ($q) => $q->where('type', $filters['type']))
             ->when(! empty($filters['branch']), fn ($q) => $q->where('branch_id', (int) $filters['branch']))

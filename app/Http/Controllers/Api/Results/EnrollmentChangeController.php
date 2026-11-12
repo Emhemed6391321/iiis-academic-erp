@@ -69,13 +69,8 @@ class EnrollmentChangeController extends Controller
             $data['branch'] = $this->scope->branchFor($request->user(), $data['branch']); // a foreign branch is a 404
         }
 
-        $rows = $this->changes->list($data);
-        if ($request->user()->isSectionRestricted()) {
-            $keep = array_flip(ResultSectionScope::visibleIds($request->user(), $rows->pluck('enrollment_id')->map(fn ($i) => (int) $i)->all()));
-            $rows = $rows->filter(fn ($c) => isset($keep[(int) $c->enrollment_id]))->values();
-        }
-
-        return $rows;
+        // the sections filter runs in the query, before the 500-row cap
+        return $this->changes->list($data, fn ($q) => ResultSectionScope::limit($q, $request->user(), 'enrollment_id'));
     }
 
     public function show(Request $request, int $id): JsonResponse
