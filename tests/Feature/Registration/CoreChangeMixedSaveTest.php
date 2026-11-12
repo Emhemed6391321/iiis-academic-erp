@@ -61,6 +61,20 @@ class CoreChangeMixedSaveTest extends RegistrationTestCase
         $this->assertSame(0, AdministrativeDecision::withoutGlobalScopes()->count(), 'no decision before HQ decides');
     }
 
+    /** Reported 2026-11-12: a branch changed an approved student from regular to intisab directly. It must go to HQ. */
+    #[Test]
+    public function a_branch_cannot_change_the_enrollment_type_of_an_approved_student_directly(): void
+    {
+        $this->studentA->forceFill(['study_type' => 'REGULAR'])->saveQuietly();
+
+        $this->putAs($this->managerA, ['study_type' => 'INTISAB', 'reason' => 'الطالب يرغب في التحول إلى الانتساب'])->assertOk();
+
+        $this->assertSame('REGULAR', $this->studentA->fresh()->study_type, 'the type is not changed before HQ approval');
+        $request = $this->coreRequests()->sole();
+        $this->assertSame(AdministrativeRequest::STATUS_PENDING, $request->status);
+        $this->assertSame(['old' => 'REGULAR', 'new' => 'INTISAB'], $request->payload['changes']['study_type']);
+    }
+
     #[Test]
     public function a_core_only_branch_edit_files_the_request_and_applies_nothing_r6(): void
     {
