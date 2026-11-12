@@ -149,6 +149,7 @@ class OfficialSignatoriesCentralTest extends TestCase
     public function test_transcript_reads_signatories_from_central_settings(): void
     {
         // The transcripts module is closed at the server (ModuleClosedMiddleware), so the controller is called directly.
+        $this->actingAs($this->admin);
         $response = app(TranscriptEngineController::class)->generate(Request::create('/transcript', 'GET'), $this->student);
         $payload = $response->getData(true);
 
