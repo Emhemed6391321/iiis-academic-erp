@@ -64,7 +64,7 @@ class SignatoriesFromServerTest extends DocumentsTestCase
         $slots = array_column($payload['signatories'], 'slot_key');
         $this->assertSame(array_column($template->config['signature_slots'], 'slot_key'), $slots, 'the template decides the order');
         $first = $payload['signatories'][0];
-        $this->assertSame(['slot_key', 'title', 'name', 'show_name', 'show_title'], array_keys($first));
+        $this->assertSame(['slot_key', 'title', 'name', 'show_name', 'show_title', 'stamp'], array_keys($first));
         $this->assertSame('اسم ' . $first['slot_key'], $first['name']);
     }
 

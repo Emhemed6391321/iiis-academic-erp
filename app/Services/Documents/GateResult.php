@@ -20,5 +20,6 @@ final class GateResult
         public readonly DocumentTemplate $template,
         public readonly array $signatories,
         public readonly ?string $round,
+        public readonly string $term = 'YEAR',
     ) {}
 }

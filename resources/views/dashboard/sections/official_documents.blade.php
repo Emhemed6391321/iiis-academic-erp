@@ -45,6 +45,11 @@
                         <option value="SPECIAL">الامتحان الخاص</option>
                         <option value="SUPPLEMENTARY">امتحان الملحق</option>
                     </select></label>
+                <label class="text-xs font-bold space-y-1" x-show="documentType === 'TRANSFER_PASS_FORM'"><span>الفترة</span>
+                    <select x-model="term" @change="preflight()" data-od-term class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <option value="YEAR">نهاية العام</option>
+                        <option value="S1">الفصل الأول</option>
+                    </select></label>
                 <label class="text-xs font-bold space-y-1" x-show="enrollments.length"><span>القيد</span>
                     <select x-model="enrollmentId" @change="preflight()" data-od-enrollment class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                         <template x-for="e in enrollments" :key="e.id"><option :value="String(e.id)" x-text="enrollmentLabel(e)"></option></template>
@@ -145,6 +150,11 @@
                 <select x-model="batch.type" data-od-batch-type class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">اختر النوع</option>
                     <template x-for="t in types" :key="t.code"><option :value="t.code" x-text="t.name"></option></template>
+                </select></label>
+            <label class="text-xs font-bold space-y-1" x-show="batch.type === 'TRANSFER_PASS_FORM'"><span>الفترة</span>
+                <select x-model="batch.term" data-od-batch-term class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="YEAR">نهاية العام</option>
+                    <option value="S1">الفصل الأول</option>
                 </select></label>
             <label class="text-xs font-bold space-y-1"><span>الدور</span>
                 <select x-model="batch.round" data-od-batch-round class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">

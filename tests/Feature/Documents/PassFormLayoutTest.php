@@ -22,7 +22,7 @@ class PassFormLayoutTest extends PassFormTestCase
         $this->assertStringContainsString('الإجمالي', $html);
         $this->assertStringContainsString('النسبة المئوية', $html);
         $this->assertStringContainsString('النتيجة العامة', $html);
-        $this->assertSame(2, substr_count($html, 'data-signature'));
+        $this->assertSame(1, substr_count($html, 'data-signature'));
         $this->assertDoesNotMatchRegularExpression('/display:\s*(flex|grid|none)|hidden/i', $html);
         $this->assertDoesNotMatchRegularExpression('/\b(PROMOTED|FAILED|GRADUATED|REGULAR|INTISAB|PASS)\b/', strip_tags($html), 'no raw codes');
     }

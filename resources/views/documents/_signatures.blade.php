@@ -10,6 +10,9 @@
                     <div>{{ $signatory['name'] }}</div>
                 @endif
                 <div style="height: 38px;"></div>
+                @if (! empty($signatory['stamp']))
+                    <div style="border: 1px dashed #777; width: 70px; height: 70px; margin: 4px auto 0;"></div>
+                @endif
             </td>
         @endforeach
     </tr>

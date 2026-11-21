@@ -81,6 +81,9 @@ class RolloverPlanner
         if ($to->lifecycle === AcademicYear::LIFECYCLE_CLOSED) {
             throw new ResultsException('عام الوجهة مغلق؛ لا يُنشأ فيه قيد جديد.', 'year_closed');
         }
+        if (! $this->rules->hasEffective($toYearId)) {
+            throw new ResultsException('قواعد العام الجديد غير منشورة بعد.', 'blocked', 422, ['to_year' => ['قواعد العام الجديد غير منشورة بعد.']]);
+        }
         if ($this->approvedRounds($branchId, $fromYearId) === []) {
             throw new ResultsException('لا يُرحَّل الفرع قبل الاعتماد المركزي لنتائجه.', 'blocked', 422, ['gate' => ['لا توجد نتائج معتمدة مركزياً لهذا الفرع في عام المصدر.']]);
         }

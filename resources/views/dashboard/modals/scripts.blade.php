@@ -192,7 +192,7 @@
                 },
                 currentSection: '{{ $initialSection ?? "dashboard" }}',
                 bugReportsNavBadge: 0,
-                selectedCourseId: {{ $initialCourseId ?? 1 }},
+                selectedCourseId: {{ (int) ($initialCourseId ?? 1) }},
                 settingsTab: '{{ $initialSettingsTab ?? "years" }}',
                 selectedAcademicYearId: '{{ $currentAcademicYear ? $currentAcademicYear->id : 1 }}',
                 activeAcademicYearName: '{{ $currentAcademicYear ? $currentAcademicYear->name : "2026-2027" }}',
@@ -3493,7 +3493,7 @@ async initApp() {
                     // Deep linking & URL query handling
                     const urlParams = new URLSearchParams(window.location.search);
                     const qSection = urlParams.get('section') || '{{ $initialSection ?? "" }}';
-                    const qCourseId = urlParams.get('course_id') || urlParams.get('id') || '{{ $initialCourseId ?? "" }}';
+                    const qCourseId = urlParams.get('course_id') || urlParams.get('id') || '{{ (int) ($initialCourseId ?? 0) ?: '' }}';
                     const qTab = urlParams.get('tab') || '{{ $initialSettingsTab ?? "" }}';
                     const qAction = urlParams.get('action') || '{{ $initialAction ?? "" }}';
 

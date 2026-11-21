@@ -79,7 +79,7 @@ class IntisabRenewalService
      */
     public function pending(?Carbon $at = null): array
     {
-        $now = $at ?? now();
+        $now = $at ?? \App\Support\InstituteClock::now();
         $rows = [];
         $unconfigured = [];
         $warnings = [];
@@ -127,7 +127,7 @@ class IntisabRenewalService
     /** Confirms one renewal: PROVISIONAL -> ENROLLED, inside the window, audited by the ledger. */
     public function confirm(User $actor, StudentEnrollment $enrollment, ?Carbon $at = null): StudentEnrollment
     {
-        $now = $at ?? now();
+        $now = $at ?? \App\Support\InstituteClock::now();
 
         return BusyRetry::run(fn () => DB::transaction(function () use ($actor, $enrollment, $now): StudentEnrollment {
             $row = StudentEnrollment::withoutGlobalScopes()->findOrFail($enrollment->id);
@@ -155,7 +155,7 @@ class IntisabRenewalService
      */
     public function closeExpired(bool $dryRun = false, ?Carbon $at = null): array
     {
-        $now = $at ?? now();
+        $now = $at ?? \App\Support\InstituteClock::now();
         $days = [];
         $starts = [];
         $candidates = [];

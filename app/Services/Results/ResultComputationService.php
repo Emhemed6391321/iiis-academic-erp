@@ -696,8 +696,48 @@ class ResultComputationService
                 ->whereIn('state', [SubjectResult::STATE_COMPUTED, SubjectResult::STATE_APPROVED])
                 ->update(['state' => SubjectResult::STATE_STALE]);
             $this->audit->recordMany($audits, allowSystemActor: Auth::guest());
+            $this->reopenReleases($rows, $enrollmentId, $subjectId);
 
             return $rows->count();
         }));
+    }
+
+    /** Owner decision 2026-11-21: a mark changed after approval/announcement means the release must be approved and announced again. */
+    private function reopenReleases(\Illuminate\Support\Collection $rows, int $enrollmentId, ?int $subjectId): void
+    {
+        // a mark change driven by a decided appeal correction has its own flow (appeal -> recompute); it does not reopen the release
+        $appealCorrection = $subjectId !== null && DB::table('appeal_subjects')
+            ->join('appeals', 'appeals.id', '=', 'appeal_subjects.appeal_id')
+            ->join('unlock_requests', 'unlock_requests.id', '=', 'appeal_subjects.unlock_request_id')
+            ->where('appeals.enrollment_id', $enrollmentId)->where('appeal_subjects.subject_id', $subjectId)
+            ->where('unlock_requests.status', 'APPROVED')->exists();
+        if ($appealCorrection) {
+            return;
+        }
+        foreach ($rows as $row) {
+            $release = \App\Models\Results\ResultRelease::withoutGlobalScopes()
+                ->where('branch_id', $row->branch_id)->where('academic_year_id', $row->academic_year_id)->where('round', $row->round)
+                ->whereIn('state', [\App\Models\Results\ResultRelease::STATE_CENTRAL_APPROVED, \App\Models\Results\ResultRelease::STATE_ANNOUNCED])->first();
+            if ($release === null) {
+                continue;
+            }
+            $previous = $release->state;
+            $number = $release->administrative_decision_id === null ? null
+                : \App\Models\AdministrativeDecision::query()->whereKey($release->administrative_decision_id)->value('decision_number');
+            $release->forceFill([
+                'state' => \App\Models\Results\ResultRelease::STATE_NONE,
+                'reopened_at' => now(), 'reopened_reason' => 'تعديل درجة بعد الاعتماد',
+                'reopen_count' => (int) $release->reopen_count + 1, 'previous_decision_number' => $number,
+            ])->save();
+            $this->audit->record(new AuditRecord(
+                eventType: 'RELEASE_REOPENED', entityType: 'result_release', entityId: $release->id,
+                old: ['state' => $previous], new: ['state' => \App\Models\Results\ResultRelease::STATE_NONE],
+                reason: 'تعديل درجة بعد الاعتماد', branchId: (int) $release->branch_id,
+                description: "إعادة فتح نتائج {$release->round} للفرع بعد تعديل درجة",
+                payload: ['enrollment_id' => $enrollmentId, 'subject_id' => $subjectId, 'previous_decision_number' => $number, 'round' => $release->round],
+            ), allowSystemActor: Auth::guest());
+            \App\Models\BranchNotice::notify((int) $release->branch_id, 'أُعيد فتح إعلان النتائج',
+                'تغيّرت درجة بعد الاعتماد. أعد احتساب النتائج ثم اطلب الاعتماد المركزي من جديد.');
+        }
     }
 }

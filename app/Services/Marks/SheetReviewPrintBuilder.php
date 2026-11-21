@@ -87,7 +87,6 @@ class SheetReviewPrintBuilder
             'summary' => ['students' => count($rows), 'required' => $marks->where('is_required', true)->count(), 'filled_required' => $filled],
             'signatures' => [
                 'teacher' => ['label' => 'توقيع المدرس', 'name' => $sheet->teacher_name ?? ''],
-                'department_head' => self::slot($signatories['verified_by'] ?? null, 'توقيع رئيس القسم'),
                 'branch_director' => self::slot($signatories['approved_by'] ?? null, 'توقيع المدير'),
                 'stamp' => ['label' => 'ختم المعهد'],
             ],

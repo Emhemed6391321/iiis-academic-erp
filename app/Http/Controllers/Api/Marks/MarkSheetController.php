@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Marks\CreateSheetRequest;
 use App\Models\Branch;
 use App\Models\Marks\MarkSheet;
+use App\Services\Marks\BulkSheetService;
 use App\Services\Marks\SheetFactory;
 use App\Services\Marks\SheetViewBuilder;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class MarkSheetController extends Controller
     public function __construct(
         private readonly SheetFactory $factory,
         private readonly SheetViewBuilder $views,
+        private readonly BulkSheetService $bulk,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -41,7 +43,8 @@ class MarkSheetController extends Controller
 
         // the list is cut at 500 rows; `total` lets the screen say how many more match the filters
         $total = (clone $query)->toBase()->getCountForPagination();
-        $rows = $query->limit(500)->get()->map(fn (MarkSheet $s) => SheetViewBuilder::sheetSummary($s))->values()->all();
+        $sheets = $query->limit(500)->get();
+        $rows = BulkSheetService::withProgress($sheets, $this->bulk->progressFor($sheets->pluck('id')->all(), $user));
 
         return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $rows, 'total' => $total]);
     }
@@ -62,6 +65,28 @@ class MarkSheetController extends Controller
         [$sheet, $created] = $this->factory->open($user, $branchId, $data);
 
         return $this->ok($created ? 'فُتح الكشف.' : 'الكشف مفتوح مسبقاً.', SheetViewBuilder::sheetSummary($sheet), $created ? 201 : 200);
+    }
+
+    /** Opens every ruled subject of a level for one period; refusals are listed per subject, a closed period refuses the whole request. */
+    public function storeBulk(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
+            'study_level_id' => ['required', 'integer', 'exists:study_years,id'],
+            'period_key' => ['required', 'string', 'max:30'],
+            'round' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(MarkSheet::ROUNDS)],
+            'branch_id' => ['sometimes', 'nullable', 'integer'],
+        ]);
+        $branchId = $this->resolveBranch($request, $data['branch_id'] ?? null);
+        $permission = SheetFactory::componentFor($data['period_key']) === MarkSheet::COMPONENT_DIPLOMA_EXAM ? 'marks.enter_diploma' : 'marks.enter';
+        if (! $user->hasPermission($permission)) {
+            return $this->fail('ليست لديك صلاحية رصد هذا النوع من الكشوف.', 403, 'forbidden');
+        }
+
+        $result = $this->bulk->openLevel($user, $branchId, (int) $data['academic_year_id'], (int) $data['study_level_id'], $data['period_key'], $data['round'] ?? 'FIRST');
+
+        return response()->json(['success' => true, 'status' => 'success', 'message' => ''] + $result);
     }
 
     public function show(Request $request, int $id): JsonResponse

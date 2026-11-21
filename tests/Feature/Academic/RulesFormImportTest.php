@@ -209,6 +209,25 @@ class RulesFormImportTest extends AcademicTestCase
         $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'RULES_FORM_IMPORTED')->count());
     }
 
+    public function test_a_text_file_named_xlsx_is_refused_by_content(): void
+    {
+        $id = $this->draft();
+        $path = $this->tempFile('هذا نص عادي وليس ملف إكسل');
+        $file = new UploadedFile($path, 'form.xlsx', self::XLSX, null, true);
+        $this->actingAs($this->director())->post(self::BASE . "/rule-versions/{$id}/import", ['file' => $file], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+    }
+
+    public function test_a_workbook_with_more_than_2000_rows_is_refused(): void
+    {
+        $id = $this->draft();
+        $rows = $this->filledRows($id);
+        for ($i = 0; $i < 2001; $i++) {
+            $rows[] = [9, 1101, 'X' . $i, 'مقرر', $this->dept(), 1, 'منتظم', 80, 0, 80, 40, '', '', '', 'لا'];
+        }
+        $this->upload($id, $rows)->assertStatus(422)->assertJsonPath('code', 'FORM_TOO_LARGE');
+    }
+
     public function test_a_published_version_is_refused(): void
     {
         $id = $this->draft();

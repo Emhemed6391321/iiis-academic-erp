@@ -11,5 +11,6 @@ final class IssueRequest
         public readonly ?int $enrollmentId = null,
         public readonly ?string $round = null,
         public readonly array $params = [],
+        public readonly string $term = 'YEAR',
     ) {}
 }

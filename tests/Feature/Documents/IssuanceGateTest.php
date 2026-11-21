@@ -47,7 +47,7 @@ class IssuanceGateTest extends PassFormTestCase
     {
         $this->openModule();
         $e = $this->approvedEnrollment();
-        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJson(['gate' => 'WRONG_BRANCH']);
+        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJsonValidationErrors('student_id');
 
         $loose = $this->enrollStudent($this->branchA);
         $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', ['document_type' => 'TRANSFER_PASS_FORM', 'student_id' => $loose->id])

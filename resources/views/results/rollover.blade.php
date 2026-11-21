@@ -157,7 +157,7 @@
                 <p class="small">المعروض {{ count($rows) }} من {{ $plan['source_total'] }} قيد (الأخطاء والمحجوبة أولاً).</p>
             @endif
             <table>
-                <thead><tr><th>الطالب</th><th>الرقم الأكاديمي</th><th>المستوى</th><th>الصفة</th><th>القرار</th><th>سبب الحجب</th><th>الحالة</th><th>إجراء</th></tr></thead>
+                <thead><tr><th>الطالب</th><th>الرقم الأكاديمي</th><th>المستوى</th><th>الصفة</th><th>القرار</th><th>القيد الجديد</th><th>سبب الحجب</th><th>الحالة</th><th>إجراء</th></tr></thead>
                 <tbody>
                 @forelse($rows as $r)
                     <tr class="{{ $r['consecutive_fails_flag'] ? 'twofail' : '' }} {{ ($r['status'] ?? null) === 'ERROR' ? 'error' : '' }}" data-enrollment="{{ $r['source_enrollment_id'] }}">
@@ -166,6 +166,7 @@
                         <td>{{ $r['level_name'] }}</td>
                         <td>{{ $r['enrollment_type_label'] }}</td>
                         <td>{{ $r['outcome_label'] }}</td>
+                        <td>{{ $r['target_level_name'] ?? '—' }}</td>
                         <td>{{ $r['block_reason_label'] }}</td>
                         <td>{{ $r['status_label'] ?? 'معاينة' }}@if(! empty($r['error']))<div class="small">{{ $r['error'] }}</div>@endif</td>
                         <td>
@@ -179,7 +180,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="small">لا توجد قيود.</td></tr>
+                    <tr><td colspan="9" class="small">لا توجد قيود.</td></tr>
                 @endforelse
                 </tbody>
             </table>

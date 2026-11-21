@@ -44,6 +44,9 @@ class DocumentTemplateController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return response()->json(['success' => false, 'code' => 'CENTRAL_ONLY', 'message' => 'هذا الإجراء للإدارة المركزية فقط.'], 403);
+        }
         $data = $request->validate([
             'document_type' => 'required|string|exists:document_types,code',
             'academic_year_id' => 'nullable|integer|exists:academic_years,id',
@@ -79,6 +82,9 @@ class DocumentTemplateController extends Controller
 
     public function publish(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return response()->json(['success' => false, 'code' => 'CENTRAL_ONLY', 'message' => 'هذا الإجراء للإدارة المركزية فقط.'], 403);
+        }
         $template = DocumentTemplate::query()->with('type')->findOrFail($id);
         if ($template->status !== DocumentTemplate::STATUS_DRAFT) {
             return response()->json(['success' => false, 'code' => 'TEMPLATE_STATE', 'message' => 'تُنشر المسودة فقط.'], 409);

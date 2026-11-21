@@ -166,7 +166,7 @@
             { path: 'second_round.absence_limit_by_type.REGULAR', label: 'حد الغياب (نظامي)', type: 'intnull' },
             { path: 'second_round.absence_limit_by_type.INTISAB', label: 'حد الغياب (انتساب)', type: 'intnull' },
             { path: 'second_round.excused_absence_treatment', label: 'معالجة الغياب بعذر', type: 'enum', options: [['SECOND_ROUND', 'دور ثانٍ'], ['SPECIAL_EXAM', 'امتحان خاص']] },
-            { path: 'second_round.fail_outcome', label: 'نتيجة الرسوب', type: 'enum', options: [['REPEAT_YEAR_ANY_FAIL', 'إعادة السنة عند أي رسوب'], ['REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL', 'إعادة السنة عند الغياب بلا عذر مع الرسوب']] }
+            { path: 'second_round.fail_outcome', label: 'نتيجة الرسوب', type: 'enum', options: [['REPEAT_YEAR_ANY_FAIL', 'إعادة السنة عند أي رسوب']] }
         ] },
         { title: 'الإعادة', fields: [
             { path: 'repeat.max_consecutive_by_type.REGULAR', label: 'أقصى إعادة متتالية (نظامي)', type: 'intnull' },

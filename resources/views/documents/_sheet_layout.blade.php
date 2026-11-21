@@ -33,14 +33,21 @@
 @yield('body')
 <table style="margin-top: 14px;">
     <tr>
+        @if (array_key_exists('teacher', $p['context'] ?? []))
+            <td class="center" data-signature="teacher">
+                <div>توقيع مدرس المادة</div>
+                <div>{{ $p['context']['teacher'] ?? '' }}</div>
+                <div style="height: 38px;"></div>
+            </td>
+        @endif
         @foreach ($p['signatories'] as $signatory)
             <td class="center" data-signature="1">
                 <div>{{ $signatory['title'] }}</div>
                 <div>{{ $signatory['name'] }}</div>
                 <div style="height: 38px;"></div>
+                <div data-stamp="1" style="border: 1px dashed #777; width: 70px; height: 70px; margin: 4px auto 0;"></div>
             </td>
         @endforeach
-        <td class="center">ختم المعهد<div style="height: 38px;"></div></td>
     </tr>
 </table>
 <div class="muted" style="margin-top: 8px;">طُبعت بواسطة: {{ $p['printed_by'] }} - {{ $p['printed_at'] }} (ورقة تشغيلية للطباعة فقط، غير مؤرشفة ولا تحمل رقماً تسلسلياً)</div>

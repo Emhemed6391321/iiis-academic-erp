@@ -19,7 +19,7 @@ class SendDeadlineAlerts extends Command
     public function handle(DeadlineAlertService $alerts): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $rows = $alerts->run(Carbon::now(), $dryRun);
+        $rows = $alerts->run(\App\Support\InstituteClock::now(), $dryRun);
 
         if ($dryRun) {
             $this->line('DRY RUN: ' . count($rows) . ' alert(s) would be sent. Nothing was written.');

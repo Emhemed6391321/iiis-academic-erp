@@ -206,6 +206,22 @@ abstract class ResultsTestCase extends MarksTestCase
         };
     }
 
+    /** A year whose PUBLISHED version holds the retired fail outcome, as a version published before its retirement would. */
+    protected function yearWithRetiredFailOutcome(string $code): int
+    {
+        $id = $this->yearWithPolicy($code, fn (array $raw): array => $raw);
+        $setId = \Illuminate\Support\Facades\DB::table('rule_sets')->where('academic_year_id', $id)->value('id');
+        $version = \Illuminate\Support\Facades\DB::table('rule_set_versions')->where('rule_set_id', $setId)->orderByDesc('id')->first();
+        $policy = json_decode((string) $version->policy, true);
+        $policy['second_round']['fail_outcome'] = 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL';
+        $snapshot = json_decode((string) $version->snapshot, true); // the engine reads the frozen snapshot, not the policy column
+        $snapshot['policy']['second_round']['fail_outcome'] = 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL';
+        \Illuminate\Support\Facades\DB::table('rule_set_versions')->where('id', $version->id)->update(['policy' => json_encode($policy, JSON_UNESCAPED_UNICODE), 'snapshot' => json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+            'content_hash' => app(\App\Services\Academic\RuleSetSnapshotBuilder::class)->hash($snapshot)]);
+
+        return $id;
+    }
+
     /** A new academic year (own code and dates) with the golden pack published under $mutate's policy. */
     protected function yearWithPolicy(string $code, callable $mutate): int
     {

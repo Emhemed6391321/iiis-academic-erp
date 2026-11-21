@@ -3,6 +3,7 @@
 namespace App\Services\Academic;
 
 use App\Models\OperationalWindow;
+use App\Support\InstituteClock;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
@@ -24,7 +25,7 @@ final class PeriodAvailabilityService
      */
     public function check(string $periodKey, int $branchId, int $academicYearId, ?int $levelOrder = null, ?CarbonInterface $at = null): array
     {
-        $at = $at !== null ? Carbon::instance($at) : Carbon::now();
+        $at = $at !== null ? Carbon::instance($at) : InstituteClock::now();
 
         if (! in_array($periodKey, OperationalWindow::PERIOD_KEYS, true)) {
             return $this->result(false, 'NOT_CONFIGURED');

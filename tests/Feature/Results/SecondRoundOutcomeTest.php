@@ -67,11 +67,7 @@ class SecondRoundOutcomeTest extends ResultsTestCase
 
     public function test_the_year_setting_changes_the_outcome_of_the_same_marks(): void
     {
-        $year = $this->yearWithPolicy('2034-2035', function (array $raw): array {
-            $raw['policy']['second_round']['fail_outcome'] = 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL';
-
-            return $raw;
-        });
+        $year = $this->yearWithRetiredFailOutcome('2034-2035');
         $this->publishRulesFor($this->yearId, $this->policyA()); // default fail_outcome = any failed subject repeats
         $default = $this->firstRound($this->branchA, ['f' => 'fail1'])['f'];
         $alternative = $this->firstRound($this->branchA, ['f' => 'fail1'], $year)['f'];
@@ -86,12 +82,7 @@ class SecondRoundOutcomeTest extends ResultsTestCase
 
     public function test_the_alternative_fail_outcome_needs_an_unexcused_absence_to_repeat(): void
     {
-        $alt = function (array $raw): array {
-            $raw['policy']['second_round']['fail_outcome'] = 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL';
-
-            return $raw;
-        };
-        $year = $this->yearWithPolicy('2034-2035', $alt);
+        $year = $this->yearWithRetiredFailOutcome('2034-2035');
         $set = $this->firstRound($this->branchA, ['plain' => 'fail1', 'absent' => 'fail1', 'excused' => 'fail1'], $year);
         $this->confirmAll($this->branchA, $year);
         $this->roundMark($this->branchA, $set['plain'], 1101, 1.0);

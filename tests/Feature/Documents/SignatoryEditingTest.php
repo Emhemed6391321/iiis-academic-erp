@@ -68,13 +68,17 @@ class SignatoryEditingTest extends ArchiveTestCase
         $old = $this->issueBranchDoc();
 
         $rows = $this->rows('transfer_pass_form');
-        $rows[0]['custom_name_override'] = 'الاسم الجديد';
+        foreach ($rows as $i => $r) {
+            if ($r['slot_key'] === 'approved_by') {
+                $rows[$i]['custom_name_override'] = 'الاسم الجديد';
+            }
+        }
         $this->actingAs($this->admin())->postJson('/api/v1/admin/settings/signatories/save', ['signatories' => $rows])->assertOk();
 
         $new = $this->issueBranchDoc();
         $this->assertStringContainsString('الاسم الجديد', $this->archivedBytes($new));
         $this->assertStringNotContainsString('الاسم الجديد', $this->archivedBytes(IssuedDocument::withoutGlobalScopes()->find($old->id)));
-        $this->assertSame('اسم prepared_by', json_decode($old->snapshot->payload, true)['signatories'][0]['name']);
+        $this->assertSame('اسم approved_by', json_decode($old->snapshot->payload, true)['signatories'][0]['name']);
     }
 
     public function test_a_blank_required_name_blocks_issuing_until_the_client_enters_it(): void

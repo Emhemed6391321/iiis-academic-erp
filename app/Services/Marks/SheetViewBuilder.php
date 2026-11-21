@@ -80,7 +80,7 @@ class SheetViewBuilder
 
         $unlocks = $this->openUnlocks($marks);
         $canRequestUnlock = $actor->hasPermission('marks.unlock_request') && ! $open;
-        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open, $unlocks, $canRequestUnlock, $periodOpen): array {
+        $cells = $marks->map(function (Mark $m) use ($enrollments, $students, $preview, $canEnter, $open, $unlocks, $canRequestUnlock, $periodOpen, $sheet): array {
             $enrollment = $enrollments[$m->enrollment_id] ?? null;
             $student = $enrollment ? ($students[$enrollment->student_id] ?? null) : null;
 
@@ -98,7 +98,8 @@ class SheetViewBuilder
                 'max_value' => $m->max_value !== null ? (float) $m->max_value : null,
                 'min_value' => $m->min_value !== null ? (float) $m->min_value : null,
                 'roster_state' => $m->roster_state,
-                'editable' => $canEnter && ($periodOpen || $m->unlock_request_id !== null) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
+                'no_rule' => $m->max_value === null && $sheet->source === MarkSheet::SOURCE_ENTRY,
+                'editable' => $canEnter && ! ($m->max_value === null && $sheet->source === MarkSheet::SOURCE_ENTRY) && ($periodOpen || $m->unlock_request_id !== null) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null),
                 'derived' => $preview[$m->enrollment_id] ?? null,
                 // US5 BEGIN: the single-cell unlock state of this cell
                 'unlock' => $unlocks[$m->id] ?? null,

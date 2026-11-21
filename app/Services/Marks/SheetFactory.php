@@ -86,7 +86,21 @@ class SheetFactory
 
         $key = new MarkSheetKey($branchId, $data['academic_year_id'], $level->id, $subject->id, $data['period_key'], $data['round']);
         if ($existing = $this->find($key)) {
+            // a later-round roster is built from confirmations that may come after the first open
+            if ($key->round !== 'FIRST' && $existing->source === MarkSheet::SOURCE_ENTRY && in_array($existing->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true)) {
+                try {
+                    $this->syncRoster($existing, $actor);
+                } catch (PeriodClosedException) {
+                    // a closed period leaves the roster as it was; the sheet is still returned
+                }
+            }
+
             return [$existing, false];
+        }
+
+        // a LEGACY year keeps its grades in the old tables; new sheets are not opened for it
+        if (app(LegacyGradeReader::class)->systemOf($key->academicYearId) === \App\Models\Marks\AcademicYearGradeSystem::LEGACY) {
+            throw new InvalidMarkInput('هذا العام يعمل بالنظام القديم للدرجات؛ لا تُفتح له كشوف جديدة.');
         }
 
         // feature 005 US7 (T094): a CLOSED year opens no new sheet; its existing sheets are only edited through an unlock
@@ -203,6 +217,30 @@ class SheetFactory
 
             return $counts;
         }));
+    }
+
+    /**
+     * Read-only twin of syncRoster: who the current roster would add, and who would be excluded. Uses the sheet-wide roster.
+     *
+     * @return array{added: array<int, array{enrollment_id: int, name: ?string}>, left: array<int, array{enrollment_id: int, name: ?string}>}
+     */
+    public function rosterDrift(MarkSheet $sheet): array
+    {
+        $key = new MarkSheetKey($sheet->branch_id, $sheet->academic_year_id, $sheet->study_level_id, $sheet->subject_id, $sheet->period_key, $sheet->round);
+        $roster = $this->roster->enrollmentsFor($key)->keyBy('id');
+        $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->get()->keyBy('enrollment_id');
+        $added = $roster->diffKeys($marks)->keys()->all();
+        $left = $marks->filter(fn (Mark $m) => $m->roster_state === Mark::ROSTER_ACTIVE && ! $roster->has($m->enrollment_id))->keys()->all();
+
+        $ids = array_merge($added, $left);
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $ids)->get()->keyBy('id');
+        $students = \App\Models\Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+        $shape = fn (array $list) => array_map(fn ($id) => [
+            'enrollment_id' => (int) $id,
+            'name' => $students[$enrollments[$id]->student_id ?? 0]->full_name ?? null,
+        ], $list);
+
+        return ['added' => $shape($added), 'left' => $shape($left)];
     }
 
     private function find(MarkSheetKey $key): ?MarkSheet

@@ -22,7 +22,7 @@ class ThirdSignatureSlotTest extends PassFormTestCase
             $this->assertSame(1, DB::table('official_document_signatories')->where('document_code', $docCode)->where('slot_key', 'third_signatory')->count(), $docCode);
             $this->assertContains('third_signatory', DocumentType::where('code', $typeCode)->first()->requires_signatories);
             $keys = collect(DocumentTemplate::whereHas('type', fn ($q) => $q->where('code', $typeCode))->where('status', 'PUBLISHED')->first()->config['signature_slots'])->pluck('slot_key')->all();
-            $this->assertSame(['prepared_by', 'approved_by', 'third_signatory'], $keys);
+            $this->assertSame($typeCode === 'DIPLOMA_GENERAL_TRANSCRIPT' ? ['minister_signatory', 'approved_by', 'third_signatory'] : ['third_signatory', 'approved_by', 'prepared_by'], $keys);
         }
         $this->assertSame(0, DB::table('official_document_signatories')->where('document_code', 'grade3_transcript')->where('slot_key', 'third_signatory')->count());
     }

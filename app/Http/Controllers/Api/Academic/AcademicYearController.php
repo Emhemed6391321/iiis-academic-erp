@@ -31,6 +31,9 @@ class AcademicYearController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'code' => 'required|string|max:20|unique:academic_years,code',
             'name' => 'required|string|max:100',
@@ -54,6 +57,9 @@ class AcademicYearController extends Controller
     /** Client decision 2026-11-10: the years are managed from this screen, including code, name, dates and notes. A closed year is not edited. */
     public function update(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $year = AcademicYear::findOrFail($id);
         $validator = Validator::make($request->all(), [
             'code' => 'required|string|max:20|unique:academic_years,code,' . $year->id,
@@ -88,6 +94,9 @@ class AcademicYearController extends Controller
 
     public function labels(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'label_gregorian' => 'sometimes|nullable|string|max:9',
             'label_hijri' => 'sometimes|nullable|string|max:9',
@@ -107,6 +116,9 @@ class AcademicYearController extends Controller
 
     public function activate(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['confirm' => 'required|accepted'], ['confirm.accepted' => 'يجب تأكيد التفعيل؛ سيُقفل العام النشط الحالي.']);
         if ($validator->fails()) {
             return $this->error($validator->errors()->first(), 422);
@@ -128,6 +140,9 @@ class AcademicYearController extends Controller
 
     public function close(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['reason' => 'required|string|min:10|max:500'], [
             'reason.required' => 'يجب إدخال سبب الإغلاق لتوثيقه في سجل التدقيق.',
             'reason.min' => 'يجب أن يكون سبب الإغلاق وصفاً كافياً (10 أحرف على الأقل).',
@@ -145,6 +160,9 @@ class AcademicYearController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $year = AcademicYear::findOrFail($id);
         try {
             app(StudyYearDeletionService::class)->safeDelete($year, $request->user()?->id, $request->ip());

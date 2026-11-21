@@ -298,10 +298,9 @@ class OperationalSheetService
     {
         $directory = AdminSettingsService::getSignatoriesFor($documentCode, $branchId);
         $out = [];
-        foreach (['prepared_by', 'approved_by'] as $key) {
-            if (isset($directory[$key])) {
-                $out[] = ['title' => (string) $directory[$key]['title'], 'name' => (string) $directory[$key]['name']];
-            }
+        // the institute director is the only signature of these sheets
+        if (isset($directory['approved_by'])) {
+            $out[] = ['title' => (string) $directory['approved_by']['title'], 'name' => (string) $directory['approved_by']['name']];
         }
 
         return $out;

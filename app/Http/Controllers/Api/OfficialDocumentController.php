@@ -41,11 +41,17 @@ class OfficialDocumentController extends Controller
     /** Validates the shared body of preflight and issue. */
     private function issueRequest(Request $request): IssueRequest
     {
+        // A branch user's other-branch student fails the same exists rule as a missing id, so the response is no oracle.
+        $studentExists = \Illuminate\Validation\Rule::exists('students', 'id');
+        if (! $request->user()->hasGlobalAccessScope()) {
+            $studentExists->where('branch_id', $request->user()->branch_id);
+        }
         $data = $request->validate([
             'document_type' => 'required|string|exists:document_types,code',
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', $studentExists],
             'enrollment_id' => 'nullable|integer|exists:student_enrollments,id',
             'round' => 'nullable|string|in:FIRST,SECOND,SPECIAL,SUPPLEMENTARY',
+            'term' => 'nullable|string|in:YEAR,S1',
             'params' => 'nullable|array',
         ]);
 
@@ -54,7 +60,7 @@ class OfficialDocumentController extends Controller
             abort(404); // a student outside the user's sections is a plain 404, like a foreign branch
         }
 
-        return new IssueRequest($data['document_type'], (int) $data['student_id'], $enrollmentId, $data['round'] ?? null, $data['params'] ?? []);
+        return new IssueRequest($data['document_type'], (int) $data['student_id'], $enrollmentId, $data['round'] ?? null, $data['params'] ?? [], $data['term'] ?? 'YEAR');
     }
 
     public function issue(Request $request): JsonResponse
@@ -100,7 +106,7 @@ class OfficialDocumentController extends Controller
         $row = [
             'id' => $d->id, 'serial_label' => $d->serial_label, 'document_type' => $d->type?->code, 'document_type_name' => $d->type?->name_ar,
             'status' => $d->status, 'branch_id' => $d->branch_id, 'student_id' => $d->student_id, 'student_name' => $d->student?->full_name,
-            'enrollment_id' => $d->enrollment_id, 'academic_year_id' => $d->academic_year_id, 'round' => $d->round, 'result_label' => $d->result_label,
+            'enrollment_id' => $d->enrollment_id, 'academic_year_id' => $d->academic_year_id, 'round' => $d->round, 'term' => $d->term ?? 'YEAR', 'result_label' => $d->result_label,
             'supersedes_id' => $d->supersedes_id, 'issued_by' => $d->issued_by, 'issued_at' => $d->issued_at?->format('Y-m-d H:i:s'),
             'approved_central_at' => $d->approved_central_at?->format('Y-m-d H:i:s'), 'revoked_at' => $d->revoked_at?->format('Y-m-d H:i:s'),
             'revoke_reason' => $d->revoke_reason, 'source_changed_at' => $d->source_changed_at?->format('Y-m-d H:i:s'), 'print_count' => $d->print_count,
@@ -270,6 +276,7 @@ class OfficialDocumentController extends Controller
             'student_ids' => "required|array|min:1|max:{$max}",
             'student_ids.*' => 'required|integer|distinct',
             'round' => 'nullable|string|in:FIRST,SECOND,SPECIAL,SUPPLEMENTARY',
+            'term' => 'nullable|string|in:YEAR,S1',
             'params' => 'nullable|array',
         ]);
         $type = DocumentType::query()->where('code', $data['document_type'])->firstOrFail();
@@ -281,7 +288,7 @@ class OfficialDocumentController extends Controller
         $batch = DocumentBatch::create([
             'document_type_id' => $type->id, 'requested_by' => $request->user()->id, 'status' => DocumentBatch::STATUS_PENDING,
             'total' => count($ids), 'done' => 0, 'results' => [], 'failures' => [],
-            'request' => ['student_ids' => $ids, 'round' => $data['round'] ?? null, 'params' => $data['params'] ?? []],
+            'request' => ['student_ids' => $ids, 'round' => $data['round'] ?? null, 'term' => $data['term'] ?? 'YEAR', 'params' => $data['params'] ?? []],
         ]);
 
         return response()->json(['success' => true, 'message' => 'أُضيفت الدفعة وستُعالج خلال دقيقة.', 'data' => ['batch_id' => $batch->id]], 202);

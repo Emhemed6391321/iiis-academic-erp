@@ -21,6 +21,8 @@ class SheetsListPageController extends Controller
 
         return view('marks.sheets', [
             'canCreate' => $canCreate,
+            'canApprove' => $user->hasPermission('marks.approve_branch'),
+            'userId' => $user->id,
             'isGlobal' => $user->hasGlobalAccessScope(),
             'branches' => $user->hasGlobalAccessScope() ? Branch::withoutGlobalScopes()->orderBy('name')->get(['id', 'name']) : collect(),
             'years' => AcademicYear::orderByDesc('id')->get(['id', 'name']),

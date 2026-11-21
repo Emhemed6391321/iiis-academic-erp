@@ -105,6 +105,9 @@ class AssessmentPeriodEndpointsTest extends AcademicTestCase
         $this->postJson($url, ['branch_id' => $this->branchA->id, 'extended_until' => '2032-05-25 08:00:00'])->assertStatus(422);
         $this->postJson($url, ['branch_id' => $this->branchA->id, 'extended_until' => '2032-05-10 08:00:00', 'reason' => 'تمديد لظرف طارئ بالفرع'])->assertStatus(422);
 
+        $this->postJson($url, ['branch_id' => $this->branchA->id, 'extended_until' => '2000-01-01 08:00:00', 'reason' => 'تمديد لظرف طارئ بالفرع'])
+            ->assertStatus(422);
+
         $before = $this->auditCount('PERIOD_EXTENDED_FOR_BRANCH');
         $this->postJson($url, ['branch_id' => $this->branchA->id, 'extended_until' => '2032-05-25 08:00:00', 'reason' => 'تمديد لظرف طارئ بالفرع'])
             ->assertCreated()->assertJsonPath('data.branch_id', $this->branchA->id);

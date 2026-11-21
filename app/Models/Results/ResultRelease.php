@@ -24,7 +24,7 @@ class ResultRelease extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['branch_ready_at' => 'datetime', 'observations_closed_at' => 'datetime', 'central_approved_at' => 'datetime', 'announced_at' => 'datetime', 'appeal_deadline_at' => 'datetime'];
+    protected $casts = ['branch_ready_at' => 'datetime', 'observations_closed_at' => 'datetime', 'central_approved_at' => 'datetime', 'announced_at' => 'datetime', 'appeal_deadline_at' => 'datetime', 'reopened_at' => 'datetime'];
 
     protected static function booted(): void
     {

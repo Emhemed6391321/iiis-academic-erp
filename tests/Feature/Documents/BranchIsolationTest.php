@@ -24,7 +24,7 @@ class BranchIsolationTest extends PassFormTestCase
         $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(423);
 
         $this->openModule();
-        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJson(['gate' => 'WRONG_BRANCH']);
+        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJsonValidationErrors('student_id');
         $this->actingAs($this->userWithRole('hq_it_office'))->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(403);
         $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/documents/types')->assertStatus(403);
         $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(201);
@@ -36,7 +36,20 @@ class BranchIsolationTest extends PassFormTestCase
         $this->openModule();
         $e = $this->approvedEnrollment();
         $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/preflight', $this->body($e))
-            ->assertOk()->assertJsonPath('data.allowed', false)->assertJsonPath('data.reasons.0.gate', 'WRONG_BRANCH');
+            ->assertStatus(422)->assertJsonValidationErrors('student_id');
+    }
+
+    public function test_foreign_branch_student_looks_like_a_missing_student(): void
+    {
+        $this->openModule();
+        $e = $this->approvedEnrollment();
+        $user = $this->issuer($this->branchB);
+        foreach (['issue', 'preflight'] as $action) {
+            $foreign = $this->actingAs($user)->postJson("/api/v1/documents/{$action}", $this->body($e));
+            $missing = $this->actingAs($user)->postJson("/api/v1/documents/{$action}", array_replace($this->body($e), ['student_id' => 999999]));
+            $this->assertSame($missing->getStatusCode(), $foreign->getStatusCode());
+            $this->assertSame($missing->json(), $foreign->json());
+        }
     }
 
     public function test_central_types_own_scope_branch_user_refused_no_permission_403_closed_423(): void

@@ -52,6 +52,9 @@ class SubjectCatalogController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:150',
             'study_year_id' => 'required|integer|exists:study_years,id',
@@ -71,6 +74,9 @@ class SubjectCatalogController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'name' => 'sometimes|string|max:150',
             'is_active' => 'sometimes|boolean',
@@ -89,6 +95,9 @@ class SubjectCatalogController extends Controller
 
     public function setName(Request $request, int $id, int $yearId): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['name' => 'required|string|max:150']);
         if ($validator->fails()) {
             return $this->error($validator->errors()->first(), 422);
@@ -113,6 +122,9 @@ class SubjectCatalogController extends Controller
 
     public function equivalent(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['equivalent_subject_id' => 'nullable|integer|exists:subjects,id']);
         if ($validator->fails()) {
             return $this->error($validator->errors()->first(), 422);
@@ -134,6 +146,9 @@ class SubjectCatalogController extends Controller
 
     public function storeSection(Request $request): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:150',
             'section_code' => 'required|integer|min:1|max:255|unique:departments,section_code',
@@ -151,6 +166,9 @@ class SubjectCatalogController extends Controller
 
     public function updateSection(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['is_active' => 'sometimes|boolean', 'name' => 'sometimes|string|max:150']);
         if ($validator->fails()) {
             return $this->error($validator->errors()->first(), 422);
@@ -172,6 +190,9 @@ class SubjectCatalogController extends Controller
 
     public function resolveReviewItem(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), ['note' => 'required|string|min:3|max:500']);
         if ($validator->fails()) {
             return $this->error($validator->errors()->first(), 422);
@@ -186,6 +207,9 @@ class SubjectCatalogController extends Controller
 
     public function linkCourse(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->hasGlobalAccessScope()) {
+            return $this->error('هذا الإجراء للإدارة المركزية فقط.', 403);
+        }
         $validator = Validator::make($request->all(), [
             'subject_id' => 'required|integer|exists:subjects,id',
             'reason' => 'required|string|min:5|max:500',

@@ -140,6 +140,16 @@ class SheetStateMachine
             if ($requireUnlocked) {
                 $this->unlocks->assertReadyToRelock($current, $confirmedMarks);
             }
+            if ($requireComplete && $current->source === MarkSheet::SOURCE_ENTRY
+                && Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->where('roster_state', Mark::ROSTER_ACTIVE)->whereNull('max_value')->exists()) {
+                throw new InvalidMarkInput('في الكشف طلبة لا توجد قاعدة لصفة قيدهم في قواعد هذا العام. اطلب من الإدارة العامة إضافة القاعدة ثم أعد الاعتماد.');
+            }
+            if (($requireComplete || $action === 'REAPPROVE') && $current->source === MarkSheet::SOURCE_ENTRY) {
+                $drift = app(SheetFactory::class)->rosterDrift($current);
+                if ($drift['added'] !== [] || $drift['left'] !== []) {
+                    throw new \App\Exceptions\Marks\RosterChangedException($drift['added'], $drift['left']);
+                }
+            }
             if ($requireComplete) {
                 $missing = $this->missing($current);
                 if ($missing !== []) {

@@ -77,6 +77,6 @@ class ActiveEnrollmentDocsTest extends ArchiveTestCase
     public function test_other_branch_student_is_refused(): void
     {
         $e = $this->approvedEnrollment();
-        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e, 'CONDUCT_CERTIFICATE'))->assertStatus(422)->assertJson(['gate' => 'WRONG_BRANCH']);
+        $this->actingAs($this->issuer($this->branchB))->postJson('/api/v1/documents/issue', $this->body($e, 'CONDUCT_CERTIFICATE'))->assertStatus(422)->assertJsonValidationErrors('student_id');
     }
 }

@@ -878,7 +878,7 @@ class SettingsController extends Controller
             ->orderBy('id', 'asc')
             ->get()
             ->map(function ($w) {
-                $now = Carbon::now();
+                $now = \App\Support\InstituteClock::now();
                 $isOpen = $w->is_active && $now->between($w->start_at, $w->end_at);
                 $remainingSeconds = max(0, $now->diffInSeconds($w->end_at, false));
 
@@ -949,8 +949,8 @@ class SettingsController extends Controller
                 'academic_year_id' => $request->academic_year_id,
                 'window_type'      => $request->window_type,
                 'title'            => $request->title,
-                'start_at'         => $request->start_at,
-                'end_at'           => $request->end_at,
+                'start_at'         => \App\Support\InstituteClock::parse((string) $request->start_at),
+                'end_at'           => \App\Support\InstituteClock::parse((string) $request->end_at),
                 'is_active'        => $request->boolean('is_active', true),
                 'created_by'       => $userId,
             ]
@@ -1008,7 +1008,11 @@ class SettingsController extends Controller
         $validator = Validator::make($request->all(), [
             'window_id'       => 'required|exists:operational_windows,id',
             'branch_id'       => 'required|exists:branches,id',
-            'extended_until'  => 'required|date|after:now',
+            'extended_until'  => ['required', 'date', function ($attribute, $value, $fail) {
+                if (\App\Support\InstituteClock::parse((string) $value)->lte(\App\Support\InstituteClock::now())) {
+                    $fail('تاريخ التمديد الزمني يجب أن يكون في المستقبل.');
+                }
+            }],
             'reason'          => 'required|string|min:5|max:500',
         ], [
             'extended_until.after' => 'تاريخ التمديد الزمني يجب أن يكون في المستقبل.',
@@ -1028,7 +1032,7 @@ class SettingsController extends Controller
             ],
             [
                 'granted_by'     => $userId,
-                'extended_until' => $request->extended_until,
+                'extended_until' => \App\Support\InstituteClock::parse((string) $request->extended_until),
                 'reason'         => $request->reason,
             ]
         );

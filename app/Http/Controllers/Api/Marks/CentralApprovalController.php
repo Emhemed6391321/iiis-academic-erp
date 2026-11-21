@@ -9,7 +9,10 @@ use App\Models\Marks\MarkSheet;
 use App\Services\Marks\CentralQueueBuilder;
 use App\Services\Marks\SheetStateMachine;
 use App\Services\Marks\SheetViewBuilder;
+use App\Exceptions\Marks\MarksException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Http\Request;
 
 /**
@@ -38,6 +41,34 @@ class CentralApprovalController extends Controller
         $approved = $this->machine->approveCentral($sheet, $request->user(), (int) $request->input('version'), $request->input('note'));
 
         return $this->ok('تم الاعتماد المركزي للكشف.', SheetViewBuilder::sheetSummary($approved));
+    }
+
+    public function approveBulk(Request $request): JsonResponse
+    {
+        $this->assertHq($request);
+        $data = $request->validate([
+            'sheets' => ['required', 'array', 'min:1', 'max:100'],
+            'sheets.*.id' => ['required', 'integer', 'min:1'],
+            'sheets.*.version' => ['required', 'integer', 'min:1'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $approved = [];
+        $refused = [];
+        foreach ($data['sheets'] as $item) {
+            $id = (int) $item['id'];
+            try {
+                // approveCentral runs its own transaction and audit per sheet
+                $this->machine->approveCentral($this->sheet($request, $id), $request->user(), (int) $item['version'], $data['note'] ?? null);
+                $approved[] = $id;
+            } catch (MarksException $e) {
+                $refused[] = ['id' => $id, 'code' => $e->errorCode, 'message' => $e->getMessage()];
+            } catch (ModelNotFoundException|NotFoundHttpException) {
+                $refused[] = ['id' => $id, 'code' => 'not_found', 'message' => 'الكشف غير موجود.'];
+            }
+        }
+
+        return $this->ok('', ['approved' => $approved, 'refused' => $refused]);
     }
 
     public function return(ReturnSheetRequest $request, int $id): JsonResponse

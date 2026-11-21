@@ -16,6 +16,39 @@
 @endphp
 <div x-show="currentSection === 'reports'" x-cloak data-reports-screen="reports" class="space-y-6"
      x-data="reportsScreen(@js($rpBoot))" x-init="reportsInit()">
+    <div data-reports-overview class="p-6 md:p-8 rounded-[20px] border space-y-4" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h3 class="text-lg font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">نظرة عامة</h3>
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5" x-show="ov.data" x-text="ov.data && ov.data.stage.label"></p>
+            </div>
+            <label class="text-xs font-bold space-y-1"><span>العام الدراسي</span>
+                <select x-model="ov.year" @change="ovLoad()" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">العام الحالي</option>
+                    <template x-for="y in years" :key="y.id"><option :value="y.id" x-text="y.name"></option></template>
+                </select></label>
+        </div>
+        <p x-show="ov.busy" class="text-xs font-bold text-slate-500">جارٍ التحميل...</p>
+        <p x-show="ov.error" x-text="ov.error" class="text-xs font-bold text-red-600"></p>
+        <p x-show="ov.data && !ov.busy && !ov.error && !ov.data.widgets.length" class="text-xs font-bold text-slate-500">لا توجد أرقام لعرضها الآن.</p>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" x-show="ov.data">
+            <template x-for="w in (ov.data ? ov.data.widgets : [])" :key="w.key">
+                <div class="p-4 rounded-xl border space-y-2" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'" :data-overview-widget="w.key">
+                    <div class="text-xs font-bold text-slate-500 dark:text-slate-400" x-text="w.title"></div>
+                    <div class="text-2xl font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'" x-text="w.value"></div>
+                    <template x-for="l in w.lines" :key="l"><div class="text-xs font-medium text-slate-600 dark:text-slate-300" x-text="l"></div></template>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <button type="button" @click="ovOpen(w.link)" class="text-xs font-black text-[#14268d] dark:text-blue-300">فتح</button>
+                        <button type="button" x-show="w.branches && w.branches.length" @click="ov.open[w.key] = !ov.open[w.key]" class="text-xs font-bold text-slate-500" x-text="ov.open[w.key] ? 'إخفاء الفروع' : 'عرض الفروع'"></button>
+                    </div>
+                    <table class="w-full text-xs" x-show="ov.open[w.key]" x-cloak>
+                        <tbody><template x-for="b in (w.branches || [])" :key="b.name"><tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-200'"><td class="py-1 font-bold" x-text="b.name"></td><td class="py-1 text-left" x-text="b.text"></td></tr></template></tbody>
+                    </table>
+                </div>
+            </template>
+        </div>
+    </div>
+
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">التقارير والإحصائيات</span>

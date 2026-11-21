@@ -81,7 +81,9 @@ class ReleaseListingService
     public static function summary(?ResultRelease $release, int $branchId, int $yearId, string $round): array
     {
         $state = $release?->state ?? ResultRelease::STATE_NONE;
-        $decision = $release?->administrative_decision_id === null ? null
+        // after a reopen the old announcement data is history, not current
+        $announced = $state === ResultRelease::STATE_ANNOUNCED;
+        $decision = $release?->administrative_decision_id === null || $state === ResultRelease::STATE_NONE ? null
             : \App\Models\AdministrativeDecision::query()->whereKey($release->administrative_decision_id)->value('decision_number');
 
         return [
@@ -91,9 +93,12 @@ class ReleaseListingService
             'branch_ready_at' => $release?->branch_ready_at?->toIso8601String(),
             'central_approved_at' => $release?->central_approved_at?->toIso8601String(),
             'decision_number' => $decision,
-            'announced_at' => $release?->announced_at?->toIso8601String(),
-            'appeal_deadline_at' => $release?->appeal_deadline_at?->format('Y-m-d H:i:s'),
-            'appeal_days' => $release?->appeal_days_snapshot, 'appeal_max_subjects' => $release?->appeal_max_subjects_snapshot,
+            'announced_at' => $announced ? $release?->announced_at?->toIso8601String() : null,
+            'appeal_deadline_at' => $announced ? $release?->appeal_deadline_at?->format('Y-m-d H:i:s') : null,
+            'appeal_days' => $announced ? $release?->appeal_days_snapshot : null, 'appeal_max_subjects' => $announced ? $release?->appeal_max_subjects_snapshot : null,
+            'reopened_at' => $release?->reopened_at?->toIso8601String(),
+            'reopen_count' => (int) ($release?->reopen_count ?? 0),
+            'previous_decision_number' => $release?->previous_decision_number,
         ];
     }
 

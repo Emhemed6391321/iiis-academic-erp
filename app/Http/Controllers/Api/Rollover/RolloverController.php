@@ -230,9 +230,10 @@ class RolloverController extends Controller implements \Illuminate\Routing\Contr
         $enrollments = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_column($rows, 'source_enrollment_id'))->get()->keyBy('id');
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get(['id', 'first_name', 'father_name', 'grandfather_name', 'family_name', 'academic_number'])->keyBy('id');
         $levels = StudyYear::query()->pluck('name', 'id');
+        $targets = StudentEnrollment::withoutGlobalScopes()->whereIn('id', array_filter(array_column($rows, 'target_enrollment_id')))->pluck('study_year_id', 'id');
         $results = EnrollmentResult::withoutGlobalScopes()->whereIn('enrollment_id', $enrollments->keys())->get()->groupBy('enrollment_id');
 
-        return array_map(function (array $row) use ($enrollments, $students, $levels, $results): array {
+        return array_map(function (array $row) use ($enrollments, $students, $levels, $results, $targets): array {
             $e = $enrollments[$row['source_enrollment_id']] ?? null;
             $s = $e === null ? null : ($students[$e->student_id] ?? null);
             $fails = $row['consecutive_fails'] ?? $this->failsOf($e, $results[$row['source_enrollment_id']] ?? collect());
@@ -247,6 +248,8 @@ class RolloverController extends Controller implements \Illuminate\Routing\Contr
                 'block_reason' => $row['block_reason'] ?? null, 'block_reason_label' => RolloverLabels::block($row['block_reason'] ?? null),
                 'status' => $row['status'] ?? null, 'status_label' => isset($row['status']) ? RolloverLabels::itemStatus($row['status']) : null,
                 'error' => $row['error'] ?? null,
+                'target_enrollment_id' => isset($row['target_enrollment_id']) ? (int) $row['target_enrollment_id'] : null,
+                'target_level_name' => isset($row['target_enrollment_id'], $targets[$row['target_enrollment_id']]) ? ($levels[$targets[$row['target_enrollment_id']]] ?? null) : null,
                 'consecutive_fails' => (int) $fails, 'consecutive_fails_flag' => $fails >= 2,
                 'history_unknown' => (bool) ($row['history_unknown'] ?? false),
             ];

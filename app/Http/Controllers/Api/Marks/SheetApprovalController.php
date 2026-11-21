@@ -40,6 +40,18 @@ class SheetApprovalController extends Controller
         ]);
     }
 
+    /** Branch approval of up to 100 sheets; each goes through the single-sheet approval and a refusal never rolls back the others. */
+    public function approveBulk(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'sheets' => ['required', 'array', 'min:1', 'max:100'],
+            'sheets.*.id' => ['required', 'integer'],
+            'sheets.*.version' => ['required', 'integer'],
+        ]);
+
+        return response()->json(['success' => true, 'status' => 'success', 'message' => ''] + app(\App\Services\Marks\BulkSheetService::class)->approveMany($request->user(), $data['sheets']));
+    }
+
     /** US5: re-lock after an unlock cycle (marks.approve_branch). The sheet may re-enter the central queue. */
     public function reapprove(ReapproveSheetRequest $request, int $id): JsonResponse
     {

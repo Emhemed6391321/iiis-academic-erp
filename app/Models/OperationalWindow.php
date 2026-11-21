@@ -239,7 +239,7 @@ class OperationalWindow extends Model
             return false;
         }
 
-        $now = Carbon::now();
+        $now = \App\Support\InstituteClock::now();
 
         // 1. Check standard window
         if ($now->between($this->start_at, $this->end_at)) {

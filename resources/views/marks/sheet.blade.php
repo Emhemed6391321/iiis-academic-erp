@@ -42,6 +42,7 @@
         select.st { width: 110px; }
         tr.conflict td { background: #fee2e2; }
         tr.excluded td { color: #94a3b8; }
+        tr.norule td { color: #94a3b8; background: #f8fafc; }
         .cellmsg { font-size: 12px; color: #b91c1c; display: block; }
         button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; }
         button.btn.sec { background: #fff; color: #14268d; }
@@ -208,10 +209,10 @@
                 </thead>
                 <tbody>
                     <template x-for="cell in visibleCells()" :key="cell.mark_id">
-                        <tr :id="'row-' + cell.mark_id" :class="{ dirty: cell.dirty, failed: cell.bad, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', locked: sheet.locked && !cell.editable }">
+                        <tr :id="'row-' + cell.mark_id" :class="{ dirty: cell.dirty, failed: cell.bad, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', norule: cell.no_rule, locked: sheet.locked && !cell.editable }">
                             <td class="num" x-text="cell.n"></td>
                             <td>
-                                <span x-text="who(cell)"></span>
+                                <span x-text="who(cell)" :title="cell.no_rule ? 'لا توجد قاعدة لصفة قيد هذا الطالب' : null"></span>
                                 <span class="badge warn" x-show="cell.dirty && !cell.bad">لم يُحفظ</span>
                                 <span class="badge bad" x-show="cell.bad">لم يُحفظ: خطأ</span>
                                 <span class="badge" x-show="cell.status !== 'VALUE' && cell.status !== 'EMPTY'" x-text="statusName(cell.status)"></span>
@@ -234,7 +235,8 @@
                             </td>
                             <td class="num">
                                 <input class="val" type="text" inputmode="decimal" autocomplete="off" data-grid="1"
-                                       :class="{ bad: cell.bad }"
+                                       :class="{ bad: cell.bad }" :title="cell.no_rule ? 'لا توجد قاعدة لصفة قيد هذا الطالب' : null"
+                                       @paste="onPaste($event, cell)"
                                        x-model="cell.input" :disabled="!cell.editable || (cell.status !== 'VALUE' && cell.status !== 'EMPTY')"
                                        @input="onInput(cell, $event)" @change="onCommit(cell)"
                                        @keydown.enter.prevent="moveFocus($event, 1, cell)" @keydown.arrow-down.prevent="moveFocus($event, 1, cell)" @keydown.arrow-up.prevent="moveFocus($event, -1, cell)">
@@ -288,6 +290,26 @@
             </ol>
             <div class="actions">
                 <button type="button" class="btn" @click="closeDialog()">حسناً، سأكمل الإدخال</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- roster drift: the roster changed after the sheet was opened --}}
+    <div class="overlay" id="roster-dialog" x-cloak x-show="dialog === 'roster'">
+        <div class="dialog">
+            <h2>تغيّرت قائمة الطلاب</h2>
+            <p>تغيّرت قائمة الطلاب بعد فتح الكشف. حدّث القائمة ثم أعد الاعتماد.</p>
+            <template x-if="rosterDrift.added.length">
+                <div><strong>طلاب أُضيفوا</strong>
+                    <ol><template x-for="m in rosterDrift.added" :key="m.enrollment_id"><li x-text="m.name || ('#' + m.enrollment_id)"></li></template></ol></div>
+            </template>
+            <template x-if="rosterDrift.left.length">
+                <div><strong>طلاب خرجوا من القائمة</strong>
+                    <ol><template x-for="m in rosterDrift.left" :key="m.enrollment_id"><li x-text="m.name || ('#' + m.enrollment_id)"></li></template></ol></div>
+            </template>
+            <div class="actions">
+                <button type="button" class="btn" @click="closeDialog(); syncRoster()" :disabled="syncing">تحديث القائمة</button>
+                <button type="button" class="btn sec" @click="closeDialog()">إغلاق</button>
             </div>
         </div>
     </div>
@@ -381,6 +403,36 @@ function marksSheetPage(sheetId) {
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', central_approved: 'معتمد مركزياً', returned: 'معاد للفرع' };
     const RESULTS = { PASS: 'ناجح', FAIL: 'راسب', ABSENT: 'غائب', EXEMPT: 'معفى', CHEATING: 'غش', INCOMPLETE: 'غير مكتمل' };
     const MAX_CELLS = 200; // same limit as the server
+
+    // Pure paste logic (node-checkable): text -> one entry per line; cells = visible rows in displayed order.
+    const PASTE_CODES = { 'غش': 'CHEATING', 'ع': 'ABSENT_EXCUSED', 'غ': 'ABSENT_UNEXCUSED' };
+    function parsePasteText(text) {
+        const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+        if (lines.length > 1 && lines[lines.length - 1] === '') { lines.pop(); } // Excel ends a copied column with a newline
+        return lines.map(line => {
+            const v = line.split('\t')[0].trim();
+            if (v === '') { return { kind: 'skip' }; }
+            if (PASTE_CODES[v]) { return { kind: 'status', status: PASTE_CODES[v] }; }
+            const n = v
+                .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+                .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+                .replace(/[٫,،]/g, '.').replace(/\s+/g, '').replace(/\.$/, '');
+            return /^\d+(\.\d{1,2})?$/.test(n) ? { kind: 'value', value: n } : { kind: 'bad', raw: v };
+        });
+    }
+    function planPaste(text, cells, startIdx) {
+        const entries = parsePasteText(text);
+        const out = { assign: [], locked: 0, bad: [], pasted: 0 };
+        entries.forEach((e, i) => {
+            const cell = cells[startIdx + i];
+            if (!cell || e.kind === 'skip') { return; }
+            if (!cell.editable || cell.no_rule || cell.roster_state !== 'ACTIVE') { out.locked++; return; }
+            if (e.kind === 'bad') { out.bad.push(cell); return; }
+            out.assign.push({ cell, entry: e });
+            out.pasted++;
+        });
+        return out;
+    }
     const ENTRY_NAMES = { VALUE: 'درجة', EMPTY: 'فارغة', ABSENT_EXCUSED: 'غائب بعذر', ABSENT_UNEXCUSED: 'غائب بلا عذر', CHEATING: 'غش' };
     const HEADERS = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
@@ -419,6 +471,7 @@ function marksSheetPage(sheetId) {
         approving: false,
         approveError: '',
         missing: [],
+        rosterDrift: { added: [], left: [] },
         // US5 BEGIN
         canReapprove: false,
         unlockCell: {},
@@ -650,6 +703,24 @@ function marksSheetPage(sheetId) {
             const next = this.neighbour(ev.target, dir);
             if (cell && this.applyCode(cell, true)) { cell.dirty = true; this.schedule(); }
             if (next) { next.focus(); next.select(); }
+        },
+        onPaste(ev, cell) {
+            const text = (ev.clipboardData || window.clipboardData).getData('text');
+            if (!/[\r\n\t]/.test(text.replace(/\r?\n$/, ''))) { return; } // a single value keeps the browser default
+            ev.preventDefault();
+            const cells = this.visibleCells();
+            const start = cells.findIndex(c => c.mark_id === cell.mark_id);
+            if (start < 0) { return; }
+            const plan = planPaste(text, cells, start);
+            plan.assign.forEach(({ cell: c, entry }) => {
+                if (entry.kind === 'status') { c.status = entry.status; c.input = ''; } else { c.status = 'VALUE'; c.input = entry.value; }
+                c.dirty = true; c.conflict = false; c.bad = false; c.message = '';
+                const r = this.checkCell(c, false);
+                if (r.error) { c.bad = true; c.message = r.error; }
+            });
+            plan.bad.forEach(c => { c.dirty = true; c.bad = true; c.message = 'قيمة غير مفهومة.'; });
+            this.notice = 'لُصقت ' + plan.pasted + ' درجة.' + (plan.locked ? ' تُخطّيت ' + plan.locked + ' خانة مقفلة.' : '') + (plan.bad.length ? ' ' + plan.bad.length + ' قيمة غير مفهومة.' : '');
+            if (plan.assign.length) { this.schedule(); }
         },
         focusFirstVisible() {
             const first = this.gridInputs()[0];
@@ -886,6 +957,9 @@ function marksSheetPage(sheetId) {
                 } else if (res.status === 422 && body.code === 'incomplete_sheet') {
                     this.missing = (body.errors && body.errors.missing) || [];
                     this.dialog = 'missing';
+                } else if (res.status === 422 && body.code === 'roster_changed') {
+                    this.rosterDrift = { added: (body.errors && body.errors.added) || [], left: (body.errors && body.errors.left) || [] };
+                    this.dialog = 'roster';
                 } else if (res.status === 409) {
                     this.approveError = body.message || 'تغيّر الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.';
                     await this.load();

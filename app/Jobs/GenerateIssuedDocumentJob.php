@@ -53,7 +53,7 @@ class GenerateIssuedDocumentJob
                     continue;
                 }
                 try {
-                    $document = $issuance->issue(new IssueRequest($type->code, $studentId, null, $request['round'] ?? null, (array) ($request['params'] ?? [])), $actor);
+                    $document = $issuance->issue(new IssueRequest($type->code, $studentId, null, $request['round'] ?? null, (array) ($request['params'] ?? []), (string) ($request['term'] ?? 'YEAR')), $actor);
                     $results[] = ['student_id' => $studentId, 'document_id' => $document->id, 'serial_label' => $document->serial_label];
                 } catch (IssuanceBlocked $e) {
                     $failures[] = ['student_id' => $studentId, 'gate' => $e->errorCode, 'message' => $e->getMessage()];

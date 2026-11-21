@@ -32,7 +32,7 @@ class IssuanceGate
     /**
      * @throws IssuanceBlocked
      */
-    public function check(DocumentType $type, Student $student, ?StudentEnrollment $enrollment, ?string $round, User $actor): GateResult
+    public function check(DocumentType $type, Student $student, ?StudentEnrollment $enrollment, ?string $round, User $actor, string $term = 'YEAR'): GateResult
     {
         if (! $type->is_active) {
             throw new IssuanceBlocked('NO_TEMPLATE', 'نوع الوثيقة غير مفعّل.');
@@ -61,13 +61,20 @@ class IssuanceGate
         }
 
         $round = $type->requires_results_approval ? ($round ?: 'FIRST') : $round;
-        if ($type->requires_results_approval) {
+        if ($term === 'S1') {
+            // first semester alone: only approved S1 sheets count, no result release is needed
+            if ($type->code !== 'TRANSFER_PASS_FORM') {
+                throw new IssuanceBlocked('TERM_NOT_SUPPORTED', 'وثيقة الفصل الأول متاحة لاستمارة نجاح سنوات النقل فقط.');
+            }
+            $round = 'FIRST';
+            $this->assertFirstSemesterApproved($enrollment);
+        } elseif ($type->requires_results_approval) {
             $this->assertResultsApproved($enrollment, (string) $round);
         }
 
         $signatories = $this->resolveSignatories($type, $template, $student);
 
-        return new GateResult($type, $student, $enrollment, $template, $signatories, $round);
+        return new GateResult($type, $student, $enrollment, $template, $signatories, $round, $term === 'S1' ? 'S1' : 'YEAR');
     }
 
     private function resolveEnrollment(DocumentType $type, Student $student, ?StudentEnrollment $enrollment): ?StudentEnrollment
@@ -101,6 +108,17 @@ class IssuanceGate
         $severe = StudentBehavior::query()->where('student_id', $student->id)->whereIn('warning_level', self::SEVERE_LEVELS)->exists();
         if ($severe) {
             throw new IssuanceBlocked('CONDUCT_RECORD', 'لا يمكن إصدار شهادة حسن سيرة وسلوك: يوجد في سجل الطالب السلوكي مخالفة جسيمة مسجلة.');
+        }
+    }
+
+    private function assertFirstSemesterApproved(?StudentEnrollment $enrollment): void
+    {
+        $part = $enrollment === null ? ['applicable' => false, 'missing' => []] : app(\App\Services\Documents\Payloads\FirstSemesterResult::class)->compute($enrollment);
+        if (! $part['applicable']) {
+            throw new IssuanceBlocked('TERM_NOT_AVAILABLE', 'وثيقة الفصل الأول متاحة لطلاب السنتين الأولى والثانية فقط.');
+        }
+        if ($part['missing'] !== []) {
+            throw new IssuanceBlocked('S1_MARKS_NOT_APPROVED', 'درجات الفصل الأول لم تُعتمد بعد في: ' . implode('، ', $part['missing']), ['subjects' => $part['missing']]);
         }
     }
 
@@ -142,7 +160,7 @@ class IssuanceGate
                 $label = (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key);
                 throw new IssuanceBlocked('SIGNATORY_MISSING', "لا يمكن الإصدار: الموقّع «{$label}» غير مُعرَّف في إعدادات الموقّعين.", ['slot_key' => $key]);
             }
-            $out[] = ['slot_key' => $key, 'title' => $title, 'name' => $name, 'show_name' => $showName, 'show_title' => $showTitle];
+            $out[] = ['slot_key' => $key, 'title' => $title, 'name' => $name, 'show_name' => $showName, 'show_title' => $showTitle, 'stamp' => ! ($type->code === 'TRANSFER_GENERAL_TRANSCRIPT' && $key === 'prepared_by')];
         }
 
         return $out;

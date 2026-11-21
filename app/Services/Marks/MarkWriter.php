@@ -182,7 +182,7 @@ class MarkWriter
                 $seen[$id] = true;
                 $n = $this->validator->normalise($cell);
                 if ($n['value'] !== null) {
-                    $this->validator->assertWithinMax($n['value'], $marks[$id]->max_value);
+                    $this->validator->assertWithinMax($n['value'], $marks[$id]->max_value, $sheet->source === MarkSheet::SOURCE_ENTRY);
                 }
                 $out[] = ['mark' => $marks[$id], 'status' => $n['status'], 'value' => $n['value'], 'expected' => (int) $cell['expected_version']];
             } catch (InvalidMarkInput $e) {

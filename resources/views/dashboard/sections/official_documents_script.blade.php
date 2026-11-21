@@ -12,11 +12,11 @@
         };
 
         return {
-            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', enrollments: [], enrollmentId: '',
+            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', term: 'YEAR', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
-            batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
+            batch: { type: '', round: 'FIRST', term: 'YEAR', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
             archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
@@ -129,7 +129,7 @@
                 const b = this.batch;
                 if (!b.selected.length || b.selected.length > 200) { b.message = 'اختر من 1 إلى 200 طالب.'; return; }
                 b.message = ''; b.busy = true; b.status = null;
-                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, student_ids: b.selected.slice() });
+                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, term: b.type === 'TRANSFER_PASS_FORM' ? b.term : 'YEAR', student_ids: b.selected.slice() });
                 b.busy = false;
                 if (!r.ok) { b.message = r.data.message || 'تعذّر إرسال الدفعة.'; return; }
                 b.roundName = ({ FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'الامتحان الخاص', SUPPLEMENTARY: 'امتحان الملحق' })[b.round] || '';
@@ -257,7 +257,7 @@
                 this.issuedPrinted = true;
                 await this.loadArchive();
             },
-            body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
+            body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.documentType === 'TRANSFER_PASS_FORM') b.term = this.term; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
             async preflight() {
                 this.issued = null; this.checked = false; this.reasons = [];
                 if (!this.student || !this.documentType) return;

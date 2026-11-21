@@ -97,7 +97,10 @@ final class PolicyShapeValidator
             $out[] = new Violation(Violation::ERROR, 'second_round.excused_absence_treatment', 'POLICY_VALUE_INVALID', 'معاملة الغياب بعذر يجب أن تكون دورًا ثانياً أو امتحاناً خاصاً.');
         }
         $failOutcome = $p['second_round']['fail_outcome'] ?? null;
-        if ($failOutcome !== null && ! in_array($failOutcome, ['REPEAT_YEAR_ANY_FAIL', 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL'], true)) {
+        if ($failOutcome === 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL') {
+            // retired option: already-published versions still compute it (EligibilityEvaluator), but no new draft may hold it
+            $out[] = new Violation(Violation::ERROR, 'second_round.fail_outcome', 'POLICY_VALUE_INVALID', 'هذه السياسة لم تعد متاحة. اختر: يعيد السنة عند أي رسوب.');
+        } elseif ($failOutcome !== null && $failOutcome !== 'REPEAT_YEAR_ANY_FAIL') {
             $out[] = new Violation(Violation::ERROR, 'second_round.fail_outcome', 'POLICY_VALUE_INVALID', 'نتيجة رسوب الدور الثاني غير معروفة.');
         }
 

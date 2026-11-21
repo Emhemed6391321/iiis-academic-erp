@@ -505,6 +505,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // US1: sheets and raw-mark entry. Permission middleware runs first; branch scope and the diploma exam are checked in the controllers.
         Route::get('/sheets', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'index'])->middleware('permission:marks.view');
         Route::post('/sheets', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'store'])->middleware('permission:marks.enter|marks.enter_diploma');
+        Route::post('/sheets/bulk', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'storeBulk'])->middleware('permission:marks.enter|marks.enter_diploma');
+        Route::post('/sheets/approve-bulk', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'approveBulk'])->middleware('permission:marks.approve_branch');
         Route::get('/sheets/{id}', [\App\Http\Controllers\Api\Marks\MarkSheetController::class, 'show'])->whereNumber('id')->middleware('permission:marks.view');
         Route::post('/sheets/{id}/marks', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'save'])->whereNumber('id')->middleware('permission:marks.enter|marks.enter_diploma');
         // US2 entry modes: by-student (several sheets, one transaction) and roster sync
@@ -517,6 +519,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
 
         // US4: central approval queue (HQ only; branch roles are also refused in the controller).
         Route::get('/central/queue', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'queue'])->middleware('permission:marks.approve_central');
+        Route::post('/central/sheets/approve-bulk', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'approveBulk'])->middleware('permission:marks.approve_central');
         Route::post('/central/sheets/{id}/approve', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'approve'])->whereNumber('id')->middleware('permission:marks.approve_central');
         Route::post('/central/sheets/{id}/return', [\App\Http\Controllers\Api\Marks\CentralApprovalController::class, 'return'])->whereNumber('id')->middleware('permission:marks.approve_central');
         // US6: seat numbers (branch generation, central diploma numbering) and the committee's confidential numbers
@@ -555,7 +558,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // /results/*, /rounds/*, /releases/*, /appeals/*, /enrollment-changes/*, /rollover/*, /recompute-runs/*
 
         // US1: compute with the rule engine, list, enrollment detail. No route accepts a result value (Principle V).
-        Route::post('/results/compute', [\App\Http\Controllers\Api\Results\ResultController::class, 'compute'])->middleware('permission:results.compute');
+        Route::post('/results/compute', [\App\Http\Controllers\Api\Results\ResultController::class, 'compute'])->middleware(['throttle:results-compute', 'permission:results.compute']);
         Route::get('/results', [\App\Http\Controllers\Api\Results\ResultController::class, 'index'])->middleware('permission:results.view');
         Route::get('/results/enrollments/{id}', [\App\Http\Controllers\Api\Results\ResultController::class, 'show'])->whereNumber('id')->middleware('permission:results.view');
         // US1 / Q-003b: recompute after a rule-set change only by explicit central request -> preview -> approval -> apply
@@ -617,7 +620,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/rollover/runs/{id}/items', [$rollover, 'items'])->whereNumber('id')->middleware('permission:rollover.plan');
         Route::get('/rollover/runs/{id}/reconciliation', [$rollover, 'reconciliation'])->whereNumber('id')->middleware('permission:rollover.plan');
         Route::post('/rollover/runs/{id}/start', [$rollover, 'start'])->whereNumber('id')->middleware('permission:rollover.run');
-        Route::post('/rollover/runs/{id}/advance', [$rollover, 'advance'])->whereNumber('id')->middleware('permission:rollover.run');
+        Route::post('/rollover/runs/{id}/advance', [$rollover, 'advance'])->whereNumber('id')->middleware(['throttle:rollover-advance', 'permission:rollover.run']);
         Route::post('/rollover/runs/{id}/pause', [$rollover, 'pause'])->whereNumber('id')->middleware('permission:rollover.run');
         Route::post('/rollover/runs/{id}/cancel', [$rollover, 'cancel'])->whereNumber('id')->middleware('permission:rollover.run');
         Route::post('/rollover/runs/{id}/revert', [$rollover, 'revert'])->whereNumber('id')->middleware('permission:rollover.override');
@@ -628,7 +631,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // N-2 / M-20: Intisab renewal (pending list; confirm one / several). enrollment_changes.request is the branch registration-side permission (no new code).
         $renewal = \App\Http\Controllers\Api\Rollover\IntisabRenewalController::class;
         Route::get('/rollover/intisab/pending', [$renewal, 'pending'])->middleware('permission:enrollment_changes.request|rollover.plan');
-        Route::post('/rollover/intisab/confirm', [$renewal, 'confirmMany'])->middleware('permission:enrollment_changes.request|enrollment_changes.decide');
+        Route::post('/rollover/intisab/confirm', [$renewal, 'confirmMany'])->middleware(['throttle:intisab-confirm', 'permission:enrollment_changes.request|enrollment_changes.decide']);
         Route::post('/rollover/intisab/{id}/confirm', [$renewal, 'confirm'])->whereNumber('id')->middleware('permission:enrollment_changes.request|enrollment_changes.decide');
         Route::get('/rollover/years/{id}/status', [$yearClose, 'status'])->whereNumber('id')->middleware('permission:year.close');
         Route::post('/rollover/years/{id}/close', [$yearClose, 'close'])->whereNumber('id')->middleware('permission:year.close');
@@ -673,6 +676,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         $reports = \App\Http\Controllers\Api\ReportController::class;
         $settings = \App\Http\Controllers\Api\ReportSettingController::class;
         Route::get('/catalog', [$reports, 'catalog']);
+        Route::get('/overview', \App\Http\Controllers\Api\Reports\OverviewController::class)->middleware('permission:' . \App\Services\Reports\ReportRegistry::VIEW_PERMISSIONS);
         Route::get('/settings', [$settings, 'show'])->middleware('permission:reports.settings.manage');
         Route::put('/settings', [$settings, 'update'])->middleware('permission:reports.settings.manage');
         foreach ([
@@ -703,7 +707,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/periodic', [$periodic, 'save'])->middleware('permission:reports.stats.periodic.submit');
         Route::put('/periodic', [$periodic, 'save'])->middleware('permission:reports.stats.periodic.submit');
         // the same numbers as the screen, as a file (xlsx | pdf | print); the report's own permission is checked inside as well
-        Route::get('/{code}/export', [\App\Http\Controllers\Api\ReportExportController::class, 'export'])->where('code', '[a-z][a-z0-9.-]*')->middleware('permission:reports.export');
+        Route::get('/{code}/export', [\App\Http\Controllers\Api\ReportExportController::class, 'export'])->where('code', '[a-z][a-z0-9.-]*')->middleware(['throttle:reports-export', 'permission:reports.export']);
     });
 });
 

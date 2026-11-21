@@ -121,6 +121,10 @@ class MarksRouteInventoryTest extends TestCase
     {
         $offenders = [];
         foreach ($this->marksRoutes() as $route) {
+            // the JSON batch actions (open a level, approve several sheets) take ids, not files
+            if (preg_match('#(sheets/bulk|sheets/approve-bulk)$#', $route->uri())) {
+                continue;
+            }
             if (preg_match('#(upload|import|bulk|csv|xls|excel|file)#i', $route->uri())) {
                 $offenders[] = '/' . $route->uri();
             }

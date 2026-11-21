@@ -24,7 +24,7 @@ class DeadlineBannerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = Auth::user();
-        $now = Carbon::now();
+        $now = \App\Support\InstituteClock::now();
 
         if ($user && ! $user->hasGlobalAccessScope()) {
             $branchIds = $user->branch_id ? [(int) $user->branch_id] : [];

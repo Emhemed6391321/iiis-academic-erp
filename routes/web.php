@@ -40,6 +40,8 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     // Feature 004 (module marks_entry, closed by default): the mark-entry screen; data comes from /api/v1/marks.
     Route::get('/marks/sheets', [\App\Http\Controllers\Marks\SheetsListPageController::class, 'show'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.sheets');
+    Route::get('/marks/sheets/print-level', [\App\Http\Controllers\Marks\ReviewPrintPageController::class, 'level'])
+        ->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.print-level');
     Route::get('/marks/sheets/{id}', [\App\Http\Controllers\Marks\SheetPageController::class, 'show'])
         ->whereNumber('id')->middleware(['module.closed:marks_entry', 'permission:marks.view'])->name('marks.sheet');
     // US2: by-student entry screen
@@ -105,7 +107,7 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         return view('dashboard.index', [
             'initialSection'      => $request->query('section', 'dashboard'),
             'initialAction'       => $request->query('action', ''),
-            'initialCourseId'     => $request->query('course_id', $request->query('id', 1)),
+            'initialCourseId'     => max(1, (int) $request->query('course_id', $request->query('id', 1))),
             'initialSettingsTab'  => $request->query('tab', 'calendar'),
             'allAcademicYears'    => $allAcademicYears,
             'currentAcademicYear' => $currentAcademicYear,

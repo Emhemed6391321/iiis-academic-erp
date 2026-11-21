@@ -83,7 +83,7 @@ class CheckOperationalWindow
         $branchId = $user ? $user->branch_id : null;
 
         if (!$window->isOpenForBranch($branchId)) {
-            if (Carbon::now()->lt($window->start_at)) {
+            if (\App\Support\InstituteClock::now()->lt($window->start_at)) {
                 return $this->reject($request, $windowType, 'NOT_STARTED', 'لم تبدأ الفترة التشغيلية لهذه العملية بعد.', $window);
             }
 

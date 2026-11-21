@@ -61,7 +61,13 @@ class MarkWriterValidationTest extends TestCase
     {
         $v = new MarkInputValidator;
         $v->assertWithinMax('80.00', '80.00');
-        $v->assertWithinMax('5.00', null);
+        $v->assertWithinMax('5.00', null, false); // imported history carries no limit
+        try {
+            $v->assertWithinMax('5.00', null);
+            $this->fail('a cell without a rule must refuse a value');
+        } catch (InvalidMarkInput $e) {
+            $this->assertStringContainsString('لا توجد قاعدة', $e->getMessage());
+        }
         try {
             $v->assertWithinMax('80.01', '80.00');
             $this->fail('limit_exceeded expected');

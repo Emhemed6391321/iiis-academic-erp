@@ -75,7 +75,7 @@ class ReviewPrintTest extends MarksTestCase
         $this->actingAs($user)->getJson('/api/v1/admin/settings/all')->assertStatus(403);
         $data = $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$sheet->id}/review-print")->assertOk()->json('data');
 
-        $this->assertSame('عنوان رئيس القسم المعتمد', $data['signatures']['department_head']['title']);
+        $this->assertArrayNotHasKey('department_head', $data['signatures']);
         $this->assertSame('عنوان المدير المعتمد', $data['signatures']['branch_director']['title']);
     }
 
@@ -89,9 +89,10 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertStringContainsString('dir="rtl"', $html);
         $this->assertStringContainsString('lang="ar"', $html);
         $this->assertStringContainsString('@page', $html);
-        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان رئيس القسم المعتمد', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '27.5', 'window.print'] as $needle) {
+        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '27.5', 'window.print'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
+        $this->assertStringNotContainsString('عنوان رئيس القسم المعتمد', $html);
         foreach (['S1_EXAM', 'ABSENT_EXCUSED', 'CHEATING', 'draft'] as $code) {
             $this->assertStringNotContainsString($code, $html, "no raw code {$code} is visible");
         }

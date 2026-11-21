@@ -85,11 +85,24 @@
 
     <div class="card">
         <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف المنتظرة: ' + rows.length"></div>
+        <div style="margin-bottom:8px" x-show="rows.length > 0">
+            <button type="button" class="btn approve" id="bulk-approve" @click="askBulk()" :disabled="busy || selected.length === 0">اعتماد المحدد</button>
+            <span class="small" x-show="selected.length > 0" x-text="'المحدد: ' + selected.length"></span>
+        </div>
+        <div class="msg okm" x-show="bulkResult" x-text="bulkResult"></div>
+        <div class="msg err" x-show="bulkRefused.length > 0">
+            <div>تعذّر اعتماد هذه الكشوف:</div>
+            <ul style="margin:4px 0 0; padding-inline-start:20px">
+                <template x-for="r in bulkRefused" :key="r.id">
+                    <li x-text="r.label + ': ' + r.message"></li>
+                </template>
+            </ul>
+        </div>
         <div class="wrap">
             <table id="central-queue">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th><label><input type="checkbox" id="select-all" :checked="allSelected" @change="toggleAll($event.target.checked)"> تحديد الكل</label></th>
                         <th>الفرع</th>
                         <th>المرحلة</th>
                         <th>المقرر</th>
@@ -104,7 +117,7 @@
                 <tbody>
                     <template x-for="(row, idx) in rows" :key="row.id">
                         <tr>
-                            <td class="num" x-text="idx + 1"></td>
+                            <td class="num"><input type="checkbox" :checked="selected.includes(row.id)" @change="toggleOne(row.id, $event.target.checked)"> <span x-text="idx + 1"></span></td>
                             <td x-text="row.branch_name || '-'"></td>
                             <td x-text="row.level_name || '-'"></td>
                             <td x-text="row.subject_name || '-'"></td>
@@ -138,6 +151,14 @@
                 <button type="button" class="btn approve" @click="approve()" :disabled="busy" x-text="busy ? 'جارٍ الاعتماد...' : 'تأكيد الاعتماد'"></button>
             </div>
         </div>
+        <div class="dialog" x-show="dialog === 'bulk'" x-cloak>
+            <h2>اعتماد المحدد</h2>
+            <p x-text="'سيُعتمد ' + selected.length + ' كشفاً مركزياً.'"></p>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="closeDialog()" :disabled="busy">إلغاء</button>
+                <button type="button" class="btn approve" @click="approveBulk()" :disabled="busy" x-text="busy ? 'جارٍ الاعتماد...' : 'تأكيد الاعتماد'"></button>
+            </div>
+        </div>
         <div class="dialog" x-show="dialog === 'return'" x-cloak>
             <h2>إعادة إلى الفرع</h2>
             <p>سيُعاد كشف <b x-text="current.subject_name"></b> إلى الفرع <b x-text="current.branch_name"></b> لتعديله. اكتب سبب الإعادة (إلزامي):</p>
@@ -169,6 +190,43 @@ function centralQueuePage() {
         dialogError: '',
         current: {},
         reason: '',
+        selected: [],
+        bulkResult: '',
+        bulkRefused: [],
+
+        get allSelected() { return this.rows.length > 0 && this.selected.length === this.rows.length; },
+        toggleAll(on) { this.selected = on ? this.rows.map(r => r.id) : []; },
+        toggleOne(id, on) { this.selected = on ? [...this.selected, id] : this.selected.filter(x => x !== id); },
+        askBulk() { if (this.selected.length) { this.dialogError = ''; this.dialog = 'bulk'; } },
+
+        async approveBulk() {
+            this.busy = true;
+            const sent = this.rows.filter(r => this.selected.includes(r.id));
+            try {
+                const res = await fetch('/api/v1/marks/central/sheets/approve-bulk', {
+                    method: 'POST', headers: HEADERS, credentials: 'same-origin',
+                    body: JSON.stringify({ sheets: sent.map(r => ({ id: r.id, version: r.version })) })
+                });
+                const body = await res.json().catch(() => ({}));
+                this.dialog = '';
+                if (res.ok) {
+                    const d = body.data || { approved: [], refused: [] };
+                    const label = id => { const r = sent.find(x => x.id === id); return r ? (r.branch_name || '') + ' - ' + (r.subject_name || '') : '#' + id; };
+                    this.bulkResult = 'اعتُمد ' + d.approved.length + ' كشفاً.';
+                    this.bulkRefused = d.refused.map(r => ({ id: r.id, label: label(r.id), message: r.message }));
+                } else {
+                    this.bulkResult = '';
+                    this.errorMessage = this.explain(res.status, body);
+                }
+                this.selected = [];
+                await this.load();
+            } catch (e) {
+                this.dialog = '';
+                this.errorMessage = 'تعذّر الاتصال بالخادم. لم تُنفَّذ العملية، أعد المحاولة.';
+            } finally {
+                this.busy = false;
+            }
+        },
 
         periodLabel(key) { return PERIODS[key] || '-'; },
         roundLabel(key) { return ROUNDS[key] || '-'; },
@@ -183,6 +241,7 @@ function centralQueuePage() {
                 const body = await res.json().catch(() => ({}));
                 if (res.ok) {
                     this.rows = body.data || [];
+                    this.selected = this.selected.filter(id => this.rows.some(r => r.id === id));
                 } else {
                     this.errorMessage = this.explain(res.status, body);
                 }

@@ -333,7 +333,21 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertSame('2.5.11', SystemChangelog::latestPublishedVersion());
     }
 
-    public function test_release_2_15_0_is_seeded_last_and_requires_a_migration(): void
+    public function test_release_2_16_0_is_seeded_last_and_requires_a_migration(): void
+    {
+        $this->seed(\Database\Seeders\SystemChangelogSeeder::class);
+
+        $release = SystemChangelog::where('version', '2.16.0')->first();
+        $this->assertNotNull($release, 'Changelog 2.16.0 is missing');
+        $this->assertTrue((bool) $release->requires_migration);
+        $this->assertGreaterThan(SystemChangelog::where('version', '2.15.0')->value('deployed_at'), $release->deployed_at);
+        $sop = (string) file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        foreach (['SOP-STU-17', 'SOP-STU-18', 'SOP-STU-19', 'SOP-STU-20'] as $code) {
+            $this->assertSame(1, substr_count($sop, "code: '$code'"));
+        }
+    }
+
+    public function test_release_2_15_0_is_seeded_and_requires_a_migration(): void
     {
         $this->seed(\Database\Seeders\SystemChangelogSeeder::class);
 

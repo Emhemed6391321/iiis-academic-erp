@@ -61,10 +61,18 @@ class MarkInputValidator
         return ['status' => Mark::VALUE, 'value' => $this->twoDecimals($cell['value'])];
     }
 
-    /** @throws InvalidMarkInput when the value exceeds the frozen maximum (null maximum = no limit) */
-    public function assertWithinMax(string $value, ?string $max): void
+    /**
+     * @param  bool  $ruleRequired  false only for imported history, whose cells never carry a limit
+     *
+     * @throws InvalidMarkInput when the value exceeds the frozen maximum, or the cell has no maximum because the year has no rule for it
+     */
+    public function assertWithinMax(string $value, ?string $max, bool $ruleRequired = true): void
     {
         if ($max === null) {
+            if ($ruleRequired) {
+                throw new InvalidMarkInput(self::NO_RULE_MESSAGE);
+            }
+
             return;
         }
         if ($this->hundredths($value) > $this->hundredths($max)) {
@@ -73,6 +81,8 @@ class MarkInputValidator
             throw new InvalidMarkInput("الدرجة المدخلة أكبر من الحد الأعلى المسموح ({$shown}).", InvalidMarkInput::LIMIT_EXCEEDED);
         }
     }
+
+    public const NO_RULE_MESSAGE = 'لا توجد قاعدة لصفة قيد هذا الطالب في قواعد هذا العام؛ لا تُرصد له درجة.';
 
     private function twoDecimals(mixed $raw): string
     {

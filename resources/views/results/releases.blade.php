@@ -111,6 +111,7 @@
                     <button class="btn" id="btn-announce" type="button" data-id="{{ $summary['id'] }}">إعلان النتائج وبدء مهلة الطعون</button>
                 @endif
             </div>
+            @if(!empty($summary['reopened_at']) && $summary['state'] === 'NONE')<p class="small" data-reopened>أُعيد فتح الإعلان بعد تعديل درجة. أعد الاحتساب ثم اطلب الاعتماد من جديد. ({{ \Illuminate\Support\Carbon::parse($summary['reopened_at'])->format('Y-m-d') }})</p>@endif
             @if($summary['state'] === 'BRANCH_READY')<p class="small">النتائج مبدئية إلى حين الاعتماد المركزي.</p>@endif
         </div>
 
@@ -185,7 +186,7 @@
                     <td>{{ $r['round_label'] }}</td>
                     <td class="num">{{ $r['students'] }}</td>
                     <td class="num">{{ $r['passed'] }}</td>
-                    <td><span class="badge {{ $r['state'] === 'BRANCH_READY' ? 'warn' : 'ok' }}">{{ $r['state_label'] }}</span></td>
+                    <td><span class="badge {{ $r['state'] === 'BRANCH_READY' ? 'warn' : 'ok' }}">{{ $r['state_label'] }}</span>@if(!empty($r['reopened_at']) && $r['state'] === 'NONE')<div class="small">أُعيد فتح الإعلان بعد تعديل درجة ({{ \Illuminate\Support\Carbon::parse($r['reopened_at'])->format('Y-m-d') }})</div>@endif</td>
                     <td>{{ $r['decision_number'] ?? '-' }}</td>
                     <td>
                         @if($canApprove && $r['state'] === 'BRANCH_READY')

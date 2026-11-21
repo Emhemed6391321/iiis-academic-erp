@@ -70,6 +70,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Wall-clock zone of the stored operational window times (see App\Support\InstituteClock).
+    'institute_timezone' => env('INSTITUTE_TIMEZONE', 'Africa/Tripoli'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

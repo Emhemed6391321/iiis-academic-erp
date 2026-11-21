@@ -7,6 +7,24 @@
     <tr><th>{{ ($p['unit_word'] ?? '') !== '' ? $p['unit_word'] : 'القسم' }}</th><td>{{ $p['enrollment']['section'] }}</td><th>رقم الجلوس</th><td>{{ $p['student']['seat_no'] }}</td></tr>
 </table>
 
+@if (($p['doc']['term'] ?? 'YEAR') === 'S1')
+<table class="grid" style="margin-top: 6px;">
+    <thead>
+        <tr><th>م</th><th>المادة</th><th>أعمال الفصل</th><th>الامتحان</th><th>المجموع</th><th>الدرجة العظمى للفصل</th><th>الحالة</th></tr>
+    </thead>
+    <tbody>
+        @foreach ($p['rows'] as $row)
+            <tr data-row="subject">
+                <td class="num">{{ $row['no'] }}</td><td>{{ $row['subject'] }}</td><td class="num">{{ $row['coursework'] }}</td><td class="num">{{ $row['exam'] }}</td>
+                <td class="num">{{ $row['total'] }}</td><td class="num">{{ $row['max'] }}</td><td class="center">{{ $row['status'] }}</td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>
+@if ($p['totals']['result'] !== '')
+<table class="grid" style="margin-top: 6px;"><tr><th>النتيجة</th><td><strong>{{ $p['totals']['result'] }}</strong></td></tr></table>
+@endif
+@else
 <table class="grid" style="margin-top: 6px;">
     <thead>
         <tr>
@@ -53,3 +71,4 @@
         <th>النتيجة العامة</th><td><strong>{{ $p['totals']['result'] }}</strong></td>
     </tr>
 </table>
+@endif

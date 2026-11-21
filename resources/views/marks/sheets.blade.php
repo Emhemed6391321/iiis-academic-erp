@@ -35,7 +35,7 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="sheetsListPage()" x-init="load()">
+<div class="page" x-data="sheetsListPage()" x-init="init()">
     <div class="bar">
         <h1>كشوف الرصد</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
@@ -103,6 +103,7 @@
                 <input type="text" id="new-teacher" x-model="form.teacher_name" maxlength="120">
             </label>
             <button type="button" class="btn" @click="create()" :disabled="busy">فتح الكشف</button>
+            <button type="button" class="btn sec" id="open-level" @click="openLevel()" :disabled="busy">فتح كل كشوف المرحلة</button>
         </div>
     </div>
     @endif
@@ -149,8 +150,27 @@
                     <template x-for="(label, key) in STATUSES" :key="key"><option :value="key" x-text="label"></option></template>
                 </select>
             </label>
+            <label>الدور
+                <select id="filter-round" x-model="filters.round" @change="load()">
+                    <option value="">كل الأدوار</option>
+                    @foreach ($rounds as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
+            <button type="button" class="btn sec" id="print-level" @click="printLevel()" :disabled="!filters.year || !filters.level || !filters.period">طباعة كشوف المرحلة</button>
+            @if ($canApprove)
+            <button type="button" class="btn sec" id="select-complete" @click="selectComplete()">تحديد كل المكتمل</button>
+            <button type="button" class="btn" id="approve-selected" @click="approveSelected()" :disabled="busy || selected.length === 0">اعتماد المحدد</button>
+            @endif
         </div>
+    </div>
+
+    <div class="msg okm" x-show="bulkResult" x-text="bulkResult"></div>
+    <div class="msg err" x-show="refusals.length">
+        <div>تعذّر التنفيذ لهذه الكشوف:</div>
+        <template x-for="r in refusals" :key="r.key"><div x-text="r.text"></div></template>
     </div>
 
     <div class="card">
@@ -160,6 +180,7 @@
             <table id="sheets-table">
                 <thead>
                     <tr>
+                        @if ($canApprove)<th></th>@endif
                         <th>#</th>
                         @if ($isGlobal)<th>الفرع</th>@endif
                         <th>العام الدراسي</th>
@@ -168,12 +189,14 @@
                         <th>فترة الرصد</th>
                         <th>الدور</th>
                         <th>الحالة</th>
+                        <th>الإنجاز</th>
                         <th>الإجراء</th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-for="(row, idx) in rows" :key="row.id">
                         <tr>
+                            @if ($canApprove)<td class="num"><input type="checkbox" :disabled="!approvable(row)" :checked="selected.includes(row.id)" @change="toggle(row.id)"></td>@endif
                             <td class="num" x-text="idx + 1"></td>
                             @if ($isGlobal)<td x-text="branches[row.branch_id] || '-'"></td>@endif
                             <td x-text="years[row.academic_year_id] || '-'"></td>
@@ -182,11 +205,12 @@
                             <td x-text="PERIODS[row.period_key] || '-'"></td>
                             <td x-text="ROUNDS[row.round] || '-'"></td>
                             <td x-text="STATUSES[row.status] || '-'"></td>
+                            <td class="num" x-text="'المُنجَز ' + row.filled_required + ' من ' + row.required"></td>
                             <td class="num"><a class="link" :href="'/marks/sheets/' + row.id">فتح الكشف</a></td>
                         </tr>
                     </template>
                     <tr x-show="!loading && rows.length === 0">
-                        <td colspan="{{ $isGlobal ? 9 : 8 }}" class="small">لا توجد كشوف مطابقة.</td>
+                        <td colspan="{{ 9 + ($isGlobal ? 1 : 0) + ($canApprove ? 1 : 0) }}" class="small">لا توجد كشوف مطابقة.</td>
                     </tr>
                 </tbody>
             </table>
@@ -208,7 +232,11 @@ function sheetsListPage() {
         total: 0,
         subjects: @json($subjects->pluck('default_name', 'id')),
         rows: [],
-        filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', period: '', status: '' },
+        filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', period: '', round: '', status: '' },
+        selected: [],
+        refusals: [],
+        bulkResult: '',
+        storageKey: 'marks.sheets.filters.{{ $userId }}',
         form: { branch_id: '', academic_year_id: '', study_level_id: '', subject_id: '', period_key: '', round: 'FIRST', teacher_name: '' },
         loading: false,
         busy: false,
@@ -221,7 +249,106 @@ function sheetsListPage() {
             return body.message || 'تعذّر تنفيذ العملية.';
         },
 
+        init() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+                if (saved && typeof saved === 'object') {
+                    Object.keys(this.filters).forEach((k) => { if (typeof saved[k] === 'string') { this.filters[k] = saved[k]; } });
+                }
+            } catch (e) { /* unreadable saved filters are ignored */ }
+            this.syncForm();
+            this.load();
+        },
+
+        syncForm() {
+            const f = this.filters;
+            this.form.academic_year_id = f.year;
+            this.form.study_level_id = f.level;
+            this.form.period_key = f.period;
+            if (f.round) { this.form.round = f.round; }
+            if (f.branch_id) { this.form.branch_id = f.branch_id; }
+        },
+
+        approvable(row) {
+            return ['draft', 'returned'].includes(row.status) && row.source === 'ENTRY' && row.required === row.filled_required;
+        },
+
+        toggle(id) {
+            this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : this.selected.concat([id]);
+        },
+
+        selectComplete() {
+            this.selected = this.rows.filter((r) => this.approvable(r)).map((r) => r.id);
+        },
+
+        printLevel() {
+            const f = this.filters;
+            const q = new URLSearchParams({ year: f.year, level: f.level, period: f.period, round: f.round || 'FIRST' });
+            if (f.branch_id) { q.set('branch', f.branch_id); }
+            window.open('/marks/sheets/print-level?' + q.toString(), '_blank');
+        },
+
+        async openLevel() {
+            this.errorMessage = '';
+            this.notice = '';
+            this.refusals = [];
+            const f = this.form;
+            if (!f.academic_year_id || !f.study_level_id || !f.period_key) {
+                this.errorMessage = 'اختر العام والمرحلة وفترة الرصد.';
+                return;
+            }
+            const payload = { academic_year_id: +f.academic_year_id, study_level_id: +f.study_level_id, period_key: f.period_key, round: f.round };
+            if (f.branch_id) { payload.branch_id = +f.branch_id; }
+            this.busy = true;
+            try {
+                const res = await fetch('/api/v1/marks/sheets/bulk', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify(payload) });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                this.notice = 'فُتح ' + body.created + ' كشفاً، و' + body.existing + ' كانت مفتوحة.';
+                this.refusals = (body.refused || []).map((r) => ({ key: 's' + r.subject_id, text: (r.subject_name || '') + ': ' + r.message }));
+                this.filters.year = f.academic_year_id;
+                this.filters.level = f.study_level_id;
+                this.filters.period = f.period_key;
+                await this.load();
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async approveSelected() {
+            const chosen = this.rows.filter((r) => this.selected.includes(r.id));
+            if (!chosen.length) { return; }
+            if (!window.confirm('سيُعتمد ' + chosen.length + ' كشفاً وتُقفل. لا تُعدَّل بعد ذلك إلا بطلب فك اعتماد.')) { return; }
+            this.errorMessage = '';
+            this.bulkResult = '';
+            this.refusals = [];
+            this.busy = true;
+            try {
+                const res = await fetch('/api/v1/marks/sheets/approve-bulk', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify({ sheets: chosen.map((r) => ({ id: r.id, version: r.version })) }) });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                this.bulkResult = 'اعتُمد ' + body.approved.length + ' كشفاً.';
+                const byId = {};
+                this.rows.forEach((r) => { byId[r.id] = r; });
+                this.refusals = (body.refused || []).map((r) => {
+                    const row = byId[r.id];
+                    return { key: 'r' + r.id, text: (row ? (this.subjects[row.subject_id] || '') + ' - ' + (this.PERIODS[row.period_key] || '') : 'كشف ' + r.id) + ': ' + r.message };
+                });
+                this.selected = [];
+                await this.load();
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
+            } finally {
+                this.busy = false;
+            }
+        },
+
         async load() {
+            try { localStorage.setItem(this.storageKey, JSON.stringify(this.filters)); } catch (e) { /* storage may be blocked */ }
+            this.syncForm();
+            this.selected = [];
             this.loading = true;
             this.errorMessage = '';
             const q = new URLSearchParams();

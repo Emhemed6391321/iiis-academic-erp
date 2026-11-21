@@ -152,7 +152,7 @@ class AssessmentPeriodController extends Controller
             $branchId,
             $yearId,
             $request->filled('level') ? (int) $request->input('level') : null,
-            $request->filled('at') ? Carbon::parse((string) $request->input('at')) : null,
+            $request->filled('at') ? \App\Support\InstituteClock::parse((string) $request->input('at')) : null,
         );
 
         return $this->ok('', $result);

@@ -36,7 +36,7 @@ class DocumentPayloadBuilder
     /**
      * @return array<string, mixed>
      */
-    public function build(DocumentType $type, DocumentTemplate $template, Student $student, ?StudentEnrollment $enrollment, CarbonInterface $issuedAt, ?string $round = null): array
+    public function build(DocumentType $type, DocumentTemplate $template, Student $student, ?StudentEnrollment $enrollment, CarbonInterface $issuedAt, ?string $round = null, string $term = 'YEAR'): array
     {
         $config = (array) $template->config;
         $branch = $student->branch ?? null;
@@ -100,7 +100,9 @@ class DocumentPayloadBuilder
         ];
 
         if (in_array($type->code, self::RESULT_TYPES, true) && $enrollment !== null) {
-            $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
+            $payload = $term === 'S1'
+                ? $this->withFirstSemester($payload, $enrollment)
+                : $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
         }
 
         return $payload;
@@ -117,6 +119,17 @@ class DocumentPayloadBuilder
     }
 
     /** @param  array<string, mixed>  $payload */
+    private function withFirstSemester(array $payload, StudentEnrollment $enrollment): array
+    {
+        $part = app(Payloads\FirstSemesterResult::class)->compute($enrollment);
+        $payload['doc']['term'] = 'S1';
+        $payload['doc']['title'] = 'وثيقة نجاح - الفصل الدراسي الأول';
+        $payload['rows'] = $part['rows'];
+        $payload['totals'] = ['result' => $part['all_passed'] ? 'ناجح في الفصل الأول' : ''];
+
+        return $payload;
+    }
+
     private function withPassForm(array $payload, StudentEnrollment $enrollment, string $round, array $config): array
     {
         $part = $this->passForms->build((int) $enrollment->id, $round, (string) $enrollment->enrollment_type, $config);
@@ -151,6 +164,8 @@ class DocumentPayloadBuilder
                 'name' => (string) ($row['name'] ?? ''),
                 'show_name' => (bool) ($row['show_name'] ?? true),
                 'show_title' => (bool) ($row['show_title'] ?? true),
+                // a blank box for the hand stamp next to every signature except the section head on the transfer general sheet
+                'stamp' => ! ($type->code === 'TRANSFER_GENERAL_TRANSCRIPT' && $key === 'prepared_by'),
             ];
         }
 

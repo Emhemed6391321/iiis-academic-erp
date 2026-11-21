@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Branch;
 use App\Models\OperationalWindow;
 use App\Models\OperationalWindowException;
+use App\Support\InstituteClock;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -42,8 +43,8 @@ final class AssessmentPeriodService
             $window = $this->windowOf($year->id, $periodKey);
             $old = $this->snapshot($window);
 
-            $start = array_key_exists('start_at', $attributes) ? Carbon::parse($attributes['start_at']) : $window->start_at;
-            $end = array_key_exists('end_at', $attributes) ? Carbon::parse($attributes['end_at']) : $window->end_at;
+            $start = array_key_exists('start_at', $attributes) ? InstituteClock::parse((string) $attributes['start_at']) : $window->start_at;
+            $end = array_key_exists('end_at', $attributes) ? InstituteClock::parse((string) $attributes['end_at']) : $window->end_at;
             $active = array_key_exists('is_active', $attributes) ? (bool) $attributes['is_active'] : (bool) $window->is_active;
             $scope = $attributes['level_scope'] ?? $window->level_scope;
 
@@ -130,7 +131,7 @@ final class AssessmentPeriodService
     {
         $this->assertYearOpen((int) $window->academic_year_id);
         $reason = $this->reason($reason, 'سبب التمديد');
-        $extendedUntil = Carbon::parse($until);
+        $extendedUntil = InstituteClock::parse($until);
         if (! Branch::whereKey($branchId)->exists()) {
             throw new AcademicYearException('BRANCH_NOT_FOUND', 'الفرع غير موجود.');
         }

@@ -10,7 +10,7 @@ use RuntimeException;
  */
 class IssuanceBlocked extends RuntimeException
 {
-    public const CODES = ['RESULTS_NOT_APPROVED', 'SIGNATORY_MISSING', 'NO_TEMPLATE', 'WRONG_BRANCH', 'NOT_ENROLLED', 'SCOPE_FORBIDDEN'];
+    public const CODES = ['RESULTS_NOT_APPROVED', 'SIGNATORY_MISSING', 'NO_TEMPLATE', 'WRONG_BRANCH', 'NOT_ENROLLED', 'SCOPE_FORBIDDEN', 'S1_MARKS_NOT_APPROVED', 'TERM_NOT_AVAILABLE', 'TERM_NOT_SUPPORTED'];
 
     public function __construct(public readonly string $errorCode, string $messageAr, public readonly array $context = [])
     {

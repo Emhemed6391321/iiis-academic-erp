@@ -66,7 +66,7 @@ class YearPolicyEndpointTest extends AcademicTestCase
             $this->savePolicy($id, $policy, $rv++)->assertOk();
             $this->assertSame($treatment, $this->stored($id)['second_round']['excused_absence_treatment']);
         }
-        foreach (['REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL', 'REPEAT_YEAR_ANY_FAIL'] as $outcome) {
+        foreach (['REPEAT_YEAR_ANY_FAIL'] as $outcome) {
             $policy['second_round']['fail_outcome'] = $outcome;
             $this->savePolicy($id, $policy, $rv++)->assertOk();
             $this->assertSame($outcome, $this->stored($id)['second_round']['fail_outcome']);
@@ -74,6 +74,9 @@ class YearPolicyEndpointTest extends AcademicTestCase
 
         $bad = $policy;
         $bad['second_round']['excused_absence_treatment'] = 'IGNORE';
+        $this->savePolicy($id, $bad, $rv)->assertStatus(422)->assertJsonPath('code', 'POLICY_INVALID');
+        $bad = $policy;
+        $bad['second_round']['fail_outcome'] = 'REPEAT_YEAR_IF_UNEXCUSED_ABSENT_AND_FAIL';
         $this->savePolicy($id, $bad, $rv)->assertStatus(422)->assertJsonPath('code', 'POLICY_INVALID');
         $bad = $policy;
         $bad['second_round']['fail_outcome'] = 'EXPEL';

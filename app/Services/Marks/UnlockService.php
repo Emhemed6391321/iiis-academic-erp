@@ -128,7 +128,7 @@ class UnlockService
         }
         $n = $this->validator->normalise(['expected_version' => 1, 'status' => $status, 'value' => $hasValue ? $value : null]);
         if ($n['value'] !== null) {
-            $this->validator->assertWithinMax($n['value'], $mark->max_value);
+            $this->validator->assertWithinMax($n['value'], $mark->max_value, MarkSheet::withoutGlobalScopes()->whereKey($mark->mark_sheet_id)->value('source') === MarkSheet::SOURCE_ENTRY);
         }
         if ($n['status'] === $mark->entry_status && ($n['value'] === null ? $mark->raw_value === null : ($mark->raw_value !== null && abs((float) $mark->raw_value - (float) $n['value']) < 0.0001))) {
             throw new InvalidMarkInput('الدرجة المطلوبة مطابقة للدرجة الحالية؛ لا حاجة لفك الاعتماد.');

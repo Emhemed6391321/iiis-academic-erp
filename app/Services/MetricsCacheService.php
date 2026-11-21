@@ -128,7 +128,7 @@ class MetricsCacheService
                 ->where('is_active', true)
                 ->get()
                 ->map(function ($w) {
-                    $now = Carbon::now();
+                    $now = \App\Support\InstituteClock::now();
                     $isOpen = $now->between($w->start_at, $w->end_at);
                     $diff = $now->diff($w->end_at);
                     return [

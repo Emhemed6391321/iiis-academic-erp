@@ -182,9 +182,9 @@ class RuleSetController extends Controller
         if (! $request->user()?->hasGlobalAccessScope()) {
             return $this->fail(self::CENTRAL_ONLY, 403);
         }
-        $validator = Validator::make($request->all(), ['file' => 'required|file|extensions:xlsx|max:2048'], [
+        $validator = Validator::make($request->all(), ['file' => 'required|file|extensions:xlsx|mimetypes:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip|max:2048'], [
             'file.required' => 'اختر ملف النموذج.', 'file.file' => 'الملف المرفوع غير صالح.',
-            'file.extensions' => 'الملف يجب أن يكون بصيغة xlsx.', 'file.max' => 'حجم الملف أكبر من 2 ميغابايت.',
+            'file.extensions' => 'الملف يجب أن يكون بصيغة xlsx.', 'file.mimetypes' => 'الملف يجب أن يكون بصيغة xlsx.', 'file.max' => 'حجم الملف أكبر من 2 ميغابايت.',
         ]);
         if ($validator->fails()) {
             return $this->fail($validator->errors()->first(), 422);

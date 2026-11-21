@@ -118,6 +118,6 @@ class RegistrationRoutingService
             return null;
         }
 
-        return Carbon::now()->lt($window->start_at) ? 'NOT_STARTED' : 'CLOSED';
+        return \App\Support\InstituteClock::now()->lt($window->start_at) ? 'NOT_STARTED' : 'CLOSED';
     }
 }

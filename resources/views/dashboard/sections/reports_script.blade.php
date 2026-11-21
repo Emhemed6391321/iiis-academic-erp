@@ -35,12 +35,25 @@ window.reportsScreen = function (boot) {
         years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary, canSubmit: boot.canSubmit, canSettings: boot.canSettings, subjects: boot.subjects, settings: { outlier_threshold: '', export_row_cap: '', periodic_due_days: '' }, settingsMsg: '', periodicMsg: '',
         pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '', classes: {} },
         catalog: [], code: '', busy: false, error: '', result: null,
+        ov: { year: '', data: null, busy: false, error: '', open: {} },
         f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
 
         reportsInit: function () {
             var self = this;
-            this.$watch('currentSection', function (v) { if (v === 'reports') self.loadCatalog(); });
-            if (this.currentSection === 'reports') this.loadCatalog();
+            this.$watch('currentSection', function (v) { if (v === 'reports') { self.loadCatalog(); self.ovLoad(); } });
+            if (this.currentSection === 'reports') { this.loadCatalog(); this.ovLoad(); }
+        },
+        ovLoad: async function () {
+            this.ov.busy = true; this.ov.error = '';
+            var res = await this.api('overview', { year: this.ov.year });
+            this.ov.busy = false;
+            if (res.ok) { this.ov.data = res.data.data; } else { this.ov.data = null; this.ov.error = this.message(res); }
+        },
+        ovOpen: function (link) {
+            if (link.kind === 'url') { window.location.href = link.url; return; }
+            this.code = link.code; this.reportsPick();
+            if (this.ov.data) this.f.academic_year_id = this.ov.data.year.id;
+            this.reportsRun(1);
         },
         loadCatalog: async function () {
             if (this.catalog.length) return;

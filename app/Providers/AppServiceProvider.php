@@ -57,6 +57,14 @@ class AppServiceProvider extends ServiceProvider
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('account-admin|' . ($request->user()?->id ?? $request->ip()));
         });
 
+        // Heavy result/rollover/report actions: one bucket each per user.
+        foreach (['results-compute' => 6, 'rollover-advance' => 60, 'reports-export' => 30, 'intisab-confirm' => 20] as $name => $perMinute) {
+            \Illuminate\Support\Facades\RateLimiter::for($name, function (\Illuminate\Http\Request $request) use ($name, $perMinute) {
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute($perMinute)->by($name . '|' . ($request->user()?->id ?? $request->ip()))
+                    ->response(fn () => response()->json(['message' => 'تجاوزت عدد الطلبات المسموح. أعد المحاولة بعد دقيقة.'], 429));
+            });
+        }
+
         // Feature 006: global ceiling on the public verification endpoint (the per-client throttle stays on the route).
         \Illuminate\Support\Facades\RateLimiter::for('verify-global', function () {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('documents.verify_global_per_minute', 600))->by('verify-global');

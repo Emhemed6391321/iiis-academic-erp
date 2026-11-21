@@ -52,7 +52,7 @@ class DocumentIssuanceService
         $student = Student::withoutGlobalScopes()->findOrFail($request->studentId);
         $enrollment = $request->enrollmentId ? StudentEnrollment::withoutGlobalScopes()->findOrFail($request->enrollmentId) : null;
 
-        return $this->gate->check($type, $student, $enrollment, $request->round, $actor);
+        return $this->gate->check($type, $student, $enrollment, $request->round, $actor, $request->term);
     }
 
     /** A section user issues only for students of their sections (the controller answers 404 first; a batch lists the student as refused). */
@@ -78,7 +78,7 @@ class DocumentIssuanceService
         $student = Student::withoutGlobalScopes()->findOrFail($request->studentId);
         $enrollment = $request->enrollmentId ? StudentEnrollment::withoutGlobalScopes()->findOrFail($request->enrollmentId) : null;
 
-        $gate = $this->gate->check($type, $student, $enrollment, $request->round, $actor);
+        $gate = $this->gate->check($type, $student, $enrollment, $request->round, $actor, $request->term);
         $enrollment = $gate->enrollment;
         $year = $enrollment?->academicYear ?? AcademicYear::current();
         $serialYear = $year ? (int) Carbon::parse($year->start_date)->year : (int) now()->year;
@@ -89,13 +89,14 @@ class DocumentIssuanceService
             'enrollment_id' => $enrollment?->id,
             'academic_year_id' => $year?->id,
             'round' => $gate->round,
+            'term' => $gate->term === 'S1' ? 'S1' : null,
             'issued_by' => $actor->id,
             'supersedes_id' => $supersedes?->id,
         ], fn ($v) => $v !== null));
 
         $path = null;
         try {
-            $payload = $this->payloads->build($type, $gate->template, $student, $enrollment, now(), $gate->round);
+            $payload = $this->payloads->build($type, $gate->template, $student, $enrollment, now(), $gate->round, $gate->term);
             $payload['signatories'] = $gate->signatories;
             $payload['doc']['serial'] = $document->serial_label;
             $payload['doc']['qr_svg'] = $this->qr->svg(route('document.verify', ['uuid' => $document->document_uuid]));
@@ -171,7 +172,7 @@ class DocumentIssuanceService
         }
         $type = DocumentType::query()->findOrFail($old->document_type_id);
 
-        return $this->issue(new IssueRequest($type->code, (int) $old->student_id, $old->enrollment_id ? (int) $old->enrollment_id : null, $old->round), $actor, $old, $reason);
+        return $this->issue(new IssueRequest($type->code, (int) $old->student_id, $old->enrollment_id ? (int) $old->enrollment_id : null, $old->round, [], $old->term === 'S1' ? 'S1' : 'YEAR'), $actor, $old, $reason);
     }
 
     private function markReissued(IssuedDocument $supersedes, IssuedDocument $new, User $actor, string $reason): void
