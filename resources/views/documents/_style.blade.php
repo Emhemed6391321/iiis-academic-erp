@@ -51,5 +51,12 @@
     .doc-foot .qr { width: 24mm; text-align: left; }
     .doc-foot .qr svg { width: 22mm; height: 22mm; }
 
+    /* prose documents and the context box of the sheets */
+    .prose { font-size: 12.5pt; line-height: 2.3; text-align: justify; margin: 14px 6px; }
+    .prose strong { color: #075985; }
+    .ctx { background: #f0f9ff; border: 0.8px solid #bae6fd; border-right: 3px solid #0ea5e9; margin-bottom: 6px; }
+    .ctx td { padding: 4px 8px; }
+    .ctx strong { color: #075985; }
+
     .watermark { position: fixed; top: 50%; left: 50%; width: 120mm; height: 120mm; margin: -60mm 0 0 -60mm; opacity: 0.045; z-index: -1; }
 </style>

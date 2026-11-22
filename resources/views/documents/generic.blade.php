@@ -1,35 +1,8 @@
 {{-- Generic official document (feature 006, stub until the family templates of US1/US4/US5). It prints values; it never computes any. --}}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{{ $p['doc']['title'] }} {{ $p['doc']['serial'] }}</title>
-<style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: {{ config('documents.font_family') }}, 'Segoe UI', Tahoma, sans-serif; font-size: 12pt; direction: rtl; text-align: right; }
-    table { width: 100%; border-collapse: collapse; }
-    td, th { padding: 3px 6px; }
-    .grid td, .grid th { border: 1px solid #444; }
-    .center { text-align: center; }
-    .title { font-size: 16pt; font-weight: bold; margin: 10px 0; }
-    .muted { color: #555; font-size: 10pt; }
-</style>
-</head>
-<body>
-<table>
-    <tr>
-        <td class="center">
-            <div>{{ $p['header']['gov'] }}</div>
-            <div>{{ $p['header']['ministry'] }}</div>
-            <div>{{ $p['header']['department'] }}</div>
-            <div>{{ $p['header']['institute'] }}</div>
-        </td>
-    </tr>
-</table>
-
-<div class="center title">{{ $p['doc']['title'] }}</div>
+@extends('documents._layout')
+@section('body')
 @if (($p['doc']['intro'] ?? '') !== '')
-    <p>{{ $p['doc']['intro'] ?? '' }}</p>
+    <p class="prose">{{ $p['doc']['intro'] ?? '' }}</p>
 @endif
 
 <table class="grid">
@@ -43,42 +16,11 @@
 <table class="grid">
     @foreach ($p['rows'] as $row)
         <tr>
-            <td>{{ $row['no'] ?? '' }}</td>
+            <td class="num">{{ $row['no'] ?? '' }}</td>
             <td>{{ $row['subject'] ?? '' }}</td>
-            <td>{{ $row['total'] ?? '' }}</td>
+            <td class="num">{{ $row['total'] ?? '' }}</td>
         </tr>
     @endforeach
 </table>
 @endif
-
-<table style="margin-top: 24px;">
-    <tr>
-        @foreach ($p['signatories'] as $signatory)
-            <td class="center">
-                @if ($signatory['show_title'])
-                    <div>{{ $signatory['title'] }}</div>
-                @endif
-                @if ($signatory['show_name'])
-                    <div>{{ $signatory['name'] }}</div>
-                @endif
-                <div style="height: 40px;"></div>
-                @if (! empty($signatory['stamp']))
-                    <div style="border: 1px dashed #777; width: 70px; height: 70px; margin: 4px auto 0;"></div>
-                @endif
-            </td>
-        @endforeach
-    </tr>
-</table>
-
-<table style="margin-top: 16px;">
-    <tr>
-        <td class="muted">
-            <div>الرقم التسلسلي: {{ $p['doc']['serial'] }}</div>
-            <div>تاريخ الإصدار: <span class="num">{{ $p['doc']['issued_hijri'] }}</span> هـ / <span class="num">{{ $p['doc']['issued_gregorian'] }}</span> م</div>
-            <div>{{ $p['footer']['text'] }}</div>
-        </td>
-        <td style="width: 110px;">{!! $p['doc']['qr_svg'] !!}</td>
-    </tr>
-</table>
-</body>
-</html>
+@endsection

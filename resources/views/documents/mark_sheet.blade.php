@@ -1,6 +1,6 @@
 @extends('documents._sheet_layout')
 @section('context')
-<table>
+<table class="ctx">
     <tr>
         <td>المادة: <strong>{{ $p['context']['subject'] }}</strong></td>
         <td>المرحلة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>

@@ -1,8 +1,11 @@
 <div class="sheet">
-    <div class="head">
-        <div class="l1">{{ $print['institute']['supervising_body'] }} - {{ $print['institute']['department_body'] }}</div>
-        <div class="l2">{{ $print['institute']['name'] }}</div>
-    </div>
+    <table class="head">
+        <tr>
+            <td style="width: 38%;"><div class="l1">{{ $print['institute']['supervising_body'] }}</div><div class="l1">{{ $print['institute']['department_body'] }}</div></td>
+            <td style="width: 24%;">@include('documents._logo')</td>
+            <td style="width: 38%;"><div class="l2">{{ $print['institute']['name'] }}</div></td>
+        </tr>
+    </table>
     <h1>كشف رصد الدرجات للمراجعة</h1>
 
     <table class="meta">
