@@ -71,6 +71,11 @@ abstract class PassFormTestCase extends DocumentsTestCase
     /** @return array<string, mixed> */
     protected function body(StudentEnrollment $e, string $type = 'TRANSFER_PASS_FORM', array $more = []): array
     {
+        // diploma and grade-3 documents are for year-3 students only (IssuanceGate LEVEL_MISMATCH): move the fixture there
+        if (str_starts_with($type, 'DIPLOMA_') || str_starts_with($type, 'GRADE3_')) {
+            DB::table('student_enrollments')->where('id', $e->id)->update(['study_year_id' => $this->level(3)->id]);
+        }
+
         return ['document_type' => $type, 'student_id' => $e->student_id, 'enrollment_id' => $e->id] + $more;
     }
 }

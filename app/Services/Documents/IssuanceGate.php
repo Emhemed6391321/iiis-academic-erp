@@ -27,6 +27,13 @@ class IssuanceGate
 
     private const SEVERE_LEVELS = ['LEVEL_3', 'LEVEL_4', 'EXPULSION'];
 
+    /** The study year (level_order) each result document belongs to: transfer documents for years 1-2, diploma and grade 3 for year 3. */
+    private const TYPE_LEVELS = [
+        'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2],
+        'DIPLOMA_GENERAL_TRANSCRIPT' => [3], 'DIPLOMA_PASS_STATEMENT' => [3], 'DIPLOMA_PASS_FORM' => [3],
+        'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
+    ];
+
     public function __construct(private readonly ResultGate $resultGate, private readonly ResultsReadModel $results) {}
 
     /**
@@ -54,6 +61,9 @@ class IssuanceGate
         }
 
         $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
+        if ($term !== 'S1') { // the first-semester form has its own year check (TERM_NOT_AVAILABLE)
+            $this->assertLevelMatches($type, $enrollment);
+        }
         $this->assertCleanConductRecord($type, $student);
         $template = $type->publishedTemplate($enrollment?->academic_year_id ? (int) $enrollment->academic_year_id : null);
         if ($template === null) {
@@ -97,6 +107,21 @@ class IssuanceGate
         }
 
         return $enrollment;
+    }
+
+    /** A transfer document is for years 1-2, a diploma or grade-3 document for year 3 only. */
+    private function assertLevelMatches(DocumentType $type, ?StudentEnrollment $enrollment): void
+    {
+        $levels = self::TYPE_LEVELS[$type->code] ?? null;
+        if ($levels === null || $enrollment === null) {
+            return;
+        }
+        $level = (int) \App\Models\StudyYear::query()->whereKey($enrollment->study_year_id)->value('level_order');
+        if (! in_array($level, $levels, true)) {
+            throw new IssuanceBlocked('LEVEL_MISMATCH', $levels === [3]
+                ? 'هذه الوثيقة لطلاب السنة الثالثة فقط.'
+                : 'هذه الوثيقة لطلاب السنتين الأولى والثانية فقط.');
+        }
     }
 
     /** The good-conduct certificate is never issued over a severe violation in the student's record (same rule as the legacy flow). */
