@@ -50,8 +50,9 @@ class DocumentPayloadBuilder
 
         $replace = [
             '{level}' => (string) ($level?->name ?? ''),
-            '{year_hijri}' => $yearHijri,
-            '{year_gregorian}' => $yearGregorian,
+            // inside a plain-text title the years are wrapped in LTR isolates (U+2066 .. U+2069) so "2026-2027" is not shown reversed
+            '{year_hijri}' => $this->ltr($yearHijri),
+            '{year_gregorian}' => $this->ltr($yearGregorian),
             '{branch_name}' => $branchName,
             '{enrollment_type}' => $enrollment?->enrollment_type === 'INTISAB' ? 'انتساب' : 'نظامي',
         ];
@@ -181,6 +182,12 @@ class DocumentPayloadBuilder
     }
 
     /** '1448-1449' (the academic year label) to its first Hijri year, in Latin digits. */
+    /** Wraps a number in LTR isolates for plain text inside right-to-left lines; empty stays empty. */
+    private function ltr(string $value): string
+    {
+        return $value === '' ? '' : "\u{2066}{$value}\u{2069}";
+    }
+
     private function yearHijri(?string $label): string
     {
         return $label ? (string) strtr(explode('-', $label)[0], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']) : '';

@@ -1,0 +1,55 @@
+{{-- Shared look of the official documents and the operational sheets: IBM Plex Sans Arabic, sky-blue accents, numbers left to right.
+     Tables only (no flex/grid) so mPDF and the browser print the same page. --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    @page { size: A4; margin: 9mm 10mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: 'IBM Plex Sans Arabic', {{ config('documents.font_family') }}, 'Segoe UI', Tahoma, sans-serif; font-size: 10pt; line-height: 1.55; color: #0f172a; direction: rtl; text-align: right; margin: 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 3px 6px; vertical-align: middle; }
+    .center { text-align: center; }
+    .muted { color: #64748b; font-size: 8.5pt; }
+    .num { direction: ltr; unicode-bidi: isolate; }
+    td.num, th.num { text-align: center; }
+
+    /* header */
+    .doc-head td { padding: 0; }
+    .doc-head .gov { font-size: 9.5pt; font-weight: 600; color: #0c4a6e; line-height: 1.7; }
+    .doc-head .inst { font-size: 11pt; font-weight: 700; color: #075985; line-height: 1.5; }
+    .doc-head .meta { font-size: 8.5pt; color: #334155; line-height: 1.8; }
+    .doc-head .meta b { color: #0369a1; font-weight: 600; }
+    .doc-head img { width: 26mm; height: 26mm; }
+    .rule { border-top: 2.5px solid #0ea5e9; margin: 5px 0 0; }
+    .rule-thin { border-top: 0.8px solid #7dd3fc; margin: 2px 0 8px; }
+
+    /* title */
+    .title { text-align: center; margin: 4px 0 10px; }
+    .title span { display: inline-block; font-size: 15pt; font-weight: 700; color: #075985; padding: 3px 22px; border-bottom: 2.5px solid #0ea5e9; }
+
+    /* tables */
+    .grid { margin-top: 6px; }
+    .grid td, .grid th { border: 0.8px solid #bae6fd; }
+    .grid th { background: #e0f2fe; color: #0c4a6e; font-weight: 600; }
+    .grid thead th { background: #0284c7; color: #ffffff; border-color: #0284c7; text-align: center; }
+    .grid tbody tr:nth-child(even) td { background: #f0f9ff; }
+    .grid .result th { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+    .grid .result td { background: #e0f2fe; color: #075985; font-weight: 700; font-size: 11pt; }
+
+    /* signatures */
+    .sign td { padding: 0 6px; vertical-align: top; }
+    .sign .who { font-weight: 600; color: #0c4a6e; }
+    .sign .name { color: #0f172a; }
+    .sign .line { border-bottom: 0.8px dotted #64748b; height: 34px; margin: 0 18% 0; }
+    .sign .stamp { border: 1px dashed #38bdf8; border-radius: 50%; width: 24mm; height: 24mm; margin: 6px auto 0; }
+    .sign .stamp-label { color: #94a3b8; font-size: 7.5pt; margin-top: 2px; }
+
+    /* footer */
+    .doc-foot { margin-top: 10px; border-top: 0.8px solid #7dd3fc; }
+    .doc-foot td { padding-top: 6px; vertical-align: middle; }
+    .doc-foot .qr { width: 24mm; text-align: left; }
+    .doc-foot .qr svg { width: 22mm; height: 22mm; }
+
+    .watermark { position: fixed; top: 50%; left: 50%; width: 120mm; height: 120mm; margin: -60mm 0 0 -60mm; opacity: 0.045; z-index: -1; }
+</style>

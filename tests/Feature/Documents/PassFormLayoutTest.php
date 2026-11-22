@@ -23,6 +23,10 @@ class PassFormLayoutTest extends PassFormTestCase
         $this->assertStringContainsString('النسبة المئوية', $html);
         $this->assertStringContainsString('النتيجة العامة', $html);
         $this->assertSame(1, substr_count($html, 'data-signature'));
+        // the logo travels inside the archived bytes, the font is IBM Plex, and numbers sit in left-to-right spans
+        $this->assertStringContainsString('src="data:image/png;base64,', $html);
+        $this->assertStringContainsString("'IBM Plex Sans Arabic'", $html);
+        $this->assertMatchesRegularExpression('/<span class="num">[^<]+<\/span> هـ/u', $html);
         $this->assertDoesNotMatchRegularExpression('/display:\s*(flex|grid|none)|hidden/i', $html);
         $this->assertDoesNotMatchRegularExpression('/\b(PROMOTED|FAILED|GRADUATED|REGULAR|INTISAB|PASS)\b/', strip_tags($html), 'no raw codes');
     }

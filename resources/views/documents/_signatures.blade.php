@@ -1,30 +1,33 @@
-{{-- Signatories (from the SERVER payload), space for the live signature and stamp, issue date, serial and the QR slot. --}}
-<table style="margin-top: 14px;">
+{{-- Signatories (from the SERVER payload), space for the live signature and stamp, then the footer with the serial and the QR. --}}
+<table class="sign" style="margin-top: 16px;">
     <tr>
         @foreach ($p['signatories'] as $signatory)
             <td class="center" data-signature="{{ $signatory['slot_key'] }}">
                 @if ($signatory['show_title'])
-                    <div>{{ $signatory['title'] }}</div>
+                    <div class="who">{{ $signatory['title'] }}</div>
                 @endif
                 @if ($signatory['show_name'])
-                    <div>{{ $signatory['name'] }}</div>
+                    <div class="name">{{ $signatory['name'] }}</div>
                 @endif
-                <div style="height: 38px;"></div>
+                <div class="line"></div>
                 @if (! empty($signatory['stamp']))
-                    <div style="border: 1px dashed #777; width: 70px; height: 70px; margin: 4px auto 0;"></div>
+                    <div class="stamp"></div>
+                    <div class="stamp-label">الختم</div>
                 @endif
             </td>
         @endforeach
     </tr>
 </table>
 
-<table style="margin-top: 10px;">
+<table class="doc-foot">
     <tr>
         <td class="muted">
-            <div>الرقم التسلسلي: <span class="num">{{ $p['doc']['serial'] }}</span></div>
-            <div>تاريخ الإصدار: {{ $p['doc']['issued_hijri'] }} هـ / {{ $p['doc']['issued_gregorian'] }} م</div>
-            <div>{{ $p['footer']['text'] }}</div>
+            <div>الرقم التسلسلي: <span class="num">{{ $p['doc']['serial'] }}</span> &nbsp;|&nbsp; تاريخ الإصدار: <span class="num">{{ $p['doc']['issued_hijri'] }}</span> هـ / <span class="num">{{ $p['doc']['issued_gregorian'] }}</span> م</div>
+            <div>للتحقق من صحة الوثيقة امسح الرمز.</div>
+            @if (($p['footer']['text'] ?? '') !== '')
+                <div>{{ $p['footer']['text'] }}</div>
+            @endif
         </td>
-        <td style="width: 100px;" data-qr="verify">{!! $p['doc']['qr_svg'] !!}</td>
+        <td class="qr" data-qr="verify">{!! $p['doc']['qr_svg'] !!}</td>
     </tr>
 </table>

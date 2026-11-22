@@ -34,9 +34,9 @@
 
 <table class="grid">
     <tr><th>الاسم</th><td>{{ $p['student']['full_name'] }}</td><th>اسم الأم</th><td>{{ $p['student']['mother_name'] }}</td></tr>
-    <tr><th>الجنسية</th><td>{{ $p['student']['nationality'] }}</td><th>تاريخ الميلاد</th><td>{{ $p['student']['birth_date'] }}</td></tr>
-    <tr><th>الرقم الوطني / جواز السفر</th><td>{{ $p['student']['national_or_passport'] }}</td><th>رقم القيد</th><td>{{ $p['student']['academic_number'] ?? '' }}</td></tr>
-    <tr><th>السنة الدراسية</th><td>{{ $p['enrollment']['level'] }}</td><th>العام الدراسي</th><td>{{ $p['enrollment']['year_hijri'] }} هـ / {{ $p['enrollment']['year_gregorian'] }} م</td></tr>
+    <tr><th>الجنسية</th><td>{{ $p['student']['nationality'] }}</td><th>تاريخ الميلاد</th><td><span class="num">{{ $p['student']['birth_date'] }}</span></td></tr>
+    <tr><th>الرقم الوطني / جواز السفر</th><td><span class="num">{{ $p['student']['national_or_passport'] }}</span></td><th>رقم القيد</th><td><span class="num">{{ $p['student']['academic_number'] ?? '' }}</span></td></tr>
+    <tr><th>السنة الدراسية</th><td>{{ $p['enrollment']['level'] }}</td><th>العام الدراسي</th><td><span class="num">{{ $p['enrollment']['year_hijri'] }}</span> هـ / <span class="num">{{ $p['enrollment']['year_gregorian'] }}</span> م</td></tr>
 </table>
 
 @if (count($p['rows']) > 0)
@@ -74,7 +74,7 @@
     <tr>
         <td class="muted">
             <div>الرقم التسلسلي: {{ $p['doc']['serial'] }}</div>
-            <div>تاريخ الإصدار: {{ $p['doc']['issued_hijri'] }} هـ / {{ $p['doc']['issued_gregorian'] }} م</div>
+            <div>تاريخ الإصدار: <span class="num">{{ $p['doc']['issued_hijri'] }}</span> هـ / <span class="num">{{ $p['doc']['issued_gregorian'] }}</span> م</div>
             <div>{{ $p['footer']['text'] }}</div>
         </td>
         <td style="width: 110px;">{!! $p['doc']['qr_svg'] !!}</td>
