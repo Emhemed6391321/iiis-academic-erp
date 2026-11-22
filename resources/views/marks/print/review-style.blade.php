@@ -1,4 +1,4 @@
-        @page { size: A4 portrait; margin: 14mm 12mm; }
+        @page { size: A4 portrait; margin: 20mm; }
         * { box-sizing: border-box; }
         body { font-family: 'IBM Plex Sans Arabic', Cairo, Tahoma, Arial, sans-serif; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; margin: 0; line-height: 1.5; font-size: 13px; }
         .sheet { max-width: 190mm; margin: 0 auto; padding: 8px; }

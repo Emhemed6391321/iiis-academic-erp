@@ -1,5 +1,5 @@
 {{-- Signatories (from the SERVER payload), space for the live signature and stamp, then the footer with the serial and the QR. --}}
-<table class="sign" style="margin-top: 16px;">
+<table class="sign" style="margin-top: 10px;">
     <tr>
         @foreach ($p['signatories'] as $signatory)
             <td class="center" data-signature="{{ $signatory['slot_key'] }}">
