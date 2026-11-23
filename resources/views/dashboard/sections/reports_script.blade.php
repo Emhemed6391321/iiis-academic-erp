@@ -38,8 +38,35 @@ window.reportsScreen = function (boot) {
         ov: { year: '', data: null, busy: false, error: '', open: {} },
         f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
 
+        rpRestore: function () {
+            if (!window.PageState) return;
+            var s = window.PageState.restore('dash.reports', { code: '', academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: '', round: '', include_preliminary: '', byBranch: '', names: '', ov_year: '' });
+            var has = function (list, id) { return id === '' || list.some(function (x) { return String(x.id) === String(id); }); };
+            var f = this.f;
+            ['academic_year_id', 'year_from', 'year_to'].forEach(function (k) { if (has(this.years, s[k])) f[k] = s[k]; }, this);
+            if (has(this.levels, s.study_level_id)) f.study_level_id = s.study_level_id;
+            if (has(this.subjects, s.subject_id)) f.subject_id = s.subject_id;
+            if (this.branches.length && has(this.branches, s.branch_id)) f.branch_id = s.branch_id;
+            if (s.enrollment_type === 'REGULAR' || s.enrollment_type === 'INTISAB') f.enrollment_type = s.enrollment_type;
+            if (['ALL', 'MALE', 'FEMALE'].indexOf(s.gender) !== -1) f.gender = s.gender;
+            if (['FIRST', 'SECOND', 'SPECIAL', 'SUPPLEMENTARY'].indexOf(s.round) !== -1) f.round = s.round;
+            if (this.canPreliminary) f.include_preliminary = s.include_preliminary === 'true';
+            f.byBranch = s.byBranch === 'true' && this.branches.length > 0;
+            f.names = s.names === 'true';
+            if (has(this.years, s.ov_year)) this.ov.year = s.ov_year;
+            this.rpSavedCode = s.code;
+        },
+        rpRemember: function () {
+            if (!window.PageState) return;
+            var f = this.f;
+            window.PageState.save('dash.reports', { code: this.code, academic_year_id: f.academic_year_id, year_from: f.year_from, year_to: f.year_to, branch_id: f.branch_id, study_level_id: f.study_level_id, subject_id: f.subject_id, enrollment_type: f.enrollment_type, gender: f.gender, round: f.round, include_preliminary: f.include_preliminary, byBranch: f.byBranch, names: f.names, ov_year: this.ov.year }, { url: false });
+        },
         reportsInit: function () {
             var self = this;
+            this.rpRestore();
+            this.$watch('f', function () { self.rpRemember(); });
+            this.$watch('code', function () { self.rpRemember(); });
+            this.$watch('ov.year', function () { self.rpRemember(); });
             this.$watch('currentSection', function (v) { if (v === 'reports') { self.loadCatalog(); self.ovLoad(); } });
             if (this.currentSection === 'reports') { this.loadCatalog(); this.ovLoad(); }
         },
@@ -59,6 +86,7 @@ window.reportsScreen = function (boot) {
             if (this.catalog.length) return;
             var res = await this.api('catalog', {});
             if (res.ok) this.catalog = (res.data.data && res.data.data.reports) || [];
+            if (this.rpSavedCode && !this.code && this.catalog.some(function (r) { return r.code === this.rpSavedCode; }, this)) this.code = this.rpSavedCode;
             if (this.canSettings) this.loadSettings();
         },
         reportsPick: function () { this.result = null; this.error = ''; },

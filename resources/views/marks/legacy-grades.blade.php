@@ -41,6 +41,15 @@
         <h1>الدرجات القديمة (للقراءة)</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.legacy-grades', 'steps' => [
+        'اختر العام الدراسي، وللإدارة العامة اختر الفرع أيضاً؛ تبقى الاختيارات محفوظة.',
+        'اقرأ الجدول: لكل سطر الطالب والمقرر والفصل والدور والدرجات.',
+        'ضيّق العرض ببحث الاسم أو المقرر، أو بالمرحلة أو الدور.',
+        'إن زادت السجلات عن صفحة، استعمل «السابق» و«التالي».',
+    ], 'tips' => [
+        'الشاشة للقراءة فقط ولا تعدّل أي درجة.',
+        'البحث والمرحلة والدور يعملان على الصفحة المعروضة فقط.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام هذه الشاشة.</div></noscript>
 
@@ -52,7 +61,7 @@
     <div class="card" id="legacy-filters">
         <div class="filters">
             <label>العام الدراسي
-                <select id="filter-year" x-model="year" @change="page = 1; loadGrades()">
+                <select id="filter-year" x-model="year" @change="page = 1; saveState(); loadGrades()">
                     <option value="">اختر العام</option>
                     <template x-for="y in years" :key="y.academic_year_id">
                         <option :value="y.academic_year_id" x-text="y.name + ' - ' + (y.read_only ? 'قديم' : 'جديد')"></option>
@@ -61,7 +70,7 @@
             </label>
             @if ($isHq)
                 <label>الفرع
-                    <select id="filter-branch" x-model="branchId" @change="page = 1; loadGrades()">
+                    <select id="filter-branch" x-model="branchId" @change="page = 1; saveState(); loadGrades()">
                         <option value="">كل الفروع</option>
                         @foreach ($branches as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -71,6 +80,22 @@
             @else
                 <div class="small">الفرع: <b>{{ $ownBranch?->name }}</b></div>
             @endif
+            <label>بحث
+                <input type="text" id="filter-search" x-model="search" @input="saveState()" placeholder="الطالب أو المقرر">
+            </label>
+            <label>المرحلة
+                <select id="filter-level" x-model="levelFilter" @change="saveState()">
+                    <option value="">كل المراحل</option>
+                    <template x-for="(name, id) in LEVELS" :key="id"><option :value="id" x-text="name"></option></template>
+                </select>
+            </label>
+            <label>الدور
+                <select id="filter-round" x-model="roundFilter" @change="saveState()">
+                    <option value="">الكل</option>
+                    <option value="FIRST">الدور الأول</option>
+                    <option value="SECOND">الدور الثاني</option>
+                </select>
+            </label>
             <button type="button" class="btn sec" @click="loadGrades()" :disabled="loading || !year">تحديث</button>
         </div>
         <div class="small" style="margin-top:6px" x-show="systemLabel">
@@ -96,7 +121,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="row in rows" :key="row.grade_id">
+                    <template x-for="row in visibleRows" :key="row.grade_id">
                         <tr>
                             <td x-text="row.student_name || '-'"></td>
                             <td x-text="BRANCHES[row.branch_id] || '-'"></td>
@@ -113,7 +138,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="year && !loading && !rows.length"><td colspan="8" class="small">لا توجد درجات قديمة لهذا الاختيار.</td></tr>
+                    <tr x-show="year && !loading && !visibleRows.length"><td colspan="8" class="small">لا توجد درجات قديمة لهذا الاختيار.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -135,6 +160,10 @@ function legacyGradesPage() {
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', returned: 'معاد للتصحيح', central_approved: 'معتمد مركزياً' };
 
     return {
+        LEVELS,
+        search: '',
+        levelFilter: '',
+        roundFilter: '',
         years: [],
         rows: [],
         year: '',
@@ -147,6 +176,14 @@ function legacyGradesPage() {
         loading: false,
         errorMessage: '',
 
+        get visibleRows() {
+            const q = this.search.trim().toLowerCase();
+            return this.rows.filter(r => (!q || String(r.student_name || '').toLowerCase().includes(q) || String(r.course_name || '').toLowerCase().includes(q))
+                && (!this.levelFilter || String(r.study_year_id) === this.levelFilter)
+                && (!this.roundFilter || (r.round === 'SECOND' ? 'SECOND' : 'FIRST') === this.roundFilter));
+        },
+        saveState() { PageState.save('marks.legacy-grades', { year: this.year, branch: this.branchId, q: this.search, level: this.levelFilter, round: this.roundFilter }); },
+
         get pages() { return Math.max(1, Math.ceil(this.total / this.perPage)); },
 
         termLabel(t) { return ({ S1: 'الأول', S2: 'الثاني' })[t] || t || '-'; },
@@ -155,12 +192,15 @@ function legacyGradesPage() {
         statusLabel(s) { return STATUSES[s] || 'غير معروفة'; },
 
         async init() {
+            const f = PageState.restore('marks.legacy-grades', { year: '', branch: '', q: '', level: '', round: '' });
+            this.year = f.year; this.branchId = f.branch; this.search = f.q; this.levelFilter = f.level; this.roundFilter = f.round;
             this.loading = true;
             try {
                 const res = await fetch('/api/v1/marks/legacy/years', { headers: HEADERS, credentials: 'same-origin' });
                 const json = await res.json().catch(() => ({}));
                 if (res.ok && json.success) {
                     this.years = json.data || [];
+                    if (this.year && !this.years.some(y => String(y.academic_year_id) === this.year)) { this.year = ''; }
                 } else {
                     this.errorMessage = json.message || 'تعذر تحميل الأعوام الدراسية.';
                 }
@@ -169,6 +209,7 @@ function legacyGradesPage() {
             } finally {
                 this.loading = false;
             }
+            if (this.year) { await this.loadGrades(); }
         },
 
         go(p) { this.page = Math.min(Math.max(1, p), this.pages); this.loadGrades(); },

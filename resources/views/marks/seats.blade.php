@@ -35,11 +35,20 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="seatsPage()" x-init="load()">
+<div class="page" x-data="seatsPage()" x-init="restoreState(); load()">
     <div class="bar">
         <h1>أرقام الجلوس</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.seats', 'steps' => [
+        'اختر العام الدراسي، وللإدارة العامة اختر الفرع أيضاً؛ تبقى الاختيارات محفوظة.',
+        'راجع جدول المراحل: عدد الطلبة، والحاصلون على رقم، ومن بلا رقم.',
+        'اضغط «توليد الأرقام» بجانب المرحلة لترقيم من بلا رقم.',
+        'من «طباعة القوائم» اختر المرحلة ثم اضغط «قائمة المرشحين».',
+    ], 'tips' => [
+        'التوليد لا يغيّر رقماً صدر من قبل.',
+        'يُقفل نمط الترقيم عند صدور أول رقم.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام هذه الشاشة.</div></noscript>
 
@@ -50,7 +59,7 @@
     <div class="card" id="seats-filters">
         <div class="filters">
             <label>العام الدراسي
-                <select id="filter-year" x-model="year" @change="load()">
+                <select id="filter-year" x-model="year" @change="saveState(); load()">
                     @foreach ($years as $y)
                         <option value="{{ $y->id }}">{{ $y->name }}</option>
                     @endforeach
@@ -58,7 +67,7 @@
             </label>
             @if ($isHq)
                 <label>الفرع
-                    <select id="filter-branch" x-model="branchId" @change="load()">
+                    <select id="filter-branch" x-model="branchId" @change="saveState(); load()">
                         <option value="">اختر الفرع</option>
                         @foreach ($branches as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -68,6 +77,21 @@
             @else
                 <div class="small">الفرع: <b>{{ $ownBranch?->name }}</b></div>
             @endif
+            <label>المرحلة
+                <select id="filter-level" x-model="levelFilter" @change="saveState()">
+                    <option value="">كل المراحل</option>
+                    @foreach ($levels as $lv)
+                        <option value="{{ $lv->id }}">{{ $lv->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الحالة
+                <select id="filter-seat-status" x-model="statusFilter" @change="saveState()">
+                    <option value="">الكل</option>
+                    <option value="missing">فيها طلبة بلا رقم</option>
+                    <option value="done">مرقّمة بالكامل</option>
+                </select>
+            </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
         </div>
     </div>
@@ -85,7 +109,7 @@
                     <tr><th>المرحلة</th><th>عدد الطلبة</th><th>الحاصلون على رقم</th><th>بلا رقم</th><th>الإجراء</th></tr>
                 </thead>
                 <tbody>
-                    <template x-for="row in levels" :key="row.level_id">
+                    <template x-for="row in visibleLevels" :key="row.level_id">
                         <tr>
                             <td x-text="row.level_name"></td>
                             <td class="num" x-text="row.total"></td>
@@ -105,7 +129,7 @@
         <h2>طباعة القوائم</h2>
         <div class="filters">
             <label>المرحلة
-                <select id="print-level" x-model="printLevel">
+                <select id="print-level" x-model="printLevel" @change="saveState()">
                     <option value="">اختر المرحلة</option>
                     @foreach ($levels as $lv)
                         <option value="{{ $lv->id }}">{{ $lv->name }}</option>
@@ -164,6 +188,8 @@ function seatsPage() {
         year: @json($currentYearId ? (string) $currentYearId : ''),
         branchId: '',
         printLevel: '',
+        levelFilter: '',
+        statusFilter: '',
         levels: [],
         branchPattern: {},
         centralPattern: {},
@@ -174,6 +200,19 @@ function seatsPage() {
         busy: false,
         errorMessage: '',
         notice: '',
+
+        get visibleLevels() {
+            return this.levels.filter(r => (!this.levelFilter || String(r.level_id) === this.levelFilter)
+                && (!this.statusFilter || (this.statusFilter === 'missing' ? r.total - r.numbered > 0 : r.total > 0 && r.total - r.numbered === 0)));
+        },
+
+        restoreState() {
+            const f = PageState.restore('marks.seats', { year: this.year, branch: '', level: '', status: '', print: '' });
+            this.year = f.year; this.branchId = f.branch; this.levelFilter = f.level; this.statusFilter = f.status; this.printLevel = f.print;
+        },
+        saveState() {
+            PageState.save('marks.seats', { year: this.year, branch: this.branchId, level: this.levelFilter, status: this.statusFilter, print: this.printLevel });
+        },
 
         explain(status, body) {
             if (status === 403) { return 'ليست لديك صلاحية على هذه العملية.'; }

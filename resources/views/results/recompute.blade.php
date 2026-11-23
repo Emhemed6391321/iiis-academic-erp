@@ -38,8 +38,17 @@
 <div class="page">
     <div class="bar">
         <h1>إعادة الاحتساب</h1>
-        <a href="/results?year={{ $yearId }}" class="small">العودة إلى قائمة النتائج</a>
+        @include('partials.back-link', ['href' => '/results?year=' . $yearId, 'label' => 'العودة إلى النتائج'])
     </div>
+    @include('partials.page-guide', ['key' => 'results.recompute', 'steps' => [
+        'اختر العام الدراسي، وإن أردت فرعاً واحداً اختره من «الفرع».',
+        'اضغط «طلب معاينة»؛ المعاينة لا تغيّر أي نتيجة.',
+        'راجع الأعداد قبل وبعد، وجدول القيود التي يتغير حكمها.',
+        'اكتب ملاحظات الاعتماد (5 أحرف على الأقل) واضغط «اعتماد».',
+        'بعد الاعتماد اضغط «تطبيق» لتتغير النتائج المخزنة.',
+    ], 'tips' => [
+        'الاعتماد والتطبيق يظهران فقط لمن يملك صلاحية الاعتماد.',
+    ]])
     <div id="msg" role="status"></div>
 
     <div class="card">
@@ -118,8 +127,9 @@
         @if(count($changes) === 0)
             <p class="small">لا يتغير حكم أي قيد.</p>
         @else
+            <input type="search" id="change-search" placeholder="بحث باسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; margin-bottom:8px; min-width:220px;">
             <div class="wrap">
-                <table>
+                <table id="changes-table">
                     <thead><tr><th>الطالب</th><th>الرقم الأكاديمي</th><th>الدور</th><th>الحكم الحالي</th><th>الحكم بعد الاحتساب</th><th>مقررات متغيرة</th></tr></thead>
                     <tbody>
                     @foreach($changes as $c)
@@ -160,6 +170,35 @@
         } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
         button.disabled = false;
     }
+    function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+    const fy = document.getElementById('f-year'), fb = document.getElementById('f-branch');
+    if (fy && fb) {
+        const params = new URLSearchParams(location.search);
+        if (!params.has('run') && restoreOnce('results.recompute', '/results/recompute', { elements: { year: fy, branch: fb } }, ['year'])) return;
+        const saved = PageState.restore('results.recompute', { branch: '' });
+        if (saved.branch && Array.from(fb.options).some(o => o.value === saved.branch)) fb.value = saved.branch;
+        const keep = () => PageState.save('results.recompute', { year: fy.value, branch: fb.value }, { url: false });
+        keep(); fy.addEventListener('change', keep); fb.addEventListener('change', keep);
+    }
+    const cs = document.getElementById('change-search');
+    if (cs) cs.addEventListener('input', function () {
+        const t = cs.value.trim().toLowerCase();
+        document.querySelectorAll('#changes-table tbody tr').forEach(r => { r.style.display = !t || r.textContent.toLowerCase().includes(t) ? '' : 'none'; });
+    });
     const runId = {{ $run ? (int) $run['id'] : 'null' }};
     const form = document.getElementById('preview-form');
     if (form) form.addEventListener('submit', function (e) {

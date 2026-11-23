@@ -22,6 +22,18 @@
             </div>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.rule_editor', 'steps' => [
+    'اختر العام ثم الإصدار من أعلى الصفحة؛ لا يُعدَّل إلا الإصدار المسودة.',
+    'في «قواعد المقررات» اختر المستوى وصفة القيد (نظامي أو انتساب)، واستعمل البحث إن كثرت المقررات.',
+    'عدّل الخلايا ثم اضغط «حفظ القواعد المعدلة»؛ تظهر الأخطاء بالعربية تحت الخلية المعنية.',
+    'لرفع قواعد من ملف اضغط «تنزيل نموذج المقررات» وعبّئه ثم «رفع النموذج».',
+    'في «سياسة العام» حدّد طريقة احتساب أيام المهلة ومهلة التظلم ومعالجة الغياب بعذر وأدنى سن للانتساب، ثم «حفظ سياسة العام».',
+    'اضغط «تشغيل التحقق» قبل النشر من «قواعد الأعوام».',
+], 'tips' => [
+    'القواعد تُكتب لمقررات موجودة في «المقررات والشُّعب»؛ أضف المقرر هناك أولاً.',
+    'تظهر «تغييرات غير محفوظة» بجانب الأزرار حتى تحفظ.',
+]])
+
         @include('dashboard.partials.academic_notice', ['screen' => 'editor'])
 
         <div x-show="!ac.ed.versionId" class="text-center text-slate-400 font-bold text-xs py-8">اختر عاماً وإصداراً لعرض قواعده.</div>
@@ -48,12 +60,13 @@
             <div x-show="ac.ed.tab === 'rules'" class="space-y-4" data-ac-grid>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex gap-1.5" role="tablist" aria-label="المستوى">
-                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="Number(ac.ed.level) === lv ? 'bg-[#2b78a5] text-white' : 'border'" ><span x-text="'المستوى ' + lv"></span><span x-show="acLevelEmpty(lv)" data-ac-level-empty class="mr-1.5 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold">لم تُدخل قواعد</span></button></template>
+                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv; acSaveEditorFilter()" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="Number(ac.ed.level) === lv ? 'bg-[#2b78a5] text-white' : 'border'" ><span x-text="'المستوى ' + lv"></span><span x-show="acLevelEmpty(lv)" data-ac-level-empty class="mr-1.5 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold">لم تُدخل قواعد</span></button></template>
                     </div>
                     <div class="flex gap-1.5" role="tablist" aria-label="صفة القيد">
-                        <button type="button" role="tab" @click="ac.ed.type = 'REGULAR'" data-ac-type="REGULAR" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="ac.ed.type === 'REGULAR' ? 'bg-[#14268d] text-white' : 'border'">نظامي</button>
-                        <button type="button" role="tab" @click="ac.ed.type = 'INTISAB'" data-ac-type="INTISAB" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="ac.ed.type === 'INTISAB' ? 'bg-[#14268d] text-white' : 'border'">انتساب</button>
+                        <button type="button" role="tab" @click="ac.ed.type = 'REGULAR'; acSaveEditorFilter()" data-ac-type="REGULAR" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="ac.ed.type === 'REGULAR' ? 'bg-[#14268d] text-white' : 'border'">نظامي</button>
+                        <button type="button" role="tab" @click="ac.ed.type = 'INTISAB'; acSaveEditorFilter()" data-ac-type="INTISAB" class="px-3 py-1.5 rounded-xl text-xs font-black" :class="ac.ed.type === 'INTISAB' ? 'bg-[#14268d] text-white' : 'border'">انتساب</button>
                     </div>
+                    <input type="search" x-model="ac.ed.search" @input="acSaveEditorFilter()" data-ac-rule-search placeholder="بحث باسم المقرر أو رمزه" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <span class="text-[11px] text-slate-500" x-text="acDirtyCount() ? ('تغييرات غير محفوظة: ' + acDirtyCount() + ' قاعدة') : ''"></span>
                     @if($canEditRules)
                     <button type="button" data-ac-write="rules-save" x-show="acEditable()" @click="acSaveRules()" :disabled="ac.busy.editor || !acDirtyCount()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50 mr-auto">حفظ القواعد المعدلة</button>

@@ -42,13 +42,22 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="marksByStudentPage({{ (int) $enrollmentId }})" x-init="load()">
+<div class="page" x-data="marksByStudentPage({{ (int) $enrollmentId }})" x-init="restoreState(); load()">
     <div class="bar">
         <h1>الرصد بالطالب</h1>
         <div>
-            <a href="/" class="small">العودة إلى لوحة التحكم</a>
+            @include('partials.back-link', ['href' => '/marks/sheets', 'label' => 'العودة إلى كشوف الرصد'])
         </div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.by-student', 'steps' => [
+        'تأكد من اسم الطالب ورقمه الأكاديمي وعدّاد الغياب في أعلى الصفحة.',
+        'اختر فترة الرصد أو اكتب اسم المقرر لتضييق الجدول.',
+        'اختر الحالة واكتب الدرجة في خانة كل مقرر.',
+        'تُحفظ الدرجة بعد توقفك عن الكتابة لحظة، أو اضغط Enter، أو «حفظ الآن».',
+    ], 'tips' => [
+        'الخانة المعلَّمة بالأحمر مرفوضة: صحّح قيمتها ثم احفظ.',
+        'المقرر الذي عليه «الفترة مغلقة» لا تُعدَّل درجته.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة الرصد.</div></noscript>
 
@@ -75,12 +84,15 @@
         <div class="bar">
             <div class="small">
                 <label>فترة الرصد:
-                    <select x-model="periodFilter" @change="load()">
+                    <select x-model="periodFilter" @change="saveState(); load()">
                         <option value="">كل الفترات</option>
                         <template x-for="p in periods" :key="p">
                             <option :value="p" x-text="periodLabel(p)"></option>
                         </template>
                     </select>
+                </label>
+                <label>المقرر:
+                    <input type="text" x-model="search" @input="saveState()" placeholder="اسم المقرر">
                 </label>
                 <span x-show="dirtyCount() > 0" x-text="'تعديلات لم تُحفظ: ' + dirtyCount()"></span>
                 <span x-show="dirtyCount() === 0 && savedAt" x-text="'آخر حفظ: ' + savedAt"></span>
@@ -105,7 +117,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="(cell, idx) in cells" :key="cell.mark_id">
+                    <template x-for="(cell, idx) in visibleCells" :key="cell.mark_id">
                         <tr :class="{ dirty: cell.dirty && !cell.bad, conflict: cell.conflict || cell.bad, excluded: cell.roster_state !== 'ACTIVE' }">
                             <td class="num" x-text="idx + 1"></td>
                             <td>
@@ -169,6 +181,16 @@ function marksByStudentPage(enrollmentId) {
         },
         periods: [],
         periodFilter: '',
+        search: '',
+        get visibleCells() {
+            const q = this.search.trim().toLowerCase();
+            return q ? this.cells.filter(c => String(c.subject_name || '').toLowerCase().includes(q)) : this.cells;
+        },
+        restoreState() {
+            const f = PageState.restore('marks.by-student', { period: '', q: '' });
+            this.periodFilter = f.period; this.search = f.q;
+        },
+        saveState() { PageState.save('marks.by-student', { period: this.periodFilter, q: this.search }); },
         cells: [],
         timer: null,
 

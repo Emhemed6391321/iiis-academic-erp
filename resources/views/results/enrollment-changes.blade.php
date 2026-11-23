@@ -45,6 +45,16 @@
         <h1>تغيير القيد</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @include('partials.page-guide', ['key' => 'results.enrollment-changes', 'steps' => [
+        'اختر نوع الطلب والحالة والفرع واضغط «عرض»، أو ابحث باسم الطالب أو رقم الطلب.',
+        'لطلب جديد: اختر النوع والطالب، واكتب السبب، ثم «تقديم الطلب إلى الإدارة العامة».',
+        'الاقتراحات تظهر بحالة اقتراح؛ اكتب السبب واضغط «رفع الاقتراح للإدارة العامة».',
+        'الإدارة العامة تضغط «اعتماد» أو «رفض»، والملاحظات مطلوبة عند الرفض.',
+        'بعد الاعتماد يُنفَّذ الطلب بزر «تنفيذ الطلب المعتمد».',
+    ], 'tips' => [
+        'زر «إلغاء» يطلب سبباً من 5 أحرف على الأقل.',
+        'الأزرار الظاهرة تتبع صلاحيتك وحالة الطلب.',
+    ]])
     <div id="msg" role="status"></div>
 
     <form method="get" action="/enrollment-changes" class="card" id="change-filters">
@@ -75,6 +85,9 @@
                     </select>
                 </label>
             @endif
+            <label>بحث
+                <input type="search" id="change-search" placeholder="اسم الطالب أو رقم الطلب" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
+            </label>
             <button class="btn" type="submit">عرض</button>
         </div>
     </form>
@@ -195,6 +208,38 @@
         } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
         if (button) button.disabled = false;
     }
+    (function () {
+        function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+        const form = document.getElementById('change-filters'), key = 'results.enrollment-changes';
+        if (restoreOnce(key, '/enrollment-changes', form, ['type', 'status', 'branch'])) return;
+        const sb = document.getElementById('change-search');
+        sb.value = PageState.restore(key, { q: '' }).q;
+        const keep = () => PageState.save(key, { type: form.elements.type.value, status: form.elements.status.value, branch: form.elements.branch ? form.elements.branch.value : '', q: sb.value }, { url: false });
+        const apply = () => {
+            const t = sb.value.trim().toLowerCase();
+            document.querySelectorAll('tr[data-change]').forEach(r => {
+                r.style.display = !t || (r.children[0].textContent + ' ' + r.children[2].textContent).toLowerCase().includes(t) ? '' : 'none';
+            });
+            keep();
+        };
+        sb.addEventListener('input', apply);
+        sb.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        form.addEventListener('submit', keep); apply();
+    })();
     function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
 
     const submit = document.getElementById('n-submit');

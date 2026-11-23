@@ -8,9 +8,21 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">قيد كل طالب في كل عام دراسي، للعرض فقط. لا يُعدَّل هذا السجل من هنا؛ يكتبه النظام عند التسجيل والترقية والتعبئة التاريخية.</p>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.enrollments_ledger', 'steps' => [
+    'اختر العام والمستوى وحالة القيد، وللمركز الفرع أيضاً؛ تُحفظ اختياراتك.',
+    'ابحث باسم الطالب أو رقمه الأكاديمي في خانة البحث.',
+    'لقيود طالب بعينه اكتب معرّفه الداخلي واضغط «عرض قيود الطالب»، ثم «العودة للقائمة العامة».',
+    'القيود الملغاة تظهر بخانة «إظهار القيود الملغاة».',
+    'تنقّل بين الصفحات بزري «السابق» و«التالي».',
+], 'tips' => [
+    'السجل للعرض فقط؛ يكتبه النظام عند التسجيل والترقية.',
+]])
+
         @include('dashboard.partials.academic_notice', ['screen' => 'ledger'])
 
         <div class="flex flex-wrap gap-2.5 items-end" data-ac-ledger-filters>
+            <label class="text-xs font-bold space-y-1"><span>بحث</span>
+                <input type="search" x-model="ac.ledger.filters.q" @input.debounce.500ms="acLoadLedger(1)" data-ac-ledger-search placeholder="الاسم أو الرقم الأكاديمي" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="text-xs font-bold space-y-1" x-show="ac.ledger.years.length"><span>العام</span>
                 <select x-model="ac.ledger.filters.year_id" @change="acLoadLedger(1)" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">كل الأعوام</option>

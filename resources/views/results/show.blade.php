@@ -38,7 +38,7 @@
 <div class="page">
     <div class="bar">
         <h1>نتيجة الطالب</h1>
-        <a href="/results?year={{ $yearId }}" class="small" id="back-to-results">العودة إلى قائمة النتائج</a>
+        @include('partials.back-link', ['href' => '/results?year=' . $yearId, 'label' => 'العودة إلى النتائج'])
     </div>
 
     <div class="card {{ $detail['consecutive_fails'] >= 2 ? 'streak' : '' }}" id="student-header">

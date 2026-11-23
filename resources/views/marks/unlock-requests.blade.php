@@ -45,11 +45,19 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="unlockInboxPage()" x-init="load()">
+<div class="page" x-data="unlockInboxPage()" x-init="restoreState(); load()">
     <div class="bar">
         <h1>طلبات فك الاعتماد</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.unlock-requests', 'steps' => [
+        'اختر الحالة (الافتراضي «قيد الانتظار») والفرع؛ تبقى الاختيارات محفوظة.',
+        'ابحث برقم الطلب، أو باسم الطالب أو المقرر.',
+        'اضغط «فتح الكشف» لمراجعة الدرجة وقراءة السبب.',
+        'اضغط «موافقة» أو «رفض» (سبب الرفض إلزامي)، أو «سحب الطلب» لطلبك أنت.',
+    ], 'tips' => [
+        'الموافقة تفتح الخانة المطلوبة وحدها، ويصدر بها قرار مرقّم.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة طلبات فك الاعتماد.</div></noscript>
 
@@ -60,7 +68,7 @@
     <div class="card" id="unlock-filters">
         <div class="filters">
             <label>الحالة
-                <select id="filter-status" x-model="filters.status" @change="load()">
+                <select id="filter-status" x-model="filters.status" @change="saveState(); load()">
                     <option value="">كل الحالات</option>
                     <option value="PENDING">قيد الانتظار</option>
                     <option value="APPROVED">موافق عليه</option>
@@ -71,7 +79,7 @@
             </label>
             @if ($branches->isNotEmpty())
                 <label>الفرع
-                    <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                    <select id="filter-branch" x-model="filters.branch_id" @change="saveState(); load()">
                         <option value="">كل الفروع</option>
                         @foreach ($branches as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -80,14 +88,17 @@
                 </label>
             @endif
             <label>رقم الطلب
-                <input class="q" id="filter-q" type="text" x-model="filters.q" @keydown.enter.prevent="load()" placeholder="UR-" dir="ltr">
+                <input class="q" id="filter-q" type="text" x-model="filters.q" @change="saveState()" @keydown.enter.prevent="saveState(); load()" placeholder="UR-" dir="ltr">
+            </label>
+            <label>الطالب أو المقرر
+                <input type="text" id="filter-search" x-model="search" @input="saveState()" placeholder="الاسم أو الرقم الأكاديمي">
             </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
         </div>
     </div>
 
     <div class="card">
-        <div class="small" style="margin-bottom:6px" x-text="'عدد الطلبات: ' + rows.length"></div>
+        <div class="small" style="margin-bottom:6px" x-text="'عدد الطلبات: ' + visibleRows.length"></div>
         <div class="wrap">
             <table id="unlock-requests">
                 <thead>
@@ -105,7 +116,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="row in rows" :key="row.id">
+                    <template x-for="row in visibleRows" :key="row.id">
                         <tr>
                             <td class="num"><span dir="ltr" x-text="row.request_number"></span><div class="small" x-show="row.origin_type === 'APPEAL'">من تظلم</div></td>
                             <td x-text="row.branch_name || '-'"></td>
@@ -130,7 +141,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!loading && rows.length === 0">
+                    <tr x-show="!loading && visibleRows.length === 0">
                         <td colspan="10" class="small">لا توجد طلبات فك اعتماد مطابقة.</td>
                     </tr>
                 </tbody>
@@ -175,6 +186,17 @@ function unlockInboxPage() {
 
     return {
         rows: [],
+        search: '',
+        get visibleRows() {
+            const q = this.search.trim().toLowerCase();
+            return q ? this.rows.filter(r => [r.student_name, r.academic_number, r.subject_name].some(v => String(v || '').toLowerCase().includes(q))) : this.rows;
+        },
+        restoreState() {
+            const f = PageState.restore('marks.unlock-requests', { status: this.filters.status, branch_id: '', q: '', s: '' });
+            this.filters = { status: f.status, branch_id: f.branch_id, q: f.q };
+            this.search = f.s;
+        },
+        saveState() { PageState.save('marks.unlock-requests', { ...this.filters, s: this.search }); },
         filters: { status: 'PENDING', branch_id: '', q: '' },
         loading: false,
         busy: false,

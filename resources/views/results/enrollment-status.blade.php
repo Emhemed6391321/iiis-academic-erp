@@ -40,6 +40,14 @@
         <h1>الحالة السنوية</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @include('partials.page-guide', ['key' => 'results.enrollment-status', 'steps' => [
+        'اختر العام الدراسي.',
+        'اكتب اسم الطالب أو رقمه الأكاديمي واخترهم من القائمة.',
+        'يظهر جدول حالة القيد في كل عام؛ اضغط «تغيير» أمام العام المطلوب.',
+        'اختر الحالة الجديدة، واكتب السبب (5 أحرف على الأقل)، ثم «حفظ».',
+    ], 'tips' => [
+        'إن لم يظهر زر «تغيير» فسبب المنع مكتوب في نفس السطر.',
+    ]])
     <div id="msg" role="status"></div>
 
     <div class="card">
@@ -153,6 +161,26 @@
         } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
     }
 
+    (function () {
+        function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+        const sel = document.getElementById('s-year');
+        if (restoreOnce('results.enrollment-status', '/enrollment-status', { elements: { year: sel } }, ['year'])) return;
+        PageState.save('results.enrollment-status', { year: sel.value }, { url: false });
+    })();
     document.getElementById('s-year').addEventListener('change', function () { location.href = '/enrollment-status?year=' + encodeURIComponent(this.value); });
     document.getElementById('s-lookup').onLookupChange = function (id) { load(id); };
 

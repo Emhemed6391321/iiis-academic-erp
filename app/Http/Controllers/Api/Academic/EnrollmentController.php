@@ -37,6 +37,21 @@ class EnrollmentController extends Controller
             $query->where('annual_status', (string) $request->input('status'));
         }
 
+        if ($request->filled('q')) {
+            // search by student name or academic number: every word must appear in one of the name parts or the number
+            $words = array_slice(array_filter(preg_split('/\s+/u', trim((string) $request->input('q'))) ?: []), 0, 5);
+            $query->whereHas('student', function ($q) use ($words) {
+                foreach ($words as $word) {
+                    $term = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
+                    $q->where(function ($w) use ($term) {
+                        $w->where('academic_number', 'like', $term)->orWhere('first_name', 'like', $term)
+                            ->orWhere('father_name', 'like', $term)->orWhere('grandfather_name', 'like', $term)
+                            ->orWhere('family_name', 'like', $term);
+                    });
+                }
+            });
+        }
+
         $perPage = min(max((int) $request->input('per_page', 50), 1), self::MAX_PER_PAGE);
         $page = $query->orderBy('id')->paginate($perPage);
 

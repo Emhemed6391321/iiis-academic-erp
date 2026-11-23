@@ -43,6 +43,10 @@ class IntisabRenewalTest extends RolloverTestCase
     /** Rolls one Intisab and one Regular student of branch A (and an Intisab of branch B) into year B. @return array{intisab: StudentEnrollment, regular: StudentEnrollment, foreign: StudentEnrollment} */
     private function rolled(?\Illuminate\Support\Carbon $registrationStart = null): array
     {
+        // day counts use the institute clock (Africa/Tripoli, UTC+2): pin the test clock to midday so UTC and Tripoli share the date
+        if (! \Illuminate\Support\Carbon::hasTestNow()) {
+            \Illuminate\Support\Carbon::setTestNow(now()->setTime(12, 0));
+        }
         $this->registrationStarts($registrationStart ?? now()->startOfDay());
         $i = $this->enrolled('PROMOTED', 1, 'INTISAB');
         $r = $this->enrolled('PROMOTED', 1, 'REGULAR');

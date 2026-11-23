@@ -2,6 +2,26 @@
      Self-contained Alpine scope: logic lives in official_documents_script.blade.php (officialDocumentsScreen). --}}
 <div x-show="currentSection === 'official_documents'" x-cloak data-od-screen="issue" class="space-y-6" x-data="officialDocumentsScreen()">
     @if(auth()->user()->hasPermission('documents.issue_branch|documents.issue_central'))
+    @include('partials.page-guide', ['key' => 'dash.official_documents', 'steps' => [
+        'اكتب جزءاً من اسم الطالب أو رقمه الأكاديمي ثم «بحث»، واضغط «اختيار» بجانب الطالب.',
+        'اختر نوع الوثيقة والدور؛ إن ظهرت أسباب المنع أصلحها أولاً.',
+        'حين تظهر «الوثيقة جاهزة للإصدار.» اضغط «إصدار الوثيقة» ثم «عرض الوثيقة للطباعة».',
+        'لعدد كبير من الطلاب استعمل «إصدار بالجملة»: اختر النوع والعام والمرحلة ثم «عرض الطلاب» وحدّد ثم «إصدار للمحددين».',
+        'قائمة أرقام الجلوس وكشوف الرصد تُطبع من «كشوف تشغيلية للطباعة» بعد اختيار العام والمرحلة.',
+        'ابحث في «أرشيف الوثائق الصادرة» بالرقم أو الاسم أو النوع أو العام أو الحالة.',
+    ], 'tips' => [
+        'الوثيقة الصادرة لا تُعدَّل ولا تُحذف؛ التصحيح يكون بإعادة الإصدار أو الإلغاء مع سبب.',
+        'اختياراتك في الكشوف والإصدار بالجملة والأرشيف تبقى محفوظة.',
+    ]])
+    @else
+    @include('partials.page-guide', ['key' => 'dash.official_documents', 'steps' => [
+        'ابحث في «أرشيف الوثائق الصادرة» بالرقم أو الاسم أو النوع أو العام أو الحالة.',
+        'اضغط «بحث» لتطبيق الفلاتر، وتنقّل بين الصفحات من أسفل الجدول.',
+    ], 'tips' => [
+        'اختياراتك في الأرشيف تبقى محفوظة.',
+    ]])
+    @endif
+    @if(auth()->user()->hasPermission('documents.issue_branch|documents.issue_central'))
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الوثائق الرسمية</span>
@@ -265,6 +285,27 @@
                     <option value="REVOKED">ملغاة</option>
                     <option value="REISSUED">أُعيد إصدارها</option>
                 </select></label>
+            <label class="text-xs font-bold space-y-1" x-show="types.length"><span>نوع الوثيقة</span>
+                <select x-model="filters.type" @change="loadArchive(1)" data-od-filter-type class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الأنواع</option>
+                    <template x-for="t in types" :key="'f' + t.code"><option :value="t.code" x-text="t.name"></option></template>
+                </select></label>
+            <label class="text-xs font-bold space-y-1"><span>العام الدراسي</span>
+                <select x-model="filters.year" @change="loadArchive(1)" data-od-filter-year class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الأعوام</option>
+                    @foreach(\App\Models\AcademicYear::query()->orderByDesc('id')->get(['id', 'name']) as $y)
+                    <option value="{{ $y->id }}">{{ $y->name }}</option>
+                    @endforeach
+                </select></label>
+            @if(auth()->user()->hasGlobalAccessScope())
+            <label class="text-xs font-bold space-y-1"><span>الفرع</span>
+                <select x-model="filters.branch" @change="loadArchive(1)" data-od-filter-branch class="w-full px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الفروع</option>
+                    @foreach(\App\Models\Branch::query()->orderBy('name')->get(['id', 'name']) as $b)
+                    <option value="{{ $b->id }}">{{ $b->name }}</option>
+                    @endforeach
+                </select></label>
+            @endif
             <div class="flex items-end"><button type="button" data-od-action="archive-search" @click="loadArchive(1)" :disabled="archiveBusy" class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50">بحث</button></div>
         </div>
 

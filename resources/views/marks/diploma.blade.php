@@ -33,11 +33,19 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="diplomaPage()" x-init="load()">
+<div class="page" x-data="diplomaPage()" x-init="restoreState(); load()">
     <div class="bar">
         <h1>درجات الدبلوم</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.diploma', 'steps' => [
+        'اختر العام والفرع؛ ويمكنك تضييق القائمة بالمقرر والدور والحالة. تبقى الاختيارات محفوظة.',
+        'لفتح كشف جديد: في بطاقة «فتح كشف دبلوم جديد» اختر الفرع والمقرر والدور ثم اضغط «فتح الكشف».',
+        'اضغط «فتح للرصد» بجانب الكشف لإدخال الدرجات.',
+        'اضغط «عرض الكشف» لمراجعته قبل الاعتماد المركزي.',
+    ], 'tips' => [
+        'رصد الدبلوم من اختصاص الإدارة العامة، ثم يمر الكشف بالاعتماد المركزي.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام هذه الشاشة.</div></noscript>
 
@@ -48,18 +56,42 @@
     <div class="card" id="diploma-filters">
         <div class="filters">
             <label>العام الدراسي
-                <select id="filter-year" x-model="filters.year" @change="load()">
+                <select id="filter-year" x-model="filters.year" @change="saveState(); load()">
                     @foreach ($years as $year)
                         <option value="{{ $year->id }}">{{ $year->name }}</option>
                     @endforeach
                 </select>
             </label>
             <label>الفرع
-                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                <select id="filter-branch" x-model="filters.branch_id" @change="saveState(); load()">
                     <option value="">كل الفروع</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                     @endforeach
+                </select>
+            </label>
+            <label>المقرر
+                <select id="filter-subject" x-model="subjectFilter" @change="saveState()">
+                    <option value="">كل المقررات</option>
+                    @foreach ($subjects as $subject)
+                        <option value="{{ $subject->id }}">{{ $subject->default_name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الدور
+                <select id="filter-round" x-model="roundFilter" @change="saveState()">
+                    <option value="">الكل</option>
+                    <option value="FIRST">الدور الأول</option>
+                    <option value="SECOND">الدور الثاني</option>
+                </select>
+            </label>
+            <label>الحالة
+                <select id="filter-sheet-status" x-model="statusFilter" @change="saveState()">
+                    <option value="">كل الحالات</option>
+                    <option value="draft">مسودة</option>
+                    <option value="returned">أُعيد للتعديل</option>
+                    <option value="branch_approved">بانتظار الاعتماد المركزي</option>
+                    <option value="central_approved">معتمد مركزياً</option>
                 </select>
             </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
@@ -97,7 +129,7 @@
     </div>
 
     <div class="card">
-        <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف: ' + rows.length"></div>
+        <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف: ' + visibleRows.length"></div>
         <div class="wrap">
             <table id="diploma-sheets">
                 <thead>
@@ -111,7 +143,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="(row, idx) in rows" :key="row.id">
+                    <template x-for="(row, idx) in visibleRows" :key="row.id">
                         <tr>
                             <td class="num" x-text="idx + 1"></td>
                             <td x-text="branchName(row.branch_id)"></td>
@@ -124,7 +156,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!loading && rows.length === 0">
+                    <tr x-show="!loading && visibleRows.length === 0">
                         <td colspan="6" class="small">لا توجد كشوف دبلوم لهذا العام.</td>
                     </tr>
                 </tbody>
@@ -144,6 +176,20 @@ function diplomaPage() {
 
     return {
         rows: [],
+        subjectFilter: '',
+        roundFilter: '',
+        statusFilter: '',
+        get visibleRows() {
+            return this.rows.filter(r => (!this.subjectFilter || String(r.subject_id) === this.subjectFilter)
+                && (!this.roundFilter || r.round === this.roundFilter)
+                && (!this.statusFilter || r.status === this.statusFilter));
+        },
+        restoreState() {
+            const f = PageState.restore('marks.diploma', { year: this.filters.year, branch_id: '', subject: '', round: '', status: '' });
+            this.filters = { year: f.year, branch_id: f.branch_id };
+            this.subjectFilter = f.subject; this.roundFilter = f.round; this.statusFilter = f.status;
+        },
+        saveState() { PageState.save('marks.diploma', { ...this.filters, subject: this.subjectFilter, round: this.roundFilter, status: this.statusFilter }); },
         filters: { year: YEAR ? String(YEAR) : '', branch_id: '' },
         open: { branch_id: '', subject_id: '', round: 'FIRST' },
         loading: false,

@@ -50,6 +50,26 @@
         <h1>{{ $canPlan ? 'الترحيل السنوي' : 'تجديد قيد المنتسبين' }}</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @if($canPlan)
+        @include('partials.page-guide', ['key' => 'results.rollover', 'steps' => [
+            'اختر «من العام» و«إلى العام» والفرع، ثم «معاينة الترحيل»؛ المعاينة لا تغيّر بيانات.',
+            'راجع الأعداد وجدول «قيود الفرع»، وابحث باسم الطالب أو رقمه أو بالقرار.',
+            'اضغط «اعتماد الخطة (تخطيط الترحيل)».',
+            'اكتب ملاحظات قرار الترحيل (5 أحرف على الأقل) واضغط «بدء الترحيل» ثم «متابعة التنفيذ» حتى يكتمل.',
+            'راجع تقرير المطابقة، وبعدها يمكن «إغلاق العام» بسبب مكتوب.',
+        ], 'tips' => [
+            'الطلبة المحجوبون يظهر سبب الحجب أمامهم، ومن رسب عامين متتاليين يحتاج «سنة استثنائية بقرار».',
+            'زر «التراجع عن الترحيل» يطلب سبباً ويلغي القيود الجديدة دون حذف.',
+        ]])
+    @else
+        @include('partials.page-guide', ['key' => 'results.rollover-renewals', 'steps' => [
+            'راجع جدول «تجديد قيد المنتسبين المؤقت» وعمود «المتبقي» لكل قيد.',
+            'حدّد القيود المطلوب تأكيدها.',
+            'اضغط «تأكيد تجديد المحدَّدين».',
+        ], 'tips' => [
+            'القيد الذي انتهت مهلته لا يمكن تحديده.',
+        ]])
+    @endif
     <div id="msg" role="status"></div>
 
     @if($canPlan)
@@ -153,6 +173,19 @@
 
         <div class="card wrap">
             <h2>قيود الفرع</h2>
+            <div class="filters" style="margin-bottom:8px">
+                <label>القرار
+                    <select id="row-outcome">
+                        <option value="">كل القرارات</option>
+                        @foreach(collect($rows)->pluck('outcome_label')->unique()->filter() as $ol)
+                            <option value="{{ $ol }}">{{ $ol }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>بحث
+                    <input type="search" id="row-search" placeholder="اسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
+                </label>
+            </div>
             @if(($plan['source_total'] ?? 0) > count($rows))
                 <p class="small">المعروض {{ count($rows) }} من {{ $plan['source_total'] }} قيد (الأخطاء والمحجوبة أولاً).</p>
             @endif
@@ -286,6 +319,39 @@
         if (button) button.disabled = false;
         return null;
     }
+    (function () {
+        function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+        const form = document.querySelector('form.card[action="/rollover"]'), key = 'results.rollover';
+        if (!form) return;
+        if (restoreOnce(key, '/rollover', form, ['from_year', 'to_year', 'branch'])) return;
+        const get = n => form.elements[n] ? form.elements[n].value : '';
+        const keep = () => PageState.save(key, { from_year: get('from_year'), to_year: get('to_year'), branch: get('branch') }, { url: false });
+        keep(); form.addEventListener('submit', keep);
+        const oc = document.getElementById('row-outcome'), sb = document.getElementById('row-search');
+        if (!oc || !sb) return;
+        const apply = () => {
+            const t = sb.value.trim().toLowerCase();
+            document.querySelectorAll('tr[data-enrollment]').forEach(r => {
+                r.style.display = (!t || (r.children[0].textContent + ' ' + r.children[1].textContent).toLowerCase().includes(t)) && (!oc.value || r.children[4].textContent.trim() === oc.value) ? '' : 'none';
+            });
+        };
+        oc.addEventListener('change', apply); sb.addEventListener('input', apply);
+        sb.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    })();
     function need(input, label) {
         const v = input ? input.value.trim() : '';
         if (v.length < 5) { show(false, label + ' مطلوب (5 أحرف على الأقل).'); return null; }

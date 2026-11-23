@@ -17,12 +17,50 @@
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
             batch: { type: '', round: 'FIRST', term: 'YEAR', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
-            archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
+            archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', type: '', year: '', branch: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
             tplTypes: [], tpl: { type: '', list: [], current: null, form: {}, busy: false, message: '' },
 
+            odRemember() {
+                if (!window.PageState) return;
+                const s = this.sheets, b = this.batch, f = this.filters;
+                window.PageState.save('dash.official_documents', {
+                    sheet_year: s.year, sheet_level: s.level, sheet_branch: s.branch, sheet_scope: s.scope,
+                    batch_type: b.type, batch_term: b.term, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
+                    f_serial: f.serial, f_student: f.student, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
+                }, { url: false });
+            },
+            odRestore() {
+                if (!window.PageState) return;
+                const s = window.PageState.restore('dash.official_documents', {
+                    sheet_year: '', sheet_level: '', sheet_branch: '', sheet_scope: '',
+                    batch_type: '', batch_term: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '',
+                    f_serial: '', f_student: '', f_status: '', f_type: '', f_year: '', f_branch: '',
+                });
+                // a saved value that is no longer an option of its list (a deleted year, another branch) is dropped
+                const ok = (sel, v) => v === '' || !!this.$root.querySelector(sel + ' option[value="' + String(v).replace(/"/g, '') + '"]');
+                const pick = (sel, v) => (ok(sel, v) ? v : '');
+                this.sheets.year = pick('[data-od-sheet-year]', s.sheet_year);
+                this.sheets.level = pick('[data-od-sheet-level]', s.sheet_level);
+                this.sheets.branch = pick('[data-od-sheet-branch]', s.sheet_branch);
+                if (s.sheet_scope === 'BRANCH' || (s.sheet_scope === 'CENTRAL' && this.$root.querySelector('[data-od-sheet-scope]'))) this.sheets.scope = s.sheet_scope;
+                this.batch.year = pick('[x-model="batch.year"]', s.batch_year);
+                this.batch.level = pick('[x-model="batch.level"]', s.batch_level);
+                this.batch.branch = pick('[x-model="batch.branch"]', s.batch_branch);
+                if (s.batch_term === 'YEAR' || s.batch_term === 'S1') this.batch.term = s.batch_term;
+                if (['FIRST', 'SECOND', 'SPECIAL', 'SUPPLEMENTARY'].indexOf(s.batch_round) !== -1) this.batch.round = s.batch_round;
+                this.filters.serial = s.f_serial; this.filters.student = s.f_student;
+                this.filters.status = ['VALID', 'PENDING_CENTRAL', 'REVOKED', 'REISSUED'].indexOf(s.f_status) !== -1 ? s.f_status : '';
+                this.filters.year = pick('[data-od-filter-year]', s.f_year);
+                this.filters.branch = pick('[data-od-filter-branch]', s.f_branch);
+                this.filters.type = s.f_type; this.batch.typeSaved = s.batch_type;
+            },
             async init() {
+                this.odRestore();
+                this.$watch(() => [this.sheets.year, this.sheets.level, this.sheets.branch, this.sheets.scope, this.batch.type, this.batch.term, this.batch.round,
+                    this.batch.year, this.batch.level, this.batch.branch, this.filters.serial, this.filters.student, this.filters.status, this.filters.type,
+                    this.filters.year, this.filters.branch].join('|'), () => this.odRemember());
                 this.$watch('currentSection', (v) => {
                     if (v !== 'official_documents') return;
                     if (!this.loadedTypes) this.loadTypes();
@@ -158,6 +196,9 @@
                 if (this.filters.serial) q.set('serial', this.filters.serial);
                 if (this.filters.student) q.set('student', this.filters.student);
                 if (this.filters.status) q.set('status', this.filters.status);
+                if (this.filters.type) q.set('type', this.filters.type);
+                if (this.filters.year) q.set('year', this.filters.year);
+                if (this.filters.branch) q.set('branch_id', this.filters.branch);
                 const [list, stale] = await Promise.all([
                     call('GET', this.filters.stale ? '/api/v1/documents/stale?per_page=50&page=' + this.archivePage : '/api/v1/documents?' + q.toString()),
                     call('GET', '/api/v1/documents/stale?per_page=1'),
@@ -212,7 +253,11 @@
             },
             async loadTypes() {
                 const r = await call('GET', '/api/v1/documents/types');
-                if (r.ok) { this.types = r.data.data || []; this.loadedTypes = true; } else { this.message = r.data.message || 'تعذّر تحميل أنواع الوثائق.'; }
+                if (r.ok) { this.types = r.data.data || []; this.loadedTypes = true;
+                    // restore the type choices only if the type is still offered
+                    const known = (c) => !!c && this.types.some((t) => t.code === c);
+                    if (!known(this.filters.type)) this.filters.type = '';
+                    if (!this.batch.type && known(this.batch.typeSaved)) this.batch.type = this.batch.typeSaved; } else { this.message = r.data.message || 'تعذّر تحميل أنواع الوثائق.'; }
             },
             async searchStudents() {
                 this.message = ''; this.busy = true;

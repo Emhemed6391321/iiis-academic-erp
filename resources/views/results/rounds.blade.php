@@ -35,8 +35,16 @@
 <div class="page">
     <div class="bar">
         <h1>الدور الثاني</h1>
-        <a href="/results?year={{ $yearId }}" class="small">العودة إلى قائمة النتائج</a>
+        @include('partials.back-link', ['href' => '/results?year=' . $yearId, 'label' => 'العودة إلى النتائج'])
     </div>
+    @include('partials.page-guide', ['key' => 'results.rounds', 'steps' => [
+        'اختر العام والدور واضغط «عرض».',
+        'اضغط «تحديث المقترحات من النتائج» ليُقترح من رسب أو يحتاج دوراً آخر من نتائج الدور الأول.',
+        'راجع الجدول، وابحث عن طالب أو اختر حالة من الفلاتر.',
+        'اضغط «تأكيد المقترحات» لتصل الإحالات إلى كشوف الرصد.',
+    ], 'tips' => [
+        'إن تغيّرت النتيجة بعد إعادة الاحتساب تُلغى الإحالة وتبقى الدرجات المرصودة.',
+    ]])
 
     <form method="get" action="/rounds" class="card" id="rounds-filters">
         <div class="filters">
@@ -54,6 +62,17 @@
                         <option value="{{ $code }}" @selected($roundFilter === $code)>{{ \App\Services\Results\ResultLabels::round($code) }}</option>
                     @endforeach
                 </select>
+            </label>
+            <label>الحالة
+                <select id="rounds-status">
+                    <option value="">كل الحالات</option>
+                    <option value="PROPOSED">بانتظار التأكيد</option>
+                    <option value="CONFIRMED">مؤكدة</option>
+                    <option value="CANCELLED">ملغاة</option>
+                </select>
+            </label>
+            <label>بحث
+                <input type="search" id="rounds-search" placeholder="اسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
             </label>
             <button type="submit" class="btn">عرض</button>
         </div>
@@ -106,6 +125,43 @@
 </div>
 <script>
     (function () {
+        (function () {
+            function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+            const form = document.getElementById('rounds-filters');
+            if (restoreOnce('results.rounds', '/rounds', form, ['year', 'round'])) return;
+            const st = document.getElementById('rounds-status'), box = document.getElementById('rounds-search');
+            const rows = Array.from(document.querySelectorAll('#rounds-table tbody tr'));
+            const saved = PageState.restore('results.rounds', { status: '', q: '' });
+            st.value = saved.status; box.value = saved.q;
+            function keep() { PageState.save('results.rounds', { year: form.elements.year.value, round: form.elements.round.value, status: st.value, q: box.value }, { url: false }); }
+            function apply() {
+                const t = box.value.trim().toLowerCase();
+                const label = st.options[st.selectedIndex].text;
+                rows.forEach(function (r) {
+                    const b = r.querySelector('.badge');
+                    r.style.display = (!t || r.textContent.toLowerCase().includes(t)) && (!st.value || (b && b.textContent.trim() === label)) ? '' : 'none';
+                });
+                keep();
+            }
+            st.addEventListener('change', apply); box.addEventListener('input', apply);
+            box.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+            form.addEventListener('submit', keep);
+            apply();
+        })();
         const year = {{ (int) $yearId }};
         const branch = @json($branchId ? (int) $branchId : null);
         const roundFilter = @json($roundFilter);

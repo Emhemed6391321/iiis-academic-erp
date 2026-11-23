@@ -50,6 +50,16 @@
         <h1>التظلمات</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @include('partials.page-guide', ['key' => 'results.appeals', 'steps' => [
+        'اختر العام والحالة والفرع واضغط «عرض»، أو ابحث عن طعن باسم الطالب أو رقم الطعن.',
+        'لتقديم طعن: ابحث عن الطالب، اختر الدور، ثم «عرض المقررات المتاحة للطعن».',
+        'علّم المقررات، واكتب أسباب الطعن، واضغط «تقديم الطعن».',
+        'الفرع يفتح «مراجعة الفرع» ويدخل القيم ثم «حفظ المراجعة»، ثم يرفع التقرير ويحيل الطعن للإدارة العامة.',
+        'الإدارة العامة تختار القرار وتكتب المبررات ثم «إصدار القرار».',
+    ], 'tips' => [
+        'الخطوات الظاهرة لك تتبع صلاحيتك.',
+        'مبررات القرار وملاحظات المراجعة إلزامية.',
+    ]])
     <div id="msg" role="status"></div>
 
     <form method="get" action="/appeals" class="card" id="appeal-filters">
@@ -80,6 +90,17 @@
                     </select>
                 </label>
             @endif
+            <label>الدور
+                <select id="appeal-round">
+                    <option value="">كل الأدوار</option>
+                    @foreach(collect($rows)->pluck('round_label')->unique()->filter() as $rl)
+                        <option value="{{ $rl }}">{{ $rl }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>بحث
+                <input type="search" id="appeal-search" placeholder="اسم الطالب أو رقم الطعن" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
+            </label>
             <button class="btn" type="submit">عرض</button>
         </div>
     </form>
@@ -252,6 +273,41 @@
         return { ok: res.ok, json: await res.json().catch(function () { return {}; }) };
     }
 
+    (function () {
+        function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+        const form = document.getElementById('appeal-filters'), key = 'results.appeals';
+        if (restoreOnce(key, '/appeals', form, ['year', 'status', 'branch'])) return;
+        const rd = document.getElementById('appeal-round'), sb = document.getElementById('appeal-search');
+        const saved = PageState.restore(key, { round: '', q: '' });
+        if (Array.from(rd.options).some(o => o.value === saved.round)) rd.value = saved.round;
+        sb.value = saved.q;
+        const keep = () => PageState.save(key, { year: form.elements.year.value, status: form.elements.status.value, branch: form.elements.branch ? form.elements.branch.value : '', round: rd.value, q: sb.value }, { url: false });
+        const apply = () => {
+            const t = sb.value.trim().toLowerCase();
+            document.querySelectorAll('tr[data-appeal]').forEach(r => {
+                const c = r.children;
+                r.style.display = (!t || (c[0].textContent + ' ' + c[1].textContent).toLowerCase().includes(t)) && (!rd.value || c[3].textContent.trim() === rd.value) ? '' : 'none';
+            });
+            keep();
+        };
+        rd.addEventListener('change', apply); sb.addEventListener('input', apply);
+        sb.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        form.addEventListener('submit', keep); apply();
+    })();
     const load = document.getElementById('f-load');
     if (load) {
         load.addEventListener('click', async function () {

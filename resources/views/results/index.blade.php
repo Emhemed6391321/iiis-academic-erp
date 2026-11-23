@@ -39,6 +39,15 @@
         <h1>النتائج</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @include('partials.page-guide', ['key' => 'results.index', 'steps' => [
+        'اختر العام والدور، ثم المستوى والقرار إن أردت، واضغط «عرض».',
+        'اضغط «احتساب النتائج» ليُحتسب الدور المختار من الدرجات المعتمدة.',
+        'راجع الجدول، وللبحث عن طالب اكتب اسمه أو رقمه في خانة «بحث».',
+        'اضغط اسم الطالب لترى تفاصيل نتيجته في كل مقرر.',
+    ], 'tips' => [
+        'الصف المظلل بالأحمر طالب رسب سنتين متتاليتين أو أكثر.',
+        'الفلاتر تُحفظ، وتجدها كما تركتها حين تعود للصفحة.',
+    ]])
     <div id="results-msg" role="status" class="small" style="display:none; padding:8px 12px; border-radius:8px; margin-bottom:10px;"></div>
     @if($canCompute || $canRecompute)
         <div class="card" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -82,6 +91,9 @@
                         <option value="{{ $code }}" @selected($outcomeFilter === $code)>{{ $label }}</option>
                     @endforeach
                 </select>
+            </label>
+            <label>بحث
+                <input type="search" id="results-search" placeholder="اسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
             </label>
             <button type="submit" class="btn">عرض</button>
         </div>
@@ -144,6 +156,35 @@
         @endif
     </div>
 </div>
+<script>
+(function () {
+    function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+    const form = document.getElementById('results-filters');
+    const names = ['year', 'round', 'level', 'outcome'];
+    if (restoreOnce('results.index', '/results', form, names)) return;
+    const keep = () => { const v = {}; names.forEach(n => { v[n] = form.elements[n].value; }); PageState.save('results.index', v, { url: false }); };
+    keep(); form.addEventListener('submit', keep);
+    const box = document.getElementById('results-search');
+    const rows = Array.from(document.querySelectorAll('#results-table tbody tr'));
+    function apply() { const t = box.value.trim().toLowerCase(); rows.forEach(r => { r.style.display = !t || r.textContent.toLowerCase().includes(t) ? '' : 'none'; }); }
+    box.addEventListener('input', apply);
+    box.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+})();
+</script>
 @if($canCompute)
 <script>
 (function () {

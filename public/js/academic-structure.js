@@ -207,7 +207,7 @@
             ac: {
                 err: {}, busy: {}, notice: {}, keepNotice: null,
                 // years
-                years: [], includeHistorical: false, yearId: null, yearsLoaded: false,
+                years: [], includeHistorical: false, yearId: null, yearsLoaded: false, yearFilter: { q: '', lifecycle: '' },
                 newYear: { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' },
                 relabel: { id: null, label_gregorian: '', label_hijri: '', label_hijri_is_proposed: false, reason: '' },
                 editYear: { id: null, code: '', name: '', start_date: '', end_date: '', notes: '', reason: '', original_code: '', is_current: false },
@@ -215,7 +215,7 @@
                 activating: { id: null },
                 deleting: { id: null, blockers: [] },
                 // catalogue
-                subjects: [], subjectFilter: { level: '', kind: '', q: '' }, subjectsLoaded: false, studyYears: [],
+                subjects: [], subjectFilter: { level: '', kind: '', q: '', status: '' }, subjectsLoaded: false, studyYears: [],
                 newSubject: { open: false, name: '', study_year_id: '', kind: 'CURRENT', official_code: '' },
                 subjectEdit: { id: null, name: '', is_active: true, reason: '' },
                 yearName: { id: null, name: '' },
@@ -225,13 +225,13 @@
                 // branch exam codes (T118 screen)
                 ec: { rows: [], official: [], loaded: false, open: false, edits: {}, reasons: {}, rowErr: {}, saving: null },
                 // periods
-                periods: [], branches: [], periodsYearId: null,
+                periods: [], branches: [], periodsYearId: null, periodFilter: { q: '', active: '' },
                 periodDraft: {}, extForm: { windowId: null, branch_id: '', extended_until: '', reason: '' },
                 revokeForm: { id: null, reason: '' },
                 copyForm: { source_year_id: '', shift_years: '' },
                 availability: { period_key: '', branch_id: '', level: '', at: '', result: null },
                 // rule sets
-                ruleSets: [], ruleSetYearId: null, ruleSetsLoaded: false,
+                ruleSets: [], ruleSetYearId: null, ruleSetsLoaded: false, versionFilter: { status: '' },
                 newVersion: { open: false, mode: 'blank', source_version_id: '', reason: '' },
                 withdrawForm: { id: null, reason: '' },
                 publishing: { id: null },
@@ -241,13 +241,13 @@
                 sim: {
                     versionId: '', compareId: '', level: '', type: 'REGULAR', round: 'FIRST', medical: false, marksText: '',
                     result: null, compareResult: null, differences: [], resultVersion: null, compareVersion: null,
-                    cases: [], casesLoaded: false, caseName: '', saveExpected: true, caseRun: null, deletingCase: null,
+                    cases: [], casesLoaded: false, caseQ: '', caseName: '', saveExpected: true, caseRun: null, deletingCase: null,
                     impact: { against: '', result: null, message: '' }
                 },
                 // enrollments ledger (T114, read-only)
                 ledger: {
                     rows: [], meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 }, loaded: false,
-                    filters: { year_id: '', branch_id: '', level: '', status: '', include_voided: false },
+                    filters: { year_id: '', branch_id: '', level: '', status: '', q: '', include_voided: false },
                     years: [], branches: [], studentId: '', studentRows: null, review: null, reviewForbidden: false
                 },
                 // link a legacy course to a catalogue subject (D)
@@ -256,7 +256,7 @@
                 ed: {
                     versionId: null, summary: null, policy: null, policyOrig: '', policyReason: '', levels: {}, validation: { errors: [], warnings: [] },
                     level: 1, type: 'REGULAR', rows: [], cellErrors: {}, generalErrors: [], expanded: null, newSubjectId: '', policyErrors: [],
-                    tab: 'rules', subjectsForLevel: {}, confirmDelete: null, importFile: null, importErrors: []
+                    tab: 'rules', search: '', subjectsForLevel: {}, confirmDelete: null, importFile: null, importErrors: []
                 }
             },
 
@@ -336,13 +336,41 @@
             },
             acYearsCurrent: function () { return (this.ac.years || []).filter(function (y) { return !y.is_historical; }); },
             acYearsPast: function () { return (this.ac.years || []).filter(function (y) { return !!y.is_historical; }); },
-            acYearsShown: function () { return this.ac.includeHistorical ? (this.ac.years || []) : this.acYearsCurrent(); },
+            acYearsShown: function () {
+                var f = this.ac.yearFilter, text = (f.q || '').trim();
+                var list = this.ac.includeHistorical ? (this.ac.years || []) : this.acYearsCurrent();
+                return list.filter(function (y) {
+                    if (f.lifecycle && y.lifecycle !== f.lifecycle) return false;
+                    if (!text) return true;
+                    return [y.name, y.code, y.label_gregorian, y.label_hijri].some(function (v) { return String(v || '').indexOf(text) !== -1; });
+                });
+            },
             acRuleColumns: function () { return RULE_COLUMNS; },
             acTermFields: function () { return TERM_FIELDS; },
             acPolicySections: function () { return POLICY_SECTIONS; },
             acPrintUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/print'; },
             acImportTemplateUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/import-template'; },
             acCan: function (code) { return this.hasPermission(code); },
+
+            // ---------- remembered filters (PageState); the dashboard address bar is never touched ----------
+            acPsGet: function (key, defaults) { return window.PageState ? window.PageState.restore(key, defaults) : Object.assign({}, defaults); },
+            acPsSet: function (key, values) { if (window.PageState) window.PageState.save(key, values, { url: false }); },
+            acSavedYear: function () {
+                var id = this.acPsGet('dash.ac_year', { ac_year: '' }).ac_year;
+                var ok = id && (this.ac.years || []).some(function (y) { return String(y.id) === String(id); });
+                return ok ? Number(id) : null;
+            },
+            acSaveYear: function (id) { this.acPsSet('dash.ac_year', { ac_year: id || '' }); },
+            acSaveYearFilter: function () {
+                var f = this.ac.yearFilter;
+                this.acPsSet('dash.academic_years', { q: f.q, lifecycle: f.lifecycle, historical: this.ac.includeHistorical ? '1' : '' });
+            },
+            acSavePeriodFilter: function () { this.acPsSet('dash.assessment_periods', this.ac.periodFilter); },
+            acSaveSubjectFilter: function () { this.acPsSet('dash.subject_catalog', this.ac.subjectFilter); },
+            acSaveVersionFilter: function () { this.acPsSet('dash.rule_sets', this.ac.versionFilter); },
+            acSaveEditorFilter: function () { var e = this.ac.ed; this.acPsSet('dash.rule_editor', { level: e.level, type: e.type, search: e.search }); },
+            acSaveSimFilter: function () { var m = this.ac.sim; this.acPsSet('dash.rule_simulator', { level: m.level, type: m.type, round: m.round, caseQ: m.caseQ }); },
+            acSaveLedgerFilter: function () { this.acPsSet('dash.enrollments_ledger', this.ac.ledger.filters); },
 
             acMsg: function (res, fallback) {
                 var d = (res && res.data) || {};
@@ -411,8 +439,16 @@
                 var res = await this.acReq('GET', '/years?include_historical=1');
                 this.acEnd('years');
                 if (!res.ok) { this.acFail('years', res, 'تعذر تحميل الأعوام الدراسية.'); return; }
+                var firstLoad = !this.ac.yearsLoaded;
                 this.ac.years = res.data.data || [];
                 this.ac.yearsLoaded = true;
+                if (firstLoad) {
+                    var sy = this.acPsGet('dash.academic_years', { q: '', lifecycle: '', historical: '' });
+                    this.ac.yearFilter = { q: sy.q, lifecycle: sy.lifecycle };
+                    if (sy.historical === '1') this.ac.includeHistorical = true;
+                    var saved = this.acSavedYear();
+                    if (saved) this.ac.yearId = saved;
+                }
                 if (!this.ac.yearId || !this.ac.years.some(function (y) { return y.id === this.ac.yearId; }.bind(this))) {
                     var current = this.ac.years.filter(function (y) { return y.is_current; })[0] || this.acYearsCurrent()[0] || this.ac.years[0];
                     this.ac.yearId = current ? current.id : null;
@@ -512,6 +548,7 @@
             // ---------- subject catalogue (T055) ----------
             acLoadCatalog: async function () {
                 await this.acEnsureYears();
+                if (!this.ac.subjectsLoaded) this.ac.subjectFilter = this.acPsGet('dash.subject_catalog', { level: '', kind: '', q: '', status: '' });
                 this.acBegin('subjects');
                 var q = [];
                 if (this.ac.subjectFilter.level) q.push('level=' + encodeURIComponent(this.ac.subjectFilter.level));
@@ -522,10 +559,15 @@
                 if (!res.ok) { this.acFail('subjects', res, 'تعذر تحميل كتالوج المقررات.'); return; }
                 this.ac.subjects = res.data.data || [];
                 this.ac.subjectsLoaded = true;
+                this.acSaveSubjectFilter();
+                this.acSaveYear(this.ac.yearId);
             },
             acFilteredSubjects: function () {
                 var text = (this.ac.subjectFilter.q || '').trim();
+                var status = this.ac.subjectFilter.status;
                 return (this.ac.subjects || []).filter(function (s) {
+                    if (status === 'active' && !s.is_active) return false;
+                    if (status === 'inactive' && s.is_active) return false;
                     return !text || (s.name || '').indexOf(text) !== -1 || String(s.official_code || '').indexOf(text) !== -1;
                 });
             },
@@ -640,7 +682,8 @@
             // ---------- assessment periods (T064) ----------
             acLoadPeriodsScreen: async function () {
                 await this.acEnsureYears();
-                this.ac.periodsYearId = this.ac.yearId;
+                if (!this.ac.periodsRestored) { this.ac.periodFilter = this.acPsGet('dash.assessment_periods', { q: '', active: '' }); this.ac.periodsRestored = true; }
+                this.ac.periodsYearId = this.acSavedYear() || this.ac.yearId;
                 await Promise.all([this.acLoadPeriods(), this.acLoadBranches()]);
             },
             acLoadBranches: async function () {
@@ -650,9 +693,20 @@
                 if (!res.ok) { this.acFail('periods', res, 'تعذر تحميل قائمة الفروع.'); return; }
                 this.ac.branches = (res.data.data || []).map(function (b) { return { id: b.id, name: b.name }; });
             },
+            acPeriodsShown: function () {
+                var f = this.ac.periodFilter, text = (f.q || '').trim(), self = this;
+                return (this.ac.periods || []).filter(function (p) {
+                    var d = self.ac.periodDraft[p.period_key];
+                    var on = d ? !!d.is_active : !!p.is_active;
+                    if (f.active === 'on' && !on) return false;
+                    if (f.active === 'off' && on) return false;
+                    return !text || self.acPeriodLabel(p.period_key).indexOf(text) !== -1;
+                });
+            },
             acToLocalInput: function (iso) { return iso ? String(iso).slice(0, 16) : ''; },
             acLoadPeriods: async function () {
                 if (!this.ac.periodsYearId) { this.ac.periods = []; return; }
+                this.acSaveYear(this.ac.periodsYearId);
                 this.acBegin('periods');
                 var res = await this.acReq('GET', '/years/' + this.ac.periodsYearId + '/periods');
                 this.acEnd('periods');
@@ -742,11 +796,13 @@
             // ---------- rule sets (T081) ----------
             acLoadRuleSetsScreen: async function () {
                 await this.acEnsureYears();
-                this.ac.ruleSetYearId = this.ac.yearId;
+                this.ac.versionFilter = this.acPsGet('dash.rule_sets', { status: '' });
+                this.ac.ruleSetYearId = this.acSavedYear() || this.ac.yearId;
                 await this.acLoadRuleSets();
             },
             acLoadRuleSets: async function () {
                 if (!this.ac.ruleSetYearId) { this.ac.ruleSets = []; this.ac.ruleSetsLoaded = true; return; }
+                this.acSaveYear(this.ac.ruleSetYearId);
                 this.acBegin('rulesets');
                 var res = await this.acReq('GET', '/rule-sets' + (this.ac.ruleSetYearId ? '?year_id=' + this.ac.ruleSetYearId : ''));
                 this.acEnd('rulesets');
@@ -761,6 +817,10 @@
                 var out = [];
                 (this.ac.ruleSets || []).forEach(function (set) { (set.versions || []).forEach(function (v) { out.push(v); }); });
                 return out.sort(function (a, b) { return b.version_no - a.version_no; });
+            },
+            acVersionsShown: function () {
+                var st = this.ac.versionFilter.status;
+                return this.acVersions().filter(function (v) { return !st || v.status === st; });
             },
             acCreateVersion: async function () {
                 var f = this.ac.newVersion;
@@ -863,7 +923,14 @@
             // ---------- rule editor grid (T089) + policy form (T093/T093a) ----------
             acLoadEditorScreen: async function () {
                 await this.acEnsureYears();
-                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.ac.yearId;
+                if (!this.ac.edRestored) {
+                    var se = this.acPsGet('dash.rule_editor', { level: '', type: '', search: '' });
+                    if (se.level) this.ac.ed.level = Number(se.level);
+                    if (se.type === 'REGULAR' || se.type === 'INTISAB') this.ac.ed.type = se.type;
+                    this.ac.ed.search = se.search;
+                    this.ac.edRestored = true;
+                }
+                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.acSavedYear() || this.ac.yearId;
                 await this.acLoadRuleSets();
                 var versions = this.acVersions();
                 if (!this.ac.ed.versionId && versions.length) {
@@ -972,7 +1039,11 @@
             },
             acRowsView: function () {
                 var ed = this.ac.ed;
-                return (ed.rows || []).filter(function (r) { return Number(r.level) === Number(ed.level) && r.enrollment_type === ed.type; });
+                var text = (ed.search || '').trim();
+                return (ed.rows || []).filter(function (r) {
+                    if (Number(r.level) !== Number(ed.level) || r.enrollment_type !== ed.type) return false;
+                    return !text || String(r.name || '').indexOf(text) !== -1 || String(r.official_code || '').indexOf(text) !== -1;
+                });
             },
             acLevelKeys: function () { return Object.keys(this.ac.ed.levels || {}).map(Number).sort(); },
             acLevelEmpty: function (lv) { return !((this.ac.ed.levels || {})[lv] || []).length && !(this.ac.ed.rows || []).some(function (r) { return Number(r.level) === Number(lv); }); },
@@ -1170,7 +1241,15 @@
             // ---------- simulator (T100) ----------
             acLoadSimulatorScreen: async function () {
                 await this.acEnsureYears();
-                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.ac.yearId;
+                if (!this.ac.simRestored) {
+                    var ss = this.acPsGet('dash.rule_simulator', { level: '', type: '', round: '', caseQ: '' });
+                    if (ss.level) this.ac.sim.level = ss.level;
+                    if (ss.type === 'REGULAR' || ss.type === 'INTISAB') this.ac.sim.type = ss.type;
+                    if (ss.round && ROUND_LABELS[ss.round]) this.ac.sim.round = ss.round;
+                    this.ac.sim.caseQ = ss.caseQ;
+                    this.ac.simRestored = true;
+                }
+                this.ac.ruleSetYearId = this.ac.ruleSetYearId || this.acSavedYear() || this.ac.yearId;
                 await this.acLoadRuleSets();
                 var versions = this.acVersions();
                 if (!this.ac.sim.versionId && versions.length) this.ac.sim.versionId = versions[0].id;
@@ -1179,6 +1258,10 @@
                 await this.acLoadCases();
             },
             // Turns the pasted text into the marks map. Accepts {"3101": {...}}, a fixture with a "subjects" key, and a bare number per subject (total only).
+            acCasesShown: function () {
+                var text = (this.ac.sim.caseQ || '').trim();
+                return (this.ac.sim.cases || []).filter(function (c) { return !text || String(c.name || '').indexOf(text) !== -1; });
+            },
             acParseMarks: function (text) {
                 var raw = (text === undefined ? this.ac.sim.marksText : text) || '';
                 if (!raw.trim()) return { error: 'الصق درجات الطالب بصيغة JSON: رمز المقرر ثم درجاته.' };
@@ -1342,6 +1425,11 @@
             // Filters are loaded quietly: a user holding only enrollments.view cannot read years or branches and simply gets no such filter.
             acLoadLedgerScreen: async function () {
                 var f = this.ac.ledger;
+                if (!f.restored) {
+                    var sl = this.acPsGet('dash.enrollments_ledger', { year_id: '', branch_id: '', level: '', status: '', q: '', include_voided: '' });
+                    f.filters = { year_id: sl.year_id, branch_id: sl.branch_id, level: sl.level, status: sl.status, q: sl.q, include_voided: sl.include_voided === 'true' || sl.include_voided === '1' };
+                    f.restored = true;
+                }
                 if (!f.years.length) {
                     var y = await this.acReq('GET', '/years?include_historical=1');
                     if (y.ok) f.years = y.data.data || [];
@@ -1359,7 +1447,7 @@
             acLedgerQuery: function (page) {
                 var f = this.ac.ledger.filters;
                 var q = ['page=' + page, 'per_page=' + this.ac.ledger.meta.per_page];
-                ['year_id', 'branch_id', 'level', 'status'].forEach(function (k) { if (f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
+                ['year_id', 'branch_id', 'level', 'status', 'q'].forEach(function (k) { if (f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
                 if (f.include_voided) q.push('include_voided=1');
                 return q.join('&');
             },
@@ -1371,6 +1459,7 @@
                 var res = await this.acReq('GET', '/enrollments?' + this.acLedgerQuery(p));
                 this.acEnd('ledger');
                 if (!res.ok) { this.acFail('ledger', res, 'تعذر تحميل سجل القيد.'); return; }
+                this.acSaveLedgerFilter();
                 f.rows = res.data.data || [];
                 f.meta = res.data.meta || f.meta;
                 f.loaded = true;

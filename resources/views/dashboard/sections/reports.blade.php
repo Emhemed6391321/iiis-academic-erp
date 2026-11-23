@@ -56,6 +56,17 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">أرقام النجاح والرسوب من النتائج المعتمدة مركزياً فقط. هذه الشاشة للقراءة، ولا تغيّر أي بيانات.</p>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.reports', 'steps' => [
+    'اختر التقرير من قائمة «التقرير»؛ تظهر بعدها الفلاتر التي يستعملها ذلك التقرير فقط.',
+    'اختر العام الدراسي، ثم الفرع والمستوى والمقرر والدور وغيرها إن ظهرت.',
+    'اضغط «عرض التقرير»، وتنقّل بين صفحاته من أسفل الجدول.',
+    'للحفظ أو الطباعة استعمل «تصدير Excel» أو «تصدير PDF» أو «نسخة للطباعة» حسب المتاح للتقرير.',
+    'في «نظرة عامة» بالأعلى اختر العام، واضغط «فتح» على أي بطاقة لعرض تقريرها.',
+], 'tips' => [
+    'أرقام النجاح والرسوب من النتائج المعتمدة مركزياً فقط.',
+    'تُحفظ اختياراتك لتجدها كما تركتها.',
+]])
+
         <div class="flex flex-wrap gap-2.5 items-end" data-reports-filters>
             <label class="text-xs font-bold space-y-1"><span>التقرير</span>
                 <select x-model="code" @change="reportsPick()" class="px-3 py-2 rounded-lg border text-xs font-bold min-w-[14rem]" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">

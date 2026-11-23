@@ -15,7 +15,25 @@
             </div>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.assessment_periods', 'steps' => [
+    'اختر العام الدراسي من أعلى الصفحة؛ يبقى اختيارك محفوظاً.',
+    'في صف كل فترة عدّل تاريخ الفتح والإغلاق والمستويات وخانة «مفعّلة»، ثم اضغط «حفظ الفترة».',
+    'لفرع تأخر موعده اضغط «تمديد لفرع» بعد حفظ الفترة، واختر الفرع والتاريخ واكتب السبب؛ و«سحب التمديد» يلغيه.',
+    'لعام جديد اختر العام المصدر في «نسخ التواريخ من عام» ثم «نسخ (دون تفعيل أي فترة)».',
+    'للتأكد من إتاحة فترة اختر الفترة والفرع والمستوى والوقت ثم «فحص».',
+], 'tips' => [
+    'لا تُفعَّل فترة غير التسجيل قبل وجود إصدار قواعد منشور للعام.',
+    'العام المغلق للعرض فقط.',
+]])
+
         @include('dashboard.partials.academic_notice', ['screen' => 'periods'])
+
+        <div class="flex flex-wrap gap-2.5 items-center" data-ac-period-filters>
+            <input type="search" x-model="ac.periodFilter.q" @input="acSavePeriodFilter()" placeholder="بحث باسم الفترة" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+            <select x-model="ac.periodFilter.active" @change="acSavePeriodFilter()" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                <option value="">كل الفترات</option><option value="on">المفعّلة فقط</option><option value="off">غير المفعّلة فقط</option>
+            </select>
+        </div>
 
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right">
@@ -23,7 +41,7 @@
                     <tr><th class="px-3 py-2.5 font-black">الفترة</th><th class="px-3 py-2.5 font-black">الفتح</th><th class="px-3 py-2.5 font-black">الإغلاق</th><th class="px-3 py-2.5 font-black">المستويات</th><th class="px-3 py-2.5 font-black">مفعّلة</th><th class="px-3 py-2.5 font-black">التمديدات</th><th class="px-3 py-2.5 font-black">إجراءات</th></tr>
                 </thead>
                 <tbody>
-                    <template x-for="p in ac.periods" :key="p.period_key">
+                    <template x-for="p in acPeriodsShown()" :key="p.period_key">
                         <tr class="border-t align-top" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-period-row>
                             <td class="px-3 py-2.5 font-bold"><span x-text="acPeriodLabel(p.period_key)"></span><div class="text-[9px] font-mono font-normal text-slate-300 dark:text-slate-600" dir="ltr" data-ac-period-key x-text="p.period_key"></div></td>
                             <template x-if="ac.periodDraft[p.period_key]">

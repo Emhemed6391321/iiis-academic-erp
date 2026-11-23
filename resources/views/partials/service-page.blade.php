@@ -3,6 +3,7 @@
      so it refines each page's own styles; plain selectors keep a page's specific classes (cell states, badges) in charge. --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+@include('partials.page-state')
 <style data-service-page>
     body { font-family: 'IBM Plex Sans Arabic', Cairo, Tahoma, Arial, sans-serif; background: #f6f7fb; color: #0f172a; }
     .page { max-width: 1280px; padding: 22px; }

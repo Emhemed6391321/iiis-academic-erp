@@ -35,11 +35,20 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="confidentialPage()" x-init="load()">
+<div class="page" x-data="confidentialPage()" x-init="restoreState(); load()">
     <div class="bar">
         <h1>الأرقام السرية للدبلوم</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.confidential', 'steps' => [
+        'اختر العام والفرع والمرحلة من الفلاتر؛ تبقى محفوظة حين تعود للصفحة.',
+        'ابحث باسم الطالب أو رقمه الأكاديمي، أو اختر «بلا رقم سري» لتظهر الحالات الناقصة.',
+        'اكتب الرقم السري في خانة الطالب.',
+        'اضغط «حفظ» في نفس السطر.',
+    ], 'tips' => [
+        'الرقم السري لا يتكرر في العام نفسه.',
+        'إن ظهر أول جزء من الطلبة فقط، اختر فرعاً لرؤية الباقي.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام هذه الشاشة.</div></noscript>
 
@@ -50,14 +59,14 @@
     <div class="card" id="conf-filters">
         <div class="filters">
             <label>العام الدراسي
-                <select id="filter-year" x-model="filters.year" @change="load()">
+                <select id="filter-year" x-model="filters.year" @change="saveState(); load()">
                     @foreach ($years as $y)
                         <option value="{{ $y->id }}">{{ $y->name }}</option>
                     @endforeach
                 </select>
             </label>
             <label>الفرع
-                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                <select id="filter-branch" x-model="filters.branch_id" @change="saveState(); load()">
                     <option value="">كل الفروع</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -65,11 +74,21 @@
                 </select>
             </label>
             <label>المرحلة
-                <select id="filter-level" x-model="filters.level" @change="load()">
+                <select id="filter-level" x-model="filters.level" @change="saveState(); load()">
                     <option value="">كل المراحل</option>
                     @foreach ($levels as $level)
                         <option value="{{ $level->id }}">{{ $level->name }}</option>
                     @endforeach
+                </select>
+            </label>
+            <label>بحث
+                <input type="text" id="filter-search" x-model="search" @input="saveState()" placeholder="الاسم أو الرقم الأكاديمي">
+            </label>
+            <label>الحالة
+                <select id="filter-code-status" x-model="codeStatus" @change="saveState()">
+                    <option value="">الكل</option>
+                    <option value="missing">بلا رقم سري</option>
+                    <option value="done">له رقم سري</option>
                 </select>
             </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
@@ -85,7 +104,7 @@
                     <tr><th>#</th><th>الطالب</th><th>الرقم الأكاديمي</th><th>الفرع</th><th>المرحلة</th><th>الرقم السري</th><th>الإجراء</th></tr>
                 </thead>
                 <tbody>
-                    <template x-for="(row, idx) in rows" :key="row.enrollment_id">
+                    <template x-for="(row, idx) in visibleRows" :key="row.enrollment_id">
                         <tr>
                             <td class="num" x-text="idx + 1"></td>
                             <td x-text="row.student_name"></td>
@@ -99,7 +118,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!loading && rows.length === 0"><td colspan="7" class="small">لا يوجد طلبة مطابقون.</td></tr>
+                    <tr x-show="!loading && visibleRows.length === 0"><td colspan="7" class="small">لا يوجد طلبة مطابقون.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -112,6 +131,21 @@ function confidentialPage() {
 
     return {
         rows: [],
+        search: '',
+        codeStatus: '',
+        get visibleRows() {
+            const q = this.search.trim().toLowerCase();
+            return this.rows.filter(r => (!q || (r.student_name || '').toLowerCase().includes(q) || String(r.academic_number || '').toLowerCase().includes(q))
+                && (!this.codeStatus || (this.codeStatus === 'missing' ? !r.code : !!r.code)));
+        },
+        restoreState() {
+            const f = PageState.restore('marks.confidential', { year: this.filters.year, branch_id: '', level: '', q: '', status: '' });
+            this.filters = { year: f.year, branch_id: f.branch_id, level: f.level };
+            this.search = f.q; this.codeStatus = f.status;
+        },
+        saveState() {
+            PageState.save('marks.confidential', { ...this.filters, q: this.search, status: this.codeStatus });
+        },
         total: 0,
         filters: { year: @json($currentYearId ? (string) $currentYearId : ''), branch_id: '', level: '' },
         loading: false,

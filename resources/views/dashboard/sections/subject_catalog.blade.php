@@ -14,6 +14,17 @@
             </div>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.subject_catalog', 'steps' => [
+    'اختر العام الدراسي من أعلى الصفحة؛ لكل عام مقرراته.',
+    'لإضافة مقرر اضغط «إضافة مقرر» وأدخل الاسم والمستوى (والنوع والرمز الرسمي)، ثم «حفظ المقرر».',
+    'استعمل فلاتر المستوى والنوع والحالة والبحث للوصول إلى المقرر.',
+    '«تعديل / تعطيل» يغيّر الاسم الافتراضي أو يعطّل المقرر، و«اسم العام» يغيّر اسمه في العام المختار فقط.',
+    'تبويب «الشُّعب» لإضافة الشعب وتفعيلها، وتبويب «عناصر المراجعة» لما يحتاج مراجعة.',
+], 'tips' => [
+    'المقررات لا تُحذف بل تُعطَّل.',
+    'قواعد المقررات ودرجاتها تُعدَّل في «تعديل القواعد» وليس هنا.',
+]])
+
         <div class="flex gap-2 border-b pb-2" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" role="tablist">
             <button type="button" role="tab" @click="acCatalogTab('subjects')" data-ac-tab="subjects" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'subjects' ? 'bg-[#14268d] text-white' : 'border'">المقررات</button>
             <button type="button" role="tab" @click="acCatalogTab('sections')" data-ac-tab="sections" class="px-4 py-2 rounded-xl text-xs font-black" :class="ac.catalogTab === 'sections' ? 'bg-[#14268d] text-white' : 'border'">الشُّعب</button>
@@ -30,7 +41,10 @@
                 <select x-model="ac.subjectFilter.kind" @change="acLoadCatalog()" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="">كل الأنواع</option><option value="CURRENT">حالي</option><option value="LEGACY">تاريخي</option>
                 </select>
-                <input type="search" x-model="ac.subjectFilter.q" placeholder="بحث بالاسم أو الرمز" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                <select x-model="ac.subjectFilter.status" @change="acSaveSubjectFilter()" data-ac-subject-status class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                    <option value="">كل الحالات</option><option value="active">مفعّل</option><option value="inactive">معطّل</option>
+                </select>
+                <input type="search" x-model="ac.subjectFilter.q" @input="acSaveSubjectFilter()" placeholder="بحث بالاسم أو الرمز" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                 @if($canManageCatalog)
                 <button type="button" data-ac-write="subject-create" @click="acOpenNewSubject()" class="px-4 py-2.5 rounded-[12px] bg-gradient-to-r from-[#14268d] to-[#2b78a5] text-white text-xs font-bold">إضافة مقرر</button>
                 @endif

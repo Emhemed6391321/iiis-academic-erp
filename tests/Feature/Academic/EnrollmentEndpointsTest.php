@@ -68,6 +68,21 @@ class EnrollmentEndpointsTest extends AcademicTestCase
         $this->assertCount(0, $this->getJson(self::BASE . '/enrollments?level=2')->json('data'));
     }
 
+    public function test_search_by_student_name_or_number(): void
+    {
+        [$a] = $this->seedRows();
+        $this->actingAs($this->userWithRole('hq_student_affairs'));
+
+        $this->assertCount(1, $this->getJson(self::BASE . '/enrollments?q=' . urlencode((string) $a->academic_number))->assertOk()->json('data'));
+        $this->assertCount(2, $this->getJson(self::BASE . '/enrollments?q=' . urlencode('طالب'))->json('data'));
+        $this->assertCount(0, $this->getJson(self::BASE . '/enrollments?q=zzzz-no-such')->assertOk()->json('data'));
+        // two words found in two different name parts still match; a branch user never sees the other branch
+        $two = $a->first_name . ' ' . $a->family_name;
+        $this->assertCount(1, $this->getJson(self::BASE . '/enrollments?q=' . urlencode($two))->assertOk()->json('data'));
+        $this->actingAs($this->userWithRole('branch_manager', $this->branchA));
+        $this->assertCount(1, $this->getJson(self::BASE . '/enrollments?q=' . urlencode('طالب'))->assertOk()->json('data'));
+    }
+
     public function test_student_history_is_branch_scoped_with_404_for_a_foreign_student(): void
     {
         [$a, $b] = $this->seedRows();

@@ -17,6 +17,17 @@
             </div>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.rule_simulator', 'steps' => [
+    'اختر الإصدار (مسودة أو منشور) والمستوى وصفة القيد والدور.',
+    'الصق درجات الطالب بصيغة JSON: رمز المقرر ثم درجاته.',
+    'اضغط «تشغيل المحاكاة» لترى النتيجة؛ لا يُحفظ شيء.',
+    'لمقارنة إصدارين اختر الثاني في «مقارنة مع إصدار آخر» ثم شغّل المحاكاة.',
+    'لحفظ الإدخال اكتب اسماً واضغط «حفظ كحالة»؛ ومن الحالات المحفوظة اضغط «تحميل في النموذج» أو «تشغيل على الإصدار المختار».',
+], 'tips' => [
+    '«فحص الصيغة وقراءة المستوى من النص» يتأكد من سلامة الصيغة قبل التشغيل.',
+    'الحالة المرجعية لا تُحذف.',
+]])
+
         @include('dashboard.partials.academic_notice', ['screen' => 'simulator'])
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -34,16 +45,16 @@
                             <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
                         </select></label>
                     <label class="text-xs font-bold space-y-1"><span>المستوى *</span>
-                        <select x-model="ac.sim.level" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <select x-model="ac.sim.level" @change="acSaveSimFilter()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                             <option value="">— اختر —</option>
                             <template x-for="sy in ac.studyYears" :key="sy.id"><option :value="String(sy.order)" x-text="sy.name"></option></template>
                         </select></label>
                     <label class="text-xs font-bold space-y-1"><span>صفة القيد</span>
-                        <select x-model="ac.sim.type" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <select x-model="ac.sim.type" @change="acSaveSimFilter()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                             <option value="REGULAR">نظامي</option><option value="INTISAB">انتساب</option>
                         </select></label>
                     <label class="text-xs font-bold space-y-1"><span>الدور</span>
-                        <select x-model="ac.sim.round" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                        <select x-model="ac.sim.round" @change="acSaveSimFilter()" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                             <template x-for="r in acRounds()" :key="r.value"><option :value="r.value" x-text="r.label"></option></template>
                         </select></label>
                     <label class="flex items-center gap-2 text-xs font-bold pt-5"><input type="checkbox" x-model="ac.sim.medical" class="rounded"><span>للطالب تقرير طبي</span></label>
@@ -69,8 +80,9 @@
                     <label class="flex items-center gap-2 text-[11px] font-bold md:col-span-3"><input type="checkbox" x-model="ac.sim.saveExpected" class="rounded"><span>احفظ ناتج المحاكاة الأخيرة كنتيجة متوقعة لتُقارن بها عند إعادة التشغيل</span></label>
                 </div>
                 @endif
+                <input type="search" x-model="ac.sim.caseQ" @input="acSaveSimFilter()" data-ac-case-search placeholder="بحث باسم الحالة" class="px-3 py-2 rounded-lg border text-xs w-full" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                 <div class="space-y-2 max-h-[420px] overflow-y-auto">
-                    <template x-for="c in ac.sim.cases" :key="c.id">
+                    <template x-for="c in acCasesShown()" :key="c.id">
                         <div class="p-3 rounded-xl border space-y-2" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-case-row>
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="text-xs">

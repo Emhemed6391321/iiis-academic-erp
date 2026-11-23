@@ -48,6 +48,26 @@
         <h1>{{ $mode === 'board' ? 'لوحة الاعتماد المركزي' : 'إعلان النتائج' }}</h1>
         <a href="/" class="small">العودة إلى لوحة التحكم</a>
     </div>
+    @if($mode === 'board')
+        @include('partials.page-guide', ['key' => 'results.releases-board', 'steps' => [
+            'اختر العام، وإن أردت اختر حالة معينة من «الحالة».',
+            'ابحث عن فرع بخانة «بحث» أو صفِّ حسب «الدور».',
+            'راجع عدد الطلبة والناجحين لكل فرع.',
+            'اكتب ملاحظات الاعتماد (5 أحرف على الأقل) واضغط «اعتماد مركزي» أمام الفرع المرسَل.',
+        ], 'tips' => [
+            'يظهر الاعتماد فقط للنتائج التي أرسلها الفرع، ولمن يملك صلاحية الاعتماد.',
+        ]])
+    @else
+        @include('partials.page-guide', ['key' => 'results.releases', 'steps' => [
+            'اختر العام والدور والفرع واضغط «عرض».',
+            'راجع حالة الدور في الشريط، ثم الكشف العام.',
+            'اضغط «إرسال النتائج للاعتماد المركزي» حين تكتمل النتائج.',
+            'بعد الاعتماد المركزي اضغط «إعلان النتائج وبدء مهلة الطعون».',
+        ], 'tips' => [
+            'أزرار «الكشف العام» و«قوائم الناجحين والراسبين» و«كشوف النجاح» تعرض الكشوف للطباعة.',
+            'الزر الظاهر لك يتبع صلاحيتك.',
+        ]])
+    @endif
     <div id="msg" role="status"></div>
 
 @if($mode === 'branch')
@@ -130,8 +150,9 @@
                 @if(! empty($sectionNote))<p class="small">{{ $sectionNote }}</p>@endif
                 <h2>الكشف العام <span class="badge {{ $approvalState === 'APPROVED' ? 'ok' : 'warn' }}">{{ $approvalState === 'APPROVED' ? 'معتمد' : 'مبدئي' }}</span></h2>
                 <div class="facts"><span><b>عدد الطلبة:</b> {{ $totals['all'] }}</span><span><b>الناجحون:</b> {{ $totals['passed'] }}</span><span><b>الراسبون:</b> {{ $totals['failed'] }}</span></div>
+                <input type="search" id="sheet-search" placeholder="بحث باسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; margin:6px 0; min-width:220px;">
                 <div class="wrap">
-                    <table>
+                    <table id="sheet-table">
                         <thead><tr><th>#</th><th>الطالب</th><th>الرقم الأكاديمي</th><th>المستوى</th><th>نوع القيد</th><th>النسبة</th><th>التقدير</th><th>القرار</th></tr></thead>
                         <tbody>
                         @foreach($rows as $i => $r)
@@ -171,6 +192,17 @@
                         @if($code !== 'NONE')<option value="{{ $code }}" @selected($stateFilter === $code)>{{ $label }}</option>@endif
                     @endforeach
                 </select>
+            </label>
+            <label>الدور
+                <select id="board-round">
+                    <option value="">كل الأدوار</option>
+                    @foreach(collect($rows)->pluck('round_label')->unique()->filter() as $rl)
+                        <option value="{{ $rl }}">{{ $rl }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>بحث
+                <input type="search" id="board-search" placeholder="اسم الفرع" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
             </label>
             <button class="btn" type="submit">عرض</button>
         </div>
@@ -225,6 +257,56 @@
         } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
         button.disabled = false;
     }
+    (function () {
+        function restoreOnce(key, path, form, names) {
+        const q = new URLSearchParams(location.search);
+        if (names.some(n => q.has(n))) { sessionStorage.removeItem('pagestate.redirected.' + key); return false; }
+        const flag = 'pagestate.redirected.' + key;
+        if (sessionStorage.getItem(flag)) return false;
+        const blank = {}; names.forEach(n => { blank[n] = ''; });
+        const saved = PageState.restore(key, blank);
+        const differs = names.some(n => saved[n] && form.elements[n] && saved[n] !== form.elements[n].value);
+        if (!differs) return false;
+        sessionStorage.setItem(flag, '1');
+        const next = new URLSearchParams();
+        names.forEach(n => { if (saved[n]) next.set(n, saved[n]); });
+        location.replace(path + '?' + next.toString());
+        return true;
+    }
+        const rowsOf = sel => Array.from(document.querySelectorAll(sel));
+        const boardForm = document.getElementById('board-filters'), branchForm = document.getElementById('release-filters');
+        if (boardForm) {
+            const key = 'results.releases-board';
+            if (restoreOnce(key, '/releases/central-board', boardForm, ['year', 'state'])) return;
+            const rd = document.getElementById('board-round'), sb = document.getElementById('board-search');
+            const saved = PageState.restore(key, { round: '', q: '' });
+            if (Array.from(rd.options).some(o => o.value === saved.round)) rd.value = saved.round;
+            sb.value = saved.q;
+            const keep = () => PageState.save(key, { year: boardForm.elements.year.value, state: boardForm.elements.state.value, round: rd.value, q: sb.value }, { url: false });
+            const apply = () => {
+                const t = sb.value.trim().toLowerCase();
+                rowsOf('tr[data-release]').forEach(r => {
+                    const c = r.children;
+                    r.style.display = (!t || c[0].textContent.toLowerCase().includes(t)) && (!rd.value || c[2].textContent.trim() === rd.value) ? '' : 'none';
+                });
+                keep();
+            };
+            rd.addEventListener('change', apply); sb.addEventListener('input', apply);
+            sb.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+            boardForm.addEventListener('submit', keep); apply();
+        }
+        if (branchForm) {
+            const key = 'results.releases';
+            if (restoreOnce(key, '/releases', branchForm, ['year', 'round', 'branch'])) return;
+            const keep = () => PageState.save(key, { year: branchForm.elements.year.value, round: branchForm.elements.round.value, branch: branchForm.elements.branch ? branchForm.elements.branch.value : '' }, { url: false });
+            keep(); branchForm.addEventListener('submit', keep);
+            const ss = document.getElementById('sheet-search');
+            if (ss) {
+                ss.addEventListener('input', () => { const t = ss.value.trim().toLowerCase(); rowsOf('#sheet-table tbody tr').forEach(r => { r.style.display = !t || r.textContent.toLowerCase().includes(t) ? '' : 'none'; }); });
+                ss.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+            }
+        }
+    })();
     const outCard = document.getElementById('out-card');
     if (outCard) {
         const body = document.getElementById('out-body');

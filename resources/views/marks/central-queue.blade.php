@@ -41,11 +41,20 @@
     @include('partials.service-page')
 </head>
 <body>
-<div class="page" x-data="centralQueuePage()" x-init="load()">
+<div class="page" x-data="centralQueuePage()" x-init="restoreState(); load()">
     <div class="bar">
         <h1>الاعتماد المركزي للدرجات</h1>
         <div><a href="/" class="link">العودة إلى لوحة التحكم</a></div>
     </div>
+    @include('partials.page-guide', ['key' => 'marks.central-queue', 'steps' => [
+        'اختر الفرع والمرحلة وفترة الرصد، أو اكتب اسم المقرر في خانة البحث؛ تبقى الاختيارات محفوظة.',
+        'افتح الكشف بالرابط «عرض الكشف» وراجع درجاته.',
+        'اضغط «اعتماد مركزي» لاعتماده، أو «إعادة إلى الفرع» مع كتابة السبب.',
+        'لاعتماد عدة كشوف معاً: حدّدها ثم اضغط «اعتماد المحدد».',
+    ], 'tips' => [
+        'سبب الإعادة إلزامي ولا يقل عن خمسة أحرف.',
+        'علامة «تحديد الكل» تحدّد الكشوف الظاهرة فقط.',
+    ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة الاعتماد المركزي.</div></noscript>
 
@@ -56,7 +65,7 @@
     <div class="card" id="central-filters">
         <div class="filters">
             <label>الفرع
-                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                <select id="filter-branch" x-model="filters.branch_id" @change="saveState(); load()">
                     <option value="">كل الفروع</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -64,7 +73,7 @@
                 </select>
             </label>
             <label>المرحلة
-                <select id="filter-level" x-model="filters.level" @change="load()">
+                <select id="filter-level" x-model="filters.level" @change="saveState(); load()">
                     <option value="">كل المراحل</option>
                     @foreach ($levels as $level)
                         <option value="{{ $level->id }}">{{ $level->name }}</option>
@@ -72,19 +81,22 @@
                 </select>
             </label>
             <label>فترة الرصد
-                <select id="filter-period" x-model="filters.period" @change="load()">
+                <select id="filter-period" x-model="filters.period" @change="saveState(); load()">
                     <option value="">كل الفترات</option>
                     @foreach ($periods as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
                 </select>
             </label>
+            <label>بحث بالمقرر
+                <input type="text" id="filter-search" x-model="search" @input="saveState()" placeholder="اسم المقرر">
+            </label>
             <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
         </div>
     </div>
 
     <div class="card">
-        <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف المنتظرة: ' + rows.length"></div>
+        <div class="small" style="margin-bottom:6px" x-text="'عدد الكشوف المنتظرة: ' + visibleRows.length"></div>
         <div style="margin-bottom:8px" x-show="rows.length > 0">
             <button type="button" class="btn approve" id="bulk-approve" @click="askBulk()" :disabled="busy || selected.length === 0">اعتماد المحدد</button>
             <span class="small" x-show="selected.length > 0" x-text="'المحدد: ' + selected.length"></span>
@@ -115,7 +127,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="(row, idx) in rows" :key="row.id">
+                    <template x-for="(row, idx) in visibleRows" :key="row.id">
                         <tr>
                             <td class="num"><input type="checkbox" :checked="selected.includes(row.id)" @change="toggleOne(row.id, $event.target.checked)"> <span x-text="idx + 1"></span></td>
                             <td x-text="row.branch_name || '-'"></td>
@@ -133,7 +145,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!loading && rows.length === 0">
+                    <tr x-show="!loading && visibleRows.length === 0">
                         <td colspan="10" class="small">لا توجد كشوف بانتظار الاعتماد المركزي.</td>
                     </tr>
                 </tbody>
@@ -194,8 +206,19 @@ function centralQueuePage() {
         bulkResult: '',
         bulkRefused: [],
 
-        get allSelected() { return this.rows.length > 0 && this.selected.length === this.rows.length; },
-        toggleAll(on) { this.selected = on ? this.rows.map(r => r.id) : []; },
+        search: '',
+        get visibleRows() {
+            const q = this.search.trim().toLowerCase();
+            return q ? this.rows.filter(r => (r.subject_name || '').toLowerCase().includes(q)) : this.rows;
+        },
+        restoreState() {
+            const f = PageState.restore('marks.central-queue', { branch_id: '', level: '', period: '', q: '' });
+            this.filters = { branch_id: f.branch_id, level: f.level, period: f.period };
+            this.search = f.q;
+        },
+        saveState() { PageState.save('marks.central-queue', { ...this.filters, q: this.search }); },
+        get allSelected() { return this.visibleRows.length > 0 && this.visibleRows.every(r => this.selected.includes(r.id)); },
+        toggleAll(on) { this.selected = on ? this.visibleRows.map(r => r.id) : []; },
         toggleOne(id, on) { this.selected = on ? [...this.selected, id] : this.selected.filter(x => x !== id); },
         askBulk() { if (this.selected.length) { this.dialogError = ''; this.dialog = 'bulk'; } },
 

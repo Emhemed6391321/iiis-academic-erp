@@ -11,7 +11,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
                 <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" x-model="ac.includeHistorical" class="rounded">
+                    <input type="checkbox" x-model="ac.includeHistorical" @change="acSaveYearFilter()" class="rounded">
                     <span>عرض الأعوام التاريخية</span>
                 </label>
                 <button type="button" @click="acLoadYears()" class="px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-[#e8ebf2] bg-[#f6f7fb] text-slate-600'">تحديث</button>
@@ -21,6 +21,17 @@
                 @endif
             </div>
         </div>
+
+@include('partials.page-guide', ['key' => 'dash.academic_years', 'steps' => [
+    'اضغط «إضافة عام (مسودة)» وأدخل الرمز والاسم وتاريخي البداية والنهاية، ثم «حفظ العام كمسودة».',
+    'للتصحيح: «تعديل البيانات» يغيّر الرمز والاسم والتواريخ، و«تعديل التسميات» يغيّر التسميتين الميلادية والهجرية؛ وكلاهما يطلب سبباً.',
+    'حين يحين العام اضغط «تفعيل» وأكّد؛ يصير العام نشطاً ويُقفل العام النشط السابق.',
+    'عند انتهاء العام اضغط «إغلاق» واكتب السبب (10 أحرف على الأقل).',
+    '«حذف» يُرفض إن كان للعام قيود أو فترات أو قواعد.',
+], 'tips' => [
+    'الأعوام السابقة تظهر بخانة «عرض الأعوام التاريخية».',
+    'استعمل البحث وفلتر الحالة لتضييق الجدول؛ يُحفظان لزيارتك القادمة.',
+]])
 
         @include('dashboard.partials.academic_notice', ['screen' => 'years'])
 
@@ -62,6 +73,13 @@
                 <div class="text-2xl font-black text-slate-500" x-text="acYearCount('CLOSED')"></div>
                 <div class="text-[11px] font-bold text-slate-500">أعوام مغلقة</div>
             </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 items-center" data-ac-year-filters>
+            <input type="search" x-model="ac.yearFilter.q" @input="acSaveYearFilter()" placeholder="بحث بالاسم أو الرمز أو التسمية" class="px-3 py-2 rounded-lg border text-xs w-64" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+            <select x-model="ac.yearFilter.lifecycle" @change="acSaveYearFilter()" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                <option value="">كل الحالات</option><option value="DRAFT">مسودة</option><option value="ACTIVE">نشط</option><option value="CLOSED">مغلق</option>
+            </select>
         </div>
 
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">

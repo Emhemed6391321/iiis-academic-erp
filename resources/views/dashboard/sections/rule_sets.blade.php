@@ -20,6 +20,17 @@
             </div>
         </div>
 
+@include('partials.page-guide', ['key' => 'dash.rule_sets', 'steps' => [
+    'اختر العام الدراسي من أعلى الصفحة. إن لم توجد قواعد له اضغط «تنزيل القواعد الافتراضية»؛ تنزل مسودة قابلة للتعديل.',
+    'لإصدار آخر اضغط «إنشاء إصدار جديد» (فارغ أو نسخ من إصدار موجود) واكتب السبب.',
+    'اضغط «فتح للتحرير» لتعديل المسودة في «تعديل القواعد»؛ المقررات تُضاف من «المقررات والشُّعب».',
+    'اضغط «تشغيل التحقق»؛ أي خطأ يمنع النشر.',
+    'قبل «نشر» أكمل في «سياسة العام» طريقة احتساب أيام مهلة التظلم ومهلة التظلم ومعالجة الغياب بعذر وأدنى سن للانتساب.',
+], 'tips' => [
+    '«سحب إلى مسودة» يعيد المنشور للتعديل، ويُرفض للإصدار المجمّد أو المستعمل.',
+    '«طباعة شاملة» تطبع قواعد الإصدار كلها.',
+]])
+
         @include('dashboard.partials.academic_notice', ['screen' => 'rulesets'])
 
         @if($canEditRules)
@@ -41,13 +52,19 @@
         </div>
         @endif
 
+        <div class="flex flex-wrap gap-2.5 items-center" data-ac-version-filters>
+            <select x-model="ac.versionFilter.status" @change="acSaveVersionFilter()" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                <option value="">كل الحالات</option><option value="DRAFT">مسودة</option><option value="PUBLISHED">منشور</option>
+            </select>
+        </div>
+
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right">
                 <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
                     <tr><th class="px-3 py-2.5 font-black">الإصدار</th><th class="px-3 py-2.5 font-black">الحالة</th><th class="px-3 py-2.5 font-black">سبب الإصدار</th><th class="px-3 py-2.5 font-black">تاريخ النشر</th><th class="px-3 py-2.5 font-black">بصمة المحتوى</th><th class="px-3 py-2.5 font-black">إجراءات</th></tr>
                 </thead>
                 <tbody>
-                    <template x-for="v in acVersions()" :key="v.id">
+                    <template x-for="v in acVersionsShown()" :key="v.id">
                         <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-version-row>
                             <td class="px-3 py-2.5 font-black" x-text="'الإصدار ' + v.version_no"></td>
                             <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-black"
@@ -68,6 +85,7 @@
                             </td>
                         </tr>
                     </template>
+                    <tr x-show="acVersions().length && !acVersionsShown().length"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">لا توجد إصدارات بهذه الحالة.</td></tr>
                     <tr x-show="!acVersions().length && !ac.busy.rulesets"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-bold">
                         <div>لا توجد قواعد لهذا العام بعد.</div>
                         <button type="button" data-ac-write="default-rules" x-show="ac.ruleSetYearId && hasPermission('rules.edit') && !acYearClosed(ac.ruleSetYearId)" @click="acInstallDefaultRules()" :disabled="ac.busy.rulesets"
