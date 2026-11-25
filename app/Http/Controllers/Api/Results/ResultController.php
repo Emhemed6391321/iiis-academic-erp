@@ -78,6 +78,7 @@ class ResultController extends Controller
             'level' => ['nullable', 'integer', 'min:1'],
             'outcome' => ['nullable', 'string', Rule::in(EnrollmentResult::OUTCOMES)],
             'branch' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -90,6 +91,10 @@ class ResultController extends Controller
             ->when(isset($data['branch']), fn ($q) => $q->where('enrollment_results.branch_id', $this->branchesFor($request, $data['branch'])[0]))
             ->when(isset($data['level']), fn ($q) => $q->whereIn('enrollment_results.enrollment_id',
                 StudentEnrollment::withoutGlobalScopes()->whereIn('study_year_id', StudyYear::where('level_order', $data['level'])->pluck('id'))->select('id')))
+            // search by student name or number over the whole year, not only the page on screen
+            ->when(\App\Support\StudentSearch::words($data['q'] ?? null) !== [], fn ($q) => $q->whereIn('enrollment_results.enrollment_id',
+                StudentEnrollment::withoutGlobalScopes()->whereIn('student_id',
+                    \App\Support\StudentSearch::apply(Student::withoutGlobalScopes(), $data['q'])->select('id'))->select('id')))
             ->orderBy('enrollment_results.id');
         ResultSectionScope::limit($query, $request->user(), 'enrollment_results.enrollment_id');
 

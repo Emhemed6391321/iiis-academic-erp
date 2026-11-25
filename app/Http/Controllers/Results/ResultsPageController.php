@@ -43,6 +43,7 @@ class ResultsPageController extends Controller
             'levels' => StudyYear::orderBy('level_order')->get(['level_order', 'name']),
             'levelFilter' => $request->query('level'),
             'outcomeFilter' => $request->query('outcome'),
+            'searchQuery' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
             'rows' => $rows,
             'total' => $total,
             'round' => $round, 'rounds' => collect(EnrollmentResult::ROUNDS)->mapWithKeys(fn ($r) => [$r => \App\Services\Results\ResultLabels::round($r)])->all(),

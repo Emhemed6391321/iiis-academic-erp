@@ -44,11 +44,11 @@
     @include('partials.page-guide', ['key' => 'marks.legacy-grades', 'steps' => [
         'اختر العام الدراسي، وللإدارة العامة اختر الفرع أيضاً؛ تبقى الاختيارات محفوظة.',
         'اقرأ الجدول: لكل سطر الطالب والمقرر والفصل والدور والدرجات.',
-        'ضيّق العرض ببحث الاسم أو المقرر، أو بالمرحلة أو الدور.',
+        'ابحث باسم الطالب أو رقمه أو اسم المقرر، أو ضيّق العرض بالمرحلة أو الدور.',
         'إن زادت السجلات عن صفحة، استعمل «السابق» و«التالي».',
     ], 'tips' => [
         'الشاشة للقراءة فقط ولا تعدّل أي درجة.',
-        'البحث والمرحلة والدور يعملان على الصفحة المعروضة فقط.',
+        'البحث يشمل كل سجلات العام؛ المرحلة والدور يعملان على الصفحة المعروضة.',
     ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام هذه الشاشة.</div></noscript>
@@ -81,7 +81,7 @@
                 <div class="small">الفرع: <b>{{ $ownBranch?->name }}</b></div>
             @endif
             <label>بحث
-                <input type="text" id="filter-search" x-model="search" @input="saveState()" placeholder="الطالب أو المقرر">
+                <input type="text" id="filter-search" x-model="search" @input.debounce.500ms="page = 1; saveState(); loadGrades()" maxlength="100" placeholder="الطالب أو رقمه أو المقرر">
             </label>
             <label>المرحلة
                 <select id="filter-level" x-model="levelFilter" @change="saveState()">
@@ -177,9 +177,8 @@ function legacyGradesPage() {
         errorMessage: '',
 
         get visibleRows() {
-            const q = this.search.trim().toLowerCase();
-            return this.rows.filter(r => (!q || String(r.student_name || '').toLowerCase().includes(q) || String(r.course_name || '').toLowerCase().includes(q))
-                && (!this.levelFilter || String(r.study_year_id) === this.levelFilter)
+            // the search runs on the server over the whole year; level and round narrow the page on screen
+            return this.rows.filter(r => (!this.levelFilter || String(r.study_year_id) === this.levelFilter)
                 && (!this.roundFilter || (r.round === 'SECOND' ? 'SECOND' : 'FIRST') === this.roundFilter));
         },
         saveState() { PageState.save('marks.legacy-grades', { year: this.year, branch: this.branchId, q: this.search, level: this.levelFilter, round: this.roundFilter }); },
@@ -221,6 +220,7 @@ function legacyGradesPage() {
             try {
                 const q = new URLSearchParams({ year: this.year, page: this.page, per_page: this.perPage });
                 if (this.branchId) q.set('branch', this.branchId);
+                if (this.search.trim()) q.set('q', this.search.trim());
                 const res = await fetch('/api/v1/marks/legacy/grades?' + q.toString(), { headers: HEADERS, credentials: 'same-origin' });
                 const json = await res.json().catch(() => ({}));
                 if (res.ok && json.success) {

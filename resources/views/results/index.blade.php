@@ -42,7 +42,7 @@
     @include('partials.page-guide', ['key' => 'results.index', 'steps' => [
         'اختر العام والدور، ثم المستوى والقرار إن أردت، واضغط «عرض».',
         'اضغط «احتساب النتائج» ليُحتسب الدور المختار من الدرجات المعتمدة.',
-        'راجع الجدول، وللبحث عن طالب اكتب اسمه أو رقمه في خانة «بحث».',
+        'للبحث عن طالب اكتب اسمه أو رقمه في خانة «بحث» واضغط «عرض»؛ البحث يشمل كل طلاب العام.',
         'اضغط اسم الطالب لترى تفاصيل نتيجته في كل مقرر.',
     ], 'tips' => [
         'الصف المظلل بالأحمر طالب رسب سنتين متتاليتين أو أكثر.',
@@ -93,7 +93,7 @@
                 </select>
             </label>
             <label>بحث
-                <input type="search" id="results-search" placeholder="اسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
+                <input type="search" id="results-search" name="q" value="{{ $searchQuery }}" maxlength="100" placeholder="اسم الطالب أو رقمه" style="padding:6px; border:1px solid #94a3b8; border-radius:6px; min-width:180px;">
             </label>
             <button type="submit" class="btn">عرض</button>
         </div>
@@ -178,11 +178,6 @@
     if (restoreOnce('results.index', '/results', form, names)) return;
     const keep = () => { const v = {}; names.forEach(n => { v[n] = form.elements[n].value; }); PageState.save('results.index', v, { url: false }); };
     keep(); form.addEventListener('submit', keep);
-    const box = document.getElementById('results-search');
-    const rows = Array.from(document.querySelectorAll('#results-table tbody tr'));
-    function apply() { const t = box.value.trim().toLowerCase(); rows.forEach(r => { r.style.display = !t || r.textContent.toLowerCase().includes(t) ? '' : 'none'; }); }
-    box.addEventListener('input', apply);
-    box.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 })();
 </script>
 @if($canCompute)

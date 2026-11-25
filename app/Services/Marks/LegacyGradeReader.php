@@ -83,12 +83,19 @@ class LegacyGradeReader
      *
      * @return array{rows: list<array<string, mixed>>, total: int}
      */
-    public function grades(int $yearId, ?int $branchId, int $page, int $perPage, array $sectionIds = []): array
+    public function grades(int $yearId, ?int $branchId, int $page, int $perPage, array $sectionIds = [], ?string $search = null): array
     {
         $base = DB::table('student_grades as g')
             ->join('grade_batches as b', 'b.id', '=', 'g.grade_batch_id')
             ->where('b.academic_year_id', $yearId)
             ->when($branchId !== null, fn ($q) => $q->where('b.branch_id', $branchId));
+        if (\App\Support\StudentSearch::words($search) !== []) {
+            // the student's name or number (every word), or the course name, over the whole year
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $search)) . '%';
+            $base->where(fn ($w) => $w
+                ->whereIn('g.student_id', \App\Support\StudentSearch::apply(DB::table('students'), $search)->select('id'))
+                ->orWhereIn('g.course_id', DB::table('courses')->where('name', 'like', $like)->select('id')));
+        }
         if ($sectionIds !== []) {
             $this->mineOnly($base, $sectionIds, 'b.academic_year_id');
         }

@@ -46,6 +46,29 @@ class ResultsListingTest extends ResultsTestCase
         $this->assertFalse($rows[$e['recovered']->id]['consecutive_fails_flag']);
     }
 
+    public function test_the_list_searches_the_whole_year_by_name_or_number_within_the_branch(): void
+    {
+        $this->publishBothYears();
+        $this->openResultsModule();
+        $a = $this->enrollIn($this->yearId, $this->branchA);
+        $other = $this->enrollIn($this->yearId, $this->branchA);
+        $foreign = $this->enrollIn($this->yearId, $this->branchB);
+        foreach ([[$a, $this->branchA], [$other, $this->branchA], [$foreign, $this->branchB]] as [$e, $b]) {
+            EnrollmentResult::factory()->outcome('PROMOTED')->create(['enrollment_id' => $e->id, 'branch_id' => $b->id, 'academic_year_id' => $this->yearId]);
+        }
+        $student = \App\Models\Student::withoutGlobalScopes()->find($a->student_id);
+        $user = $this->resultsUser('branch_exams_officer', $this->branchA);
+        $ids = fn (string $q) => collect($this->actingAs($user)->getJson("/api/v1/results?year={$this->yearId}&per_page=1&q=" . urlencode($q))->assertOk()->json('data.rows'))->pluck('enrollment_id')->all();
+
+        $this->assertSame([$a->id], $ids((string) $student->academic_number));
+        $this->assertSame([$a->id], $ids($student->first_name . ' ' . $student->family_name . ' ' . $student->academic_number));
+        $this->assertSame([], $ids('zzzz-none'));
+        $foreignStudent = \App\Models\Student::withoutGlobalScopes()->find($foreign->student_id);
+        $this->assertSame([], $ids((string) $foreignStudent->academic_number), 'another branch never appears');
+        $this->actingAs($user)->get("/results?year={$this->yearId}&q=" . urlencode((string) $student->academic_number))->assertOk()
+            ->assertSee('value="' . e((string) $student->academic_number) . '"', false);
+    }
+
     public function test_the_list_filters_by_level_and_outcome(): void
     {
         $this->publishBothYears();

@@ -34,6 +34,7 @@ class LegacyGradesController extends Controller
             'branch' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'q' => ['nullable', 'string', 'max:100'],
         ]);
         $yearId = (int) $v['year'];
         if (! $this->reader->yearExists($yearId)) {
@@ -57,7 +58,7 @@ class LegacyGradesController extends Controller
 
         $page = (int) ($v['page'] ?? 1);
         $perPage = (int) ($v['per_page'] ?? 200);
-        $result = $this->reader->grades($yearId, $branchId, $page, $perPage, $user->sectionIds());
+        $result = $this->reader->grades($yearId, $branchId, $page, $perPage, $user->sectionIds(), $v['q'] ?? null);
         $system = $this->reader->systemOf($yearId);
 
         return response()->json([

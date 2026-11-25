@@ -135,6 +135,26 @@ class LegacyCoexistenceTest extends MarksTestCase
         $this->actingAs($this->superAdmin())->getJson("/api/v1/marks/legacy/grades?year={$this->legacyYear->id}")->assertOk()->assertJsonCount(2, 'data');
     }
 
+    /** @isolates GET /api/v1/marks/legacy/grades */
+    public function test_search_covers_the_whole_year_by_student_or_course_and_stays_branch_scoped(): void
+    {
+        $a = $this->legacyBatch($this->branchA);
+        $this->legacyBatch($this->branchA);
+        $this->legacyBatch($this->branchB);
+        $student = \App\Models\Student::withoutGlobalScopes()->find($a['student']);
+        $url = "/api/v1/marks/legacy/grades?year={$this->legacyYear->id}&per_page=1&q=";
+
+        $byNumber = $this->actingAs($this->superAdmin())->getJson($url . urlencode((string) $student->academic_number))->assertOk();
+        $this->assertSame([$a['student']], array_column($byNumber->json('data'), 'student_id'));
+        $this->assertSame(1, $byNumber->json('meta.total'), 'the total counts the matches of the whole year');
+        $byName = $this->actingAs($this->superAdmin())->getJson($url . urlencode($student->first_name . ' ' . $student->family_name))->assertOk();
+        $this->assertContains($a['student'], array_column($byName->json('data'), 'student_id'));
+        $this->assertSame(3, $this->actingAs($this->superAdmin())->getJson($url . urlencode('مادة قديمة'))->json('meta.total'), 'course name');
+        $branch = $this->actingAs($this->branchUser('branch_manager', $this->branchA))->getJson($url . urlencode('مادة قديمة'))->assertOk();
+        $this->assertSame(2, $branch->json('meta.total'), 'the search never crosses the branch scope');
+        $this->assertSame(0, $this->actingAs($this->superAdmin())->getJson($url . 'zzzz-none')->json('meta.total'));
+    }
+
     public function test_year_is_required_and_unknown_year_is_404(): void
     {
         $this->actingAs($this->superAdmin())->getJson('/api/v1/marks/legacy/grades')->assertStatus(422);
