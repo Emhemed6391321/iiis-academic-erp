@@ -600,6 +600,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-02-14 12:00:00',
             ],
+            [
+                'version' => '2.16.1',
+                'title' => 'دليل قسم الدراسة والامتحانات',
+                'description' => 'في صفحة قسم الدراسة والامتحانات زر «دليل القسم الكامل»: دورة العام خطوة بخطوة، ومن يفعل ماذا، ورموز الرصد، والاعتماد وفك الاعتماد، والنتائج والدور الثاني، والإعلان والتظلمات، والوثائق ولمن تصدر، والترحيل، ومعنى الرسائل الشائعة، مع بحث داخل الدليل.',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks', 'results', 'documents'],
+                'tags' => ['دليل', 'الدراسة والامتحانات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-15 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

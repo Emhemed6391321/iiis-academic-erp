@@ -267,6 +267,7 @@
                         'curriculum': 'curriculum.view',
                         'academic_structure': 'curriculum.view',
                         'studies_hub': null,
+                        'studies_guide': null,
                         'service_frame': null,
                         'ac_years': 'academic_years.manage|windows.view',
                         'ac_periods': 'periods.manage|windows.view',

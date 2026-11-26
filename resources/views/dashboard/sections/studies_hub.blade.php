@@ -2,9 +2,12 @@
      The service groups are still declared in partials/sidebar.blade.php (each release adds its own, marked data-*-sidebar-group);
      the script below moves them here before the page is drawn, so a release never has to edit this file. --}}
 <div x-show="currentSection === 'studies_hub'" x-cloak data-studies-hub class="space-y-5">
-    <div>
-        <h2 class="text-xl font-black text-slate-900 dark:text-white">قسم الدراسة والامتحانات</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">اختر الخدمة المطلوبة. تظهر لك الخدمات التي تملك صلاحيتها فقط.</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 class="text-xl font-black text-slate-900 dark:text-white">قسم الدراسة والامتحانات</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">اختر الخدمة المطلوبة. تظهر لك الخدمات التي تملك صلاحيتها فقط.</p>
+        </div>
+        <button type="button" data-studies-guide-open @click="currentSection = 'studies_guide'" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#0ea5e9] to-[#0369a1]">دليل القسم الكامل</button>
     </div>
     @if(\App\Support\Modules\TestGate::enabled() && ! \App\Support\Modules\TestGate::unlocked())
     <div data-studies-hub-locked class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200">
