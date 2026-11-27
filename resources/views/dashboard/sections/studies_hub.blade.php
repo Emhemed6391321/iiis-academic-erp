@@ -9,10 +9,11 @@
         </div>
         <button type="button" data-studies-guide-open @click="currentSection = 'studies_guide'" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#0ea5e9] to-[#0369a1]">دليل القسم الكامل</button>
     </div>
-    @if(\App\Support\Modules\TestGate::enabled() && ! \App\Support\Modules\TestGate::unlocked())
+    {{-- A holder of «دخول قسم الدراسة والامتحانات» (TestGate::mayEnter) who has not typed the password yet sees where to type it. --}}
+    @if(\App\Support\Modules\TestGate::mayEnter() && ! \App\Support\Modules\TestGate::unlocked())
     <div data-studies-hub-locked class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200">
-        <span class="text-xs font-bold">بعض خدمات القسم مقفلة للاختبار؛ أدخل كلمة سر الاختبار لعرضها.</span>
-        <a href="{{ route('test-gate.show') }}" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d]">إدخال كلمة سر الاختبار</a>
+        <span class="text-xs font-bold">خدمات القسم مقفلة بكلمة سر. أدخلها لعرض ما لك صلاحيته.</span>
+        <a href="{{ route('test-gate.show') }}" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d]">إدخال كلمة السر</a>
     </div>
     @endif
     <div data-studies-hub-body></div>
@@ -32,9 +33,12 @@
             return Array.prototype.some.call(el.attributes, function (a) { return /^data-[a-z]+-sidebar-group$/.test(a.name); });
         });
         groups.forEach(function (el) { body.appendChild(el); });
-        if (groups.length === 0) { return; }
+        // The department button shows when the user has a service, or holds the department permission and still has to type the password.
+        var mayEnter = @json(\App\Support\Modules\TestGate::mayEnter());
+        if (groups.length === 0 && !mayEnter) { return; }
         var nav = document.querySelector('[data-studies-hub-nav]');
         if (nav) { nav.style.display = ''; }
+        if (groups.length === 0) { return; }
         // The old «قريباً» buttons of the department go too; a group left with no button goes with them.
         Array.prototype.forEach.call(document.querySelectorAll('[data-studies-legacy-nav]'), function (legacy) {
             var group = legacy.parentElement && legacy.parentElement.parentElement;

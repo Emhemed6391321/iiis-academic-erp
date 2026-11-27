@@ -23,6 +23,15 @@ final class TestGate
         return ! self::enabled() || self::unlocked();
     }
 
+    /** The matrix permission that lets a role see the department and type the password while the gate is on. */
+    public const ACCESS_PERMISSION = 'studies.access';
+
+    /** True when this user may type the password: the gate is on and their role holds the department permission. */
+    public static function mayEnter(): bool
+    {
+        return self::enabled() && (bool) Auth::user()?->hasPermission(self::ACCESS_PERMISSION);
+    }
+
     public static function unlocked(): bool
     {
         if (! self::enabled() || ! request()->hasSession()) {
@@ -31,7 +40,8 @@ final class TestGate
         $entry = request()->session()->get(self::SESSION_KEY);
         $userId = Auth::id();
 
-        return is_array($entry) && $userId !== null
+        // the permission is asked again on every request: unticking it in the matrix closes an open session at once
+        return is_array($entry) && $userId !== null && self::mayEnter()
             && (int) ($entry['user_id'] ?? 0) === (int) $userId
             && time() < (int) ($entry['at'] ?? 0) + ((int) config('test_gate.ttl_hours', 8) * 3600);
     }

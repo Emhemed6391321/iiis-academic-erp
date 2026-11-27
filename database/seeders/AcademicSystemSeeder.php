@@ -227,6 +227,8 @@ class AcademicSystemSeeder extends Seeder
         (require database_path('migrations/2027_01_22_000001_add_edit_attendance_after_warning_permission.php'))->up();
         // Manual change of the annual status by the head of the studies and exams office (idempotent).
         (require database_path('migrations/2027_01_23_000001_add_change_annual_status_permission.php'))->up();
+        // «دخول قسم الدراسة والامتحانات»: the matrix row that decides who sees the department (idempotent; super_admin only).
+        (require database_path('migrations/2027_02_16_000001_add_studies_department_access_permission.php'))->up();
 
         // 3. Branches
         $branchesData = [

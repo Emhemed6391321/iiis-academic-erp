@@ -4789,13 +4789,35 @@ async loadBranchOperations() {
                     }
                 },
 
+                matrixModuleLabel(key) {
+                    const labels = {
+                        studies_department: 'قسم الدراسة والامتحانات (الدخول)', academic: 'الدراسة والامتحانات: الأعوام والقواعد والمقررات',
+                        windows: 'الدراسة والامتحانات: الفترات والنوافذ الزمنية', year: 'الدراسة والامتحانات: إغلاق العام',
+                        enrollments: 'الدراسة والامتحانات: الحالة السنوية', marks: 'الدراسة والامتحانات: رصد الدرجات',
+                        results: 'الدراسة والامتحانات: النتائج', appeals: 'الدراسة والامتحانات: التظلمات',
+                        enrollment_changes: 'الدراسة والامتحانات: تغيير القيد', rollover: 'الدراسة والامتحانات: الترحيل السنوي',
+                        documents: 'الدراسة والامتحانات: الوثائق الرسمية', reports: 'الدراسة والامتحانات: التقارير والإحصائيات',
+                        import: 'الدراسة والامتحانات: استيراد السجلات التاريخية',
+                        students: 'شؤون الطلاب', requests: 'الطلبات', grades: 'الدرجات (النظام القديم)', attendance: 'الحضور والغياب',
+                        curriculum: 'المناهج والمقررات', branches: 'الفروع', security: 'الأمان والمستخدمون', settings: 'الإعدادات',
+                        system: 'النظام', audit: 'سجل التدقيق',
+                    };
+                    return labels[key] || key;
+                },
+
                 async loadMatrix() {
                     try {
                         const res = await fetch('/api/v1/permissions/matrix', { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
                         if (data.success) {
                             this.rolesList = data.roles || [];
-                            this.matrixData = data.modules || data.matrix || {};
+                            // the studies-and-exams department row comes first, then its detailed units, then the rest
+                            const raw = data.modules || data.matrix || {};
+                            const first = ['studies_department', 'academic', 'windows', 'year', 'enrollments', 'marks', 'results', 'appeals', 'enrollment_changes', 'rollover', 'documents', 'reports', 'import'];
+                            const ordered = {};
+                            first.forEach(k => { if (raw[k]) ordered[k] = raw[k]; });
+                            Object.keys(raw).forEach(k => { if (!(k in ordered)) ordered[k] = raw[k]; });
+                            this.matrixData = ordered;
                         }
                     } catch (e) {
                         console.error('Error loading matrix:', e);
@@ -5492,6 +5514,12 @@ async loadBranchOperations() {
                         });
                         const data = await res.json();
                         if (data.success) {
+                            // keep the role's list in step, so every checkbox of this permission (its row and the department card) agrees
+                            const role = this.rolesList.find(r => r.id === roleId);
+                            if (role) {
+                                const held = (role.permissions || []).filter(p => p.id !== permId);
+                                role.permissions = assigned ? held.concat([{ id: permId }]) : held;
+                            }
                             this.showToast('تم تحديث مصفوفة الصلاحيات فورياً للمستخدمين');
                         } else {
                             if (el) el.checked = !assigned;

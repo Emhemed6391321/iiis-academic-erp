@@ -613,6 +613,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-02-15 12:00:00',
             ],
+            [
+                'version' => '2.16.2',
+                'title' => 'دخول قسم الدراسة والامتحانات من مصفوفة الصلاحيات',
+                'description' => 'في مصفوفة الصلاحيات سطر جديد «دخول قسم الدراسة والامتحانات (بكلمة السر)»: من يُمنحه دوره يرى زر القسم ويُطلب منه كلمة سر القسم مرة في كل جلسة، ثم تظهر له الخدمات التي له صلاحيتها. من لا يُمنحه لا يرى القسم. إلغاء المنح يقفل القسم على المستخدم فوراً. وحدات المصفوفة صارت بأسماء عربية، ووحدات الدراسة والامتحانات في أولها. في سجل الطلاب فلتر جديد «الجنس» لعرض الذكور أو الإناث وحدهم، ويشمل التصدير والطباعة (بلاغ 32).',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['security', 'marks', 'results', 'documents', 'students'],
+                'tags' => ['الصلاحيات', 'الدراسة والامتحانات', 'سجل الطلاب'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-02-16 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

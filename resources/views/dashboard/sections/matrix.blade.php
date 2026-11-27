@@ -26,9 +26,32 @@
                     <!-- تفعيل وتعطيل الوحدات (المدير العام فقط): يرى كل الوحدات دائماً، ويحدد ما يراه بقية المستخدمين -->
                     <div x-show="isSuperAdmin" class="p-4 rounded-[14px] border space-y-3"
                          :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50 border-slate-200'">
+                        {{-- Owner request 2026-11-27: who sees the new studies-and-exams department. One permission (studies.access),
+                             ticked per role here or in its row below; a holder types the department password once per session. --}}
+                        <template x-if="matrixData.studies_department && matrixData.studies_department[0]">
+                            <div data-studies-access-card class="p-3 rounded-[12px] border space-y-2"
+                                 :class="darkMode ? 'bg-sky-950/30 border-sky-900' : 'bg-sky-50 border-sky-200'">
+                                <div>
+                                    <h3 class="text-sm font-extrabold" :class="darkMode ? 'text-sky-300' : 'text-sky-800'">من يدخل قسم الدراسة والامتحانات</h3>
+                                    <p class="text-[11px]" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">حدّد الأدوار التي يظهر لها القسم. صاحب الدور يكتب كلمة سر القسم مرة في كل جلسة، ثم يرى الخدمات التي له صلاحيتها في الوحدات أدناه. المدير العام يدخل دائماً.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <template x-for="role in rolesList.filter(r => r.name !== 'super_admin')" :key="'sa-' + role.id">
+                                        <label class="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-[8px] border text-[11px]"
+                                               :class="darkMode ? 'border-slate-700 bg-slate-900/60' : 'border-slate-200 bg-white'">
+                                            <input type="checkbox"
+                                                   :checked="role.permissions && role.permissions.some(p => p.id === matrixData.studies_department[0].id)"
+                                                   @change="toggleMatrixPermission(role.id, matrixData.studies_department[0].id, $event.target.checked, $event.target)"
+                                                   class="rounded text-[#0284c7] focus:ring-[#0284c7] w-4 h-4">
+                                            <span x-text="role.display_name || role.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
                         <div>
                             <h3 class="text-sm font-extrabold">تفعيل الوحدات وتعطيلها</h3>
-                            <p class="text-[11px] text-slate-400">المدير العام يرى كل الوحدات بالكامل. الوحدة المعطّلة تظهر مقفلة "قريباً" لبقية المستخدمين.</p>
+                            <p class="text-[11px] text-slate-400">الوحدات الأربع أدناه شاشات قديمة مقفلة. الرصد والنتائج والوثائق صارت في قسم الدراسة والامتحانات، ودخوله من الاختيار أعلاه.</p>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <template x-for="m in moduleStates" :key="m.key">
@@ -92,7 +115,7 @@
                             <div class="border rounded-[16px] overflow-hidden" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                                 <div class="px-4 py-2.5 font-bold text-xs flex items-center justify-between"
                                      :class="darkMode ? 'bg-slate-800/80 text-[#2b78a5]' : 'bg-slate-100 text-[#2b78a5]'">
-                                    <span x-text="'وحدة: ' + moduleName"></span>
+                                    <span x-text="'وحدة: ' + matrixModuleLabel(moduleName)"></span>
                                     <span class="text-[10px] text-slate-400 font-mono" x-text="perms.length + ' وظيفة'"></span>
                                 </div>
                                 <div class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">

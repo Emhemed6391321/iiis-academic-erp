@@ -63,7 +63,7 @@ class StudiesTestGateTest extends AcademicTestCase
         $this->closeGate();
         $before = DB::table('system_audit_trails')->count();
 
-        $this->unlock()->assertRedirect('/');
+        $this->unlock()->assertRedirect('/?section=studies_hub');
 
         $this->years()->assertOk();
         $this->assertSame($before + 1, DB::table('system_audit_trails')->count());
@@ -80,7 +80,7 @@ class StudiesTestGateTest extends AcademicTestCase
     public function test_the_unlock_belongs_to_the_user_who_entered_the_password(): void
     {
         $this->closeGate();
-        $this->unlock()->assertRedirect('/');
+        $this->unlock()->assertRedirect('/?section=studies_hub');
         $this->years()->assertOk();
 
         $this->actingAs($this->superAdmin(), 'web')->getJson('/api/v1/academic/years')->assertStatus(423);
@@ -120,17 +120,44 @@ class StudiesTestGateTest extends AcademicTestCase
         $this->closeGate();
         $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertStatus(423);
 
-        $this->unlock()->assertRedirect('/');
+        $this->unlock()->assertRedirect('/?section=studies_hub');
 
         $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertOk();
         $this->assertFalse(\App\Support\Modules\FeatureSwitch::state()['marks_entry']);
         $this->actingAs($this->superAdmin(), 'web')->get('/marks/sheets')->assertStatus(423);
     }
 
+    /** Owner request 2026-11-27: the department is one row of the permission matrix; only a holder may type the password. */
+    public function test_only_a_role_holding_the_department_permission_may_type_the_password(): void
+    {
+        $this->closeGate();
+        $officer = $this->userWithRole('branch_exams_officer', $this->branchA);
+        $roleId = (int) $officer->role_id;
+        $permissionId = (int) DB::table('permissions')->where('code', TestGate::ACCESS_PERMISSION)->value('id');
+        $this->assertGreaterThan(0, $permissionId, 'the migration adds the matrix row');
+        $this->assertFalse(DB::table('role_permissions')->where('role_id', $roleId)->where('permission_id', $permissionId)->exists(), 'granted to the general manager only');
+
+        $this->actingAs($officer, 'web')->get('/studies-test-access')->assertForbidden();
+        $this->actingAs($officer, 'web')->post('/studies-test-access', ['password' => self::PASSWORD])->assertForbidden();
+        $this->actingAs($officer, 'web')->get('/')->assertOk()->assertSee('var mayEnter = false', false)->assertDontSee('data-studies-hub-locked', false);
+
+        // the general manager ticks the role in the matrix
+        $this->actingAs($this->admin(), 'web')->postJson('/api/v1/permissions/toggle', ['role_id' => $roleId, 'permission_id' => $permissionId, 'enabled' => true])->assertOk();
+        $officer = $officer->fresh();
+        $this->actingAs($officer, 'web')->get('/')->assertOk()->assertSee('var mayEnter = true', false)->assertSee('data-studies-hub-locked', false);
+        $this->actingAs($officer, 'web')->get('/marks/sheets')->assertStatus(423);
+        $this->actingAs($officer, 'web')->post('/studies-test-access', ['password' => self::PASSWORD])->assertRedirect('/?section=studies_hub');
+        $this->actingAs($officer, 'web')->get('/marks/sheets')->assertOk();
+
+        // unticking it closes the open session at once
+        $this->actingAs($this->admin(), 'web')->postJson('/api/v1/permissions/toggle', ['role_id' => $roleId, 'permission_id' => $permissionId, 'enabled' => false])->assertOk();
+        $this->actingAs($officer->fresh(), 'web')->get('/marks/sheets')->assertStatus(423);
+    }
+
     public function test_opening_a_module_while_unlocked_audits_its_stored_state(): void
     {
         $this->closeGate();
-        $this->unlock()->assertRedirect('/');
+        $this->unlock()->assertRedirect('/?section=studies_hub');
 
         $this->actingAs($this->admin(), 'web')->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => true, 'reason' => 'بعد القبول'])->assertOk();
 

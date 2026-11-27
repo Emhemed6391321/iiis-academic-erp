@@ -13,6 +13,7 @@ class TestGateController extends Controller
     public function show()
     {
         abort_unless(TestGate::enabled(), 404);
+        abort_unless(TestGate::mayEnter(), 403, 'ليست لك صلاحية دخول قسم الدراسة والامتحانات.');
 
         return response()
             ->view('test_gate.form', ['unlocked' => TestGate::unlocked()])
@@ -23,6 +24,7 @@ class TestGateController extends Controller
     public function unlock(Request $request)
     {
         abort_unless(TestGate::enabled(), 404);
+        abort_unless(TestGate::mayEnter(), 403, 'ليست لك صلاحية دخول قسم الدراسة والامتحانات.');
         $key = 'studies-test-gate:' . $request->user()->id . ':' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($key, (int) config('test_gate.max_attempts', 5))) {
@@ -40,12 +42,13 @@ class TestGateController extends Controller
             entityType: 'test_gate',
             entityId: 'studies',
             actorId: $request->user()->id,
-            description: 'فتح شاشات الدراسة والامتحانات للاختبار في هذه الجلسة',
+            description: 'فتح شاشات الدراسة والامتحانات بكلمة السر في هذه الجلسة',
         ));
         $request->session()->regenerate();
         $request->session()->put(TestGate::SESSION_KEY, ['user_id' => $request->user()->id, 'at' => time()]);
 
-        return redirect('/');
+        // land on the department page, where the services of this user now show
+        return redirect('/?section=studies_hub');
     }
 
     public function lock(Request $request)

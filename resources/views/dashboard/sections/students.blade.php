@@ -199,6 +199,19 @@
                             </select>
                         </div>
 
+                        <!-- 5b. الجنس (بلاغ #32) -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">الجنس</label>
+                            <select x-model="studentRegistry.filters.gender" data-registry-gender-filter
+                                    @change="loadRegistry(1)"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
+                                <option value="all">الكل (ذكور/إناث)</option>
+                                <option value="MALE">ذكور</option>
+                                <option value="FEMALE">إناث</option>
+                            </select>
+                        </div>
+
                         <!-- 6. حالة القيد -->
                         <div>
                             <label class="block text-[11px] font-bold text-slate-500 mb-1">حالة القيد</label>

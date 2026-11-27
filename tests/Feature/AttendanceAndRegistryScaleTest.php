@@ -125,6 +125,23 @@ class AttendanceAndRegistryScaleTest extends TestCase
         $this->assertSame(1, $res->json('pagination.total'));
     }
 
+    /** Bug report #32: the registry lists males and females separately, like the regular / intisab filter. */
+    public function test_registry_filters_by_gender_and_the_screen_offers_the_choice(): void
+    {
+        DB::table('students')->where('academic_number', 'like', 'T1%')->where('academic_number', '!=', 'T1')->limit(7)->update(['gender' => 'FEMALE']);
+        $females = DB::table('students')->where('gender', 'FEMALE')->count();
+        $this->assertSame(7, $females);
+
+        $f = $this->actingAs($this->admin)->getJson('/api/v1/students/registry?gender=FEMALE&per_page=200')->assertOk();
+        $this->assertSame(7, $f->json('pagination.total'));
+        $this->assertSame(['FEMALE'], array_values(array_unique(array_column($f->json('data'), 'gender'))));
+        $m = $this->actingAs($this->admin)->getJson('/api/v1/students/registry?gender=MALE&per_page=1')->assertOk();
+        $this->assertSame(113, $m->json('pagination.total'));
+        $this->assertSame(120, $this->actingAs($this->admin)->getJson('/api/v1/students/registry?gender=all&per_page=1')->json('pagination.total'));
+
+        $this->actingAs($this->admin)->get('/')->assertOk()->assertSee('data-registry-gender-filter', false)->assertSee('<option value="FEMALE">إناث</option>', false);
+    }
+
     public function test_registry_export_contains_all_rows_and_honours_json_columns(): void
     {
         $columns = json_encode(['academic_number', 'full_name', 'national_id']);
