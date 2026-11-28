@@ -183,6 +183,11 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
 // ============================================================
 // Public Cryptographic Document Verification Route (No Auth Required)
 // ============================================================
+Route::get('/results-lookup', [\App\Http\Controllers\PublicResultLookupController::class, 'form'])->name('results.lookup');
+Route::post('/results-lookup', [\App\Http\Controllers\PublicResultLookupController::class, 'search'])
+    ->middleware(['throttle:results-lookup', 'throttle:results-lookup-global'])
+    ->name('results.lookup.search');
+
 Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
     ->middleware(['throttle:15,1', 'throttle:verify-global'])
     ->name('document.verify');

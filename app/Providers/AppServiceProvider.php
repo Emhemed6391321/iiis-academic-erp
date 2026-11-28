@@ -65,6 +65,14 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        // Public result lookup: per client and a global ceiling.
+        \Illuminate\Support\Facades\RateLimiter::for('results-lookup', function (\Illuminate\Http\Request $request) {
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('results-lookup|' . $request->ip());
+        });
+        \Illuminate\Support\Facades\RateLimiter::for('results-lookup-global', function () {
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(600)->by('results-lookup-global');
+        });
+
         // Feature 006: global ceiling on the public verification endpoint (the per-client throttle stays on the route).
         \Illuminate\Support\Facades\RateLimiter::for('verify-global', function () {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('documents.verify_global_per_minute', 600))->by('verify-global');

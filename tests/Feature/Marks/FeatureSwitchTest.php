@@ -14,7 +14,7 @@ use Tests\Support\AcademicTestCase;
 /** T005 / INTEGRATION 2 "Feature (module) switch" / finding K-4: a module key with no stored state is CLOSED (fail-closed). */
 class FeatureSwitchTest extends AcademicTestCase
 {
-    private const KEYS = ['marks_entry', 'results_rollover', 'official_documents', 'historical_import', 'reports_statistics'];
+    private const KEYS = ['marks_entry', 'results_rollover', 'official_documents', 'historical_import', 'reports_statistics', 'results_lookup'];
 
     protected function setUp(): void
     {

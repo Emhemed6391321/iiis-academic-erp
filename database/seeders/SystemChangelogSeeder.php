@@ -626,6 +626,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-02-16 12:00:00',
             ],
+            [
+                'version' => '2.17.0',
+                'title' => 'الاستعلام عن النتيجة برقم الجلوس',
+                'description' => 'صفحة عامة بلا دخول على الرابط /results-lookup: يكتب الطالب رقم جلوسه ورقمه الوطني (أو رقم جواز سفره) فتظهر نتيجته المعلنة: الدور، والنتيجة، والنسبة، والتقدير، ودرجة كل مقرر وحالته. لا تظهر إلا النتيجة المعلنة، ورسالة واحدة لكل حالة لا تطابق فلا تكشف بيانات غيره، وعشر محاولات في الدقيقة لكل جهاز. الصفحة مقفلة حتى يفتح المدير العام وحدة «الاستعلام العام عن النتائج».',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results'],
+                'tags' => ['النتائج', 'الطلاب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-17 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
