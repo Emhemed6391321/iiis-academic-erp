@@ -639,6 +639,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-02-17 12:00:00',
             ],
+            [
+                'version' => '2.17.1',
+                'title' => 'توحيد تسمية الأعوام الدراسية',
+                'description' => 'كل الأعوام الدراسية صارت تُسمّى بالطريقة نفسها: السنتان الميلاديتان مثل «2026-2027م». العام الحالي كان اسمه «1448» ورمزه مقلوباً، فصار «2026-2027م» برمز 2026-2027 وتسمية 1448-1449هـ. العام المكرر القديم المقفل للمدة نفسها صار «2026-2027م (مكرر قديم)» ولم يُحذف منه شيء. نُقلت مسودة قواعد العام إلى العام الحالي، ونُسخت له أسماء المقررات. التغيير مسجّل في سجل التدقيق.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['academic_years', 'academic_rules'],
+                'tags' => ['الأعوام الدراسية'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-02-18 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
