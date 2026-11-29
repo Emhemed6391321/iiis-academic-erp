@@ -27,6 +27,15 @@ class PeriodClosedException extends RuntimeException
         };
     }
 
+    /**
+     * A refusal the user is shown (4xx) is a business rule, not a fault: it is answered and not recorded in the error monitor
+     * (ERR-20261128-94266 logged «إصدار القواعد غير صالح لهذا العام» as HIGH). A 5xx one still goes to the normal reporting.
+     */
+    public function report(): bool
+    {
+        return 422 < 500;
+    }
+
     public function render($request)
     {
         if ($request->expectsJson()) {

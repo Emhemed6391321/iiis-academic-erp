@@ -92,6 +92,31 @@ class RecomputeRunTest extends ResultsTestCase
         $this->assertNotNull(Schedule::class);
     }
 
+    /**
+     * ERR-20261128-94266: a preview asked for a year without a published rule version is refused with 422 and the user's message,
+     * and the refusal is NOT recorded in the error monitor as a HIGH error (it is a business rule, not a fault).
+     */
+    public function test_a_year_without_a_published_rule_version_is_refused_with_422_and_not_logged_as_an_error(): void
+    {
+        $this->openResultsModule();
+        $errors = DB::table('system_error_logs')->count();
+
+        $this->actingAs($this->director())->postJson('/api/v1/recompute-runs', ['year' => $this->yearId])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'invalid_rule_version')
+            ->assertJsonPath('message', 'إصدار القواعد غير صالح لهذا العام (يجب أن يكون منشوراً أو مجمّداً وتابعاً للعام نفسه).');
+
+        $this->assertSame($errors, DB::table('system_error_logs')->count(), 'a refusal shown to the user is not an error-monitor entry');
+        $this->assertSame(0, \App\Models\Results\ResultRecomputeRun::query()->count(), 'nothing is written');
+    }
+
+    public function test_a_server_fault_inside_the_results_module_is_still_reported(): void
+    {
+        $this->assertFalse((new \App\Exceptions\Results\ResultsException('عطل', 'fault', 500))->report(), '5xx keeps the normal reporting');
+        $this->assertTrue((new \App\Exceptions\Results\ResultsException('رفض', 'refused', 409))->report());
+        $this->assertTrue((new \App\Services\Marks\PeriodClosedException('S1_COURSEWORK', 'CLOSED'))->report());
+    }
+
     public function test_the_request_creates_a_previewed_run_with_before_after_and_per_branch_counts_and_writes_no_result(): void
     {
         $rows = $this->decided();
