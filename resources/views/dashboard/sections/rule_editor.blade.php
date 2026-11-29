@@ -94,7 +94,13 @@
                     <template x-for="m in ac.ed.generalErrors" :key="m"><div x-text="m"></div></template>
                 </div>
 
-                <p class="text-[11px] text-slate-500 font-bold" data-ac-period-cap-hint>«حد الفترة الدورية»: الدرجة العظمى للفترة الدورية الواحدة في الصف الثالث (لكل مقرر ولكل عام). إن تُرك فارغاً يُقيَّد رصد الفترة بكبرى أعمال السنة ويظهر تنبيه في التحقق.</p>
+                <div class="flex flex-wrap items-center justify-between gap-2" data-ac-advanced-bar>
+                    <p class="text-[11px] text-slate-500 font-bold">يعرض الجدول الحقول اليومية. الحقول المتقدمة (طريقة حد الامتحان وتقريبه وقيمته الثابتة، والرفع في الدور الثاني، وحدود الدور الثاني) تعمل كما هي ولو كانت مخفية.</p>
+                    <button type="button" data-ac-advanced-toggle @click="acToggleAdvanced()" class="px-3 py-1.5 rounded-xl border text-[11px] font-black whitespace-nowrap"
+                            :class="ac.ed.showAdvanced ? 'border-sky-500 text-sky-700 bg-sky-50' : (darkMode ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-600')"
+                            x-text="ac.ed.showAdvanced ? 'إخفاء الحقول المتقدمة' : ('عرض الحقول المتقدمة' + (acHiddenColumnCount() ? ' (' + acHiddenColumnCount() + ')' : ''))"></button>
+                </div>
+                <p class="text-[11px] text-slate-500 font-bold" data-ac-period-cap-hint x-show="acRuleColumns().some(c => c.key === 'max_period')">«حد الفترة الدورية»: الدرجة العظمى للفترة الدورية الواحدة في الصف الثالث (لكل مقرر ولكل عام). إن تُرك فارغاً يُقيَّد رصد الفترة بكبرى أعمال السنة ويظهر تنبيه في التحقق.</p>
                 <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <table class="text-xs text-right min-w-full">
                         <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
@@ -116,7 +122,15 @@
                                     </td>
                                     <template x-for="c in acRuleColumns()" :key="c.key">
                                         <td class="px-2 py-2 min-w-[110px]" :data-ac-cell="c.key">
-                                            <template x-if="c.type === 'num' || c.type === 'int'">
+                                            <template x-if="c.pct">
+                                                <span class="inline-flex items-center gap-1" dir="ltr">
+                                                    <input type="text" inputmode="decimal" :value="acPctOf(row, c.key)" @input="acSetPct(row, c.key, $event.target.value)" :disabled="!acEditable()"
+                                                           class="w-16 px-2 py-1 rounded border text-[11px] font-mono disabled:opacity-70"
+                                                           :class="[acCellError(row, c.key) ? 'border-rose-500 ring-1 ring-rose-400' : (darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300')]"
+                                                           :aria-invalid="acCellError(row, c.key) ? 'true' : 'false'"><span class="text-slate-400">%</span>
+                                                </span>
+                                            </template>
+                                            <template x-if="(c.type === 'num' || c.type === 'int') && !c.pct">
                                                 <input type="text" inputmode="decimal" x-model="row.values[c.key]" :disabled="!acEditable()" dir="ltr"
                                                        class="w-24 px-2 py-1 rounded border text-[11px] font-mono disabled:opacity-70"
                                                        :class="[acCellError(row, c.key) ? 'border-rose-500 ring-1 ring-rose-400' : (darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300')]"

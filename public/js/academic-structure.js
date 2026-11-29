@@ -128,19 +128,19 @@
         { key: 'min_mark', label: 'الدرجة الصغرى', type: 'num' },
         { key: 'max_coursework', label: 'كبرى أعمال السنة', type: 'num' },
         { key: 'max_exam', label: 'كبرى الامتحان', type: 'num' },
-        { key: 'max_period', label: 'حد الفترة الدورية', type: 'num' },
-        { key: 'exam_min_mode', label: 'نمط حد الامتحان', type: 'enum', options: [['NONE', 'بلا حد'], ['PERCENT', 'نسبة'], ['ABSOLUTE', 'قيمة مطلقة']] },
-        { key: 'exam_min_percent_bp', label: 'نسبة الحد (نقاط أساس)', type: 'int' },
-        { key: 'exam_min_rounding', label: 'تقريب الحد', type: 'enum', nullable: true, options: [['NEAREST', 'الأقرب'], ['UP', 'للأعلى'], ['DOWN', 'للأدنى'], ['NONE', 'بلا تقريب']] },
-        { key: 'exam_min_value', label: 'قيمة الحد', type: 'num' },
+        { key: 'max_period', level3: true, label: 'حد الفترة الدورية', type: 'num' },
+        { key: 'exam_min_mode', advanced: true, label: 'نمط حد الامتحان', type: 'enum', options: [['NONE', 'بلا حد'], ['PERCENT', 'نسبة'], ['ABSOLUTE', 'قيمة مطلقة']] },
+        { key: 'exam_min_percent_bp', label: 'نسبة حد الامتحان %', type: 'int', pct: true },
+        { key: 'exam_min_rounding', advanced: true, label: 'تقريب الحد', type: 'enum', nullable: true, options: [['NEAREST', 'الأقرب'], ['UP', 'للأعلى'], ['DOWN', 'للأدنى'], ['NONE', 'بلا تقريب']] },
+        { key: 'exam_min_value', advanced: true, label: 'قيمة الحد', type: 'num' },
         { key: 'require_total_min', label: 'اشتراط الصغرى', type: 'bool' },
         { key: 'require_exam_min', label: 'اشتراط حد الامتحان', type: 'bool' },
         { key: 'raise_points', label: 'نقاط الرفع', type: 'num' },
         { key: 'raise_scope', label: 'نطاق الرفع', type: 'enum', options: [['NONE', 'بلا رفع'], ['SUBJECT_TOTAL', 'مجموع المقرر'], ['EXAM_MIN', 'حد الامتحان'], ['SUBJECT_TOTAL_AND_EXAM_MIN', 'المجموع وحد الامتحان']] },
-        { key: 'raise_in_second_round', label: 'الرفع في الدور الثاني', type: 'bool' },
-        { key: 'second_round_max_exam', label: 'سقف امتحان الدور الثاني', type: 'num' },
-        { key: 'second_round_min_mark', label: 'درجة النجاح في الدور الثاني', type: 'num' },
-        { key: 'second_round_exam_min', label: 'الحد الأدنى لامتحان الدور الثاني', type: 'num' },
+        { key: 'raise_in_second_round', advanced: true, label: 'الرفع في الدور الثاني', type: 'bool' },
+        { key: 'second_round_max_exam', advanced: true, label: 'سقف امتحان الدور الثاني', type: 'num' },
+        { key: 'second_round_min_mark', advanced: true, label: 'درجة النجاح في الدور الثاني', type: 'num' },
+        { key: 'second_round_exam_min', advanced: true, label: 'الحد الأدنى لامتحان الدور الثاني', type: 'num' },
         { key: 'is_exemptible', label: 'قابل للإعفاء', type: 'bool' },
         { key: 'term_scheme', label: 'نظام الفترات', type: 'enum', options: [['SINGLE', 'فترة واحدة'], ['SEMESTRAL', 'فصلي'], ['PERIODS', 'فترات']] }
     ];
@@ -256,7 +256,7 @@
                 ed: {
                     versionId: null, summary: null, policy: null, policyOrig: '', policyReason: '', levels: {}, validation: { errors: [], warnings: [] },
                     level: 1, type: 'REGULAR', rows: [], cellErrors: {}, generalErrors: [], expanded: null, newSubjectId: '', policyErrors: [],
-                    tab: 'rules', search: '', subjectsForLevel: {}, confirmDelete: null, importFile: null, importErrors: []
+                    tab: 'rules', search: '', subjectsForLevel: {}, confirmDelete: null, importFile: null, importErrors: [], showAdvanced: false
                 }
             },
 
@@ -336,6 +336,17 @@
             },
             acYearsCurrent: function () { return (this.ac.years || []).filter(function (y) { return !y.is_historical; }); },
             acYearsPast: function () { return (this.ac.years || []).filter(function (y) { return !!y.is_historical; }); },
+            // the year picker groups by the year's real state (owner, 2026-11-28): the working year, the years to come, then the past
+            // years newest first. The «historical» flag of the seeded years put the coming 2027-2028 among the past ones.
+            acPickerYears: function (group) {
+                var byStart = function (a, b) { return String(b.start_date || '').localeCompare(String(a.start_date || '')); };
+                var coming = function (y) { return y.lifecycle === 'DRAFT' || y.status === 'DRAFT'; };
+                return (this.ac.years || []).filter(function (y) {
+                    if (group === 'current') return !!y.is_current;
+                    if (group === 'coming') return !y.is_current && coming(y);
+                    return !y.is_current && !coming(y);
+                }).sort(byStart);
+            },
             acYearsShown: function () {
                 var f = this.ac.yearFilter, text = (f.q || '').trim();
                 var list = this.ac.includeHistorical ? (this.ac.years || []) : this.acYearsCurrent();
@@ -345,7 +356,32 @@
                     return [y.name, y.code, y.label_gregorian, y.label_hijri].some(function (v) { return String(v || '').indexOf(text) !== -1; });
                 });
             },
-            acRuleColumns: function () { return RULE_COLUMNS; },
+            // the grid shows the everyday fields; the advanced ones (owner 2026-11-28) wait behind «عرض الحقول المتقدمة».
+            // «حد الفترة الدورية» belongs to the third year only. A hidden column that holds an error is always shown.
+            acRuleColumns: function () {
+                var self = this, ed = this.ac.ed;
+                return RULE_COLUMNS.filter(function (c) {
+                    if (ed.showAdvanced) return true;
+                    if (c.level3 && Number(ed.level) === 3) return true;
+                    if (!c.advanced && !c.level3) return true;
+                    return (ed.rows || []).some(function (r) { return !!self.acCellError(r, c.key); });
+                });
+            },
+            acHiddenColumnCount: function () { return RULE_COLUMNS.length - this.acRuleColumns().length; },
+            acToggleAdvanced: function () { this.ac.ed.showAdvanced = !this.ac.ed.showAdvanced; this.acSaveEditorFilter(); },
+            // the exam-minimum share is stored in basis points (4000) and shown as a percent (40)
+            acPctOf: function (row, key) {
+                var v = row.values[key];
+                if (isEmpty(v)) return '';
+                var n = Number(v);
+                return isNaN(n) ? String(v) : String(Math.round(n) / 100);
+            },
+            acSetPct: function (row, key, text) {
+                var t = String(text || '').trim().replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace('%', '');
+                if (t === '') { row.values[key] = null; return; }
+                var n = Number(t);
+                row.values[key] = isNaN(n) ? t : String(Math.round(n * 100));
+            },
             acTermFields: function () { return TERM_FIELDS; },
             acPolicySections: function () { return POLICY_SECTIONS; },
             acPrintUrl: function (versionId) { return BASE + '/rule-versions/' + versionId + '/print'; },
@@ -368,7 +404,7 @@
             acSavePeriodFilter: function () { this.acPsSet('dash.assessment_periods', this.ac.periodFilter); },
             acSaveSubjectFilter: function () { this.acPsSet('dash.subject_catalog', this.ac.subjectFilter); },
             acSaveVersionFilter: function () { this.acPsSet('dash.rule_sets', this.ac.versionFilter); },
-            acSaveEditorFilter: function () { var e = this.ac.ed; this.acPsSet('dash.rule_editor', { level: e.level, type: e.type, search: e.search }); },
+            acSaveEditorFilter: function () { var e = this.ac.ed; this.acPsSet('dash.rule_editor', { level: e.level, type: e.type, search: e.search, advanced: e.showAdvanced ? '1' : '' }); },
             acSaveSimFilter: function () { var m = this.ac.sim; this.acPsSet('dash.rule_simulator', { level: m.level, type: m.type, round: m.round, caseQ: m.caseQ }); },
             acSaveLedgerFilter: function () { this.acPsSet('dash.enrollments_ledger', this.ac.ledger.filters); },
 
@@ -924,7 +960,8 @@
             acLoadEditorScreen: async function () {
                 await this.acEnsureYears();
                 if (!this.ac.edRestored) {
-                    var se = this.acPsGet('dash.rule_editor', { level: '', type: '', search: '' });
+                    var se = this.acPsGet('dash.rule_editor', { level: '', type: '', search: '', advanced: '' });
+                    this.ac.ed.showAdvanced = se.advanced === '1';
                     if (se.level) this.ac.ed.level = Number(se.level);
                     if (se.type === 'REGULAR' || se.type === 'INTISAB') this.ac.ed.type = se.type;
                     this.ac.ed.search = se.search;

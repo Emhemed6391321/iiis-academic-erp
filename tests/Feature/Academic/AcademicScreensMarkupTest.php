@@ -130,9 +130,11 @@ class AcademicScreensMarkupTest extends AcademicTestCase
     {
         $picker = File::get(resource_path('views/dashboard/partials/academic_year_picker.blade.php'));
 
-        $this->assertStringContainsString('<optgroup label="الأعوام الحالية">', $picker);
+        // owner 2026-11-28: grouped by state (current / coming / past), not by the «historical» flag
+        $this->assertStringContainsString('<optgroup label="العام الحالي">', $picker);
+        $this->assertStringContainsString('<optgroup label="أعوام قادمة"', $picker);
         $this->assertStringContainsString('<optgroup label="أعوام سابقة"', $picker);
-        $this->assertStringContainsString('acYearsPast()', $picker);
+        $this->assertStringContainsString("acPickerYears('past')", $picker);
         $this->assertStringNotContainsString('includeHistorical', $picker);
     }
 

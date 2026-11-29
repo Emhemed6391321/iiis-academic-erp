@@ -4,14 +4,19 @@
     <select x-model="{{ $model }}" @change="{{ $onChange }}" data-ac-year-select
             class="bg-transparent text-xs font-black text-[#14268d] dark:text-sky-400 outline-none cursor-pointer">
         <option value="">— اختر العام —</option>
-        {{-- current years first, historical ones in their own group: nothing here changes shared state (the old per-screen toggle did) --}}
-        <optgroup label="الأعوام الحالية">
-            <template x-for="y in acYearsCurrent()" :key="y.id">
-                <option :value="y.id" x-text="y.name + (y.is_current ? ' (النشط)' : '')" class="text-slate-800 dark:text-slate-200 dark:bg-slate-900"></option>
+        {{-- grouped by the year's state: the working year, the years to come, the past years newest first (acPickerYears) --}}
+        <optgroup label="العام الحالي">
+            <template x-for="y in acPickerYears('current')" :key="y.id">
+                <option :value="y.id" x-text="y.name" class="text-slate-800 dark:text-slate-200 dark:bg-slate-900"></option>
             </template>
         </optgroup>
-        <optgroup label="أعوام سابقة" x-show="acYearsPast().length">
-            <template x-for="y in acYearsPast()" :key="y.id">
+        <optgroup label="أعوام قادمة" x-show="acPickerYears('coming').length">
+            <template x-for="y in acPickerYears('coming')" :key="y.id">
+                <option :value="y.id" x-text="y.name" class="text-slate-800 dark:text-slate-200 dark:bg-slate-900"></option>
+            </template>
+        </optgroup>
+        <optgroup label="أعوام سابقة" x-show="acPickerYears('past').length">
+            <template x-for="y in acPickerYears('past')" :key="y.id">
                 <option :value="y.id" x-text="y.name" class="text-slate-800 dark:text-slate-200 dark:bg-slate-900"></option>
             </template>
         </optgroup>
