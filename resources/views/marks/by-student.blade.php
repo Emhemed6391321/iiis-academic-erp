@@ -149,7 +149,21 @@
                 </tbody>
             </table>
         </div>
-        <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا توجد كشوف مفتوحة لهذا الطالب بعد.</div>
+        <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0 && subjects.length === 0">لا توجد مقررات لهذا الطالب في قواعد العام الدراسي.</div>
+        <div id="subjects-without-sheet" x-show="!loading && (withoutCells().length > 0 || refused.length > 0)" style="margin-top:12px">
+            <div class="msg info" style="margin-bottom:6px">مقررات الطالب التي لا توجد لها خانة رصد الآن. تُضاف تلقائياً عند فتح فترة الرصد.</div>
+            <table>
+                <thead><tr><th>المقرر</th><th>السبب</th></tr></thead>
+                <tbody>
+                    <template x-for="r in refused" :key="'r' + r.subject_name + r.period_key">
+                        <tr><td x-text="(r.subject_name || '-') + ' - ' + periodLabel(r.period_key)"></td><td x-text="r.message"></td></tr>
+                    </template>
+                    <template x-for="s in withoutCells()" :key="'s' + s.subject_id">
+                        <tr x-show="!refused.some(r => r.subject_name === s.subject_name)"><td x-text="s.subject_name"></td><td>لم يُفتح كشف لهذا المقرر بعد.</td></tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
         <div class="small" style="margin-top:8px">تُحفظ الخانات الصحيحة وتبقى المرفوضة معلَّمة بسببها لتصحّحها. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
         <div class="small" style="margin-top:4px">اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
     </div>
@@ -192,6 +206,9 @@ function marksByStudentPage(enrollmentId) {
         },
         saveState() { PageState.save('marks.by-student', { period: this.periodFilter, q: this.search }); },
         cells: [],
+        subjects: [],
+        refused: [],
+        prepared: false,
         timer: null,
 
         periodLabel(key) { return PERIODS[key] || '...'; },
@@ -212,6 +229,7 @@ function marksByStudentPage(enrollmentId) {
             if (this.cells.some(c => c.bad) && !confirm('توجد خانات مرفوضة لم تُحفظ وستضيع قيمها عند التحديث. متابعة؟')) { return; }
             this.loading = true;
             this.errorMessage = '';
+            let missing = 0;
             try {
                 const q = this.periodFilter ? '?period=' + encodeURIComponent(this.periodFilter) : '';
                 const res = await fetch(`/api/v1/marks/by-student/${this.id}${q}`, { headers: HEADERS, credentials: 'same-origin' });
@@ -221,12 +239,37 @@ function marksByStudentPage(enrollmentId) {
                 this.absence = body.data.absence; this.examAbsences = body.data.exam_absences;
                 if (!this.periodFilter) { this.periods = body.data.periods; }
                 this.cells = body.data.cells.map(c => this.decorate(c));
+                this.subjects = body.data.subjects || [];
+                missing = body.data.missing || 0;
             } catch (e) {
                 this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
             } finally {
                 this.loading = false;
             }
+            // once per page: open the student's missing sheets of open periods, then show them
+            if (missing > 0 && !this.prepared) {
+                this.prepared = true;
+                await this.prepare();
+            }
         },
+        async prepare() {
+            this.loading = true;
+            let added = 0;
+            try {
+                const res = await fetch(`/api/v1/marks/by-student/${this.id}/prepare`, { method: 'POST', headers: HEADERS, credentials: 'same-origin' });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                added = body.data.added;
+                this.refused = body.data.refused || [];
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
+            } finally {
+                this.loading = false;
+            }
+            if (added > 0) { await this.load(); }
+        },
+        // courses of the student with no cell on the screen yet
+        withoutCells() { return this.subjects.filter(s => !s.has_cells); },
 
         onInput(cell) {
             cell.dirty = true; cell.conflict = false; cell.bad = false; cell.message = '';

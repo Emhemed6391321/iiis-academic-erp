@@ -208,7 +208,6 @@
                         <th>الدرجة</th>
                         <th>الحد الأعلى</th>
                         <th>المجموع المحسوب</th>
-                        <th>النتيجة</th>
                         {{-- US5 BEGIN --}}
                         <th>فك الاعتماد</th>
                         {{-- US5 END --}}
@@ -253,7 +252,6 @@
                             </td>
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
                             <td class="num" x-text="derivedTotal(cell)"></td>
-                            <td class="num" x-text="derivedResult(cell)"></td>
                             {{-- US5 BEGIN: single-cell unlock request action and state --}}
                             <td class="num">
                                 <button type="button" class="btn sec" x-show="cell.can_request_unlock" @click="askUnlock(cell)">طلب فك اعتماد</button>
@@ -272,7 +270,7 @@
             </table>
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا يوجد طلاب مقيّدون في هذا الكشف.</div>
-        <div class="small" style="margin-top:8px">المجموع والنتيجة تُحسبان تلقائياً من القواعد المعتمدة ولا تُدخلان يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
+        <div class="small" style="margin-top:8px">المجموع يُحسب تلقائياً من القواعد المعتمدة ولا يُدخل يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
     </div>
 
     {{-- US3: confirm approval --}}
@@ -411,7 +409,6 @@ function marksSheetPage(sheetId) {
     const COMPONENTS = { COURSEWORK: 'أعمال السنة', EXAM: 'امتحان', PERIOD: 'درجة الفترة', DIPLOMA_EXAM: 'امتحان الدبلوم' };
     const ROUNDS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', central_approved: 'معتمد مركزياً', returned: 'معاد للفرع' };
-    const RESULTS = { PASS: 'ناجح', FAIL: 'راسب', ABSENT: 'غائب', EXEMPT: 'معفى', CHEATING: 'غش', INCOMPLETE: 'غير مكتمل' };
     const MAX_CELLS = 200; // same limit as the server
 
     // Pure paste logic (node-checkable): text -> one entry per line; cells = visible rows in displayed order.
@@ -562,7 +559,6 @@ function marksSheetPage(sheetId) {
         derivedTotal(cell) {
             return cell.derived && cell.derived.subject_total !== null && cell.derived.subject_total !== undefined ? cell.derived.subject_total : '-';
         },
-        derivedResult(cell) { return cell.derived ? (RESULTS[cell.derived.result] || '-') : '-'; },
 
         decorate(c, n) {
             return Object.assign({}, c, {

@@ -13,6 +13,7 @@ use App\Services\Marks\MarkWriter;
 use App\Services\Marks\SheetFactory;
 use App\Services\Marks\SheetViewBuilder;
 use App\Services\Marks\StudentMarksViewBuilder;
+use App\Services\Marks\StudentSheetsPreparer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -71,6 +72,17 @@ class MarkEntryController extends Controller
         );
 
         return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $data]);
+    }
+
+    /** By-student entry: opens the student's missing first-round sheets of open periods and adds the student to older open ones. */
+    public function prepareByStudent(Request $request, int $enrollment, StudentSheetsPreparer $preparer): JsonResponse
+    {
+        $row = StudentEnrollment::findOrFail($enrollment); // BranchScope: a foreign branch's student is a 404
+        if (! $request->user()->canSeeEnrollmentSection($row->department_id !== null ? (int) $row->department_id : null)) {
+            abort(404);
+        }
+
+        return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $preparer->prepare($row, $request->user())]);
     }
 
     /** By-student entry: cells of ONE student over several sheets; a refused cell is listed in data.refused and the rest save. */

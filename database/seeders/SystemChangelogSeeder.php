@@ -652,6 +652,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-02-18 12:00:00',
             ],
+            [
+                'version' => '2.17.2',
+                'title' => 'الرصد بالطالب يعرض كل مقررات الطالب',
+                'description' => 'شاشة «الرصد بالطالب» كانت تعرض فقط المقررات التي فُتح لها كشف. صارت تعرض كل مقررات الطالب في قواعد العام. المقرر الذي لم يُفتح كشفه في فترة رصد مفتوحة يُفتح له الكشف تلقائياً عند فتح الشاشة، ويُضاف الطالب إلى الكشف المفتوح قبل قيده. المقرر الذي لا تظهر له خانة يظهر أسفل الشاشة مع السبب. حُذف عمود «النتيجة» من صفحة كشف الرصد.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks'],
+                'tags' => ['رصد الدرجات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-19 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

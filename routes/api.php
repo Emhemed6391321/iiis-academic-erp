@@ -512,6 +512,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // US2 entry modes: by-student (several sheets, one transaction) and roster sync
         Route::get('/by-student/{enrollment}', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'showByStudent'])->whereNumber('enrollment')->middleware('permission:marks.view');
         Route::post('/by-student', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'saveByStudent'])->middleware('permission:marks.enter|marks.enter_diploma');
+        Route::post('/by-student/{enrollment}/prepare', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'prepareByStudent'])->whereNumber('enrollment')->middleware('permission:marks.enter|marks.enter_diploma');
         Route::post('/sheets/{id}/sync-roster', [\App\Http\Controllers\Api\Marks\MarkEntryController::class, 'syncRoster'])->whereNumber('id')->middleware('permission:marks.enter|marks.enter_diploma');
         // US3: branch final approval and the printable review sheet
         Route::post('/sheets/{id}/approve-branch', [\App\Http\Controllers\Api\Marks\SheetApprovalController::class, 'approveBranch'])->whereNumber('id')->middleware('permission:marks.approve_branch');

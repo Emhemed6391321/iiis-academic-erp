@@ -20,7 +20,10 @@ use Illuminate\Support\Facades\DB;
  */
 class StudentMarksViewBuilder
 {
-    public function __construct(private readonly MarksPeriodGate $gate) {}
+    public function __construct(
+        private readonly MarksPeriodGate $gate,
+        private readonly StudentSheetsPreparer $preparer,
+    ) {}
 
     /** @return array<string, mixed> */
     public function build(StudentEnrollment $enrollment, User $actor, ?string $period = null, ?string $round = null): array
@@ -91,6 +94,14 @@ class StudentMarksViewBuilder
             'absence' => ['unexcused' => $days['unexcused'], 'excused' => $days['excused'], 'blocking' => $days['unexcused'], 'limit' => $limit],
             'exam_absences' => ['unexcused' => $examUnexcused, 'excused' => $examExcused],
             'cells' => $cells,
+            // every course of the student, so a course with no open sheet still shows on the screen
+            'subjects' => $this->preparer->subjects($enrollment)->map(fn (Subject $s) => [
+                'subject_id' => (int) $s->id,
+                'subject_name' => $s->nameIn((int) $enrollment->academic_year_id),
+                'has_cells' => $marks->contains(fn (Mark $m) => (int) $visible[$m->mark_sheet_id]->subject_id === (int) $s->id),
+            ])->values()->all(),
+            // first-round cells of an open period the student does not have yet; POST /marks/by-student/{id}/prepare adds them
+            'missing' => count($this->preparer->missing($enrollment, $actor)),
         ];
     }
 
