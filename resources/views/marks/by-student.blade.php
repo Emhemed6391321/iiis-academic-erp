@@ -140,7 +140,7 @@
                             </td>
                             <td class="num">
                                 <input class="val" type="text" inputmode="decimal" autocomplete="off"
-                                       x-model="cell.input" :disabled="!cell.editable || cell.status !== 'VALUE'"
+                                       x-model="cell.input" :disabled="!cell.editable || (cell.status !== 'VALUE' && cell.status !== 'EMPTY')"
                                        @input="onInput(cell)" @change="onCommit(cell)" @keydown.enter.prevent="onCommit(cell); save()">
                             </td>
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
@@ -273,6 +273,8 @@ function marksByStudentPage(enrollmentId) {
 
         onInput(cell) {
             cell.dirty = true; cell.conflict = false; cell.bad = false; cell.message = '';
+            // typing in an empty cell makes it a mark, as on the sheet page
+            if (cell.status === 'EMPTY' && String(cell.input === null || cell.input === undefined ? '' : cell.input).trim() !== '') { cell.status = 'VALUE'; }
             if (cell.status === 'VALUE' && ['غ', 'ع', 'غش'].includes(String(cell.input).trim())) { return; }
             this.schedule();
         },
@@ -295,7 +297,11 @@ function marksByStudentPage(enrollmentId) {
 
         payloadFor(cell) {
             const out = { mark_id: cell.mark_id, status: cell.status, expected_version: cell.version };
-            if (cell.status === 'VALUE') { out.value = String(cell.input).trim().replace(',', '.'); }
+            if (cell.status === 'VALUE') {
+                const v = String(cell.input === null || cell.input === undefined ? '' : cell.input).trim().replace(',', '.');
+                // a cleared mark goes back to an empty cell
+                if (v === '') { out.status = 'EMPTY'; } else { out.value = v; }
+            }
             return out;
         },
 
