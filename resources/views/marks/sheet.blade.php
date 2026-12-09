@@ -57,6 +57,16 @@
         .dialog h2 { margin: 0 0 8px; font-size: 18px; color: #14268d; }
         .dialog ol { margin: 8px 0; padding-inline-start: 22px; }
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+        /* page title and the navigation between sheets */
+        .eyebrow { font-size: 12px; color: #64748b; font-weight: 700; }
+        .subtitle { font-size: 13px; color: #475569; margin-top: 2px; }
+        #sheet-nav { background: #f8fafc; }
+        .nav-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+        .nav-row label { display: flex; flex-direction: column; font-size: 12px; color: #475569; gap: 2px; }
+        .nav-row select { min-width: 150px; }
+        .nav-steps { display: flex; gap: 6px; margin-inline-start: auto; }
+        th .sub { display: block; font-size: 11px; font-weight: 400; color: #64748b; }
+        td.total { font-weight: 700; color: #14268d; }
     </style>
     @include('partials.service-page')
 </head>
@@ -66,16 +76,76 @@
     $canAuditView = (bool) (auth()->user()?->hasPermission('marks.audit_view'));
 @endphp
 {{-- US8 END --}}
-<div class="page" x-data="marksSheetPage({{ (int) $sheetId }})" x-init="load().then(() => autoSyncRoster())">
+<div class="page" x-data="marksSheetPage({{ (int) $sheetId }})" x-init="load().then(() => { autoSyncRoster(); navInit(); })">
     <div class="bar">
-        <h1>رصد الدرجات</h1>
+        <div>
+            <div class="eyebrow">رصد الدرجات</div>
+            <h1 x-text="sheet.subject_name || 'رصد الدرجات'">رصد الدرجات</h1>
+            <div class="subtitle" x-show="sheet.id" x-cloak x-text="[sheet.level_name, periodLabel(), roundLabel(), navBranchName()].filter(Boolean).join(' · ')"></div>
+        </div>
         <div>
             @include('partials.back-link', ['href' => '/marks/sheets', 'label' => 'العودة إلى كشوف الرصد'])
+        </div>
+    </div>
+
+    {{-- navigation between sheets of the same year: only sheets this user can open (the list API is scoped to the user's branch,
+         sections and diploma permission); the branch picker is offered to a general-administration user only --}}
+    <div class="card" id="sheet-nav" x-show="sheet.id" x-cloak>
+        <div class="nav-row">
+            @if (count($nav['branches']))
+            <label>الفرع
+                <select id="nav-branch" x-model="nav.branch" @change="navChangeScope()" :disabled="navBusy">
+                    @foreach ($nav['branches'] as $b)
+                        <option value="{{ $b['id'] }}">{{ $b['name'] }}</option>
+                    @endforeach
+                </select>
+            </label>
+            @endif
+            <label>المرحلة
+                <select id="nav-level" x-model="nav.level" @change="navChangeScope()" :disabled="navBusy">
+                    @foreach ($nav['levels'] as $l)
+                        <option value="{{ $l['id'] }}">{{ $l['name'] }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>المقرر
+                <select id="nav-subject" x-model="nav.subject" @change="navGo()" :disabled="navBusy">
+                    <template x-for="s in navSubjects()" :key="s.id">
+                        <option :value="String(s.id)" x-text="s.name" :selected="String(s.id) === String(nav.subject)"></option>
+                    </template>
+                </select>
+            </label>
+            <label>فترة الرصد
+                <select id="nav-period" x-model="nav.period" @change="navGo()" :disabled="navBusy">
+                    <template x-for="(label, key) in NAV.periods" :key="key">
+                        <option :value="key" x-text="label + (navCount(key) ? '' : ' (لا كشوف)')" :selected="key === nav.period"></option>
+                    </template>
+                </select>
+            </label>
+            <label>الدور
+                <select id="nav-round" x-model="nav.round" @change="navGo()" :disabled="navBusy">
+                    <template x-for="(label, key) in NAV.rounds" :key="key">
+                        <option :value="key" x-text="label" :selected="key === nav.round"></option>
+                    </template>
+                </select>
+            </label>
+            <div class="nav-steps">
+                <button type="button" class="btn sec" id="nav-prev" @click="navStep(-1)" :disabled="navBusy || !navNeighbour(-1)" :title="navNeighbour(-1) ? navNeighbour(-1).subject_name : ''">→ المقرر السابق</button>
+                <button type="button" class="btn sec" id="nav-next" @click="navStep(1)" :disabled="navBusy || !navNeighbour(1)" :title="navNeighbour(1) ? navNeighbour(1).subject_name : ''">المقرر التالي ←</button>
+            </div>
+        </div>
+        <div class="msg warn" style="margin:8px 0 0" x-show="navMissing" x-cloak>
+            <span x-text="navMissingText()"></span>
+            @if ($nav['can_create'])
+            <button type="button" class="btn" style="margin-inline-start:8px" @click="navCreate()" :disabled="navBusy">فتح هذا الكشف</button>
+            @endif
+            <button type="button" class="btn sec" style="margin-inline-start:4px" @click="navReset()">رجوع للكشف الحالي</button>
         </div>
     </div>
     @include('partials.page-guide', ['key' => 'marks.sheet', 'steps' => [
         'اكتب درجة كل طالب في خانته؛ تُحفظ تلقائياً بعد توقفك عن الكتابة لحظة، أو فوراً بزر «حفظ الآن».',
         'تنقّل بين الخانات بمفتاح Enter أو الأسهم.',
+        'للانتقال إلى كشف آخر غيّر المقرر أو الفترة أو المرحلة من الشريط أعلى الصفحة، أو اضغط «المقرر التالي»؛ تُحفظ درجاتك قبل الانتقال.',
         'للغائب بلا عذر اكتب «غ»، وللغائب بعذر «ع»، وللغش «غش».',
         'لنقل عمود درجات من Excel: انسخه هناك، ثم ضع المؤشر في أول خانة هنا والصق.',
         'حين تكتمل الخانات المطلوبة اضغط «اعتماد نهائي»؛ بعده لا يُعدَّل الكشف إلا بطلب فك اعتماد.',
@@ -102,15 +172,10 @@
 
     <div class="card" id="sheet-header">
         <div class="meta">
-            <div><b>المقرر:</b> <span x-text="sheet.subject_name || '...'"></span></div>
-            <div><b>المرحلة:</b> <span x-text="sheet.level_name || '...'"></span></div>
-            <div><b>فترة الرصد:</b> <span x-text="periodLabel()"></span></div>
-            <div><b>نوع الدرجة:</b> <span x-text="componentLabel()"></span></div>
-            <div><b>الدور:</b> <span x-text="roundLabel()"></span></div>
             <div><b>حالة الكشف:</b> <span class="badge" :class="statusClass()" x-text="statusLabel()"></span></div>
+            <div><b>نوع الدرجة:</b> <span x-text="componentLabel()"></span></div>
             <div><b>الاعتماد المركزي:</b> <span x-text="sheet.requires_central ? 'مطلوب' : 'غير مطلوب'"></span></div>
-            <div><b>فترة الرصد مفتوحة:</b> <span class="badge" :class="period.open ? 'ok' : 'bad'" x-text="period.open ? 'نعم' : 'لا'"></span></div>
-            <div><b>المُنجَز:</b> <span x-text="progress.filled_required + ' من ' + progress.required"></span></div>
+            <div x-show="sheet.teacher_name"><b>المدرس:</b> <span x-text="sheet.teacher_name"></span></div>
         </div>
         <div class="msg warn" style="margin-top:8px" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
     </div>
@@ -207,7 +272,7 @@
                         <th>الحالة</th>
                         <th>الدرجة</th>
                         <th>الحد الأعلى</th>
-                        <th>المجموع المحسوب</th>
+                        <th title="مجموع الطالب في المقرر كله من كل الفترات المرصودة حتى الآن (أعمال السنة والامتحان)، محسوباً بقواعد العام، من الدرجة العظمى للمقرر. يتغير كلما رُصدت فترة أخرى.">مجموع المقرر<span class="sub">من كل الفترات</span></th>
                         {{-- US5 BEGIN --}}
                         <th>فك الاعتماد</th>
                         {{-- US5 END --}}
@@ -251,7 +316,7 @@
                                        @keydown.enter.prevent="moveFocus($event, 1, cell)" @keydown.arrow-down.prevent="moveFocus($event, 1, cell)" @keydown.arrow-up.prevent="moveFocus($event, -1, cell)">
                             </td>
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
-                            <td class="num" x-text="derivedTotal(cell)"></td>
+                            <td class="num total" x-text="derivedTotal(cell)" :title="derivedTitle(cell)"></td>
                             {{-- US5 BEGIN: single-cell unlock request action and state --}}
                             <td class="num">
                                 <button type="button" class="btn sec" x-show="cell.can_request_unlock" @click="askUnlock(cell)">طلب فك اعتماد</button>
@@ -270,7 +335,7 @@
             </table>
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا يوجد طلاب مقيّدون في هذا الكشف.</div>
-        <div class="small" style="margin-top:8px">المجموع يُحسب تلقائياً من القواعد المعتمدة ولا يُدخل يدوياً. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
+        <div class="small" style="margin-top:8px">«مجموع المقرر» هو مجموع الطالب في المقرر كله من كل الفترات المرصودة حتى الآن (أعمال السنة والامتحان)، محسوباً بقواعد العام ومن الدرجة العظمى للمقرر؛ يُحسب تلقائياً ولا يُدخل يدوياً، ومرّر المؤشر فوقه لترى تفصيله. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
     </div>
 
     {{-- US3: confirm approval --}}
@@ -399,6 +464,7 @@
     {{-- US8 END --}}
 </div>
 
+<script type="application/json" id="sheet-nav-data">@json($nav)</script>
 <script>
 function marksSheetPage(sheetId) {
     const PERIODS = {
@@ -410,6 +476,11 @@ function marksSheetPage(sheetId) {
     const ROUNDS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', central_approved: 'معتمد مركزياً', returned: 'معاد للفرع' };
     const MAX_CELLS = 200; // same limit as the server
+    // navigation choices this user may use (SheetPageController), from the JSON block above the script
+    const NAV = (function () {
+        const el = document.getElementById('sheet-nav-data');
+        try { return Object.assign({ branches: [], levels: [], periods: {}, rounds: {}, can_create: false }, el ? JSON.parse(el.textContent) : {}); } catch (e) { return { branches: [], levels: [], periods: {}, rounds: {}, can_create: false }; }
+    })();
 
     // Pure paste logic (node-checkable): text -> one entry per line; cells = visible rows in displayed order.
     const PASTE_CODES = { 'غش': 'CHEATING', 'ع': 'ABSENT_EXCUSED', 'غ': 'ABSENT_UNEXCUSED' };
@@ -445,6 +516,11 @@ function marksSheetPage(sheetId) {
 
     return {
         id: sheetId,
+        NAV: NAV,
+        nav: { branch: '', level: '', subject: '', period: '', round: 'FIRST' },
+        navRows: [],      // the sheets of the chosen level (and branch) in this year, as the list API gives them to this user
+        navBusy: false,
+        navMissing: false,
         loading: false,
         saving: false,
         errorMessage: '',
@@ -556,8 +632,128 @@ function marksSheetPage(sheetId) {
                 return true;
             });
         },
+        // BEGIN navigation between sheets
+        navBranchName() {
+            const b = NAV.branches.find(x => String(x.id) === String(this.sheet.branch_id));
+            return b ? b.name : '';
+        },
+        navInit() {
+            const s = this.sheet;
+            if (!s.id) { return; }
+            this.navMissing = false;
+            this.nav = { branch: String(s.branch_id || ''), level: String(s.study_level_id || ''), subject: String(s.subject_id || ''), period: s.period_key || '', round: s.round || 'FIRST' };
+            return this.navLoad();
+        },
+        async navLoad() {
+            const q = new URLSearchParams({ year: this.sheet.academic_year_id, level: this.nav.level });
+            if (NAV.branches.length && this.nav.branch) { q.set('branch_id', this.nav.branch); }
+            this.navBusy = true;
+            try {
+                const res = await fetch('/api/v1/marks/sheets?' + q.toString(), { headers: HEADERS, credentials: 'same-origin' });
+                const body = await res.json().catch(() => ({}));
+                this.navRows = res.ok ? (body.data || []).filter(r => !NAV.branches.length || !this.nav.branch || String(r.branch_id) === String(this.nav.branch)) : [];
+            } catch (e) {
+                this.navRows = [];
+            } finally {
+                this.navBusy = false;
+            }
+        },
+        navSubjects() {
+            const seen = {};
+            const out = [];
+            this.navRows.forEach(r => {
+                if (!seen[r.subject_id]) { seen[r.subject_id] = true; out.push({ id: r.subject_id, name: r.subject_name || ('مقرر ' + r.subject_id) }); }
+            });
+            return out.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+        },
+        navCount(period) { return this.navRows.filter(r => r.period_key === period && r.round === this.nav.round).length; },
+        navFind() {
+            return this.navRows.find(r => String(r.subject_id) === String(this.nav.subject) && r.period_key === this.nav.period && r.round === this.nav.round) || null;
+        },
+        // the subjects of this sheet's period and round, by name: «previous» and «next» walk through them
+        navNeighbour(step) {
+            const list = this.navRows.filter(r => r.period_key === this.sheet.period_key && r.round === this.sheet.round
+                && String(r.study_level_id) === String(this.sheet.study_level_id) && String(r.branch_id) === String(this.sheet.branch_id))
+                .sort((a, b) => String(a.subject_name || '').localeCompare(String(b.subject_name || ''), 'ar'));
+            const i = list.findIndex(r => Number(r.id) === Number(this.id));
+            return i < 0 ? null : (list[i + step] || null);
+        },
+        async navStep(step) {
+            const r = this.navNeighbour(step);
+            if (r) { await this.navOpen(r.id); }
+        },
+        async navGo() {
+            this.navMissing = false;
+            const r = this.navFind();
+            if (!r) { this.navMissing = true; return; }
+            if (Number(r.id) !== Number(this.id)) { await this.navOpen(r.id); }
+        },
+        // another level or branch: its sheets are loaded, the same subject is kept when it exists there, otherwise the first one
+        async navChangeScope() {
+            await this.navLoad();
+            const subjects = this.navSubjects();
+            if (!subjects.some(x => String(x.id) === String(this.nav.subject))) { this.nav.subject = subjects.length ? String(subjects[0].id) : ''; }
+            if (!this.nav.subject) { this.navMissing = true; return; }
+            await this.navGo();
+        },
+        navMissingText() {
+            if (!this.navSubjects().length) { return 'لا توجد كشوف رصد مفتوحة لهذه المرحلة في هذا العام.'; }
+            const subject = this.navSubjects().find(x => String(x.id) === String(this.nav.subject));
+            return 'لا يوجد كشف لمقرر «' + (subject ? subject.name : '') + '» في «' + (NAV.periods[this.nav.period] || '') + '»، ' + (NAV.rounds[this.nav.round] || '') + '.';
+        },
+        navReset() { this.navInit(); },
+        // unsaved marks are saved before leaving; the move is refused while a cell still cannot be saved
+        async navSettle() {
+            const until = Date.now() + 10000;
+            while (this.saving && Date.now() < until) { await new Promise(r => setTimeout(r, 150)); }
+        },
+        async navOpen(id) {
+            this.navBusy = true;
+            await this.navSettle(); // an autosave already on its way is waited for, not skipped
+            if (this.dirtyCount() > 0) {
+                await this.save();
+                await this.navSettle();
+                if (this.dirtyCount() > 0) {
+                    this.navBusy = false;
+                    this.errorMessage = 'لم تُحفظ كل الدرجات. صحّح الخانات الحمراء أو احفظها قبل الانتقال إلى كشف آخر.';
+                    this.navInit();
+                    return;
+                }
+            }
+            this.navBusy = true;
+            window.location.href = '/marks/sheets/' + id;
+        },
+        async navCreate() {
+            if (!this.nav.subject || !this.nav.period) { return; }
+            const payload = { academic_year_id: +this.sheet.academic_year_id, study_level_id: +this.nav.level, subject_id: +this.nav.subject, period_key: this.nav.period, round: this.nav.round };
+            if (NAV.branches.length && this.nav.branch) { payload.branch_id = +this.nav.branch; }
+            this.navBusy = true;
+            this.errorMessage = '';
+            try {
+                const res = await fetch('/api/v1/marks/sheets', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify(payload) });
+                const body = await res.json().catch(() => ({}));
+                if (res.ok && body.data && body.data.id) { this.navBusy = false; await this.navOpen(body.data.id); return; }
+                this.errorMessage = this.explain(res.status, body);
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. أعد المحاولة.';
+            } finally {
+                this.navBusy = false;
+            }
+        },
+        // END navigation between sheets
+
         derivedTotal(cell) {
-            return cell.derived && cell.derived.subject_total !== null && cell.derived.subject_total !== undefined ? cell.derived.subject_total : '-';
+            const d = cell.derived;
+            if (!d || d.subject_total === null || d.subject_total === undefined) { return '-'; }
+            return d.max ? d.subject_total + ' من ' + d.max : String(d.subject_total);
+        },
+        derivedTitle(cell) {
+            const d = cell.derived;
+            if (!d || d.subject_total === null || d.subject_total === undefined) { return 'لا يُحسب المجموع قبل رصد درجات المقرر.'; }
+            const parts = [];
+            if (d.coursework !== null && d.coursework !== undefined) { parts.push('أعمال السنة ' + d.coursework); }
+            if (d.exam !== null && d.exam !== undefined) { parts.push('الامتحان ' + d.exam); }
+            return (parts.length ? parts.join(' + ') + ' = ' : '') + d.subject_total + (d.max ? ' من ' + d.max : '');
         },
 
         decorate(c, n) {

@@ -30,6 +30,19 @@
         button.btn.sec { background: #fff; color: #14268d; }
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
         a.link { color: #14268d; font-size: 13px; }
+        .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+        tr.row-link { cursor: pointer; }
+        tr.row-link:hover td { background: #f1f5f9; }
+        a.subject-link { color: #14268d; font-weight: 700; text-decoration: none; }
+        a.subject-link:hover { text-decoration: underline; }
+        .st-badge { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #94a3b8; background: #f8fafc; white-space: nowrap; }
+        .st-badge.st-draft { border-color: #d97706; background: #fffbeb; color: #92400e; }
+        .st-badge.st-returned { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+        .st-badge.st-branch_approved { border-color: #2563eb; background: #eff6ff; color: #1e3a8a; }
+        .st-badge.st-central_approved { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+        .prog { width: 90px; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 0 auto 2px; }
+        .prog-fill { height: 100%; background: #d97706; }
+        .prog-fill.full { background: #16a34a; }
         .small { font-size: 12px; color: #64748b; }
     </style>
     @include('partials.service-page')
@@ -42,8 +55,8 @@
     </div>
     @include('partials.page-guide', ['key' => 'marks.sheets', 'steps' => [
         'اختر العام والمرحلة والفترة من الفلاتر؛ تبقى محفوظة حين تعود للصفحة.',
-        'افتح كشوف المرحلة كلها بزر «فتح كل كشوف المرحلة»، أو كشفاً واحداً من «فتح كشف رصد».',
-        'اضغط «فتح» بجانب الكشف لإدخال الدرجات.',
+        'لكشف جديد اضغط «فتح كشف رصد»، ثم افتح كشوف المرحلة كلها أو كشفاً واحداً.',
+        'اضغط اسم المقرر (أو الصف) لفتح الكشف وإدخال الدرجات.',
         'حين تكتمل الكشوف: «تحديد كل المكتمل» ثم «اعتماد المحدد» لاعتمادها معاً.',
     ], 'tips' => [
         'عمود «المُنجَز» يبيّن عدد الخانات المرصودة من المطلوبة في كل كشف.',
@@ -55,8 +68,80 @@
     <div class="msg err" x-show="errorMessage" x-text="errorMessage"></div>
     <div class="msg okm" x-show="notice" x-text="notice"></div>
 
+    {{-- the filters come first: they choose what the table shows and prefill the new-sheet form --}}
+    <div class="card">
+        <div class="filters" id="sheets-filters">
+            @if ($isGlobal)
+            <label>الفرع
+                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
+                    <option value="">كل الفروع</option>
+                    @foreach ($branches as $branch)
+                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            @endif
+            <label>العام الدراسي
+                <select id="filter-year" x-model="filters.year" @change="load()">
+                    <option value="">كل الأعوام</option>
+                    @include('marks.partials.year-options', ['years' => $years])
+                </select>
+            </label>
+            <label>المرحلة
+                <select id="filter-level" x-model="filters.level" @change="filters.subject = ''; load()">
+                    <option value="">كل المراحل</option>
+                    @foreach ($levels as $level)
+                        <option value="{{ $level->id }}">{{ $level->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>المقرر
+                <select id="filter-subject" x-model="filters.subject" @change="load()">
+                    <option value="">كل المقررات</option>
+                    @foreach ($subjects as $subject)
+                        <option value="{{ $subject->id }}" x-show="!filters.level || filters.level == '{{ $subject->study_year_id }}'">{{ $subject->default_name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>فترة الرصد
+                <select id="filter-period" x-model="filters.period" @change="load()">
+                    <option value="">كل الفترات</option>
+                    @foreach ($periods as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الدور
+                <select id="filter-round" x-model="filters.round" @change="load()">
+                    <option value="">كل الأدوار</option>
+                    @foreach ($rounds as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>الحالة
+                <select id="filter-status" x-model="filters.status" @change="load()">
+                    <option value="">كل الحالات</option>
+                    <template x-for="(label, key) in STATUSES" :key="key"><option :value="key" x-text="label"></option></template>
+                </select>
+            </label>
+            <button type="button" class="btn sec" @click="clearFilters()" x-show="hasFilters()">مسح الفلاتر</button>
+        </div>
+        <div class="actions-row">
+            <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
+            <button type="button" class="btn sec" id="print-level" @click="printLevel()" :disabled="!filters.year || !filters.level || !filters.period" title="اختر العام والمرحلة والفترة أولاً">طباعة كشوف المرحلة</button>
+            @if ($canApprove)
+            <button type="button" class="btn sec" id="select-complete" @click="selectComplete()">تحديد كل المكتمل</button>
+            <button type="button" class="btn" id="approve-selected" @click="approveSelected()" :disabled="busy || selected.length === 0" x-text="'اعتماد المحدد' + (selected.length ? ' (' + selected.length + ')' : '')">اعتماد المحدد</button>
+            @endif
+            @if ($canCreate)
+            <button type="button" class="btn" id="toggle-create" @click="showCreate = !showCreate" x-text="showCreate ? 'إخفاء فتح كشف رصد' : 'فتح كشف رصد'">فتح كشف رصد</button>
+            @endif
+        </div>
+    </div>
+
     @if ($canCreate)
-    <div class="card" id="sheet-create">
+    <div class="card" id="sheet-create" x-show="showCreate" x-cloak>
         <h2>فتح كشف رصد</h2>
         <div class="filters">
             @if ($isGlobal)
@@ -72,9 +157,7 @@
             <label>العام الدراسي
                 <select id="new-year" x-model="form.academic_year_id">
                     <option value="">اختر العام</option>
-                    @foreach ($years as $year)
-                        <option value="{{ $year->id }}">{{ $year->name }}</option>
-                    @endforeach
+                    @include('marks.partials.year-options', ['years' => $years])
                 </select>
             </label>
             <label>المرحلة
@@ -117,65 +200,6 @@
     </div>
     @endif
 
-    <div class="card">
-        <div class="filters" id="sheets-filters">
-            @if ($isGlobal)
-            <label>الفرع
-                <select id="filter-branch" x-model="filters.branch_id" @change="load()">
-                    <option value="">كل الفروع</option>
-                    @foreach ($branches as $branch)
-                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            @endif
-            <label>العام الدراسي
-                <select id="filter-year" x-model="filters.year" @change="load()">
-                    <option value="">كل الأعوام</option>
-                    @foreach ($years as $year)
-                        <option value="{{ $year->id }}">{{ $year->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>المرحلة
-                <select id="filter-level" x-model="filters.level" @change="load()">
-                    <option value="">كل المراحل</option>
-                    @foreach ($levels as $level)
-                        <option value="{{ $level->id }}">{{ $level->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>فترة الرصد
-                <select id="filter-period" x-model="filters.period" @change="load()">
-                    <option value="">كل الفترات</option>
-                    @foreach ($periods as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>الحالة
-                <select id="filter-status" x-model="filters.status" @change="load()">
-                    <option value="">كل الحالات</option>
-                    <template x-for="(label, key) in STATUSES" :key="key"><option :value="key" x-text="label"></option></template>
-                </select>
-            </label>
-            <label>الدور
-                <select id="filter-round" x-model="filters.round" @change="load()">
-                    <option value="">كل الأدوار</option>
-                    @foreach ($rounds as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <button type="button" class="btn sec" @click="load()" :disabled="loading">تحديث</button>
-            <button type="button" class="btn sec" id="print-level" @click="printLevel()" :disabled="!filters.year || !filters.level || !filters.period">طباعة كشوف المرحلة</button>
-            @if ($canApprove)
-            <button type="button" class="btn sec" id="select-complete" @click="selectComplete()">تحديد كل المكتمل</button>
-            <button type="button" class="btn" id="approve-selected" @click="approveSelected()" :disabled="busy || selected.length === 0">اعتماد المحدد</button>
-            @endif
-        </div>
-    </div>
-
     <div class="msg okm" x-show="bulkResult" x-text="bulkResult"></div>
     <div class="msg err" x-show="refusals.length">
         <div>تعذّر التنفيذ لهذه الكشوف:</div>
@@ -191,35 +215,36 @@
                     <tr>
                         @if ($canApprove)<th></th>@endif
                         <th>#</th>
-                        @if ($isGlobal)<th>الفرع</th>@endif
-                        <th>العام الدراسي</th>
-                        <th>المرحلة</th>
                         <th>المقرر</th>
-                        <th>فترة الرصد</th>
-                        <th>الدور</th>
+                        @if ($isGlobal)<th x-show="!filters.branch_id">الفرع</th>@endif
+                        <th x-show="!filters.year">العام الدراسي</th>
+                        <th x-show="!filters.level">المرحلة</th>
+                        <th x-show="!filters.period">فترة الرصد</th>
+                        <th x-show="!filters.round">الدور</th>
                         <th>الحالة</th>
                         <th>الإنجاز</th>
-                        <th>الإجراء</th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-for="(row, idx) in rows" :key="row.id">
-                        <tr>
-                            @if ($canApprove)<td class="num"><input type="checkbox" :disabled="!approvable(row)" :checked="selected.includes(row.id)" @change="toggle(row.id)"></td>@endif
+                        <tr class="row-link" @click="openRow($event, row)">
+                            @if ($canApprove)<td class="num"><input type="checkbox" :disabled="!approvable(row)" :checked="selected.includes(row.id)" @change="toggle(row.id)" :title="approvable(row) ? 'تحديد للاعتماد' : 'لا يُعتمد إلا الكشف المكتمل قبل اعتماده'"></td>@endif
                             <td class="num" x-text="idx + 1"></td>
-                            @if ($isGlobal)<td x-text="branches[row.branch_id] || '-'"></td>@endif
-                            <td x-text="years[row.academic_year_id] || '-'"></td>
-                            <td x-text="levels[row.study_level_id] || '-'"></td>
-                            <td x-text="subjects[row.subject_id] || '-'"></td>
-                            <td x-text="PERIODS[row.period_key] || '-'"></td>
-                            <td x-text="ROUNDS[row.round] || '-'"></td>
-                            <td x-text="STATUSES[row.status] || '-'"></td>
-                            <td class="num" x-text="'المُنجَز ' + row.filled_required + ' من ' + row.required"></td>
-                            <td class="num"><a class="link" :href="'/marks/sheets/' + row.id">فتح الكشف</a></td>
+                            <td><a class="subject-link" :href="'/marks/sheets/' + row.id" x-text="row.subject_name || subjects[row.subject_id] || '-'"></a></td>
+                            @if ($isGlobal)<td x-show="!filters.branch_id" x-text="branches[row.branch_id] || '-'"></td>@endif
+                            <td x-show="!filters.year" x-text="years[row.academic_year_id] || '-'"></td>
+                            <td x-show="!filters.level" x-text="levels[row.study_level_id] || '-'"></td>
+                            <td x-show="!filters.period" x-text="PERIODS[row.period_key] || '-'"></td>
+                            <td x-show="!filters.round" x-text="ROUNDS[row.round] || '-'"></td>
+                            <td><span class="st-badge" :class="'st-' + row.status" x-text="STATUSES[row.status] || '-'"></span></td>
+                            <td class="num">
+                                <div class="prog"><div class="prog-fill" :class="{ full: row.required > 0 && row.filled_required === row.required }" :style="'width:' + (row.required ? Math.round(row.filled_required * 100 / row.required) : 0) + '%'"></div></div>
+                                <span class="small" x-text="row.filled_required + ' من ' + row.required"></span>
+                            </td>
                         </tr>
                     </template>
                     <tr x-show="!loading && rows.length === 0">
-                        <td colspan="{{ 9 + ($isGlobal ? 1 : 0) + ($canApprove ? 1 : 0) }}" class="small">لا توجد كشوف مطابقة.</td>
+                        <td colspan="{{ 8 + ($isGlobal ? 1 : 0) + ($canApprove ? 1 : 0) }}" class="small">لا توجد كشوف مطابقة.</td>
                     </tr>
                 </tbody>
             </table>
@@ -241,7 +266,8 @@ function sheetsListPage() {
         total: 0,
         subjects: @json($subjects->pluck('default_name', 'id')),
         rows: [],
-        filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', period: '', round: '', status: '' },
+        filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', subject: '', period: '', round: '', status: '' },
+        showCreate: false,
         selected: [],
         refusals: [],
         bulkResult: '',
@@ -276,6 +302,22 @@ function sheetsListPage() {
             this.form.period_key = f.period;
             if (f.round) { this.form.round = f.round; }
             if (f.branch_id) { this.form.branch_id = f.branch_id; }
+        },
+
+        hasFilters() {
+            const f = this.filters;
+            return !!(f.branch_id || f.level || f.subject || f.period || f.round || f.status || f.year !== '{{ $currentYearId ?? '' }}');
+        },
+
+        clearFilters() {
+            this.filters = { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', subject: '', period: '', round: '', status: '' };
+            this.load();
+        },
+
+        // the whole row opens the sheet; the approval checkbox and the link keep their own behaviour
+        openRow(event, row) {
+            if (event.target.closest('input, a, button')) { return; }
+            window.location.href = '/marks/sheets/' + row.id;
         },
 
         approvable(row) {
@@ -314,6 +356,7 @@ function sheetsListPage() {
                 const body = await res.json().catch(() => ({}));
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
                 this.notice = 'فُتح ' + body.created + ' كشفاً، و' + body.existing + ' كانت مفتوحة.';
+                this.showCreate = false;
                 this.refusals = (body.refused || []).map((r) => ({ key: 's' + r.subject_id, text: (r.subject_name || '') + ': ' + r.message }));
                 this.filters.year = f.academic_year_id;
                 this.filters.level = f.study_level_id;

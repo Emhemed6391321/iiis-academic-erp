@@ -41,7 +41,7 @@ class SheetPageRenderTest extends MarksTestCase
 
         $this->assertStringContainsString('dir="rtl"', $html);
         $this->assertStringContainsString('lang="ar"', $html);
-        foreach (['رصد الدرجات', 'الطالب', 'الدرجة', 'الحد الأعلى', 'المجموع المحسوب', 'حفظ الآن', 'تحديث'] as $text) {
+        foreach (['رصد الدرجات', 'الطالب', 'الدرجة', 'الحد الأعلى', 'مجموع المقرر', 'من كل الفترات', 'حفظ الآن', 'تحديث'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $this->assertStringContainsString('id="marks-grid"', $html);

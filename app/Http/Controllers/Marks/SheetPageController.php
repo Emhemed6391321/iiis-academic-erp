@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Marks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Marks\MarkSheet;
+use App\Models\StudyYear;
+use App\Services\Marks\SheetReviewPrintBuilder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -17,6 +20,19 @@ class SheetPageController extends Controller
             abort(404);
         }
 
-        return view('marks.sheet', ['sheetId' => $sheet->id]);
+        $user = $request->user();
+
+        // navigation between sheets: only what this user may reach (branch picker for a general-administration user only,
+        // diploma periods only with marks.enter_diploma); the sheets themselves come from /api/v1/marks/sheets, which is scoped
+        return view('marks.sheet', [
+            'sheetId' => $sheet->id,
+            'nav' => [
+                'branches' => $user->hasGlobalAccessScope() ? Branch::withoutGlobalScopes()->orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->all() : [],
+                'levels' => StudyYear::orderBy('level_order')->get(['id', 'name'])->map(fn ($l) => ['id' => $l->id, 'name' => $l->name])->all(),
+                'periods' => SheetsListPageController::periodsFor($user),
+                'rounds' => SheetReviewPrintBuilder::ROUNDS,
+                'can_create' => $user->hasPermission('marks.enter') || $user->hasPermission('marks.enter_diploma'),
+            ],
+        ]);
     }
 }

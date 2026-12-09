@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Marks\CreateSheetRequest;
 use App\Models\Branch;
 use App\Models\Marks\MarkSheet;
+use App\Models\Subject;
 use App\Services\Marks\BulkSheetService;
 use App\Services\Marks\SheetFactory;
 use App\Services\Marks\SheetViewBuilder;
@@ -45,6 +46,15 @@ class MarkSheetController extends Controller
         $total = (clone $query)->toBase()->getCountForPagination();
         $sheets = $query->limit(500)->get();
         $rows = BulkSheetService::withProgress($sheets, $this->bulk->progressFor($sheets->pluck('id')->all(), $user));
+        // the subject's name in the sheet's year (each year has its own curriculum names), for the list and the sheet navigation
+        $subjects = Subject::withoutGlobalScopes()->with('yearNames')->whereIn('id', $sheets->pluck('subject_id')->unique()->all())->get()->keyBy('id');
+        $rows = array_map(function (array $r) use ($subjects): array {
+            $subject = $subjects[$r['subject_id']] ?? null;
+            $r['subject_name'] = $subject === null ? null
+                : ($subject->yearNames->firstWhere('academic_year_id', $r['academic_year_id'])?->name ?? $subject->default_name);
+
+            return $r;
+        }, $rows);
 
         return response()->json(['success' => true, 'status' => 'success', 'message' => '', 'data' => $rows, 'total' => $total]);
     }
