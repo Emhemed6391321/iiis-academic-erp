@@ -62,6 +62,7 @@
                     active_tab: this.activeTab,
                     sheet_year: s.year, sheet_level: s.level, sheet_branch: s.branch, sheet_scope: s.scope,
                     batch_type: b.type, batch_term: b.term, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
+                    batch_id: b.id ? String(b.id) : '',
                     f_serial: f.serial, f_student: f.student, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
                 }, { url: false });
             },
@@ -70,9 +71,11 @@
                 const s = window.PageState.restore('dash.official_documents', {
                     active_tab: '',
                     sheet_year: '', sheet_level: '', sheet_branch: '', sheet_scope: '',
-                    batch_type: '', batch_term: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '',
+                    batch_type: '', batch_term: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '', batch_id: '',
                     f_serial: '', f_student: '', f_status: '', f_type: '', f_year: '', f_branch: '',
                 });
+                // the last batch sent from this browser: an unfinished one is shown again so «تحديث» can carry it on
+                if (/^[0-9]+$/.test(String(s.batch_id || ''))) this.batchReopen(parseInt(s.batch_id, 10));
                 if (s.active_tab && tabs.includes(s.active_tab)) this.activeTab = s.active_tab;
                 // a saved value that is no longer an option of its list (a deleted year, another branch) is dropped
                 const ok = (sel, v) => v === '' || !!this.$root.querySelector(sel + ' option[value="' + String(v).replace(/"/g, '') + '"]');
@@ -95,7 +98,7 @@
             async init() {
                 this.odRestore();
                 this.$watch(() => [this.sheets.year, this.sheets.level, this.sheets.branch, this.sheets.scope, this.batch.type, this.batch.term, this.batch.round,
-                    this.batch.year, this.batch.level, this.batch.branch, this.filters.serial, this.filters.student, this.filters.status, this.filters.type,
+                    this.batch.year, this.batch.level, this.batch.branch, this.batch.id, this.filters.serial, this.filters.student, this.filters.status, this.filters.type,
                     this.filters.year, this.filters.branch].join('|'), () => this.odRemember());
                 this.$watch('currentSection', (v) => {
                     if (v !== 'official_documents') return;
@@ -183,7 +186,7 @@
                 if (!this.sheets.list.length) this.sheets.message = 'لا توجد كشوف رصد لهذه المرحلة.';
             },
             printMarkSheet(m) { window.open('/api/v1/documents/sheets/mark-sheet/' + m.id, '_blank'); },
-            // bulk issue: the server queues the batch and a scheduled job issues it, so the status is read on demand
+            // bulk issue: the server records the batch, then each POST .../run issues the next few students; the screen repeats it until DONE
             async batchLoad() {
                 const b = this.batch;
                 b.message = ''; b.busy = true; b.loaded = false; b.selected = []; b.status = null; b.id = null;
@@ -202,7 +205,8 @@
                 if (!s) return '';
                 const rn = this.batch.roundName ? ' (' + this.batch.roundName + ')' : '';
                 if (s.status === 'DONE') return 'اكتملت الدفعة' + rn + ': صدرت ' + s.done + ' من ' + s.total + (s.failed.length ? ' ورُفض ' + s.failed.length : '') + '.';
-                return (s.status === 'PROCESSING' ? 'الدفعة قيد المعالجة' : 'الدفعة بانتظار المعالجة') + rn + ': ' + s.done + ' من ' + s.total + '. اضغط تحديث بعد قليل.';
+                const left = 'الدفعة قيد الإصدار' + rn + ': صدرت ' + s.done + ' من ' + s.total + (s.failed.length ? ' ورُفض ' + s.failed.length : '');
+                return left + (this.batch.busy ? '…' : '. توقّف الإصدار قبل أن يكتمل؛ اضغط «تحديث» لمتابعته.');
             },
             async batchSubmit() {
                 const b = this.batch;
@@ -215,15 +219,28 @@
                 b.id = r.data.data.batch_id;
                 await this.batchRefresh();
             },
+            async batchReopen(id) {
+                const r = await call('GET', '/api/v1/documents/batch/' + id);
+                if (!r.ok || !r.data.data || r.data.data.status === 'DONE') { if (!this.batch.id || this.batch.id === id) { this.batch.id = null; this.odRemember(); } return; }
+                this.batch.id = id; this.batch.status = r.data.data;
+            },
+            // each call issues a few students; repeat while the batch moves forward (stops on an error or when another tab holds the batch)
             async batchRefresh() {
                 const b = this.batch;
-                if (!b.id) return;
+                if (!b.id || b.busy) return;
+                const id = b.id;
                 b.message = ''; b.busy = true;
-                const r = await call('GET', '/api/v1/documents/batch/' + b.id);
+                let last = -1;
+                for (let i = 0; i < 100 && b.id === id; i++) {
+                    const r = await call('POST', '/api/v1/documents/batch/' + id + '/run');
+                    if (!r.ok) { b.message = r.data.message || 'تعذّر متابعة إصدار الدفعة.'; break; }
+                    b.status = r.data.data;
+                    const progress = b.status.done + b.status.failed.length;
+                    if (b.status.status === 'DONE' || progress === last) break;
+                    last = progress;
+                }
                 b.busy = false;
-                if (!r.ok) { b.message = r.data.message || 'تعذّر تحميل حالة الدفعة.'; return; }
-                b.status = r.data.data;
-                if (b.status.status === 'DONE') await this.loadArchive();
+                if (b.status && b.status.status === 'DONE') await this.loadArchive();
             },
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;

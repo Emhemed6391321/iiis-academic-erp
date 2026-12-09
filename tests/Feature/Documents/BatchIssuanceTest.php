@@ -133,6 +133,47 @@ class BatchIssuanceTest extends ArchiveTestCase
         $this->assertSame(5, IssuedDocument::withoutGlobalScopes()->count());
     }
 
+    public function test_the_screen_completes_a_batch_in_chunks_without_a_scheduler(): void
+    {
+        config(['documents.batch_chunk' => 2]);
+        $id = $this->submit($this->students(5))->json('data.batch_id');
+        $run = fn () => $this->actingAs($this->officer)->postJson("/api/v1/documents/batch/{$id}/run")->assertOk()->json('data');
+
+        $first = $run();
+        $this->assertSame('PENDING', $first['status']);
+        $this->assertSame(2, $first['done']);
+        $this->assertSame(4, $run()['done']);
+        $last = $run();
+        $this->assertSame('DONE', $last['status']);
+        $this->assertSame(5, $last['done']);
+        $this->assertCount(5, $last['documents']);
+        // a call after DONE issues nothing more
+        $this->assertSame('DONE', $run()['status']);
+        $this->assertSame(5, IssuedDocument::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_batch_another_process_is_working_on_is_left_alone(): void
+    {
+        $id = $this->submit($this->students(2))->json('data.batch_id');
+        DB::table('document_batches')->where('id', $id)->update(['status' => 'PROCESSING', 'updated_at' => now()]);
+
+        $status = $this->actingAs($this->officer)->postJson("/api/v1/documents/batch/{$id}/run")->assertOk()->json('data');
+        $this->assertSame('PROCESSING', $status['status']);
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+        $this->artisan('documents:process-batch')->assertSuccessful();
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+    }
+
+    public function test_running_a_batch_follows_the_same_visibility_as_its_status(): void
+    {
+        $id = $this->submit($this->students(1))->json('data.batch_id');
+        $this->actingAs($this->issuer($this->branchB))->postJson("/api/v1/documents/batch/{$id}/run")->assertStatus(404);
+        $this->actingAs($this->userWithRole('hq_it_office'))->postJson("/api/v1/documents/batch/{$id}/run")->assertStatus(403);
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+        \App\Support\Modules\FeatureSwitch::set('official_documents', false);
+        $this->actingAs($this->officer)->postJson("/api/v1/documents/batch/{$id}/run")->assertStatus(423);
+    }
+
     public function test_a_batch_with_the_second_round_issues_second_round_documents(): void
     {
         $e = $this->approvedEnrollment(null, 'REGULAR', null, [], 'SECOND');

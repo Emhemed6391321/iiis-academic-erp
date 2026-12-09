@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateIssuedDocumentJob;
 use App\Models\DocumentBatch;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
@@ -265,8 +266,8 @@ class OfficialDocumentController extends Controller
     }
 
     /**
-     * Queues a batch (up to documents.batch_max students of one type). 202 with the batch id; the scheduled `documents:process-batch`
-     * issues it, so no queue worker is needed. The scope / results / signatory gates run per student when the batch is processed.
+     * Queues a batch (up to documents.batch_max students of one type). 202 with the batch id; the screen then calls batchRun until the
+     * batch is done (the scheduled `documents:process-batch` does the same where a scheduler runs), so no queue worker is needed. The scope / results / signatory gates run per student when the batch is processed.
      */
     public function batch(Request $request): JsonResponse
     {
@@ -291,7 +292,7 @@ class OfficialDocumentController extends Controller
             'request' => ['student_ids' => $ids, 'round' => $data['round'] ?? null, 'term' => $data['term'] ?? 'YEAR', 'params' => $data['params'] ?? []],
         ]);
 
-        return response()->json(['success' => true, 'message' => 'أُضيفت الدفعة وستُعالج خلال دقيقة.', 'data' => ['batch_id' => $batch->id]], 202);
+        return response()->json(['success' => true, 'message' => 'أُضيفت الدفعة.', 'data' => ['batch_id' => $batch->id]], 202);
     }
 
     /**
@@ -319,11 +320,36 @@ class OfficialDocumentController extends Controller
     /** Progress of a batch: only its requester (or a super admin) sees it; anyone else gets a plain 404. */
     public function batchStatus(Request $request, int $id): JsonResponse
     {
+        return $this->batchPayload($this->ownBatch($request, $id));
+    }
+
+    /**
+     * Issues the next documents.batch_chunk students of a batch and answers its progress. The screen calls it until DONE, so a batch
+     * completes with no scheduler and no queue worker. Same visibility as batchStatus; a batch another call is working on is left alone.
+     */
+    public function batchRun(Request $request, int $id): JsonResponse
+    {
+        $batch = $this->ownBatch($request, $id);
+        if ($batch->status !== DocumentBatch::STATUS_DONE) {
+            GenerateIssuedDocumentJob::dispatchSync($batch->id, max(1, (int) config('documents.batch_chunk', 5)));
+            $batch->refresh();
+        }
+
+        return $this->batchPayload($batch);
+    }
+
+    private function ownBatch(Request $request, int $id): DocumentBatch
+    {
         $batch = DocumentBatch::query()->findOrFail($id);
         if ((int) $batch->requested_by !== (int) $request->user()->id && ! $request->user()->isSuperAdmin()) {
             abort(404);
         }
 
+        return $batch;
+    }
+
+    private function batchPayload(DocumentBatch $batch): JsonResponse
+    {
         return response()->json(['success' => true, 'data' => [
             'id' => $batch->id, 'status' => $batch->status, 'total' => $batch->total, 'done' => $batch->done,
             'failed' => array_values((array) $batch->failures),

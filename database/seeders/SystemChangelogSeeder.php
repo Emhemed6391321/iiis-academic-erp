@@ -678,6 +678,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-02-20 12:00:00',
             ],
+            [
+                'version' => '2.17.4',
+                'title' => 'الإصدار بالجملة يكتمل من الشاشة نفسها',
+                'description' => 'الدفعة في «إصدار بالجملة» كانت تبقى «بانتظار المعالجة: 0 من N» لأن إصدارها كان ينتظر مهمة مجدولة لا تعمل على السيرفر. صارت الشاشة تُصدر الوثائق بنفسها بعد «إصدار للمحددين»، بضعة طلاب في كل مرة، ويظهر العدد «صدرت كذا من كذا» حتى «اكتملت الدفعة». إن أُغلقت الشاشة قبل الاكتمال فزر «تحديث» يتابع من حيث توقف. لا تصدر وثيقة الطالب مرتين حتى لو ضُغط «تحديث» من شاشتين في الوقت نفسه. الدفعات العالقة سابقاً تكتمل عند فتحها والضغط على «تحديث».',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents'],
+                'tags' => ['الوثائق الرسمية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-21 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

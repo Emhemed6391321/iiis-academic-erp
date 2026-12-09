@@ -36,6 +36,9 @@ return [
     // Largest batch accepted by POST /api/v1/documents/batch.
     'batch_max' => 200,
 
+    // Students issued per call of POST /api/v1/documents/batch/{id}/run (each one renders a PDF, so a call stays well inside the time limit).
+    'batch_chunk' => 5,
+
     // Offset in days applied to the pure-PHP Hijri fallback (used only when ext-intl is missing). Default 1 so the tabular calendar matches
     // the client sample (21 Jumada I 1448 = 2026/11/01, research R10); ext-intl (Umm al-Qura) needs no offset.
     'hijri_day_offset' => (int) env('DOCUMENTS_HIJRI_DAY_OFFSET', 1),
