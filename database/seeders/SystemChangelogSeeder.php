@@ -730,6 +730,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-02-24 12:00:00',
             ],
+            [
+                'version' => '2.17.8',
+                'title' => 'بطاقة «نواقص الإصدار» في شاشة الوثائق الرسمية',
+                'description' => 'أعلى شاشة الوثائق الرسمية بطاقة تذكر كل وثيقة لا يمكن إصدارها الآن والسبب: خانة توقيع مطلوبة بلا اسم أو بلا مسمى، أو لا قالب منشور. يراها مستخدم الفرع لفرعه، ويختار مستخدم الإدارة العامة الفرع. وزر «إعدادات الموقّعين» يفتح الإعدادات مباشرة لمن يملك صلاحيتها. رسالة رفض الإصدار صارت تذكر ما ينقص الخانة بدل «غير مُعرَّف».',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents'],
+                'tags' => ['الوثائق الرسمية', 'الموقّعون'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-25 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

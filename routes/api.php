@@ -647,6 +647,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         $docs = \App\Http\Controllers\Api\OfficialDocumentController::class;
         $issuer = 'permission:documents.issue_branch|documents.issue_central';
         Route::get('/types', [$docs, 'types'])->middleware($issuer);
+        Route::get('/readiness', [$docs, 'readiness'])->middleware($issuer);
         Route::post('/preflight', [$docs, 'preflight'])->middleware($issuer);
         Route::post('/issue', [$docs, 'issue'])->middleware($issuer);
         Route::post('/batch', [$docs, 'batch'])->middleware($issuer);

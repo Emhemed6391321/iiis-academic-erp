@@ -17,6 +17,7 @@
             activeTab: defaultTab,
             query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', term: 'YEAR', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
+            readiness: { branch: '', list: [], loaded: false, blocked() { return this.list.filter((t) => !t.ready); } },
 
             setTab(tab) {
                 if (!tabs.includes(tab)) return;
@@ -103,11 +104,13 @@
                 this.$watch('currentSection', (v) => {
                     if (v !== 'official_documents') return;
                     if (!this.loadedTypes) this.loadTypes();
+                    this.loadReadiness();
                     this.loadArchive();
                     this.loadTemplateTypes();
                 });
                 if (this.currentSection === 'official_documents') {
                     if (!this.loadedTypes) this.loadTypes();
+                    this.loadReadiness();
                     this.loadArchive();
                     this.loadTemplateTypes();
                 }
@@ -308,6 +311,14 @@
                 this.archiveBusy = false;
                 if (!r.ok) { this.archiveMessage = r.data.message || 'تعذّر الاعتماد.'; return; }
                 await this.loadArchive();
+            },
+            async loadReadiness() {
+                if (!document.querySelector('[data-od-readiness]')) return;
+                const q = this.readiness.branch ? '?branch_id=' + encodeURIComponent(this.readiness.branch) : '';
+                const r = await call('GET', '/api/v1/documents/readiness' + q);
+                if (!r.ok) return; // the card stays hidden; issuing still reports the same reason per student
+                this.readiness.list = (r.data.data && r.data.data.types) || [];
+                this.readiness.loaded = true;
             },
             async loadTypes() {
                 const r = await call('GET', '/api/v1/documents/types');

@@ -164,6 +164,32 @@ class IssuanceGate
     }
 
     /**
+     * What a required signature slot still lacks in the signatory directory, or null when it is complete (FR-005). The one
+     * definition used by issuing and by the readiness list of the documents screen.
+     *
+     * @param  array<string, mixed>  $slot  the template slot
+     * @param  array<string, mixed>|null  $row  the directory row (AdminSettingsService::getSignatoriesFor)
+     */
+    public static function slotProblem(array $slot, ?array $row): ?string
+    {
+        if (! (bool) ($slot['required'] ?? false)) {
+            return null;
+        }
+        if ($row === null) {
+            return 'الخانة غير موجودة أو غير مفعّلة';
+        }
+        $title = trim((string) ($row['title'] ?? $slot['fallback_title'] ?? ''));
+        if ((bool) ($row['show_title'] ?? true) && $title === '') {
+            return 'لا مسمى وظيفي';
+        }
+        if ((bool) ($row['show_name'] ?? true) && trim((string) ($row['name'] ?? '')) === '') {
+            return 'لا اسم لصاحب الصفة';
+        }
+
+        return null;
+    }
+
+    /**
      * Every required slot of the template must be defined: a title, and a name when the slot shows names (FR-005).
      *
      * @return array<int, array{slot_key:string,title:string,name:string,show_name:bool,show_title:bool}>
@@ -180,10 +206,9 @@ class IssuanceGate
             $showName = (bool) ($row['show_name'] ?? true);
             $showTitle = (bool) ($row['show_title'] ?? true);
 
-            $required = (bool) ($slot['required'] ?? false);
-            if ($required && ($row === null || ($showTitle && $title === '') || ($showName && $name === ''))) {
+            if (($problem = self::slotProblem($slot, $row)) !== null) {
                 $label = (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key);
-                throw new IssuanceBlocked('SIGNATORY_MISSING', "لا يمكن الإصدار: الموقّع «{$label}» غير مُعرَّف في إعدادات الموقّعين.", ['slot_key' => $key]);
+                throw new IssuanceBlocked('SIGNATORY_MISSING', "لا يمكن الإصدار: الموقّع «{$label}» ناقص ({$problem}) في إعدادات الموقّعين.", ['slot_key' => $key]);
             }
             $out[] = ['slot_key' => $key, 'title' => $title, 'name' => $name, 'show_name' => $showName, 'show_title' => $showTitle, 'stamp' => ! ($type->code === 'TRANSFER_GENERAL_TRANSCRIPT' && $key === 'prepared_by')];
         }

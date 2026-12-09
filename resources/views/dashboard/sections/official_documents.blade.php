@@ -104,6 +104,41 @@
         @endif
     </div>
 
+    {{-- 2.17.8: what blocks issuing before a student is picked (missing template or signatory). Hidden when every type is ready. --}}
+    @if($odCanIssue)
+    <div x-show="readiness.loaded && (readiness.blocked().length || {{ ($odUser && $odUser->hasGlobalAccessScope()) ? 'true' : 'false' }})" x-cloak data-od-readiness
+         class="rounded-2xl border p-4 space-y-3"
+         :class="darkMode ? 'bg-amber-950/30 border-amber-800/60 text-amber-100' : 'bg-amber-50 border-amber-200 text-amber-900'">
+        <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-sm font-black">نواقص الإصدار</h3>
+            <span class="text-xs font-bold" x-show="readiness.blocked().length" x-text="readiness.blocked().length + ' من ' + readiness.list.length + ' وثائق لا تصدر حتى تُكمل'"></span>
+            <span class="text-xs font-bold" x-show="!readiness.blocked().length">كل الوثائق جاهزة للإصدار.</span>
+            @if($odUser && $odUser->hasGlobalAccessScope())
+            <select x-model="readiness.branch" @change="loadReadiness()" data-od-readiness-branch class="px-3 py-1.5 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
+                <option value="">الإدارة العامة</option>
+                @foreach($odBranches as $b)
+                <option value="{{ $b->id }}">{{ $b->name }}</option>
+                @endforeach
+            </select>
+            @endif
+            @if($odUser && $odUser->hasPermission('admin_settings.manage'))
+            <button type="button" @click="openSignatoriesSettings()" data-od-readiness-fix class="ms-auto px-3 py-1.5 rounded-xl text-xs font-black bg-amber-600 text-white hover:bg-amber-700">إعدادات الموقّعين</button>
+            @endif
+        </div>
+        <ul class="space-y-1.5 text-xs" x-show="readiness.blocked().length">
+            <template x-for="t in readiness.blocked()" :key="t.code">
+                <li>
+                    <span class="font-black" x-text="t.name"></span>:
+                    <span x-text="t.problems.map((p) => p.label + ' (' + p.problem + ')').join('، ')"></span>
+                </li>
+            </template>
+        </ul>
+        @if(! ($odUser && $odUser->hasPermission('admin_settings.manage')))
+        <p class="text-[11px] font-bold opacity-80" x-show="readiness.blocked().length">يكملها مدير النظام من الإعدادات ← الموقّعون.</p>
+        @endif
+    </div>
+    @endif
+
     {{-- Collapsible Guide --}}
     @if($odCanIssue)
     @include('partials.page-guide', ['key' => 'dash.official_documents', 'steps' => [

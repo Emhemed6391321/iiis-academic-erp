@@ -39,6 +39,42 @@ class OfficialDocumentController extends Controller
         return response()->json(['success' => true, 'data' => $types]);
     }
 
+    /**
+     * What stops each issuable document type before any student is picked: no published template for the current year,
+     * or a required signature slot without a title or name. A branch user sees their own branch; a central user may pick one.
+     */
+    public function readiness(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $branchId = $user->hasGlobalAccessScope()
+            ? ($request->filled('branch_id') ? (int) $request->input('branch_id') : null)
+            : ($user->branch_id ? (int) $user->branch_id : null);
+        $yearId = \App\Models\AcademicYear::current()?->id;
+
+        $out = [];
+        $types = DocumentType::query()->where('is_active', true)->orderBy('id')->get()
+            ->filter(fn (DocumentType $t) => $user->hasPermission($t->issuePermission()) && ! in_array($t->code, ['SEAT_NUMBERS_LIST', 'MARK_SHEET'], true));
+        foreach ($types as $type) {
+            $problems = [];
+            $template = $type->publishedTemplate($yearId ? (int) $yearId : null);
+            if ($template === null) {
+                $problems[] = ['slot' => null, 'label' => 'القالب', 'problem' => 'لا يوجد قالب منشور'];
+            } else {
+                $directory = \App\Services\AdminSettingsService::getSignatoriesFor($type->signatory_document_code, $branchId);
+                foreach ((array) ($template->config['signature_slots'] ?? []) as $slot) {
+                    $key = (string) ($slot['slot_key'] ?? '');
+                    $row = $directory[$key] ?? null;
+                    if (($problem = \App\Services\Documents\IssuanceGate::slotProblem($slot, $row)) !== null) {
+                        $problems[] = ['slot' => $key, 'label' => (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key), 'problem' => $problem];
+                    }
+                }
+            }
+            $out[] = ['code' => $type->code, 'name' => $type->name_ar, 'ready' => $problems === [], 'problems' => $problems];
+        }
+
+        return response()->json(['success' => true, 'data' => ['branch_id' => $branchId, 'types' => $out]]);
+    }
+
     /** Validates the shared body of preflight and issue. */
     private function issueRequest(Request $request): IssueRequest
     {
