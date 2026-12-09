@@ -23,6 +23,11 @@ final class ValidatorErrorTableTest extends TestCase
                 ['key' => 'S1', 'kind' => 'SEMESTER', 'label' => 'الفصل الأول', 'max_coursework' => 12, 'max_exam' => 28, 'min_total' => null, 'min_exam' => null],
                 ['key' => 'S2', 'kind' => 'SEMESTER', 'label' => 'الفصل الثاني', 'max_coursework' => 10, 'max_exam' => 28, 'min_total' => null, 'min_exam' => null],
             ]), 'TERMS_SUM_MISMATCH'],
+            // the studies office (2026-12-09): an Intisab student sits one exam at the end of the year, nothing in the first semester
+            'INTISAB_FINAL_EXAM_ONLY' => [fn (array $r) => RuleFixtures::setRule($r, 1101, 'INTISAB', 'terms', [
+                ['key' => 'S1', 'kind' => 'SEMESTER', 'label' => 'الفصل الأول', 'max_coursework' => 0, 'max_exam' => 40, 'min_total' => null, 'min_exam' => null],
+                ['key' => 'S2', 'kind' => 'SEMESTER', 'label' => 'الفصل الثاني', 'max_coursework' => 0, 'max_exam' => 40, 'min_total' => null, 'min_exam' => null],
+            ]), 'INTISAB_FINAL_EXAM_ONLY'],
             'LEVEL_TOTAL_MISMATCH' => [fn (array $r) => self::withPolicy($r, ['expected_totals' => ['3' => 80000]]), 'LEVEL_TOTAL_MISMATCH'],
             'RULE_MISSING_FOR_ENROLLMENT_TYPE' => [fn (array $r) => self::withoutRule($r, 3101, 'INTISAB'), 'RULE_MISSING_FOR_ENROLLMENT_TYPE'],
             'ABSENCE_LIMIT_INVALID' => [fn (array $r) => self::withPolicy($r, ['second_round' => ['absence_limit_by_type' => ['REGULAR' => -1, 'INTISAB' => 3]]]), 'ABSENCE_LIMIT_INVALID'],

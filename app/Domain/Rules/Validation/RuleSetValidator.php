@@ -103,6 +103,9 @@ final class RuleSetValidator
         }
 
         $out = [...$out, ...$this->termFindings($r, $path)];
+        if ($r->enrollmentType === 'INTISAB') {
+            $out = [...$out, ...$this->intisabFindings($r, $path)];
+        }
 
         if ($r->maxPeriod !== null && ($r->maxPeriod < 0 || $r->maxPeriod > $r->maxCoursework)) {
             $out[] = new Violation(Violation::ERROR, "{$path}.max_period", $r->maxPeriod < 0 ? 'NEGATIVE_VALUE' : 'PERIOD_CAP_EXCEEDS_COURSEWORK', $r->maxPeriod < 0
@@ -115,6 +118,27 @@ final class RuleSetValidator
 
         if ($r->name === '') {
             $out[] = new Violation(Violation::ERROR, "{$path}.name", 'SUBJECT_MISSING', 'المقرر بلا اسم في الكتالوج.');
+        }
+
+        return $out;
+    }
+
+    /**
+     * An Intisab student has no coursework and sits one exam at the end of the year, out of the whole maximum
+     * (confirmed by the studies office 2026-12-09): no coursework anywhere, and nothing in a term before the last one.
+     *
+     * @return Violation[]
+     */
+    private function intisabFindings(SubjectRuleSnapshot $r, string $path): array
+    {
+        $out = [];
+        if ($r->maxCoursework > 0) {
+            $out[] = new Violation(Violation::ERROR, "{$path}.max_coursework", 'INTISAB_COURSEWORK', 'طالب الانتساب لا أعمال سنة له؛ اجعل كبرى أعمال السنة صفراً.');
+        }
+        foreach ($r->terms as $term) {
+            if (in_array($term->key, ['S1', 'P1', 'P2'], true) && (($term->maxCoursework ?? 0) > 0 || ($term->maxExam ?? 0) > 0)) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$term->key}", 'INTISAB_FINAL_EXAM_ONLY', 'طالب الانتساب له امتحان واحد في نهاية العام بالدرجة الكبرى: اجعل الفصل الأول صفراً وامتحان الفصل الثاني يساوي كبرى الامتحان.');
+            }
         }
 
         return $out;

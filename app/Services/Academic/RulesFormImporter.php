@@ -440,7 +440,7 @@ final class RulesFormImporter
 
                 continue;
             }
-            if ($scheme === 'SEMESTRAL' && ($coursework % 2 !== 0 || $exam % 2 !== 0)) {
+            if ($scheme === 'SEMESTRAL' && $type !== 'INTISAB' && ($coursework % 2 !== 0 || $exam % 2 !== 0)) {
                 $fail($row, 'مقرر بفصلين: أعمال السنة والامتحان يجب أن يقبلا القسمة على 2، أو عدّل التوزيع في المحرر.');
 
                 continue;
@@ -449,7 +449,7 @@ final class RulesFormImporter
             $values = [
                 'max_mark' => $max, 'min_mark' => $pass, 'max_coursework' => $coursework, 'max_exam' => $exam,
                 'max_period' => $period, 'second_round_max_exam' => $secondRound, 'is_exemptible' => $exemptible,
-                'terms' => $this->terms($scheme, $this->decodeTerms($reference->terms), $coursework, $exam),
+                'terms' => $this->terms($scheme, $this->decodeTerms($reference->terms), $coursework, $exam, (string) $type),
             ];
             if ($examMin === null) {
                 $values += [
@@ -513,7 +513,7 @@ final class RulesFormImporter
      * @param  array<int, array<string, mixed>>  $base
      * @return array<int, array<string, mixed>>
      */
-    private function terms(string $scheme, array $base, int $coursework, int $exam): array
+    private function terms(string $scheme, array $base, int $coursework, int $exam, string $type = 'REGULAR'): array
     {
         $byKey = [];
         foreach ($base as $term) {
@@ -526,6 +526,15 @@ final class RulesFormImporter
         if ($scheme === 'SEMESTRAL') {
             $s1 = $make('S1', 'SEMESTER', 'الفصل الأول');
             $s2 = $make('S2', 'SEMESTER', 'الفصل الثاني');
+            if ($type === 'INTISAB') {
+                // an Intisab student sits one exam at the end of the year, out of the whole maximum: nothing in the first semester
+                $s1['max_coursework'] = 0;
+                $s1['max_exam'] = 0;
+                $s2['max_coursework'] = 0;
+                $s2['max_exam'] = $exam;
+
+                return [$s1, $s2];
+            }
             foreach ([&$s1, &$s2] as &$term) {
                 $term['max_coursework'] = intdiv($coursework, 2);
                 $term['max_exam'] = intdiv($exam, 2);

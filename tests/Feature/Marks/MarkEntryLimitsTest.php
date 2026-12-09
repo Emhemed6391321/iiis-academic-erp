@@ -154,14 +154,19 @@ class MarkEntryLimitsTest extends MarksTestCase
         $byEnrollment = Mark::withoutGlobalScopes()->where('mark_sheet_id', $cw->id)->get()->keyBy('enrollment_id');
         $this->assertSame('12.00', $byEnrollment[$reg->id]->max_value);
         $this->assertTrue($byEnrollment[$reg->id]->is_required);
-        $this->assertSame('0.00', $byEnrollment[$int->id]->max_value, 'intisab has no coursework');
-        $this->assertFalse($byEnrollment[$int->id]->is_required);
+        $this->assertFalse($byEnrollment->has($int->id), 'intisab has no coursework, so he is not in a coursework sheet');
 
-        $exam = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM', 1, 1101));
-        $examMarks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $exam->id)->get()->keyBy('enrollment_id');
-        $this->assertSame('28.00', $examMarks[$reg->id]->max_value);
-        $this->assertSame('40.00', $examMarks[$int->id]->max_value);
-        $this->assertTrue($examMarks[$int->id]->is_required);
+        // one exam at the end of the year, out of the whole maximum (studies office, 2026-12-09): none in the first semester
+        $s1 = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM', 1, 1101));
+        $s1Marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $s1->id)->get()->keyBy('enrollment_id');
+        $this->assertSame('28.00', $s1Marks[$reg->id]->max_value);
+        $this->assertFalse($s1Marks->has($int->id), 'no first-semester exam for intisab');
+
+        $s2 = $this->sheetFor($manager, $this->sheetPayload('S2_EXAM', 1, 1101));
+        $s2Marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $s2->id)->get()->keyBy('enrollment_id');
+        $this->assertSame('28.00', $s2Marks[$reg->id]->max_value);
+        $this->assertSame('80.00', $s2Marks[$int->id]->max_value);
+        $this->assertTrue($s2Marks[$int->id]->is_required);
     }
 
     public function test_a_closed_period_blocks_the_save_and_an_approved_sheet_is_locked(): void

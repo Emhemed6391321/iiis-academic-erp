@@ -16,7 +16,7 @@ class IntisabTabsTest extends MarksTestCase
         $this->enrollmentFor($this->branchA, 'INTISAB', 1, ['first_name' => 'عمر']);
         $this->enrollmentFor($this->branchA, 'REGULAR', 1, ['first_name' => 'خالد']);
         $user = $this->branchUser('branch_manager');
-        $sheet = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1101));
+        $sheet = $this->sheetFor($user, $this->sheetPayload('S2_EXAM', 1, 1101));
 
         $data = $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$sheet->id}")->assertOk()->json('data');
         $types = array_column($data['cells'], 'enrollment_type');
@@ -49,7 +49,7 @@ class IntisabTabsTest extends MarksTestCase
         $this->readyMarks();
         $this->enrollmentFor($this->branchA, 'REGULAR', 1);
         $user = $this->branchUser('branch_manager');
-        $sheet = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1101));
+        $sheet = $this->sheetFor($user, $this->sheetPayload('S2_EXAM', 1, 1101));
 
         $html = $this->actingAs($user)->get("/marks/sheets/{$sheet->id}/review-print")->assertOk()->getContent();
         $this->assertStringNotContainsString('طلاب النظام (', $html);
@@ -61,7 +61,7 @@ class IntisabTabsTest extends MarksTestCase
         $this->readyMarks();
         $this->enrollmentFor($this->branchA, 'REGULAR', 1);
         $user = $this->branchUser('branch_manager');
-        $sheet = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1101));
+        $sheet = $this->sheetFor($user, $this->sheetPayload('S2_EXAM', 1, 1101));
 
         $html = $this->actingAs($user)->get("/marks/sheets/{$sheet->id}")->assertOk()->getContent();
         foreach (['id="type-tabs"', "طلاب النظام (", "طلاب الانتساب (", 'hasBothTypes()', 'tabCells()', 'by_type'] as $needle) {

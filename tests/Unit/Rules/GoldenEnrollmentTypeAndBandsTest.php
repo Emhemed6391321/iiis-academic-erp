@@ -17,14 +17,21 @@ final class GoldenEnrollmentTypeAndBandsTest extends TestCase
         $engine = new RuleEngine();
         $ctx = RuleFixtures::ctx(1, 'INTISAB', 'FIRST');
 
+        // one exam at the end of the year (the second-semester exam), out of the whole maximum (studies office, 2026-12-09)
         $intisab = $engine->evaluateSubject($rules, SubjectMarks::fromArray(1101, ['terms' => [
-            'S1' => ['exam' => 40], 'S2' => ['exam' => 40],
+            'S2' => ['exam' => 80],
         ]]), $ctx)->toArray();
         $this->assertSame('PASS', $intisab['status']);
         $this->assertSame(8000, $intisab['mark']);
 
+        $firstSemester = $engine->evaluateSubject($rules, SubjectMarks::fromArray(1101, ['terms' => [
+            'S1' => ['exam' => 40], 'S2' => ['exam' => 40],
+        ]]), $ctx)->toArray();
+        $this->assertSame('INCOMPLETE', $firstSemester['status'], 'no first-semester exam for an Intisab student');
+        $this->assertContains('MARK_EXCEEDS_MAX', $firstSemester['reason_codes']);
+
         $withCoursework = $engine->evaluateSubject($rules, SubjectMarks::fromArray(1101, ['terms' => [
-            'S1' => ['coursework' => 5, 'exam' => 40], 'S2' => ['exam' => 40],
+            'S2' => ['coursework' => 5, 'exam' => 75],
         ]]), $ctx)->toArray();
         $this->assertSame('INCOMPLETE', $withCoursework['status']);
         $this->assertContains('MARK_EXCEEDS_MAX', $withCoursework['reason_codes']);

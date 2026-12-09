@@ -52,8 +52,8 @@ class SubjectRulesBatchSaveTest extends AcademicTestCase
     private function intisab(int $level, int $code): array
     {
         return $this->rule($level, $code, 'INTISAB', ['max_coursework' => 0, 'max_exam' => 80, 'terms' => [
-            ['key' => 'S1', 'kind' => 'SEMESTER', 'label' => 'الفصل الأول', 'max_coursework' => 0, 'max_exam' => 40],
-            ['key' => 'S2', 'kind' => 'SEMESTER', 'label' => 'الفصل الثاني', 'max_coursework' => 0, 'max_exam' => 40],
+            ['key' => 'S1', 'kind' => 'SEMESTER', 'label' => 'الفصل الأول', 'max_coursework' => 0, 'max_exam' => 0],
+            ['key' => 'S2', 'kind' => 'SEMESTER', 'label' => 'الفصل الثاني', 'max_coursework' => 0, 'max_exam' => 80],
         ]]);
     }
 

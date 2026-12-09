@@ -87,10 +87,22 @@ class StudentSheetsPreparer
             ->get(['mark_sheets.subject_id', 'mark_sheets.period_key'])
             ->map(fn ($r) => $r->subject_id . ':' . $r->period_key)->flip();
 
+        // a period the student's rules hold no mark in (Intisab: coursework and the first-semester exam) is never missing
+        $version = $this->rules->effectiveVersion((int) $enrollment->academic_year_id);
+        $snapshot = $version !== null ? $this->rules->snapshotOf($version) : null;
+        $takesPart = function (int $subjectId, string $period) use ($snapshot, $enrollment): bool {
+            if ($snapshot === null) {
+                return true;
+            }
+            $limits = $this->rules->limitsFor($snapshot, $subjectId, (string) $enrollment->enrollment_type, SheetFactory::limitComponent((string) SheetFactory::componentFor($period)), false, $period);
+
+            return $limits === null || $limits->max > 0;
+        };
+
         $out = [];
         foreach ($this->subjects($enrollment) as $subject) {
             foreach ($open as $period) {
-                if (! $have->has($subject->id . ':' . $period)) {
+                if (! $have->has($subject->id . ':' . $period) && $takesPart((int) $subject->id, $period)) {
                     $out[] = ['subject_id' => (int) $subject->id, 'period_key' => $period];
                 }
             }

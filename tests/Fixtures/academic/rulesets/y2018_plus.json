@@ -181,7 +181,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -190,7 +190,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -271,7 +271,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -280,7 +280,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -361,7 +361,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -370,7 +370,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -451,7 +451,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -460,7 +460,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -541,7 +541,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -550,7 +550,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -631,7 +631,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -640,7 +640,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 40,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -721,7 +721,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -730,7 +730,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 40,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -811,7 +811,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -820,7 +820,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -901,7 +901,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -910,7 +910,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -991,7 +991,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1000,7 +1000,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1081,7 +1081,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1090,7 +1090,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1171,7 +1171,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1180,7 +1180,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1261,7 +1261,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1270,7 +1270,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1351,7 +1351,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1360,7 +1360,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1441,7 +1441,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1450,7 +1450,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1531,7 +1531,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1540,7 +1540,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1621,7 +1621,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1630,7 +1630,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1711,7 +1711,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1720,7 +1720,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 40,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1801,7 +1801,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1810,7 +1810,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 20,
+                    "max_exam": 40,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1891,7 +1891,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1900,7 +1900,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -1981,7 +1981,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -1990,7 +1990,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -2071,7 +2071,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -2080,7 +2080,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -2161,7 +2161,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -2170,7 +2170,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }
@@ -2251,7 +2251,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الأول",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 0,
                     "min_total": null,
                     "min_exam": null
                 },
@@ -2260,7 +2260,7 @@
                     "kind": "SEMESTER",
                     "label": "الفصل الثاني",
                     "max_coursework": 0,
-                    "max_exam": 40,
+                    "max_exam": 80,
                     "min_total": null,
                     "min_exam": null
                 }

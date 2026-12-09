@@ -227,8 +227,12 @@ class SheetViewBuilder
             $terms = [];
             $absence = SubjectMarks::ABSENCE_NONE;
             $cheating = false;
+            $rule = $snapshot->rule($levelOrder, (int) $sheet->subject_id, (string) $enrollment->enrollment_type);
             foreach ($byEnrollment[$m->enrollment_id] ?? [] as $cell) {
                 [$term, $field] = self::TERM_OF_PERIOD[$siblings[$cell->mark_sheet_id]->period_key];
+                if ($rule !== null && $rule->capOf($term, $field) === 0) {
+                    continue; // the same as the result computation: a period this enrollment type has no part in
+                }
                 if ($cell->entry_status === Mark::VALUE) {
                     $terms[$term][$field] = $cell->raw_value;
                 } elseif ($cell->entry_status === Mark::ABSENT_UNEXCUSED) {

@@ -178,7 +178,7 @@ class SheetFactory
             if (! in_array($fresh->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true)) {
                 throw new SheetLockedException('الكشف اعتُمد قبل اكتمال المزامنة.');
             }
-            $roster = $this->roster->enrollmentsFor($key)->keyBy('id');
+            $roster = $this->rosterOf($key, $sheet->component)->keyBy('id');
             $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->get()->keyBy('enrollment_id');
 
             $toAdd = $roster->diffKeys($marks);
@@ -227,7 +227,7 @@ class SheetFactory
     public function rosterDrift(MarkSheet $sheet): array
     {
         $key = new MarkSheetKey($sheet->branch_id, $sheet->academic_year_id, $sheet->study_level_id, $sheet->subject_id, $sheet->period_key, $sheet->round);
-        $roster = $this->roster->enrollmentsFor($key)->keyBy('id');
+        $roster = $this->rosterOf($key, $sheet->component)->keyBy('id');
         $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->get()->keyBy('enrollment_id');
         $added = $roster->diffKeys($marks)->keys()->all();
         $left = $marks->filter(fn (Mark $m) => $m->roster_state === Mark::ROSTER_ACTIVE && ! $roster->has($m->enrollment_id))->keys()->all();
@@ -241,6 +241,38 @@ class SheetFactory
         ], $list);
 
         return ['added' => $shape($added), 'left' => $shape($left)];
+    }
+
+    /**
+     * The sheet's students, without those whose rules hold no mark in this period: an Intisab student has no coursework and
+     * no first-semester exam, so he is not in those sheets at all (a cap of 0 means the field does not exist for the type, as
+     * the result computation reads it). Who takes part follows the year's current rules, so a corrected rule set reaches an
+     * open sheet at its next sync; the limits of a new row still come from the sheet's own version. A student whose type has
+     * no rule stays in (his row shows that the rule is missing).
+     *
+     * @return Collection<int, StudentEnrollment>
+     */
+    private function rosterOf(MarkSheetKey $key, string $component): Collection
+    {
+        $enrollments = $this->roster->enrollmentsFor($key);
+        $version = $this->rules->effectiveVersion($key->academicYearId);
+        if ($version === null || $enrollments->isEmpty()) {
+            return $enrollments;
+        }
+        $snapshot = $this->rules->snapshotOf($version);
+        $secondRound = in_array($key->periodKey, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true);
+        $limitComponent = self::limitComponent($component);
+        $capOf = [];
+
+        return $enrollments->filter(function (StudentEnrollment $e) use ($snapshot, $key, $secondRound, $limitComponent, &$capOf): bool {
+            $type = (string) $e->enrollment_type;
+            if (! array_key_exists($type, $capOf)) {
+                $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $type, $limitComponent, $secondRound, $key->periodKey);
+                $capOf[$type] = $limits?->max;
+            }
+
+            return $capOf[$type] === null || $capOf[$type] > 0;
+        })->values();
     }
 
     private function find(MarkSheetKey $key): ?MarkSheet
@@ -257,7 +289,7 @@ class SheetFactory
     {
         $now = now();
         $rows = [];
-        $enrollments = $only ?? $this->roster->enrollmentsFor($key);
+        $enrollments = $only ?? $this->rosterOf($key, $sheet->component);
         $secondRound = in_array($sheet->period_key, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true);
         // an excused-absence sitting of the second round is judged as a first-round sitting, so its cell takes the first-round cap
         $excused = $secondRound && $key->round === 'SECOND' ? app(RoundAssignmentService::class)->excusedResitSubjects($enrollments->pluck('id')->all()) : [];

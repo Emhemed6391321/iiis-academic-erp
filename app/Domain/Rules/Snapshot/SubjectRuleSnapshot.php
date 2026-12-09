@@ -41,6 +41,21 @@ final readonly class SubjectRuleSnapshot
         public ?int $secondRoundExamMin = null,
     ) {}
 
+    /**
+     * The cap of one field ('coursework' or 'exam') of one term, in hundredths; null when the term or its cap is not set.
+     * A cap of 0 means the field does not exist for this enrollment type (Intisab has no coursework and no first-semester exam).
+     */
+    public function capOf(string $termKey, string $field): ?int
+    {
+        foreach ($this->terms as $term) {
+            if ($term->key === $termKey) {
+                return $field === 'exam' ? $term->maxExam : $term->maxCoursework;
+            }
+        }
+
+        return null;
+    }
+
     /** @param array<string, mixed> $raw */
     public static function fromArray(array $raw): self
     {

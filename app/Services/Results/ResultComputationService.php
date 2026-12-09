@@ -190,6 +190,9 @@ class ResultComputationService
                 continue; // a subject outside the level's rules, or a period no term owns, never reaches the engine
             }
             [$term, $field] = self::TERM_OF_PERIOD[$row['period_key']];
+            if ($ruled[$subject]->capOf($term, $field) === 0) {
+                continue; // a period this enrollment type has no part in (e.g. an Intisab first-semester exam entered before the rules said so)
+            }
             $inputs[$subject] ??= ['terms' => [], 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false];
             $cells[$subject][$row['period_key']] = ['status' => $row['status'], 'value' => $row['value']];
 
