@@ -1,7 +1,8 @@
 {{-- A short "how to use this page" box at the top of a studies-and-exams page. Folds; the page remembers whether the user folded it.
      @include('partials.page-guide', ['key' => 'marks.sheets', 'steps' => ['...', '...'], 'tips' => ['...']])
-     steps: what to do, in order (3-6 short lines). tips: optional short notes (shortcuts, what a colour means). Plain Arabic, no English. --}}
-<details class="page-guide" data-guide="{{ $key }}" open>
+     steps: what to do, in order (3-6 short lines). tips: optional short notes (shortcuts, what a colour means). Plain Arabic, no English.
+     closed: true starts it folded on a daily work screen; it opens with one click and the user's choice is remembered. --}}
+<details class="page-guide" data-guide="{{ $key }}" @if (empty($closed)) open @endif>
     <summary>طريقة الاستعمال</summary>
     <ol>
         @foreach ($steps as $step)
@@ -32,7 +33,11 @@
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('details.page-guide[data-guide]').forEach(function (box) {
             var key = 'guide.closed.' + box.getAttribute('data-guide');
-            try { if (localStorage.getItem(key) === '1') { box.removeAttribute('open'); } } catch (e) {}
+            try {
+                var saved = localStorage.getItem(key);
+                if (saved === '1') { box.removeAttribute('open'); }
+                if (saved === '0') { box.setAttribute('open', ''); }
+            } catch (e) {}
             box.addEventListener('toggle', function () {
                 try { localStorage.setItem(key, box.open ? '0' : '1'); } catch (e) {}
             });

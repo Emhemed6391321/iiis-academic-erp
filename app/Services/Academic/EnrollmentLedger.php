@@ -328,6 +328,74 @@ class EnrollmentLedger
         });
     }
 
+    /** Annual statuses an enrollment may still be corrected from (nothing final has been decided on the year yet). */
+    public const CORRECTABLE_STATUSES = ['ENROLLED', 'PROVISIONAL'];
+
+    /**
+     * The student's newest live row in a year that is not locked, when it no longer matches the level or the enrollment type
+     * written on the student record (null when there is no such row or it already matches). A locked year is never touched.
+     * Read-only; followStudent() acts on it.
+     */
+    public function staleRowFor(Student $student): ?StudentEnrollment
+    {
+        $live = StudentEnrollment::withoutGlobalScopes()
+            ->select('student_enrollments.*')
+            ->join('academic_years', 'academic_years.id', '=', 'student_enrollments.academic_year_id')
+            ->where('student_enrollments.student_id', (int) $student->id)
+            ->where('student_enrollments.active_slot', 1)
+            ->where('academic_years.is_locked', false)
+            ->orderByDesc('academic_years.start_date')->orderByDesc('student_enrollments.id')
+            ->first();
+        if ($live === null) {
+            return null;
+        }
+        $sameLevel = (int) $live->study_year_id === (int) $student->current_study_year_id;
+        $sameType = (string) $live->enrollment_type === (string) $student->study_type;
+
+        return $sameLevel && $sameType ? null : $live;
+    }
+
+    /**
+     * Owner decision 2026-12-09: when the student's level or enrollment type is changed on the student record during the year, the
+     * current year's enrollment follows it: the old row is voided (never edited or deleted) and a corrected row is created with the
+     * new level and type, the same branch, department, annual status and history links. The mark sheets pick the change up at their
+     * next roster sync (the student leaves the old level's sheets and joins the new ones). Joins the caller's transaction.
+     *
+     * @throws EnrollmentLedgerException when the year's enrollment already has a final status (pass, fail, transfer...)
+     */
+    public function followStudent(Student $student, string $reason, ?int $actorId = null): ?StudentEnrollment
+    {
+        $stale = $this->staleRowFor($student);
+        if ($stale === null) {
+            return null;
+        }
+        if (! in_array((string) $stale->annual_status, self::CORRECTABLE_STATUSES, true)) {
+            throw new EnrollmentLedgerException('ENROLLMENT_FINAL', 'قيد الطالب لهذا العام له حالة نهائية؛ لا يُغيَّر صفّه أو صفة قيده من سجل الطالب، بل بطلب تغيير القيد.');
+        }
+        if (! in_array((string) $student->study_type, StudentEnrollment::TYPES, true) || empty($student->current_study_year_id)) {
+            throw new EnrollmentLedgerException('STUDENT_INCOMPLETE', 'السنة الدراسية أو صفة القيد في سجل الطالب غير مكتملة.');
+        }
+
+        return DB::transaction(function () use ($student, $stale, $reason, $actorId): StudentEnrollment {
+            $this->void($stale, $reason, $actorId);
+
+            return $this->create([
+                'student_id' => (int) $student->id,
+                'academic_year_id' => (int) $stale->academic_year_id,
+                'study_year_id' => (int) $student->current_study_year_id,
+                'branch_id' => (int) $stale->branch_id,
+                'enrollment_type' => (string) $student->study_type,
+                'department_id' => $student->department_id ?: $stale->department_id,
+                'annual_status' => (string) $stale->annual_status,
+                'previous_enrollment_id' => $stale->previous_enrollment_id,
+                'is_exceptional_year' => (bool) $stale->is_exceptional_year,
+                'created_by_decision_id' => $stale->created_by_decision_id,
+                'source' => 'MANUAL',
+                'actor_id' => $actorId,
+            ]);
+        });
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** The live (not voided) row of a student in a year, ignoring the branch scope. */

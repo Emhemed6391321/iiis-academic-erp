@@ -78,6 +78,16 @@ class CoreDataChangeHandler implements RequestHandler
 
         $student->forceFill($values)->save();
 
+        // owner decision 2026-12-09: an approved change of level or enrollment type moves this year's enrollment with it;
+        // a year with a final status throws, which rolls the decision back (the request stays pending)
+        if (array_intersect(['current_study_year_id', 'study_type'], array_keys($values)) !== []) {
+            try {
+                app(\App\Services\Academic\EnrollmentLedger::class)->followStudent($student, 'تصحيح قيد العام بقرار الإدارة العامة (' . $request->request_no . ').', $actor->id);
+            } catch (\App\Exceptions\Academic\EnrollmentLedgerException $e) {
+                throw new DecisionBlockedException($e->errorCode, $e->getMessage());
+            }
+        }
+
         StudentStatusHistory::create([
             'student_id' => $student->id,
             'old_status' => $student->academic_status,

@@ -35,6 +35,8 @@ class SheetReviewPrintBuilder
 
     public const STATUSES = ['draft' => 'مسودة (قبل الاعتماد)', 'branch_approved' => 'معتمد من الفرع', 'central_approved' => 'معتمد مركزياً', 'returned' => 'معاد للفرع'];
 
+    public const TYPES = ['REGULAR' => 'طلاب النظام', 'INTISAB' => 'طلاب الانتساب'];
+
     public const NOTES = [Mark::ABSENT_EXCUSED => 'غائب بعذر', Mark::ABSENT_UNEXCUSED => 'غائب بدون عذر', Mark::CHEATING => 'غش'];
 
     /** @return array<string, mixed> */
@@ -48,11 +50,17 @@ class SheetReviewPrintBuilder
         $profile = AdminSettingsService::getInstituteProfile();
         $signatories = AdminSettingsService::getSignatoriesFor(self::DOCUMENT_CODE, $sheet->branch_id);
 
+        // regular students first, then انتساب students in a section of their own, each numbered from 1
+        $typeOf = fn (Mark $m): string => (string) ($enrollments[$m->enrollment_id]->enrollment_type ?? 'REGULAR') === 'INTISAB' ? 'INTISAB' : 'REGULAR';
+        $marks = $marks->sortBy(fn (Mark $m) => [$typeOf($m) === 'INTISAB' ? 1 : 0, $m->id])->values();
         $rows = [];
-        foreach ($marks as $i => $m) {
+        $seq = ['REGULAR' => 0, 'INTISAB' => 0];
+        foreach ($marks as $m) {
             $student = $students[$enrollments[$m->enrollment_id]->student_id ?? 0] ?? null;
+            $type = $typeOf($m);
             $rows[] = [
-                'index' => $i + 1,
+                'index' => ++$seq[$type],
+                'enrollment_type' => $type,
                 'name' => $student?->full_name,
                 'academic_number' => $student?->academic_number,
                 'mark' => self::markText($m),
@@ -64,6 +72,13 @@ class SheetReviewPrintBuilder
         }
 
         $filled = $marks->where('is_required', true)->where('entry_status', '!=', Mark::EMPTY)->count();
+        $sections = [];
+        foreach (self::TYPES as $type => $label) {
+            $list = array_values(array_filter($rows, fn ($r) => $r['enrollment_type'] === $type));
+            if ($list !== []) {
+                $sections[] = ['type' => $type, 'label' => $label, 'students' => $list];
+            }
+        }
 
         return [
             'institute' => [
@@ -84,6 +99,7 @@ class SheetReviewPrintBuilder
                 'teacher_name' => $sheet->teacher_name,
             ],
             'students' => $rows,
+            'sections' => $sections, // one section per enrollment type; the print shows a heading only when both exist
             'summary' => ['students' => count($rows), 'required' => $marks->where('is_required', true)->count(), 'filled_required' => $filled],
             'signatures' => [
                 'teacher' => ['label' => 'توقيع المدرس', 'name' => $sheet->teacher_name ?? ''],

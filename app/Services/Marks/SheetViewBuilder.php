@@ -112,6 +112,12 @@ class SheetViewBuilder
         $cells = ($group === null ? $cells : $cells->where('department_id', $group))->values()->all();
 
         $required = $marks->where('is_required', true)->where('roster_state', Mark::ROSTER_ACTIVE);
+        // the page shows regular and انتساب students on separate tabs, each with its own progress
+        $byType = [];
+        foreach (['REGULAR', 'INTISAB'] as $type) {
+            $part = $required->filter(fn (Mark $m) => ((string) ($enrollments[$m->enrollment_id]->enrollment_type ?? 'REGULAR') === 'INTISAB' ? 'INTISAB' : 'REGULAR') === $type);
+            $byType[$type] = ['required' => $part->count(), 'filled_required' => $part->where('entry_status', '!=', Mark::EMPTY)->count()];
+        }
 
         return [
             'sheet' => self::sheetSummary($sheet) + [
@@ -126,6 +132,7 @@ class SheetViewBuilder
                 'total' => $marks->count(),
                 'required' => $required->count(),
                 'filled_required' => $required->where('entry_status', '!=', Mark::EMPTY)->count(),
+                'by_type' => $byType,
             ],
             'can_enter' => $canEnter,
             'can_reapprove' => ! $hasForeign && $actor->hasPermission('marks.approve_branch') && $marks->whereNotNull('unlock_request_id')->isNotEmpty(), // US5

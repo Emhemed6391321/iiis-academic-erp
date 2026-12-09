@@ -13,6 +13,11 @@
     
     <!-- Offline Attendance Engine (IndexedDB + PWA Sync) -->
     <script src="{{ asset('js/offline-attendance.js') }}"></script>
+    <script>
+        // the dashboard never scrolls as a whole (only <main> does); a browser still scrolls the page from code when a field inside
+        // a service frame takes focus, which pushed the header out and left an empty strip below, so the page is put back at once
+        window.addEventListener('scroll', function () { if (window.scrollY || window.scrollX) { window.scrollTo(0, 0); } }, { passive: true });
+    </script>
     
     <!-- Tailwind CSS with Dark Mode Support (Local + CDN Fallback) -->
     <script src="{{ asset('js/tailwind.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com'"></script>
@@ -244,7 +249,10 @@
             height: 100vh;
             width: 100%;
             overflow: hidden;
+            overflow: clip;
         }
+        /* only <main> scrolls: clip (unlike hidden) cannot be scrolled from code, e.g. by a focused field inside a service frame */
+        .layout-wrapper { overflow: clip !important; }
         body > header {
             flex-shrink: 0;
             width: 100%;

@@ -24,6 +24,17 @@
     </table>
     <div class="teacher"><b>اسم المدرس:</b> {{ $print['sheet']['teacher_name'] ?: '........................................' }}</div>
 
+    @php
+        $sections = $print['sections'] ?? [];
+        if ($sections === []) {
+            $sections = [['type' => '', 'label' => '', 'students' => $print['students']]];
+        }
+        $split = count($sections) > 1;
+    @endphp
+    @foreach ($sections as $section)
+    @if ($split)
+    <h2 class="section">{{ $section['label'] }} ({{ count($section['students']) }})</h2>
+    @endif
     <table class="marks">
         <thead>
             <tr>
@@ -36,7 +47,7 @@
             </tr>
         </thead>
         <tbody>
-        @forelse ($print['students'] as $row)
+        @forelse ($section['students'] as $row)
             <tr>
                 <td class="c">{{ $row['index'] }}</td>
                 <td>{{ $row['name'] }}</td>
@@ -50,7 +61,8 @@
         @endforelse
         </tbody>
     </table>
-    <div class="note">عدد الطلبة: {{ $print['summary']['students'] }}. «غ» تعني غائب، و«غش» تعني حالة غش (تُحتسب صفراً). تُطبع الدرجات كما أُدخلت دون أي حساب.</div>
+    @endforeach
+    <div class="note">عدد الطلبة: {{ $print['summary']['students'] }}@if ($split) ({{ collect($sections)->map(fn ($x) => $x['label'] . ' ' . count($x['students']))->implode('، ') }})@endif. «غ» تعني غائب، و«غش» تعني حالة غش (تُحتسب صفراً). تُطبع الدرجات كما أُدخلت دون أي حساب.</div>
 
     <div class="signs">
         <div class="sign">

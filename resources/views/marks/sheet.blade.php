@@ -34,7 +34,20 @@
         input.val.bad { border-color: #dc2626; background: #fef2f2; }
         tr.dirty td { background: #fffbeb; }
         tr.failed td { background: #fef2f2; }
-        .sticky-progress { position: sticky; top: 0; z-index: 30; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 14px; }
+        .sticky-progress { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid #e2e8f0; margin: -12px -14px 10px; padding: 8px 14px; border-radius: 10px 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; }
+        .sticky-progress .push { margin-inline-start: auto; display: flex; gap: 6px; }
+        .meta-line { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 14px; }
+        .meta-line b { color: #475569; font-weight: 600; }
+        .pill { padding: 2px 10px; border-radius: 8px; font-size: 13px; }
+        .pill.ok { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+        .pill.bad { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .actions-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+        #mode-switcher { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+        #approval-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tabs { display: inline-flex; border: 1px solid #14268d; border-radius: 8px; overflow: hidden; }
+        .tabs button { border: 0; background: #fff; color: #14268d; padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+        .tabs button + button { border-inline-start: 1px solid #14268d; }
+        .tabs button.on { background: #14268d; color: #fff; font-weight: 700; }
         .sticky-progress .track { flex: 1 1 120px; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
         .sticky-progress .fill { height: 100%; background: #16a34a; }
         .linklike { background: none; border: 0; padding: 0; color: #14268d; text-decoration: underline; cursor: pointer; font: inherit; }
@@ -152,7 +165,8 @@
     ], 'tips' => [
         'الخانة الحمراء قيمتها غير مقبولة (أكبر من الحد الأعلى أو ليست رقماً)، وتظهر رسالتها بجانبها.',
         'الأرقام العربية (١٢) والإنجليزية (12) مقبولة كلتاهما.',
-    ]])
+        'إذا كان في الكشف طلاب نظام وطلاب انتساب يظهر كل منهما في تبويب مستقل بعدده ونسبة إنجازه، ويُطبع كل منهما في قسم مستقل من كشف المراجعة.',
+    ], 'closed' => true])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة الرصد.</div></noscript>
 
@@ -161,40 +175,30 @@
     <div class="msg okm" x-show="notice" x-text="notice"></div>
     <div class="msg info" x-show="sectionRestricted" x-cloak>تعرض طلاب شعبك فقط.</div>
 
-    <div class="sticky-progress" id="progress-sticky" x-show="sheet.id" x-cloak>
-        <span><b>المُنجَز:</b> <span x-text="progress.filled_required + ' من ' + progress.required"></span></span>
-        <div class="track"><div class="fill" :style="'width:' + progressPercent() + '%'"></div></div>
-        <span class="badge warn" x-show="dirtyCount() > 0" x-text="'لم تُحفظ: ' + dirtyCount()"></span>
-        <span class="badge bad" x-show="failedCount() > 0" x-text="'بها خطأ: ' + failedCount()"></span>
-    </div>
-
     <div class="msg warn" x-show="sheet.status === 'returned' && sheet.return_reason" x-cloak>أُعيد الكشف إلى الفرع. السبب: <b x-text="sheet.return_reason"></b></div>
 
+    {{-- one card for the sheet state, the period, the entry modes and the approval actions --}}
     <div class="card" id="sheet-header">
-        <div class="meta">
-            <div><b>حالة الكشف:</b> <span class="badge" :class="statusClass()" x-text="statusLabel()"></span></div>
-            <div><b>نوع الدرجة:</b> <span x-text="componentLabel()"></span></div>
-            <div><b>الاعتماد المركزي:</b> <span x-text="sheet.requires_central ? 'مطلوب' : 'غير مطلوب'"></span></div>
-            <div x-show="sheet.teacher_name"><b>المدرس:</b> <span x-text="sheet.teacher_name"></span></div>
+        <div class="meta-line">
+            <span class="badge" :class="statusClass()" x-text="statusLabel()"></span>
+            <span><b>نوع الدرجة:</b> <span x-text="componentLabel()"></span></span>
+            <span><b>الاعتماد المركزي:</b> <span x-text="sheet.requires_central ? 'مطلوب' : 'غير مطلوب'"></span></span>
+            <span x-show="sheet.teacher_name"><b>المدرس:</b> <span x-text="sheet.teacher_name"></span></span>
+            {{-- US7 BEGIN: assessment-period banner and countdown --}}
+            <span id="period-banner" class="pill" :class="period.open ? 'ok' : 'bad'" x-show="sheet.id" x-cloak>
+                <template x-if="period.open">
+                    <span>فترة الرصد مفتوحة<span x-show="windowClosesAt"> وتنتهي في <b x-text="windowClosesText()"></b> (متبقٍ: <b x-text="countdownText()"></b>)</span>.</span>
+                </template>
+                <template x-if="!period.open">
+                    <span><b x-text="periodClosedText()"></b> لا يمكن إدخال الدرجات أو اعتماد الكشف حتى تُفتح الفترة من جديد.</span>
+                </template>
+            </span>
+            {{-- US7 END --}}
         </div>
-        <div class="msg warn" style="margin-top:8px" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
-    </div>
-
-    {{-- US7 BEGIN: assessment-period banner and countdown --}}
-    <div id="period-banner" class="msg" :class="period.open ? 'okm' : 'err'" x-show="sheet.id" x-cloak>
-        <template x-if="period.open">
-            <span>فترة الرصد مفتوحة<span x-show="windowClosesAt"> وتنتهي في <b x-text="windowClosesText()"></b> (متبقٍ: <b x-text="countdownText()"></b>)</span>.</span>
-        </template>
-        <template x-if="!period.open">
-            <span><b x-text="periodClosedText()"></b> لا يمكن إدخال الدرجات أو اعتماد الكشف حتى تُفتح الفترة من جديد.</span>
-        </template>
-    </div>
-    {{-- US7 END --}}
-
-    {{-- US2 BEGIN: entry-mode switcher (by subject = this page, by student, by group) and roster sync --}}
-    <div class="card" id="mode-switcher">
-        <div class="bar" style="margin-bottom:0">
-            <div class="small">
+        <div class="msg warn" style="margin:8px 0 0" x-show="sheet.locked">الكشف معتمد ومقفل؛ لتعديل درجة بعينها قدّم طلب فك اعتماد.</div>
+        <div class="actions-row">
+            {{-- US2 BEGIN: entry-mode switcher (by subject = this page, by student, by group) and roster sync --}}
+            <div id="mode-switcher" class="small">
                 <b>نمط الرصد:</b>
                 <span class="badge ok">بالمقرر (هذا الكشف)</span>
                 <label>بالمجموعة:
@@ -208,25 +212,18 @@
                 <label x-show="!blind">بالطالب:
                     <select x-model="studentJump" @change="openStudent()">
                         <option value="">اختر طالباً للرصد بكل مقرراته</option>
-                        <template x-for="c in cells" :key="c.mark_id">
+                        <template x-for="c in tabCells()" :key="c.mark_id">
                             <option :value="c.enrollment_id" x-text="c.student_name"></option>
                         </template>
                     </select>
                 </label>
-            </div>
-            <div>
                 <button type="button" class="btn sec" x-show="canBlind" @click="toggleBlind()" :disabled="saving || loading" x-text="blind ? 'إيقاف الرصد المحجوب' : 'الرصد المحجوب'"></button>
                 <button type="button" class="btn sec" @click="syncRoster()" :disabled="saving || syncing || sheet.locked">مزامنة قائمة الطلبة</button>
             </div>
-        </div>
-    </div>
-    {{-- US2 END --}}
-    {{-- US3: review print and branch final approval --}}
-    <div class="card" id="approval-bar">
-        <div class="bar" style="margin-bottom:0">
-            <div class="small">قبل الاعتماد اطبع كشف المراجعة وراجعه مع أوراق الإجابة. بعد الاعتماد يُقفل الكشف كاملاً.</div>
-            <div>
-                <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener">طباعة كشف المراجعة</a>
+            {{-- US2 END --}}
+            {{-- US3: review print and branch final approval --}}
+            <div id="approval-bar">
+                <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener" title="قبل الاعتماد اطبع كشف المراجعة وراجعه مع أوراق الإجابة. بعد الاعتماد يُقفل الكشف كاملاً.">طباعة كشف المراجعة</a>
                 <button type="button" class="btn approve" x-show="sheet.can_approve" @click="askApprove()" :disabled="saving || approving">اعتماد نهائي</button>
                 {{-- US5 BEGIN --}}
                 <a class="btn" href="/marks/unlock-requests" target="_blank" rel="noopener">طلبات فك الاعتماد</a>
@@ -241,17 +238,24 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="bar">
-            <div class="small">
-                <span class="badge warn" x-show="dirtyCount() > 0" x-text="'تعديلات لم تُحفظ: ' + dirtyCount()"></span>
-                <span class="badge bad" x-show="failedCount() > 0" x-text="'خانات بها خطأ: ' + failedCount()"></span>
-                <span x-show="dirtyCount() === 0 && savedAt" x-text="'آخر حفظ: ' + savedAt"></span>
+    <div class="card" id="grid-card">
+        {{-- stays on screen while scrolling: the tab, its progress, unsaved changes and the save buttons --}}
+        <div class="sticky-progress" id="progress-sticky">
+            <div class="tabs" id="type-tabs" role="tablist" x-show="hasBothTypes()" x-cloak>
+                <button type="button" role="tab" :aria-selected="kind === 'REGULAR'" :class="{ on: kind === 'REGULAR' }" @click="setKind('REGULAR')" x-text="'طلاب النظام (' + typeCount('REGULAR') + ')'"></button>
+                <button type="button" role="tab" :aria-selected="kind === 'INTISAB'" :class="{ on: kind === 'INTISAB' }" @click="setKind('INTISAB')" x-text="'طلاب الانتساب (' + typeCount('INTISAB') + ')'"></button>
             </div>
-            <div>
+            <span class="badge" x-show="!hasBothTypes() && onlyType() === 'INTISAB'" x-cloak>طلاب الانتساب</span>
+            <span><b>المُنجَز:</b> <span x-text="tabProgress().filled_required + ' من ' + tabProgress().required"></span></span>
+            <div class="track"><div class="fill" :style="'width:' + progressPercent() + '%'"></div></div>
+            <span class="small" x-show="hasBothTypes()" x-cloak x-text="'الكشف كله: ' + progress.filled_required + ' من ' + progress.required"></span>
+            <span class="badge warn" x-show="dirtyCount() > 0" x-text="'لم تُحفظ: ' + dirtyCount()"></span>
+            <span class="badge bad" x-show="failedCount() > 0" x-text="'بها خطأ: ' + failedCount()"></span>
+            <span class="small" x-show="dirtyCount() === 0 && savedAt" x-text="'آخر حفظ: ' + savedAt"></span>
+            <span class="push">
                 <button type="button" class="btn sec" @click="reload()" :disabled="saving || loading">تحديث</button>
                 <button type="button" class="btn" @click="save()" :disabled="saving || dirtyCount() === 0" x-text="saving ? 'جارٍ الحفظ...' : 'حفظ الآن'"></button>
-            </div>
+            </span>
         </div>
 
         <div class="tools">
@@ -532,6 +536,7 @@ function marksSheetPage(sheetId) {
         nowTick: Date.now(),  // US7: refreshed by a timer so the countdown moves
         tickTimer: null,      // US7
         progress: { required: 0, filled_required: 0 },
+        kind: 'REGULAR',    // the tab on screen: regular students or انتساب students (each type has its own rules and maximums)
         group: '',          // US2: department filter (group mode)
         groups: [],         // US2
         studentJump: '',    // US2: by-student mode
@@ -598,7 +603,30 @@ function marksSheetPage(sheetId) {
         statusClass() { return this.sheet.status === 'draft' ? 'warn' : (this.sheet.status === 'returned' ? 'bad' : 'ok'); },
         dirtyCount() { return this.cells.filter(c => c.dirty).length; },
         failedCount() { return this.cells.filter(c => c.bad).length; },
-        progressPercent() { return this.progress.required > 0 ? Math.min(100, Math.round(this.progress.filled_required * 100 / this.progress.required)) : 0; },
+        progressPercent() { const p = this.tabProgress(); return p.required > 0 ? Math.min(100, Math.round(p.filled_required * 100 / p.required)) : 0; },
+        // BEGIN regular / انتساب tabs: shown only when the sheet has students of both types
+        typeOf(c) { return c.enrollment_type === 'INTISAB' ? 'INTISAB' : 'REGULAR'; },
+        typeCount(t) { return this.cells.filter(c => this.typeOf(c) === t && c.roster_state === 'ACTIVE').length; },
+        hasBothTypes() { return this.cells.some(c => this.typeOf(c) === 'REGULAR') && this.cells.some(c => this.typeOf(c) === 'INTISAB'); },
+        onlyType() { return this.cells.length ? this.typeOf(this.cells[0]) : ''; },
+        tabCells() { return this.hasBothTypes() ? this.cells.filter(c => this.typeOf(c) === this.kind) : this.cells; },
+        tabProgress() {
+            const parts = this.progress.by_type || {};
+            return this.hasBothTypes() && parts[this.kind] ? parts[this.kind] : this.progress;
+        },
+        setKind(t) {
+            if (this.kind === t) { return; }
+            this.kind = t;
+            this.search = '';
+            this.$nextTick(() => { const w = document.querySelector('.wrap'); if (w) { w.scrollTop = 0; } });
+        },
+        // a sheet with one type only keeps no hidden tab: the tab follows the students that exist
+        settleKind() {
+            if (!this.cells.some(c => this.typeOf(c) === this.kind) && this.cells.length) { this.kind = this.typeOf(this.cells[0]); }
+            const seq = {};
+            this.cells.forEach(c => { const t = this.typeOf(c); seq[t] = (seq[t] || 0) + 1; c.n = seq[t]; });
+        },
+        // END regular / انتساب tabs
         hasSeats() { return !this.blind && this.cells.some(c => c.seat_number); },
         statusName(st) { return ENTRY_NAMES[st] || ''; },
         who(cell) {
@@ -623,7 +651,7 @@ function marksSheetPage(sheetId) {
         keyOf(cell) { return cell.status + '|' + (cell.status === 'VALUE' ? this.norm(cell.input) : ''); },
         visibleCells() {
             const q = this.digits(this.search).trim().toLowerCase();
-            return this.cells.filter(c => {
+            return this.tabCells().filter(c => {
                 if (this.onlyEmpty && !(c.dirty || (c.wasEmpty && c.editable))) { return false; }
                 if (q) {
                     const hay = this.digits([this.who(c), this.blind ? '' : c.academic_number, this.blind ? '' : c.seat_number].join(' ')).toLowerCase();
@@ -829,6 +857,7 @@ function marksSheetPage(sheetId) {
                     }
                     return fresh;
                 });
+                this.settleKind();
                 this.prevGroup = this.group;
                 this.lastDerivedAt = Date.now();
                 ok = true;
@@ -904,7 +933,7 @@ function marksSheetPage(sheetId) {
         moveFocus(ev, dir, cell) {
             const next = this.neighbour(ev.target, dir);
             if (cell && this.applyCode(cell, true)) { cell.dirty = true; this.schedule(); }
-            if (next) { next.focus(); next.select(); }
+            if (next) { this.focusInput(next, false); }
         },
         onPaste(ev, cell) {
             const text = (ev.clipboardData || window.clipboardData).getData('text');
@@ -924,9 +953,33 @@ function marksSheetPage(sheetId) {
             this.notice = 'لُصقت ' + plan.pasted + ' درجة.' + (plan.locked ? ' تُخطّيت ' + plan.locked + ' خانة مقفلة.' : '') + (plan.bad.length ? ' ' + plan.bad.length + ' قيمة غير مفهومة.' : '');
             if (plan.assign.length) { this.schedule(); }
         },
+        // this page opens inside the dashboard frame: focus() and scrollIntoView() would also scroll the dashboard around it and
+        // leave an empty strip below, so the page focuses without scrolling and moves only the grid box and its own window
+        focusInput(input, center) {
+            input.focus({ preventScroll: true });
+            input.select();
+            this.reveal(input.closest('tr') || input, center);
+        },
+        reveal(el, center) {
+            if (!el) { return; }
+            const wrap = el.closest('.wrap');
+            if (wrap) {
+                const w = wrap.getBoundingClientRect();
+                const r = el.getBoundingClientRect();
+                const head = wrap.querySelector('thead');
+                const top = w.top + (head ? head.offsetHeight : 0);
+                if (center) { wrap.scrollTop += (r.top - w.top) - (wrap.clientHeight - r.height) / 2; }
+                else if (r.top < top) { wrap.scrollTop -= top - r.top; }
+                else if (r.bottom > w.bottom) { wrap.scrollTop += r.bottom - w.bottom; }
+            }
+            const r2 = el.getBoundingClientRect();
+            const bar = document.getElementById('progress-sticky');
+            const covered = bar ? bar.getBoundingClientRect().bottom : 0;
+            if (r2.top < covered || r2.bottom > window.innerHeight) { window.scrollBy(0, r2.top - Math.max(covered, window.innerHeight / 3)); }
+        },
         focusFirstVisible() {
             const first = this.gridInputs()[0];
-            if (first) { first.focus(); first.select(); }
+            if (first) { this.focusInput(first, false); }
         },
         focusNextEmpty(silent) {
             const rows = this.visibleCells();
@@ -939,7 +992,7 @@ function marksSheetPage(sheetId) {
             this.$nextTick(() => {
                 const row = document.getElementById('row-' + target.mark_id);
                 const input = row ? row.querySelector('input[data-grid]') : null;
-                if (input && !input.disabled) { input.focus(); input.select(); if (row.scrollIntoView) { row.scrollIntoView({ block: 'center' }); } }
+                if (input && !input.disabled) { this.focusInput(input, true); }
             });
         },
         focusFirstEmptyOnce() {
@@ -953,12 +1006,12 @@ function marksSheetPage(sheetId) {
             if (!c) { this.notice = 'الطالب خارج المجموعة المعروضة. اعرض كل الطلبة ثم ابحث عنه.'; return; }
             this.search = '';
             this.onlyEmpty = false;
+            if (this.hasBothTypes()) { this.kind = this.typeOf(c); } // the student may be on the other tab
             this.$nextTick(() => {
                 const row = document.getElementById('row-' + c.mark_id);
                 if (!row) { return; }
-                if (row.scrollIntoView) { row.scrollIntoView({ block: 'center' }); }
                 const input = row.querySelector('input[data-grid]');
-                if (input && !input.disabled) { input.focus(); input.select(); }
+                if (input && !input.disabled) { this.focusInput(input, true); } else { this.reveal(row, true); }
             });
         },
 
@@ -996,7 +1049,7 @@ function marksSheetPage(sheetId) {
         onInput(cell, ev) {
             cell.dirty = true; cell.conflict = false; cell.message = ''; cell.bad = false;
             const next = ev && ev.target ? this.neighbour(ev.target, 1) : null;
-            if (this.applyCode(cell, false) && next) { this.$nextTick(() => { next.focus(); next.select(); }); }
+            if (this.applyCode(cell, false) && next) { this.$nextTick(() => { this.focusInput(next, false); }); }
             if (cell.status === 'EMPTY' && this.norm(cell.input) !== '') { cell.status = 'VALUE'; }
             const r = this.checkCell(cell, false);
             if (r.error) { cell.bad = true; cell.message = r.error; }

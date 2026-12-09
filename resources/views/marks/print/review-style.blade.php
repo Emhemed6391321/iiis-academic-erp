@@ -12,6 +12,7 @@
         .meta td { border: 1px solid #bae6fd; padding: 4px 8px; }
         .meta td.k { background: #e0f2fe; color: #0c4a6e; font-weight: 600; width: 16%; }
         .teacher { font-size: 14px; margin: 6px 0; }
+        h2.section { font-size: 14px; color: #075985; margin: 10px 0 4px; }
         table.marks { width: 100%; border-collapse: collapse; }
         table.marks th, table.marks td { border: 1px solid #bae6fd; padding: 4px 6px; text-align: right; }
         table.marks th { background: #0284c7; color: #fff; border-color: #0284c7; text-align: center; }

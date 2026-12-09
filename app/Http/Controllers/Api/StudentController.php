@@ -661,10 +661,22 @@ class StudentController extends Controller
         $dirtyKeys = [];
         $decision = null;
         $coreRequest = null;
-        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user, $coreChanges, $reason, &$decision, $branchCoreChanges, &$coreRequest) {
+        $corrected = null;
+        try {
+        DB::transaction(function () use ($student, $validated, &$dirtyKeys, $user, $coreChanges, $reason, &$decision, $branchCoreChanges, &$coreRequest, &$corrected) {
             $student->fill($validated);
             $dirtyKeys = array_keys($student->getDirty());
             $student->save();
+
+            // owner decision 2026-12-09: a new level or enrollment type on the record moves this year's enrollment with it
+            // (void + corrected row); refused, with nothing saved, when the year already has a final status
+            if (array_intersect(['current_study_year_id', 'study_type'], $dirtyKeys) !== []) {
+                $corrected = app(\App\Services\Academic\EnrollmentLedger::class)->followStudent(
+                    $student,
+                    'تصحيح قيد العام بعد تعديل السنة الدراسية أو صفة القيد في سجل الطالب' . ($reason !== '' ? ': ' . $reason : '.'),
+                    $user->id
+                );
+            }
 
             // Record in timeline history
             \App\Models\StudentStatusHistory::create([
@@ -691,6 +703,9 @@ class StudentController extends Controller
                 $coreRequest = $this->fileBranchCoreRequest($student, $branchCoreChanges, $reason, $user);
             }
         });
+        } catch (\App\Exceptions\Academic\EnrollmentLedgerException $e) {
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage() . ' لم يُحفظ شيء.'], 422);
+        }
 
         // 6. Handle New Attached Documents if provided
         $this->handleAttachedDocuments($request, $student, $user);
@@ -707,7 +722,11 @@ class StudentController extends Controller
             'data'    => $student->fresh(['branch', 'department', 'currentStudyYear', 'enrolledAcademicYear', 'documents', 'approver']),
             'updated_fields' => $dirtyKeys,
             'decision' => $decision ? ['id' => $decision->id, 'decision_number' => $decision->decision_number] : null,
+            'enrollment_corrected' => $corrected ? ['id' => $corrected->id, 'study_year_id' => $corrected->study_year_id, 'enrollment_type' => $corrected->enrollment_type] : null,
         ];
+        if ($corrected) {
+            $payload['message'] .= ' وصُحّح قيد الطالب لهذا العام ليطابق السنة الدراسية وصفة القيد الجديدتين؛ يخرج من كشوف الرصد السابقة وينضم إلى كشوف سنته الجديدة عند مزامنتها، والدرجات المرصودة له في الكشوف السابقة تبقى في سجل التدقيق ولا تُنقل.';
+        }
 
         if ($coreRequest) {
             // R-6: one message for the whole action (saved + request number). Core fields stay unchanged until HQ approves.
