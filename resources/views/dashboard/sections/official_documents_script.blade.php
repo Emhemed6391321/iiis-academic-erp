@@ -1,6 +1,8 @@
 {{-- 006 T037: logic of the official-documents issue screen. An independent partial (scripts.blade.php is not grown). --}}
 <script>
-    window.officialDocumentsScreen = function () {
+    window.officialDocumentsScreen = function (initialTab, availableTabs) {
+        const tabs = Array.isArray(availableTabs) && availableTabs.length ? availableTabs : ['issue', 'batch', 'sheets', 'archive', 'templates'];
+        const defaultTab = (initialTab && tabs.includes(initialTab)) ? initialTab : tabs[0];
         const token = () => (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
         const call = async (method, url, body) => {
             const opts = { method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' } };
@@ -12,8 +14,39 @@
         };
 
         return {
+            activeTab: defaultTab,
             query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', term: 'YEAR', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
+
+            setTab(tab) {
+                if (!tabs.includes(tab)) return;
+                this.activeTab = tab;
+                this.odRemember();
+            },
+            clearStudent() {
+                this.student = null; this.students = []; this.enrollments = []; this.enrollmentId = '';
+                this.documentType = ''; this.reasons = []; this.checked = false; this.issued = null; this.issuedPrinted = false; this.message = '';
+            },
+            resetArchiveFilters() {
+                this.filters = { serial: '', student: '', status: '', type: '', year: '', branch: '', stale: false };
+                this.loadArchive(1);
+            },
+            statusBadgeClass(s) {
+                return {
+                    VALID: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+                    PENDING_CENTRAL: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+                    REVOKED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+                    REISSUED: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                    VOID: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+                }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+            },
+            tplStatusBadgeClass(s) {
+                return {
+                    PUBLISHED: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+                    DRAFT: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+                    RETIRED: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+                }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+            },
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
             batch: { type: '', round: 'FIRST', term: 'YEAR', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
@@ -26,6 +59,7 @@
                 if (!window.PageState) return;
                 const s = this.sheets, b = this.batch, f = this.filters;
                 window.PageState.save('dash.official_documents', {
+                    active_tab: this.activeTab,
                     sheet_year: s.year, sheet_level: s.level, sheet_branch: s.branch, sheet_scope: s.scope,
                     batch_type: b.type, batch_term: b.term, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
                     f_serial: f.serial, f_student: f.student, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
@@ -34,10 +68,12 @@
             odRestore() {
                 if (!window.PageState) return;
                 const s = window.PageState.restore('dash.official_documents', {
+                    active_tab: '',
                     sheet_year: '', sheet_level: '', sheet_branch: '', sheet_scope: '',
                     batch_type: '', batch_term: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '',
                     f_serial: '', f_student: '', f_status: '', f_type: '', f_year: '', f_branch: '',
                 });
+                if (s.active_tab && tabs.includes(s.active_tab)) this.activeTab = s.active_tab;
                 // a saved value that is no longer an option of its list (a deleted year, another branch) is dropped
                 const ok = (sel, v) => v === '' || !!this.$root.querySelector(sel + ' option[value="' + String(v).replace(/"/g, '') + '"]');
                 const pick = (sel, v) => (ok(sel, v) ? v : '');
@@ -67,6 +103,11 @@
                     this.loadArchive();
                     this.loadTemplateTypes();
                 });
+                if (this.currentSection === 'official_documents') {
+                    if (!this.loadedTypes) this.loadTypes();
+                    this.loadArchive();
+                    this.loadTemplateTypes();
+                }
             },
             tplStatus(s) { return { DRAFT: 'مسودة', PUBLISHED: 'منشور', RETIRED: 'مسحوب' }[s] || s; },
             async loadTemplateTypes() {
