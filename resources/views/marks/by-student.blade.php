@@ -340,7 +340,7 @@ function marksByStudentPage(enrollmentId) {
                         this.savedAt = new Date().toLocaleTimeString('ar-LY');
                         this.notice = 'تم حفظ الدرجات.';
                     } else {
-                        this.notice = 'حُفظت ' + body.data.saved + ' خانة، ورُفضت ' + nRefused + '.';
+                        this.notice = 'خانات حُفظت: ' + body.data.saved + '، وخانات رُفضت: ' + nRefused + '.';
                     }
                     await this.refreshAbsence();
                 } else if (res.status === 409) {

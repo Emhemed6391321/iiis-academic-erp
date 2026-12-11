@@ -130,7 +130,7 @@ class MarkEntryController extends Controller
 
         $result = $this->writer->saveAcrossSheets(array_values($groups), $user, $request->input('batch_uuid'), $request->input('reason'));
         $refused = count($result['refused']);
-        $message = $refused === 0 ? 'تم حفظ الدرجات.' : 'حُفظت ' . $result['saved'] . ' خانة، ورُفضت ' . $refused . '.';
+        $message = $refused === 0 ? 'تم حفظ الدرجات.' : 'خانات حُفظت: ' . $result['saved'] . '، وخانات رُفضت: ' . $refused . '.';
 
         return response()->json(['success' => true, 'status' => 'success', 'message' => $message, 'data' => $result]);
     }

@@ -165,7 +165,7 @@
         </div>
         <div class="dialog" x-show="dialog === 'bulk'" x-cloak>
             <h2>اعتماد المحدد</h2>
-            <p x-text="'سيُعتمد ' + selected.length + ' كشفاً مركزياً.'"></p>
+            <p x-text="'كشوف ستُعتمد مركزياً: ' + selected.length + '.'"></p>
             <div class="actions">
                 <button type="button" class="btn sec" @click="closeDialog()" :disabled="busy">إلغاء</button>
                 <button type="button" class="btn approve" @click="approveBulk()" :disabled="busy" x-text="busy ? 'جارٍ الاعتماد...' : 'تأكيد الاعتماد'"></button>
@@ -235,7 +235,7 @@ function centralQueuePage() {
                 if (res.ok) {
                     const d = body.data || { approved: [], refused: [] };
                     const label = id => { const r = sent.find(x => x.id === id); return r ? (r.branch_name || '') + ' - ' + (r.subject_name || '') : '#' + id; };
-                    this.bulkResult = 'اعتُمد ' + d.approved.length + ' كشفاً.';
+                    this.bulkResult = 'كشوف اعتُمدت: ' + d.approved.length + '.';
                     this.bulkRefused = d.refused.map(r => ({ id: r.id, label: label(r.id), message: r.message }));
                 } else {
                     this.bulkResult = '';

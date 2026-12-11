@@ -153,6 +153,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringContainsString('امتحان الفصل', $bytes);
         $this->assertStringContainsString('النجاح والرسوب يُحددان في نهاية العام', $bytes);
         $this->assertStringContainsString('data-signature="approved_by"', $bytes);
+        $this->assertTrue($payload['card']['show_total']);
+        $this->assertSame(2, substr_count($bytes, '<th>المجموع</th>'), 'the total column and the totals row');
         $this->assertStringNotContainsString('ناجح', $bytes);
         $this->assertStringNotContainsString('راسب', $bytes);
     }
@@ -213,6 +215,30 @@ class TermReportCardTest extends MarksTestCase
         $this->assertSame(0, DB::table('issued_documents')->count());
     }
 
+    public function test_a_student_enrolled_after_the_approval_is_told_to_unlock_the_sheet(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names, $sheets] = $this->termSheets($e, 'S1', 1);
+        // the sheets of the first subject were approved before the student was enrolled: no row for the student
+        DB::table('marks')->whereIn('mark_sheet_id', collect($sheets[$names[0]])->pluck('id')->all())->where('enrollment_id', $e->id)->delete();
+
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422);
+
+        $this->assertSame('TERM_STUDENT_NOT_LISTED', $r->json('gate'));
+        $this->assertStringContainsString('الطالب غير مدرج في كشوف ' . $names[0], $r->json('message'));
+        $this->assertStringContainsString('اطلب فك اعتماد', $r->json('message'));
+        $this->assertStringNotContainsString('لم تُعتمد بعد', $r->json('message'));
+
+        // with another subject still a draft, the message says both things
+        DB::table('mark_sheets')->where('id', $sheets[$names[1]]['S1_EXAM']->id)->update(['status' => MarkSheet::STATUS_DRAFT]);
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422);
+        $this->assertSame('TERM_MARKS_NOT_APPROVED', $r->json('gate'));
+        $this->assertStringContainsString('لم تُعتمد بعد في: ' . $names[1] . '.', $r->json('message'));
+        $this->assertStringContainsString('الطالب غير مدرج في كشوف ' . $names[0], $r->json('message'));
+        $this->assertSame(0, DB::table('issued_documents')->count());
+    }
+
     public function test_each_card_belongs_to_its_years(): void
     {
         $this->ready();
@@ -261,6 +287,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringStartsWith('PRC-', (string) $doc->serial_label);
         $this->assertTrue($payload['card']['show_coursework']);
         $this->assertFalse($payload['card']['show_exam']);
+        $this->assertFalse($payload['card']['show_total'], 'with one column the total would repeat it');
+        $this->assertSame(1, substr_count($bytes, '<th>المجموع</th>'), 'only the totals row');
         $this->assertStringContainsString('صحيفة الفترة الأولى', $bytes);
         $this->assertStringContainsString('أعمال الفترة', $bytes);
         $this->assertStringNotContainsString('امتحان الفترة', $bytes);

@@ -49,7 +49,7 @@ class ByStudentPageRenderTest extends MarksTestCase
         $html = $this->page();
 
         $this->assertStringContainsString('data.refused', $html);
-        $this->assertStringContainsString('ورُفضت', $html);
+        $this->assertStringContainsString('خانات رُفضت', $html);
         $this->assertStringContainsString('/api/v1/marks/by-student', $html);
     }
 

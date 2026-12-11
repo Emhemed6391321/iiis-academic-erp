@@ -13,7 +13,7 @@
             <th>م</th><th>المقرر</th>
             @if ($p['card']['show_coursework'])<th>{{ $p['card']['coursework_label'] }}</th>@endif
             @if ($p['card']['show_exam'])<th>{{ $p['card']['exam_label'] }}</th>@endif
-            <th>المجموع</th><th>الدرجة العظمى</th><th>التقدير</th>
+            @if ($p['card']['show_total'] ?? true)<th>المجموع</th>@endif<th>الدرجة العظمى</th><th>التقدير</th>
         </tr>
     </thead>
     <tbody>
@@ -22,7 +22,7 @@
                 <td class="num">{{ $row['no'] }}</td><td>{{ $row['subject'] }}</td>
                 @if ($p['card']['show_coursework'])<td class="num">{{ $row['coursework'] }}</td>@endif
                 @if ($p['card']['show_exam'])<td class="num">{{ $row['exam'] }}</td>@endif
-                <td class="num">{{ $row['total'] }}</td><td class="num">{{ $row['max'] }}</td><td class="center">{{ $row['grade'] }}</td>
+                @if ($p['card']['show_total'] ?? true)<td class="num">{{ $row['total'] }}</td>@endif<td class="num">{{ $row['max'] }}</td><td class="center">{{ $row['grade'] }}</td>
             </tr>
         @endforeach
     </tbody>

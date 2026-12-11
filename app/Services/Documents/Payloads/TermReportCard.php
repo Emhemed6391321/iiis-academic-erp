@@ -6,6 +6,7 @@ use App\Domain\Rules\Engine\BandResolver;
 use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
 use App\Domain\Rules\Snapshot\TermRule;
 use App\Models\Marks\Mark;
+use App\Models\Marks\MarkSheet;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Services\Academic\NoEffectiveRuleSet;
@@ -46,18 +47,23 @@ class TermReportCard
             'exam_label' => $exam,
             'show_coursework' => true,
             'show_exam' => true,
+            // The total column prints only with both columns: with one of them it would repeat that column.
+            'show_total' => true,
             'note' => "تبيّن هذه الصحيفة مستوى الطالب في {$name}. النجاح والرسوب يُحددان في نهاية العام.",
         ];
     }
 
     /**
-     * @return array{applicable: bool, rows: array<int, array<string, mixed>>, missing: string[], totals: array<string, string>, card: array<string, mixed>}
+     * missing: subjects without an approved cell; not_listed: those of them whose sheet IS approved but has no row for this
+     * student (enrolled after the sheet was approved), so the remedy is an unlock, not an approval.
+     *
+     * @return array{applicable: bool, rows: array<int, array<string, mixed>>, missing: string[], not_listed: string[], totals: array<string, string>, card: array<string, mixed>}
      */
     public function compute(StudentEnrollment $enrollment, string $term): array
     {
         [$cwPeriod, $exPeriod] = self::SHAPE[$term];
         $card = self::card($term);
-        $none = ['applicable' => false, 'rows' => [], 'missing' => [], 'totals' => [], 'card' => $card];
+        $none = ['applicable' => false, 'rows' => [], 'missing' => [], 'not_listed' => [], 'totals' => [], 'card' => $card];
 
         $level = (int) StudyYear::query()->whereKey($enrollment->study_year_id)->value('level_order');
         try {
@@ -73,6 +79,7 @@ class TermReportCard
 
         $rows = [];
         $missing = [];
+        $notListed = [];
         $sum = 0;
         $sumMax = 0;
         $anyCoursework = false;
@@ -87,6 +94,10 @@ class TermReportCard
             $ex = $needsExam ? ($cells[$rule->subjectId][$exPeriod] ?? null) : null;
             if (($needsCoursework && $cw === null) || ($needsExam && $ex === null)) {
                 $missing[] = $rule->name;
+                $periods = array_keys(array_filter([$cwPeriod => $needsCoursework && $cw === null, $exPeriod => $needsExam && $ex === null]));
+                if ($this->approvedWithoutStudent($enrollment, $rule->subjectId, $periods)) {
+                    $notListed[] = $rule->name;
+                }
 
                 continue;
             }
@@ -116,11 +127,13 @@ class TermReportCard
 
         $card['show_coursework'] = $anyCoursework;
         $card['show_exam'] = $anyExam;
+        $card['show_total'] = $anyCoursework && $anyExam;
 
         return [
             'applicable' => $rows !== [] || $missing !== [],
             'rows' => $rows,
             'missing' => $missing,
+            'not_listed' => $notListed,
             'totals' => [
                 'mark' => $this->fmt($sum),
                 'max' => $this->fmt($sumMax),
@@ -128,6 +141,25 @@ class TermReportCard
             ],
             'card' => $card,
         ];
+    }
+
+    /**
+     * True when a sheet of one of these periods is approved (so readable) but holds no active row for the student: the student
+     * was enrolled after the approval. Unlocking the sheet adds the student (SheetFactory::syncRoster).
+     *
+     * @param  string[]  $periods
+     */
+    private function approvedWithoutStudent(StudentEnrollment $enrollment, int $subjectId, array $periods): bool
+    {
+        return MarkSheet::withoutGlobalScopes()
+            ->where('branch_id', $enrollment->branch_id)->where('academic_year_id', $enrollment->academic_year_id)
+            ->where('study_level_id', $enrollment->study_year_id)->where('subject_id', $subjectId)
+            ->whereIn('period_key', $periods)->where('round', 'FIRST')->whereNull('import_voided_at')
+            ->where(fn ($q) => $q->where('status', MarkSheet::STATUS_CENTRAL_APPROVED)
+                ->orWhere(fn ($q) => $q->where('status', MarkSheet::STATUS_BRANCH_APPROVED)->where('requires_central', false)))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('marks')->whereColumn('marks.mark_sheet_id', 'mark_sheets.id')
+                ->where('marks.enrollment_id', $enrollment->id)->where('marks.roster_state', Mark::ROSTER_ACTIVE))
+            ->exists();
     }
 
     /** The grade of one subject; under half of the mark (or in the failing band) it is a call for follow-up, never «راسب». */

@@ -581,7 +581,8 @@ class StudentController extends Controller
 
         // If birth date is updated, validate the admission age rules.
         // Study-type and gender changes are governed by the HQ approval workflow, not by this check.
-        if ($request->filled('birth_date') && $request->birth_date !== ($student->birth_date ? $student->birth_date->format('Y-m-d') : null)) {
+        if ($request->filled('birth_date') && $request->birth_date !== ($student->birth_date ? $student->birth_date->format('Y-m-d') : null)
+            && !$this->admittedByAgeException($student)) {
             $rules['birth_date'][] = new AdmissionAgeRule(
                 $request->input('study_type', $student->study_type),
                 $request->input('gender', $student->gender),
@@ -2141,17 +2142,54 @@ class StudentController extends Controller
      */
     private function approvedExceptionFor(Request $request, string $type, ?int $studyYearId): ?AdministrativeRequest
     {
-        // Legacy typed number: honoured only while the release flag is on (FR-020); the form no longer has the field.
-        if (!$request->filled('admission_request_id')
-            || (string) \App\Services\AdminSettingsService::getSetting('registration.legacy_request_number_enabled', '1') !== '1') {
+        // Honoured only while the release flag is on (FR-020). The form has no number field, so the approved request is
+        // found by the identity it was issued for; a number that is still sent must be that request's.
+        if ((string) \App\Services\AdminSettingsService::getSetting('registration.legacy_request_number_enabled', '1') !== '1') {
             return null;
         }
 
         $service = app(AdministrativeRequestService::class);
         $identity = AdministrativeRequestService::normalizeIdentity($request->all());
         $found = $service->findApproved($type, $identity, $studyYearId);
+        if (!$found) {
+            return null;
+        }
+        if ($request->filled('admission_request_id') && (int) $found->id !== (int) $request->input('admission_request_id')) {
+            return null;
+        }
 
-        return $found && (int) $found->id === (int) $request->input('admission_request_id') ? $found : null;
+        return $found;
+    }
+
+    /**
+     * طالب قُبل باستثناء عمر معتمد: تصحيح تاريخ ميلاده لا يُعاد فحصه بشرط العمر.
+     */
+    private function admittedByAgeException(Student $student): bool
+    {
+        $approved = AdministrativeRequest::withoutGlobalScopes()->where('status', AdministrativeRequest::STATUS_APPROVED);
+
+        $own = (clone $approved)->where('student_id', $student->id)->get()
+            ->contains(fn (AdministrativeRequest $r) => in_array(AdministrativeRequest::TYPE_AGE_EXCEPTION, $r->reasonTypes(), true));
+        if ($own) {
+            return true;
+        }
+
+        // A request filed before the student file existed carries the identity only, and is spent at enrolment.
+        $identity = array_filter(AdministrativeRequestService::normalizeIdentity($student->only(['national_id', 'passport_number', 'administrative_number'])));
+        if ($identity === []) {
+            return false;
+        }
+
+        return (clone $approved)
+            ->where('request_type', AdministrativeRequest::TYPE_AGE_EXCEPTION)
+            ->whereNull('student_id')
+            ->whereNotNull('consumed_at')
+            ->where(function ($q) use ($identity) {
+                foreach ($identity as $field => $value) {
+                    $q->orWhere($field, $value);
+                }
+            })
+            ->exists();
     }
 
     /** الرقم الأول من الرقم الوطني يحدد الجنس: 1 ذكر، 2 أنثى. */

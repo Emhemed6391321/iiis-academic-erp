@@ -57,6 +57,36 @@ class LegacyRequestNumberTest extends RegistrationTestCase
         $this->actingAs($this->managerA)->postJson('/api/v1/students', $second)->assertStatus(409)->assertJsonPath('code', 'EXCEPTIONAL_REQUIRED');
     }
 
+    public function test_an_approved_request_is_applied_by_identity_without_a_typed_number(): void
+    {
+        $request = $this->approvedLegacy();
+
+        $this->actingAs($this->managerA)->postJson('/api/v1/students', $this->oldPayload())->assertCreated();
+
+        $this->assertNotNull($request->fresh()->consumed_at);
+    }
+
+    public function test_the_birth_date_of_a_student_admitted_by_an_age_exception_can_be_corrected(): void
+    {
+        $this->approvedLegacy();
+        $this->actingAs($this->managerA)->postJson('/api/v1/students', $this->oldPayload())->assertCreated();
+        $student = Student::where('national_id', self::NID)->firstOrFail();
+
+        $this->actingAs($this->gm)->putJson("/api/v1/students/{$student->id}", $this->oldPayload(['birth_date' => '1991-02-03', 'reason' => 'تصحيح تاريخ الميلاد حسب شهادة الميلاد']))
+            ->assertOk();
+
+        $this->assertSame('1991-02-03', $student->fresh()->birth_date->format('Y-m-d'));
+    }
+
+    public function test_the_requests_log_is_searched_by_request_number(): void
+    {
+        $wanted = $this->approvedLegacy();
+        $this->approvedLegacy('AGE_EXCEPTION', ['national_id' => '119900000077', 'subject_name' => 'آخر']);
+
+        $this->actingAs($this->managerA)->getJson('/api/v1/admin-requests?q=' . $wanted->id . '&status=APPROVED')
+            ->assertOk()->assertJsonCount(1, 'requests')->assertJsonPath('requests.0.id', $wanted->id);
+    }
+
     public function test_a_legacy_approved_grade_level_request_waives_the_grade_reason(): void
     {
         $level2 = $this->levelYearId(2);

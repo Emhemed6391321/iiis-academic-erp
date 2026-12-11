@@ -42,7 +42,7 @@ class BatchAtomicityTest extends MarksTestCase
         $this->assertSame($this->markOf($two, $e)->id, $r->json('data.refused.0.mark_id'));
         $this->assertNotEmpty($r->json('data.refused.0.message'));
         $this->assertNotEmpty($r->json('data.refused.0.code'));
-        $this->assertStringContainsString('حُفظت 1 خانة', $r->json('message'));
+        $this->assertSame('خانات حُفظت: 1، وخانات رُفضت: 1.', $r->json('message'));
         $this->assertSame('10.00', $this->markOf($one, $e)->raw_value);
         $this->assertSame('EMPTY', $this->markOf($two, $e)->entry_status);
         $this->assertSame($before + 1, $this->auditCount(), 'audit only for the saved cell');

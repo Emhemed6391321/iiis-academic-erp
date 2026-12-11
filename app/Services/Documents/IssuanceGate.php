@@ -149,7 +149,17 @@ class IssuanceGate
                 : "قواعد العام لا تحدد درجات تُرصد في {$name}.");
         }
         if ($part['missing'] !== []) {
-            throw new IssuanceBlocked('TERM_MARKS_NOT_APPROVED', "درجات {$name} لم تُعتمد بعد في: " . implode('، ', $part['missing']), ['subjects' => $part['missing']]);
+            $notListed = $part['not_listed'] ?? [];
+            $pending = array_values(array_diff($part['missing'], $notListed));
+            $says = [];
+            if ($pending !== []) {
+                $says[] = "درجات {$name} لم تُعتمد بعد في: " . implode('، ', $pending) . '.';
+            }
+            if ($notListed !== []) {
+                $says[] = 'الطالب غير مدرج في كشوف ' . implode('، ', $notListed) . ' لأنه قُيّد بعد اعتمادها. اطلب فك اعتماد هذه الكشوف، ثم ارصد درجته وأعد اعتمادها.';
+            }
+            throw new IssuanceBlocked($pending === [] ? 'TERM_STUDENT_NOT_LISTED' : 'TERM_MARKS_NOT_APPROVED', implode(' ', $says),
+                ['subjects' => $part['missing'], 'not_listed' => $notListed]);
         }
     }
 

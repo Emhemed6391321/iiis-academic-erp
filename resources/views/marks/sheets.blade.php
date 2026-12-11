@@ -352,7 +352,7 @@ function sheetsListPage() {
                 const res = await fetch('/api/v1/marks/sheets/bulk', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify(payload) });
                 const body = await res.json().catch(() => ({}));
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
-                this.notice = 'فُتح ' + body.created + ' كشفاً، و' + body.existing + ' كانت مفتوحة.';
+                this.notice = 'كشوف فُتحت: ' + body.created + '، وكشوف كانت مفتوحة: ' + body.existing + '.';
                 this.showCreate = false;
                 this.refusals = (body.refused || []).map((r) => ({ key: 's' + r.subject_id, text: (r.subject_name || '') + ': ' + r.message }));
                 this.filters.year = f.academic_year_id;
@@ -369,7 +369,7 @@ function sheetsListPage() {
         async approveSelected() {
             const chosen = this.rows.filter((r) => this.selected.includes(r.id));
             if (!chosen.length) { return; }
-            if (!window.confirm('سيُعتمد ' + chosen.length + ' كشفاً وتُقفل. لا تُعدَّل بعد ذلك إلا بطلب فك اعتماد.')) { return; }
+            if (!window.confirm('كشوف ستُعتمد وتُقفل: ' + chosen.length + '. لا تُعدَّل بعد ذلك إلا بطلب فك اعتماد.')) { return; }
             this.errorMessage = '';
             this.bulkResult = '';
             this.refusals = [];
@@ -378,7 +378,7 @@ function sheetsListPage() {
                 const res = await fetch('/api/v1/marks/sheets/approve-bulk', { method: 'POST', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify({ sheets: chosen.map((r) => ({ id: r.id, version: r.version })) }) });
                 const body = await res.json().catch(() => ({}));
                 if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
-                this.bulkResult = 'اعتُمد ' + body.approved.length + ' كشفاً.';
+                this.bulkResult = 'كشوف اعتُمدت: ' + body.approved.length + '.';
                 const byId = {};
                 this.rows.forEach((r) => { byId[r.id] = r; });
                 this.refusals = (body.refused || []).map((r) => {

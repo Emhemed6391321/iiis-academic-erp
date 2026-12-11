@@ -619,7 +619,7 @@
         <!-- نموذج التقديم (الفرع) -->
         <div x-show="hasPermission('students.create')" class="p-6 rounded-2xl border space-y-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
             <h3 class="font-black text-sm text-slate-900 dark:text-white">تقديم طلب استثناء رسمي</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">يُرفع الطلب إلى الإدارة العامة. بعد صدور قرار بالاعتماد، يُدخل الفرع رقم الطلب المعتمد عند تسجيل الطالب.</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">يُرفع الطلب إلى الإدارة العامة. بعد الاعتماد سجّل الطالب بالهوية نفسها، ويُطبَّق الاعتماد تلقائياً دون كتابة رقم الطلب.</p>
 
             <form @submit.prevent="submitOfficialRequest()" class="space-y-3 text-xs">
                 <div>
@@ -674,6 +674,19 @@
                 <span class="text-[11px] font-bold text-slate-400" x-show="studentWorkflow.officialRequests.loading">جارٍ التحميل…</span>
             </div>
 
+            <form @submit.prevent="loadOfficialRequests()" class="flex flex-col md:flex-row gap-2 text-xs">
+                <input type="text" maxlength="100" placeholder="رقم الطلب أو الاسم أو الهوية أو رقم القيد" x-model="studentWorkflow.officialRequests.q"
+                       class="flex-1 p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                <select x-model="studentWorkflow.officialRequests.status" @change="loadOfficialRequests()"
+                        class="p-2 rounded-lg border font-bold bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                    <option value="">كل الحالات</option>
+                    <option value="PENDING_HQ">بانتظار الإدارة العامة</option>
+                    <option value="APPROVED">معتمد</option>
+                    <option value="REJECTED">مرفوض</option>
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-lg text-[11px] font-black bg-indigo-600 text-white">بحث</button>
+            </form>
+
             <div class="overflow-x-auto">
                 <table class="w-full text-xs min-w-[720px]">
                     <thead>
@@ -690,10 +703,14 @@
                     <tbody>
                         <template x-for="req in studentWorkflow.officialRequests.requests" :key="req.id">
                             <tr class="border-t border-slate-100 dark:border-slate-800 align-top">
-                                <td class="p-2 font-mono font-bold" x-text="'#' + req.id"></td>
+                                <td class="p-2 font-mono font-bold">
+                                    <div x-text="'#' + req.id"></div>
+                                    <div class="text-[10px] font-normal text-slate-400" x-show="req.request_no" x-text="req.request_no"></div>
+                                </td>
                                 <td class="p-2" x-text="officialRequestTypeLabel(req.request_type)"></td>
                                 <td class="p-2">
                                     <div class="font-bold" x-text="req.subject_name"></div>
+                                    <div class="text-[10px] font-bold text-emerald-700" x-show="req.student && req.student.academic_number">رقم القيد: <span class="font-mono" x-text="req.student ? req.student.academic_number : ''"></span></div>
                                     <div class="text-[10px] text-slate-400" x-text="req.branch ? req.branch.name : ''"></div>
                                 </td>
                                 <td class="p-2 font-mono" x-text="req.national_id || req.administrative_number || req.passport_number || '—'"></td>
@@ -701,8 +718,8 @@
                                     <span class="px-2 py-0.5 rounded font-bold text-[11px]"
                                           :class="req.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : (req.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700')"
                                           x-text="officialRequestStatusLabel(req.status)"></span>
-                                    <div x-show="req.status === 'APPROVED' && !req.consumed_at" class="text-[10px] font-bold text-emerald-700 mt-1">
-                                        يُدخل رقم الطلب #<span x-text="req.id"></span> عند تسجيل الطالب
+                                    <div x-show="req.status === 'APPROVED' && !req.consumed_at && !req.student_id && ['AGE_EXCEPTION', 'GRADE_LEVEL_ENROLLMENT'].includes(req.request_type)" class="text-[10px] font-bold text-emerald-700 mt-1">
+                                        سجّل الطالب بالهوية نفسها؛ يُطبَّق الاعتماد تلقائياً
                                     </div>
                                     <div x-show="req.consumed_at" class="text-[10px] font-bold text-slate-400 mt-1">مستهلك</div>
                                 </td>

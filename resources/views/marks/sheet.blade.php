@@ -879,9 +879,9 @@ function marksSheetPage(sheetId) {
                 const changed = (d.added || 0) + (d.excluded || 0) + (d.reactivated || 0);
                 if (changed > 0) {
                     const parts = [];
-                    if (d.added) { parts.push('تمت إضافة ' + d.added + ' طالباً متأخراً إلى الكشف'); }
-                    if (d.excluded) { parts.push('استُبعد ' + d.excluded + ' طالباً'); }
-                    if (d.reactivated) { parts.push('أُعيد ' + d.reactivated + ' طالباً'); }
+                    if (d.added) { parts.push('طلاب جدد أُضيفوا إلى الكشف: ' + d.added); }
+                    if (d.excluded) { parts.push('طلاب استُبعدوا: ' + d.excluded); }
+                    if (d.reactivated) { parts.push('طلاب أُعيدوا: ' + d.reactivated); }
                     await this.load();
                     this.notice = parts.join('، ') + '.';
                 }

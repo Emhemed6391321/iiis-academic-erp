@@ -631,6 +631,8 @@
                         loading: false,
                         submitting: false,
                         requests: [],
+                        q: '',
+                        status: '',
                         decisionNotes: {},
                         form: { request_type: 'AGE_EXCEPTION', subject_name: '', national_id: '', administrative_number: '', passport_number: '', study_year_id: '', justification: '' }
                     },
@@ -6588,7 +6590,11 @@ async loadBranchOperations() {
                 },
 
                 officialRequestTypeLabel(type) {
-                    return { AGE_EXCEPTION: 'استثناء شرط العمر', GRADE_LEVEL_ENROLLMENT: 'التسجيل في صف مقيّد' }[type] || type;
+                    return {
+                        AGE_EXCEPTION: 'استثناء شرط العمر', GRADE_LEVEL_ENROLLMENT: 'التسجيل في صف مقيّد',
+                        LATE_REGISTRATION: 'تسجيل متأخر', NON_LIBYAN_REGISTRATION: 'تسجيل طالب غير ليبي',
+                        LEGACY_REGISTRATION_REVIEW: 'ملف تسجيل', CORE_DATA_CHANGE: 'تعديل بيانات أساسية', EXCEPTIONAL_YEAR: 'سنة استثنائية'
+                    }[type] || type;
                 },
 
                 officialRequestStatusLabel(status) {
@@ -6599,7 +6605,10 @@ async loadBranchOperations() {
                     const or = this.studentWorkflow.officialRequests;
                     or.loading = true;
                     try {
-                        const res = await fetch('/api/v1/admin-requests', { headers: { 'Accept': 'application/json' } });
+                        const params = new URLSearchParams();
+                        if ((or.q || '').trim()) params.set('q', or.q.trim());
+                        if (or.status) params.set('status', or.status);
+                        const res = await fetch('/api/v1/admin-requests' + (params.toString() ? '?' + params.toString() : ''), { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
                         if (res.ok && data.success) {
                             or.requests = data.requests || [];

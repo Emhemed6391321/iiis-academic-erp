@@ -75,7 +75,7 @@ class AdministrativeRequestController extends Controller
         ]);
 
         $query = AdministrativeRequest::query()
-            ->with(['branch:id,name', 'requester:id,name', 'decider:id,name', 'decision:id,request_id,decision_number,outcome,issued_at'])
+            ->with(['branch:id,name', 'requester:id,name', 'decider:id,name', 'decision:id,request_id,decision_number,outcome,issued_at', 'student:id,academic_number'])
             ->latest('id');
 
         if (! $user->hasGlobalAccessScope()) {
@@ -102,6 +102,8 @@ class AdministrativeRequestController extends Controller
         if ($q !== '') {
             $query->where(function ($w) use ($q) {
                 $w->where('request_no', 'like', "%{$q}%")
+                    ->when(ctype_digit(ltrim($q, '#')), fn ($n) => $n->orWhere('id', (int) ltrim($q, '#')))
+                    ->orWhereHas('student', fn ($s) => $s->where('academic_number', $q))
                     ->orWhere('subject_name', 'like', "%{$q}%")
                     ->orWhere('national_id', $q)
                     ->orWhere('passport_number', $q)
