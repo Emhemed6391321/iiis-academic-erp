@@ -756,6 +756,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-02-26 12:00:00',
             ],
+            [
+                'version' => '2.18.1',
+                'title' => 'تنبيهات المواعيد في لوحة التحكم: صندوق واحد وسطر لكل فترة',
+                'description' => 'تنبيهات اقتراب نهاية الفترات صارت في صندوق واحد بعنوان «مواعيد تنتهي قريباً»، فيه سطر لكل فترة بتاريخ نهايتها والأيام الباقية، وزر «إخفاء» واحد. والفترات التي أُغلقت في صندوق «مواعيد أُغلقت». مستخدم الإدارة العامة يرى كل فترة مرة واحدة بدل تكرارها لكل فرع. الفترة التي بقي عنوانها المؤقت (مثل «فترة P1_COURSEWORK - بانتظار ضبط ...») تظهر باسمها: «أعمال الفترة الأولى». والتاريخ يُكتب يوم-شهر-سنة، والأيام بصيغة صحيحة (يوم واحد، يومين، 7 أيام).',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard'],
+                'tags' => ['لوحة التحكم', 'التنبيهات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-02-27 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

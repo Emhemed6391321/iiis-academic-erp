@@ -42,7 +42,30 @@ class DeadlineBannerController extends Controller
             $closed = array_merge($closed, $result['closed']);
         }
 
+        if (count($branchIds) > 1) {
+            // All branches at once: one line per window, not one per branch. A branch extension only moves the end later,
+            // so the earliest end (the window's own) is the one to show.
+            $banners = $this->onePerWindow($banners, fn (array $a, array $b) => $a['days_left'] <=> $b['days_left']);
+            $closed = $this->onePerWindow($closed, fn (array $a, array $b) => strcmp($a['ends_at'], $b['ends_at']));
+        }
+
         return response()->json(['success' => true, 'banners' => $banners, 'closed' => $closed]);
+    }
+
+    /** Keeps, for each window, the entry that sorts first; the result is ordered by end. */
+    private function onePerWindow(array $rows, callable $first): array
+    {
+        $kept = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['window_id'];
+            if (! isset($kept[$id]) || $first($row, $kept[$id]) < 0) {
+                $kept[$id] = $row;
+            }
+        }
+        $kept = array_values($kept);
+        usort($kept, fn (array $a, array $b) => strcmp($a['ends_at'], $b['ends_at']));
+
+        return $kept;
     }
 
     /** GET /settings/deadline-alerts */

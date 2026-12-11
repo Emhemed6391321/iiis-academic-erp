@@ -189,7 +189,7 @@ class DeadlineAlertService
                 entityId: $window->id,
                 new: ['threshold_days' => $threshold, 'effective_end_at' => $end],
                 branchId: $branchId,
-                description: "تنبيه موعد ({$threshold}) لفترة {$window->title}",
+                description: "تنبيه موعد ({$threshold}) لفترة " . $this->displayName($window),
                 payload: ['notice_id' => $notice->id, 'window_id' => $window->id],
             ), true);
 
@@ -202,18 +202,55 @@ class DeadlineAlertService
     /** @return array{0:string,1:string} title and body of the notice (Arabic, as the rest of the branch notices) */
     private function text(OperationalWindow $window, array $state, int $threshold): array
     {
-        $date = $state['end']->format('Y-m-d H:i');
+        $date = $this->dateText($state['end']);
+        $name = $this->displayName($window);
         if ($threshold === self::CLOSE) {
             return [
-                'أُغلق: ' . $window->title,
-                "أُغلقت {$window->title} في {$date} ولم تعد المنظومة تقبل الإجراءات المرتبطة بها. مدير المعهد يتحمل المسؤولية عن أي إجراء يُتخذ بعد هذا الموعد.",
+                'أُغلقت: ' . $name,
+                "أُغلقت {$name} في {$date} ولم تعد المنظومة تقبل الإجراءات المرتبطة بها. مدير المعهد يتحمل المسؤولية عن أي إجراء يُتخذ بعد هذا الموعد.",
             ];
         }
 
         return [
-            'تنبيه: اقتراب إغلاق ' . $window->title,
-            "تُغلق {$window->title} في {$date} (متبقٍ {$threshold} يوم). يُرجى استكمال الإجراءات قبل الإغلاق.",
+            'تقترب نهاية ' . $name,
+            "تنتهي {$name} في {$date}، بعد " . $this->daysText($threshold) . '. أكمل الإجراءات قبل ذلك.',
         ];
+    }
+
+    /**
+     * The name shown in banners and notices. A window provisioned for a new year keeps a placeholder title with its raw key
+     * («فترة P1_COURSEWORK - بانتظار ضبط ...») until someone renames it: show the Arabic name of the period instead.
+     */
+    public function displayName(OperationalWindow $window): string
+    {
+        $title = trim((string) $window->title);
+        $key = (string) ($window->period_key ?: $window->window_type);
+        $label = \App\Support\AcademicLabels::PERIODS[$key] ?? null;
+        if ($label !== null && ($title === '' || str_contains($title, $key) || str_contains($title, 'بانتظار ضبط'))) {
+            return $label;
+        }
+
+        return $title !== '' ? $title : $key;
+    }
+
+    /**
+     * The end as day-month-year and time, isolated as left-to-right text: inside an Arabic line the browser would
+     * otherwise show it reversed (2026-12-17).
+     */
+    public function dateText(Carbon $at): string
+    {
+        return "\u{2066}" . $at->format('d-m-Y H:i') . "\u{2069}";
+    }
+
+    /** The day count as it reads after «بعد»: «يوم واحد»، «يومين»، «3 أيام» ... «11 يوماً». */
+    public function daysText(int $days): string
+    {
+        return match (true) {
+            $days === 1 => 'يوم واحد',
+            $days === 2 => 'يومين',
+            $days >= 3 && $days <= 10 => $days . ' أيام',
+            default => $days . ' يوماً',
+        };
     }
 
     /**
@@ -238,9 +275,10 @@ class DeadlineAlertService
             if ($state === null) {
                 continue;
             }
+            $name = $this->displayName($window);
             $base = [
                 'window_id' => $window->id,
-                'title' => (string) $window->title,
+                'title' => $name,
                 'window_type' => (string) $window->window_type,
                 'branch_id' => $branchId,
                 'ends_at' => $state['end']->toIso8601String(),
@@ -248,8 +286,8 @@ class DeadlineAlertService
 
             if ($state['closed']) {
                 if ($now->lt($state['end']->copy()->addHours(self::CLOSED_BANNER_HOURS))) {
-                    $closed[] = $base + ['message' => "أُغلقت {$window->title} في " . $state['end']->format('Y-m-d H:i')
-                        . ". المنظومة مغلقة لهذه الفترة، ومدير المعهد يتحمل المسؤولية عن أي إجراء بعد هذا الموعد."];
+                    $when = 'أُغلقت في ' . $this->dateText($state['end']);
+                    $closed[] = $base + ['when' => $when, 'message' => $when . '. مدير المعهد يتحمل المسؤولية عن أي إجراء بعد هذا الموعد.'];
                 }
                 continue;
             }
@@ -259,7 +297,7 @@ class DeadlineAlertService
                 $banners[] = $base + [
                     'days_left' => $state['days_left'],
                     'severity' => $severity,
-                    'message' => "تنتهي {$window->title} في " . $state['end']->format('Y-m-d H:i') . " (متبقٍ {$state['days_left']} يوم).",
+                    'message' => 'تنتهي في ' . $this->dateText($state['end']) . '، بعد ' . $this->daysText($state['days_left']) . '.',
                 ];
             }
         }

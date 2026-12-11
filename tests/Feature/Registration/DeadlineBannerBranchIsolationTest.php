@@ -74,6 +74,48 @@ class DeadlineBannerBranchIsolationTest extends RegistrationTestCase
     }
 
     #[Test]
+    public function a_central_user_without_a_branch_sees_each_window_once(): void
+    {
+        OperationalWindowException::create([
+            'window_id' => $this->window->id, 'branch_id' => $this->branchB->id,
+            'granted_by' => $this->gm->id, 'extended_until' => $this->t0->copy()->addDays(12), 'reason' => 'تمديد الفرع الثاني',
+        ]);
+
+        $res = $this->actingAs($this->gm)->getJson('/api/v1/deadline-banners')->assertOk()->assertJsonCount(1, 'banners');
+        $this->assertSame(3, $res->json('banners.0.days_left'), 'the window\'s own end, not a branch extension');
+        $this->assertSame("تنتهي في \u{2066}09-03-2027 08:00\u{2069}، بعد 3 أيام.", $res->json('banners.0.message'));
+
+        Carbon::setTestNow($this->t0->copy()->addDays(8)->addHour());
+        $this->actingAs($this->gm)->getJson('/api/v1/deadline-banners')->assertOk()->assertJsonCount(1, 'closed');
+    }
+
+    #[Test]
+    public function a_window_with_a_placeholder_title_shows_the_arabic_name_of_its_period(): void
+    {
+        $this->window->update([
+            'window_type' => 'P1_COURSEWORK', 'period_key' => 'P1_COURSEWORK',
+            'title' => 'فترة P1_COURSEWORK - بانتظار ضبط مكتب الدراسة والامتحانات',
+        ]);
+        Carbon::setTestNow($this->t0->copy()->addDays(7)->addHours(2));   // under one day left
+
+        $banner = $this->actingAs($this->managerA)->getJson('/api/v1/deadline-banners')->assertOk()->json('banners.0');
+        $this->assertSame('أعمال الفترة الأولى', $banner['title']);
+        $this->assertStringNotContainsString('P1_COURSEWORK', $banner['message']);
+        $this->assertStringContainsString('بعد يوم واحد', $banner['message']);
+        $this->assertSame('danger', $banner['severity']);
+    }
+
+    #[Test]
+    public function the_day_count_reads_as_arabic(): void
+    {
+        $alerts = app(\App\Services\Alerts\DeadlineAlertService::class);
+        $this->assertSame('يوم واحد', $alerts->daysText(1));
+        $this->assertSame('يومين', $alerts->daysText(2));
+        $this->assertSame('7 أيام', $alerts->daysText(7));
+        $this->assertSame('11 يوماً', $alerts->daysText(11));
+    }
+
+    #[Test]
     public function reading_the_settings_needs_windows_view_and_writing_them_needs_windows_manage(): void
     {
         $this->actingAs($this->managerA)->putJson('/api/v1/settings/deadline-alerts', ['enabled' => true, 'days' => [7]])
