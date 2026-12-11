@@ -77,20 +77,18 @@ class AcademicPermissionsUiTest extends AcademicTestCase
         }
     }
 
-    public function test_branch_manager_and_branch_exams_officer_see_rules_read_only(): void
+    public function test_branch_manager_and_branch_exams_officer_do_not_see_rules_or_curriculum_screens(): void
     {
+        // 2.18.4: rules, subjects, simulator and the editor are HQ work; branches keep the enrollment register.
         foreach (['branch_manager', 'branch_exams_officer'] as $role) {
             $html = $this->html($role, true);
 
             $this->assertStringContainsString(self::GROUP, $html, $role);
-            foreach (['ac_rulesets', 'ac_editor', 'ac_subjects'] as $nav) {
-                $this->assertStringContainsString('data-ac-nav="' . $nav . '"', $html, "{$role} {$nav}");
+            $this->assertStringContainsString('data-ac-nav="ac_enrollments"', $html, $role);
+            foreach (['ac_rulesets', 'ac_editor', 'ac_subjects', 'ac_simulator'] as $nav) {
+                $this->assertStringNotContainsString('data-ac-nav="' . $nav . '"', $html, "{$role} {$nav}");
             }
             $this->assertWrites($html, [], self::ALL_WRITES);
-            // read-only screens still carry the views, the print link and the compare tool
-            $this->assertStringContainsString('data-ac-screen="rulesets"', $html);
-            $this->assertStringContainsString('data-ac-compare', $html);
-            $this->assertStringContainsString('data-ac-readonly', $html, 'the editor explains why it is read-only');
         }
     }
 

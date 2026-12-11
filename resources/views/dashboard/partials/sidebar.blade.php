@@ -150,7 +150,8 @@
                 <!-- المناهج والمقررات -->
                 {{-- Client decision 2026-11-10: the curriculum screen belongs to the studies-and-exams department page
                      (sections/studies_hub.blade.php moves every data-*-sidebar-group there). --}}
-                @if(auth()->user() && auth()->user()->hasPermission('curriculum.view'))
+                {{-- 2.18.4: curriculum and structure are set by the general administration; a branch user does not see them. --}}
+                @if(auth()->user() && auth()->user()->hasPermission('curriculum.view') && auth()->user()->hasGlobalAccessScope())
                 <div data-curriculum-sidebar-group="curriculum">
                     <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                         <span>المناهج والمراحل</span>
@@ -243,13 +244,14 @@
                 @foreach([
                     ['key' => 'years', 'section' => 'ac_years', 'perm' => 'academic_years.manage|windows.view', 'label' => 'الأعوام الدراسية', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
                     ['key' => 'periods', 'section' => 'ac_periods', 'perm' => 'periods.manage|windows.view', 'label' => 'فترات التقييم', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
-                    ['key' => 'subjects', 'section' => 'ac_subjects', 'perm' => 'catalog.manage|rules.view', 'label' => 'المقررات والشُّعب', 'icon' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'],
-                    ['key' => 'rulesets', 'section' => 'ac_rulesets', 'perm' => 'rules.view', 'label' => 'قواعد الأعوام', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                    ['key' => 'simulator', 'section' => 'ac_simulator', 'perm' => 'rules.view', 'label' => 'محاكاة القواعد', 'icon' => 'M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5m4.75-11.396c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5'],
+                    ['key' => 'subjects', 'hq' => true, 'section' => 'ac_subjects', 'perm' => 'catalog.manage|rules.view', 'label' => 'المقررات والشُّعب', 'icon' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'],
+                    ['key' => 'rulesets', 'hq' => true, 'section' => 'ac_rulesets', 'perm' => 'rules.view', 'label' => 'قواعد الأعوام', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                    ['key' => 'simulator', 'hq' => true, 'section' => 'ac_simulator', 'perm' => 'rules.view', 'label' => 'محاكاة القواعد', 'icon' => 'M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5m4.75-11.396c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5'],
                     ['key' => 'enrollments', 'section' => 'ac_enrollments', 'perm' => 'enrollments.view', 'label' => 'سجل القيد السنوي', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
-                    ['key' => 'editor', 'section' => 'ac_editor', 'perm' => 'rules.view', 'label' => 'تعديل القواعد', 'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
+                    ['key' => 'editor', 'hq' => true, 'section' => 'ac_editor', 'perm' => 'rules.view', 'label' => 'تعديل القواعد', 'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
                 ] as $acItem)
-                @if($acSidebarUser->hasPermission($acItem['perm']))
+                {{-- 2.18.4: catalog and rule screens (hq) belong to the general administration; a branch user reads its roster only. --}}
+                @if($acSidebarUser->hasPermission($acItem['perm']) && (empty($acItem['hq']) || $acSidebarUser->hasGlobalAccessScope()))
                 <button type="button" @click="acOpen('{{ $acItem['key'] }}')"
                         data-ac-nav="{{ $acItem['section'] }}"
                         x-show="hasPermission('{{ $acItem['perm'] }}')"

@@ -182,4 +182,14 @@ class StudiesTestGateTest extends AcademicTestCase
         $this->unlock();
         $this->actingAs($this->admin(), 'web')->get('/')->assertSee('data-ac-sidebar-group', false);
     }
+
+    public function test_the_matrix_row_says_it_no_longer_works_once_the_password_is_lifted(): void
+    {
+        DB::table('permissions')->where('code', 'studies.access')->update(['display_name' => 'دخول قسم الدراسة والامتحانات (بكلمة السر)']);
+        $migration = require database_path('migrations/2027_02_28_000001_rename_studies_access_after_gate_lift.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('دخول قسم الدراسة بكلمة السر (لا يعمل بعد إلغاء كلمة السر)', DB::table('permissions')->where('code', 'studies.access')->value('display_name'));
+    }
 }
