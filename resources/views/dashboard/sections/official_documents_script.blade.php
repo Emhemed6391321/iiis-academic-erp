@@ -29,7 +29,7 @@
                 this.documentType = ''; this.reasons = []; this.checked = false; this.issued = null; this.issuedPrinted = false; this.message = '';
             },
             resetArchiveFilters() {
-                this.filters = { serial: '', student: '', status: '', type: '', year: '', branch: '', stale: false };
+                this.filters = { q: '', status: '', type: '', year: '', branch: '', stale: false };
                 this.loadArchive(1);
             },
             statusBadgeClass(s) {
@@ -50,8 +50,8 @@
             },
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
-            batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
-            archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', type: '', year: '', branch: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
+            batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null, printed: [] },
+            archive: [], archivePage: 1, archiveLast: 1, archiveTotal: 0, archiveMore: false, staleCount: 0, filters: { q: '', status: '', type: '', year: '', branch: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
             tplTypes: [], tpl: { type: '', list: [], current: null, form: {}, busy: false, message: '' },
@@ -64,7 +64,7 @@
                     sheet_year: s.year, sheet_level: s.level, sheet_branch: s.branch, sheet_scope: s.scope,
                     batch_type: b.type, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
                     batch_id: b.id ? String(b.id) : '',
-                    f_serial: f.serial, f_student: f.student, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
+                    f_q: f.q, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
                 }, { url: false });
             },
             odRestore() {
@@ -73,7 +73,7 @@
                     active_tab: '',
                     sheet_year: '', sheet_level: '', sheet_branch: '', sheet_scope: '',
                     batch_type: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '', batch_id: '',
-                    f_serial: '', f_student: '', f_status: '', f_type: '', f_year: '', f_branch: '',
+                    f_q: '', f_status: '', f_type: '', f_year: '', f_branch: '',
                 });
                 // the last batch sent from this browser: an unfinished one is shown again so «تحديث» can carry it on
                 if (/^[0-9]+$/.test(String(s.batch_id || ''))) this.batchReopen(parseInt(s.batch_id, 10));
@@ -89,7 +89,7 @@
                 this.batch.level = pick('[x-model="batch.level"]', s.batch_level);
                 this.batch.branch = pick('[x-model="batch.branch"]', s.batch_branch);
                 if (['FIRST', 'SECOND', 'SPECIAL', 'SUPPLEMENTARY'].indexOf(s.batch_round) !== -1) this.batch.round = s.batch_round;
-                this.filters.serial = s.f_serial; this.filters.student = s.f_student;
+                this.filters.q = s.f_q;
                 this.filters.status = ['VALID', 'PENDING_CENTRAL', 'REVOKED', 'REISSUED'].indexOf(s.f_status) !== -1 ? s.f_status : '';
                 this.filters.year = pick('[data-od-filter-year]', s.f_year);
                 this.filters.branch = pick('[data-od-filter-branch]', s.f_branch);
@@ -98,7 +98,7 @@
             async init() {
                 this.odRestore();
                 this.$watch(() => [this.sheets.year, this.sheets.level, this.sheets.branch, this.sheets.scope, this.batch.type, this.batch.round,
-                    this.batch.year, this.batch.level, this.batch.branch, this.batch.id, this.filters.serial, this.filters.student, this.filters.status, this.filters.type,
+                    this.batch.year, this.batch.level, this.batch.branch, this.batch.id, this.filters.q, this.filters.status, this.filters.type,
                     this.filters.year, this.filters.branch].join('|'), () => this.odRemember());
                 this.$watch('currentSection', (v) => {
                     if (v !== 'official_documents') return;
@@ -244,6 +244,35 @@
                 b.busy = false;
                 if (b.status && b.status.status === 'DONE') await this.loadArchive();
             },
+            // '2027-02-28 10:15:00' -> '28-02-2027' (day first, kept left-to-right inside Arabic text)
+            dayText(at) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(at || '');
+                return m ? '\u2066' + m[3] + '-' + m[2] + '-' + m[1] + '\u2069' : '';
+            },
+            // the batch result prints each document where it was issued; a document printed before is reprinted from the archive (needs a reason)
+            async batchPrint(d) {
+                const b = this.batch;
+                if (b.printed.includes(d.document_id)) { this.openInArchive(d.serial_label); return; }
+                b.message = '';
+                const w = window.open('', '_blank');
+                const res = await fetch(d.download_url, { credentials: 'same-origin', headers: { 'Accept': 'application/pdf,text/html,application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) {
+                    if (w) w.close();
+                    let e = {}; try { e = await res.json(); } catch (x) { e = {}; }
+                    if (e.code === 'REPRINT_REASON_REQUIRED') { b.printed.push(d.document_id); this.openInArchive(d.serial_label); return; }
+                    b.message = e.message || 'تعذّرت الطباعة.';
+                    return;
+                }
+                const blob = await res.blob();
+                if (w) w.location = URL.createObjectURL(blob); else window.open(URL.createObjectURL(blob), '_blank');
+                b.printed.push(d.document_id);
+            },
+            openInArchive(serial) {
+                if (!document.querySelector('[data-od-archive]')) return;
+                this.filters = { q: serial || '', status: '', type: '', year: '', branch: '', stale: false };
+                this.setTab('archive');
+                this.loadArchive(1);
+            },
             statusLabel(s) {
                 return { VALID: 'سارية', PENDING_CENTRAL: 'بانتظار الاعتماد المركزي', REVOKED: 'ملغاة', REISSUED: 'أُعيد إصدارها', VOID: 'باطلة' }[s] || s;
             },
@@ -253,8 +282,7 @@
                 this.archiveMessage = ''; this.archiveBusy = true;
                 const q = new URLSearchParams();
                 q.set('page', this.archivePage);
-                if (this.filters.serial) q.set('serial', this.filters.serial);
-                if (this.filters.student) q.set('student', this.filters.student);
+                if (this.filters.q.trim()) q.set('q', this.filters.q.trim());
                 if (this.filters.status) q.set('status', this.filters.status);
                 if (this.filters.type) q.set('type', this.filters.type);
                 if (this.filters.year) q.set('year', this.filters.year);
@@ -267,6 +295,7 @@
                 if (!list.ok) { this.archiveMessage = list.data.message || 'تعذّر تحميل الأرشيف.'; return; }
                 this.archive = list.data.data || [];
                 this.archiveLast = (list.data.meta && list.data.meta.last_page) || 1;
+                this.archiveTotal = (list.data.meta && list.data.meta.total) || this.archive.length;
                 this.staleCount = stale.ok ? ((stale.data.meta && stale.data.meta.total) || (stale.data.data || []).length) : 0;
             },
             // K-10: the first print is the original issue (no reason); every later print is a reprint with a written reason (audited).

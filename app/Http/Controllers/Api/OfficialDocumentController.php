@@ -142,7 +142,7 @@ class OfficialDocumentController extends Controller
     {
         $row = [
             'id' => $d->id, 'serial_label' => $d->serial_label, 'document_type' => $d->type?->code, 'document_type_name' => $d->type?->name_ar,
-            'status' => $d->status, 'branch_id' => $d->branch_id, 'student_id' => $d->student_id, 'student_name' => $d->student?->full_name,
+            'status' => $d->status, 'branch_id' => $d->branch_id, 'student_id' => $d->student_id, 'student_name' => $d->student?->full_name, 'academic_number' => $d->student?->academic_number,
             'enrollment_id' => $d->enrollment_id, 'academic_year_id' => $d->academic_year_id, 'round' => $d->round, 'term' => $d->term ?? 'YEAR', 'result_label' => $d->result_label,
             'supersedes_id' => $d->supersedes_id, 'issued_by' => $d->issued_by, 'issued_at' => $d->issued_at?->format('Y-m-d H:i:s'),
             'approved_central_at' => $d->approved_central_at?->format('Y-m-d H:i:s'), 'revoked_at' => $d->revoked_at?->format('Y-m-d H:i:s'),
@@ -192,6 +192,14 @@ class OfficialDocumentController extends Controller
             ->when($request->filled('student_id'), fn ($q) => $q->where('student_id', (int) $request->input('student_id')))
             ->when($request->filled('student'), function ($q) use ($request) {
                 $q->whereIn('student_id', \App\Models\Student::withoutGlobalScopes()->whereNameMatches(trim((string) $request->input('student')))->select('id'));
+            })
+            // one search box: the serial, the student's name or the academic number
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = trim((string) $request->input('q'));
+                $like = '%' . addcslashes($term, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('serial_label', 'like', $like)
+                    ->orWhereIn('student_id', \App\Models\Student::withoutGlobalScopes()->whereNameMatches($term)->select('id'))
+                    ->orWhereIn('student_id', \App\Models\Student::withoutGlobalScopes()->where('academic_number', $term)->select('id')));
             })
             ->orderByDesc('id');
         StudentSectionGate::restrictDocuments($query, $request->user());

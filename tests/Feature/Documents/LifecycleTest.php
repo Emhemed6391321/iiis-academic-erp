@@ -150,7 +150,7 @@ class LifecycleTest extends ArchiveTestCase
         $this->actingAs($this->dir())->getJson('/api/v1/documents?per_page=1')->assertOk()->assertJsonPath('meta.total', 2);
         $this->actingAs($this->dir())->getJson('/api/v1/documents?serial=' . urlencode($a->serial_label))->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($this->dir())->getJson('/api/v1/documents?status=REVOKED')->assertOk()->assertJsonCount(0, 'data');
-        $this->actingAs($this->issuer())->getJson('/api/v1/documents')->assertStatus(403);
+        $this->actingAs($this->userWithRole('branch_registrar', $this->branchA))->getJson('/api/v1/documents')->assertStatus(403);
     }
 
     public function test_issue_maps_serial_exhaustion_to_409_serial_busy(): void

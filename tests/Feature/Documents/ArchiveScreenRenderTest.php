@@ -31,14 +31,18 @@ class ArchiveScreenRenderTest extends DocumentsTestCase
         $this->assertStringNotContainsString('askReason(d, \'revoke\')', $html);
     }
 
-    public function test_a_branch_issuer_has_no_archive_panel_and_a_closed_module_hides_everything(): void
+    /** 2.18.3: a branch issuer opens its own archive to print; reissue and revoke stay with HQ. */
+    public function test_a_branch_issuer_has_a_print_only_archive_and_a_closed_module_hides_everything(): void
     {
         $this->assertStringNotContainsString('data-od-archive-table', $this->home($this->userWithRole('hq_studies_exams_office_director')), 'A-closed');
 
         $this->openModule();
         $html = $this->home($this->userWithRole('branch_exams_officer', $this->branchA));
         $this->assertStringContainsString('data-od-action="issue"', $html);
-        $this->assertStringNotContainsString('data-od-archive-table', $html, 'B-branch');
+        $this->assertStringContainsString('data-od-archive-table', $html, 'B-branch');
+        $this->assertStringContainsString('data-od-action="reprint"', $html);
+        $this->assertStringNotContainsString('askReason(d, \'reissue\')', $html);
+        $this->assertStringNotContainsString('askReason(d, \'revoke\')', $html);
         $this->assertStringNotContainsString('data-od-screen', $this->home($this->userWithRole('hq_it_office')));
     }
 

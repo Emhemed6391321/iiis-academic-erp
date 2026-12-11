@@ -331,7 +331,7 @@
                         <span>عرض الوثيقة للطباعة</span>
                     </button>
                     @if($odCanArchive)
-                    <button type="button" @click="setTab('archive'); loadArchive(1)"
+                    <button type="button" @click="openInArchive(issued ? issued.serial_label : '')"
                             class="px-3.5 py-2 rounded-xl border border-blue-300 dark:border-blue-700 bg-white/80 dark:bg-slate-900/60 text-xs font-bold">
                         فتح في الأرشيف
                     </button>
@@ -465,7 +465,14 @@
                     <div class="text-emerald-700 dark:text-emerald-400 font-black mb-1">وثائق صادرة</div>
                     <ul class="space-y-1 text-[11.5px]">
                         <template x-for="d in (batch.status ? batch.status.documents : [])" :key="'ok' + d.student_id">
-                            <li x-text="batchName(d.student_id) + ': صدرت الوثيقة ' + (d.serial_label || '')"></li>
+                            <li class="flex items-center justify-between gap-2 py-0.5">
+                                <span x-text="batchName(d.student_id) + ': صدرت الوثيقة ' + (d.serial_label || '')"></span>
+                                @if($odUser && $odUser->hasPermission('documents.reprint'))
+                                <button type="button" data-od-action="batch-print" @click="batchPrint(d)" class="shrink-0 px-3 py-1 rounded-lg text-[11px] font-black"
+                                        :class="batch.printed.includes(d.document_id) ? 'border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300' : 'bg-[#14268d] text-white hover:opacity-90'"
+                                        x-text="batch.printed.includes(d.document_id) ? 'طُبعت' : 'طباعة'"></button>
+                                @endif
+                            </li>
                         </template>
                     </ul>
                 </div>
@@ -599,7 +606,7 @@
     <div x-show="activeTab === 'archive'" class="p-6 md:p-7 rounded-[20px] border space-y-5" data-od-archive :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-4 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <h3 class="text-lg md:text-xl font-black tracking-tight" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">أرشيف الوثائق الصادرة</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">الوثيقة الصادرة لا تُعدَّل ولا تُحذف. إعادة الطباعة تخرج النسخة المؤرشفة نفسها، وإعادة الإصدار تنشئ رقماً جديداً، والإلغاء يتطلب سبباً.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">ابحث بالاسم أو رقم القيد أو رقم الوثيقة، ثم اضغط «طباعة». الوثيقة الصادرة لا تُعدَّل ولا تُحذف، وإعادة طباعتها تحتاج إلى سبب.</p>
         </div>
 
         <div x-show="staleCount > 0" class="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 p-3.5 text-xs font-bold flex flex-wrap items-center justify-between gap-2" data-od-stale-banner>
@@ -614,20 +621,27 @@
         </div>
         @endif
 
-        {{-- Filters Card --}}
+        {{-- Search: one box (serial, name or academic number) and the few lists that matter; the rest under «خيارات أخرى». --}}
         <div class="rounded-2xl border p-4 space-y-3" :class="darkMode ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50/70 border-slate-200/80'">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <label class="text-xs font-bold space-y-1">
-                    <span class="block text-slate-600 dark:text-slate-300">الرقم التسلسلي</span>
-                    <input type="text" x-model="filters.serial" @keydown.enter.prevent="loadArchive(1)" data-od-filter-serial placeholder="مثال: TPF-2026-0001"
-                           class="w-full px-3 py-2 rounded-xl border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
+            <div class="flex flex-wrap items-end gap-2">
+                <label class="text-xs font-bold space-y-1 flex-1 min-w-[220px]">
+                    <span class="block text-slate-600 dark:text-slate-300">بحث</span>
+                    <input type="search" x-model="filters.q" @keydown.enter.prevent="loadArchive(1)" data-od-filter-q placeholder="اسم الطالب أو رقم القيد أو رقم الوثيقة"
+                           class="w-full px-3 py-2.5 rounded-xl border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
                 </label>
-                <label class="text-xs font-bold space-y-1">
-                    <span class="block text-slate-600 dark:text-slate-300">اسم الطالب</span>
-                    <input type="text" x-model="filters.student" @keydown.enter.prevent="loadArchive(1)" placeholder="اكتب جزءاً من الاسم"
-                           class="w-full px-3 py-2 rounded-xl border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
+                <label class="text-xs font-bold space-y-1 w-full sm:w-56" x-show="types.length">
+                    <span class="block text-slate-600 dark:text-slate-300">نوع الوثيقة</span>
+                    <select x-model="filters.type" @change="loadArchive(1)" data-od-filter-type class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
+                        <option value="">كل الأنواع</option>
+                        <template x-for="t in types" :key="'f' + t.code"><option :value="t.code" x-text="t.name"></option></template>
+                    </select>
                 </label>
-                <label class="text-xs font-bold space-y-1">
+                <button type="button" data-od-action="archive-search" @click="loadArchive(1)" :disabled="archiveBusy"
+                        class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-black shadow-sm hover:opacity-95 disabled:opacity-50">بحث</button>
+                <button type="button" @click="archiveMore = !archiveMore" class="px-3 py-2.5 text-xs font-bold text-[#14268d] dark:text-sky-300 hover:underline" x-text="archiveMore ? 'إخفاء الخيارات' : 'خيارات أخرى'"></button>
+            </div>
+            <div x-show="archiveMore || filters.status || filters.year || filters.branch" class="flex flex-wrap items-end gap-2">
+                <label class="text-xs font-bold space-y-1 w-full sm:w-48">
                     <span class="block text-slate-600 dark:text-slate-300">الحالة</span>
                     <select x-model="filters.status" @change="loadArchive(1)" class="w-full px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
                         <option value="">كل الحالات</option>
@@ -637,14 +651,7 @@
                         <option value="REISSUED">أُعيد إصدارها</option>
                     </select>
                 </label>
-                <label class="text-xs font-bold space-y-1" x-show="types.length">
-                    <span class="block text-slate-600 dark:text-slate-300">نوع الوثيقة</span>
-                    <select x-model="filters.type" @change="loadArchive(1)" data-od-filter-type class="w-full px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
-                        <option value="">كل الأنواع</option>
-                        <template x-for="t in types" :key="'f' + t.code"><option :value="t.code" x-text="t.name"></option></template>
-                    </select>
-                </label>
-                <label class="text-xs font-bold space-y-1">
+                <label class="text-xs font-bold space-y-1 w-full sm:w-48">
                     <span class="block text-slate-600 dark:text-slate-300">العام الدراسي</span>
                     <select x-model="filters.year" @change="loadArchive(1)" data-od-filter-year class="w-full px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
                         <option value="">كل الأعوام</option>
@@ -654,7 +661,7 @@
                     </select>
                 </label>
                 @if($odUser && $odUser->hasGlobalAccessScope())
-                <label class="text-xs font-bold space-y-1">
+                <label class="text-xs font-bold space-y-1 w-full sm:w-56">
                     <span class="block text-slate-600 dark:text-slate-300">الفرع</span>
                     <select x-model="filters.branch" @change="loadArchive(1)" data-od-filter-branch class="w-full px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
                         <option value="">كل الفروع</option>
@@ -664,57 +671,77 @@
                     </select>
                 </label>
                 @endif
-            </div>
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" data-od-action="archive-search" @click="loadArchive(1)" :disabled="archiveBusy"
-                        class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-black shadow-sm hover:opacity-95 disabled:opacity-50">بحث</button>
-                <button type="button" @click="resetArchiveFilters()" :disabled="archiveBusy"
-                        class="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-50"
-                        :class="darkMode ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'">مسح الفلاتر</button>
+                <button type="button" @click="resetArchiveFilters()" :disabled="archiveBusy" class="px-3 py-2 text-xs font-bold text-slate-500 hover:underline disabled:opacity-50">مسح البحث</button>
             </div>
         </div>
 
-        {{-- Archive Table --}}
+        <div x-show="action" class="rounded-2xl border-2 p-4 space-y-3" data-od-reason-dialog
+             :class="action && action.kind === 'revoke' ? 'border-rose-300 bg-rose-50/70 dark:border-rose-800 dark:bg-rose-950/30' : 'border-[#2b78a5]/40 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/30'">
+            <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : (action.kind === 'reprint' ? 'إعادة طباعة الوثيقة ' : 'إعادة إصدار الوثيقة ')) + action.doc.serial_label + ' (' + (action.doc.student_name || '') + ')') : ''"></div>
+            <label class="text-xs font-bold space-y-1.5 block">
+                <span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل)' : (action && action.kind === 'reprint' ? 'طُبعت هذه الوثيقة من قبل. اكتب سبب إعادة طباعتها (5 أحرف على الأقل)' : 'سبب إعادة الإصدار')"></span>
+                <textarea :value="action ? action.reason : ''" @input="if (action) { action.reason = $event.target.value }" rows="2" class="w-full px-3 py-2 rounded-xl border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'"></textarea>
+            </label>
+            <div class="flex gap-2">
+                <button type="button" data-od-action="confirm-reason" @click="confirmAction()" :disabled="archiveBusy" class="px-5 py-2 rounded-xl text-white text-xs font-black disabled:opacity-50" :class="action && action.kind === 'revoke' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#14268d] hover:opacity-95'">تأكيد</button>
+                <button type="button" @click="action = null" class="px-4 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700 bg-slate-900 text-slate-300' : 'border-slate-300 bg-white text-slate-700'">تراجع</button>
+            </div>
+        </div>
+        <div x-show="archiveMessage" class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300" data-od-archive-message x-text="archiveMessage"></div>
+
+        {{-- Archive list: student, document, date, and the print button first. --}}
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500" x-show="archive.length">
+            <span x-text="'عدد الوثائق: ' + archiveTotal"></span>
+            <span x-show="archiveBusy">جارٍ التحميل…</span>
+        </div>
         <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right" data-od-archive-table>
                 <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
                     <tr>
-                        <th class="px-3.5 py-3 font-black">الرقم</th>
-                        <th class="px-3.5 py-3 font-black">النوع</th>
                         <th class="px-3.5 py-3 font-black">الطالب</th>
-                        <th class="px-3.5 py-3 font-black">الحالة</th>
-                        <th class="px-3.5 py-3 font-black">الطباعة</th>
-                        <th class="px-3.5 py-3 font-black text-left">الإجراءات</th>
+                        <th class="px-3.5 py-3 font-black">الوثيقة</th>
+                        <th class="px-3.5 py-3 font-black">تاريخ الإصدار</th>
+                        <th class="px-3.5 py-3 font-black text-left"></th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-for="d in archive" :key="d.id">
-                        <tr class="border-t transition-colors" :class="darkMode ? 'border-slate-800 hover:bg-slate-800/40' : 'border-[#e8ebf2] hover:bg-slate-50/70'">
-                            <td class="px-3.5 py-2.5"><span class="font-mono font-bold px-2 py-0.5 rounded-md text-[11px]" :class="darkMode ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-800'" x-text="d.serial_label"></span></td>
-                            <td class="px-3.5 py-2.5 font-semibold" x-text="d.document_type_name"></td>
-                            <td class="px-3.5 py-2.5 font-bold" x-text="d.student_name"></td>
-                            <td class="px-3.5 py-2.5">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border" :class="statusBadgeClass(d.status)" x-text="statusLabel(d.status)"></span>
-                                <span x-show="d.source_changed_at" class="mr-1 text-amber-700 dark:text-amber-400 font-black text-[11px]">(تغيّرت النتائج)</span>
+                        <tr class="border-t transition-colors align-top" :class="darkMode ? 'border-slate-800 hover:bg-slate-800/40' : 'border-[#e8ebf2] hover:bg-slate-50/70'">
+                            <td class="px-3.5 py-3">
+                                <div class="font-black text-[13px]" :class="darkMode ? 'text-slate-100' : 'text-slate-900'" x-text="d.student_name"></div>
+                                <div class="text-[11px] text-slate-500 mt-0.5" x-show="d.academic_number" x-text="'رقم القيد: ' + d.academic_number"></div>
                             </td>
-                            <td class="px-3.5 py-2.5 font-mono font-bold" x-text="d.print_count"></td>
-                            <td class="px-3.5 py-2.5 text-left space-x-reverse space-x-1.5 whitespace-nowrap">
-                                @if($odUser && $odUser->hasPermission('documents.reprint'))
-                                <button type="button" x-show="d.status === 'VALID'" @click="reprint(d)" data-od-action="reprint" class="px-2.5 py-1 rounded-lg border border-[#2b78a5]/30 bg-[#2b78a5]/10 text-[#14268d] dark:text-sky-300 text-[11px] font-black hover:bg-[#2b78a5] hover:text-white transition-colors" x-text="Number(d.print_count) > 0 ? 'إعادة طباعة' : 'طباعة'"></button>
-                                @endif
-                                @if($odUser && $odUser->hasPermission('documents.approve_central'))
-                                <button type="button" x-show="d.status === 'PENDING_CENTRAL'" @click="approve(d)" class="px-2.5 py-1 rounded-lg border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-black hover:bg-emerald-600 hover:text-white transition-colors">اعتماد مركزي</button>
-                                @endif
-                                @if($odUser && $odUser->hasPermission('documents.reissue'))
-                                <button type="button" x-show="d.status === 'VALID'" @click="askReason(d, 'reissue')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold" :class="darkMode ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'">إعادة إصدار</button>
-                                @endif
-                                @if($odUser && $odUser->hasPermission('documents.revoke'))
-                                <button type="button" x-show="d.status === 'VALID' || d.status === 'PENDING_CENTRAL'" @click="askReason(d, 'revoke')" class="px-2.5 py-1 rounded-lg border border-rose-400 text-rose-700 dark:text-rose-300 text-[11px] font-bold hover:bg-rose-600 hover:text-white transition-colors">إلغاء</button>
-                                @endif
+                            <td class="px-3.5 py-3">
+                                <div class="font-bold" x-text="d.document_type_name"></div>
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span class="font-mono text-[11px] text-slate-500" x-text="d.serial_label"></span>
+                                    <span x-show="d.status !== 'VALID'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black border" :class="statusBadgeClass(d.status)" x-text="statusLabel(d.status)"></span>
+                                    <span x-show="d.source_changed_at" class="text-amber-700 dark:text-amber-400 font-black text-[10.5px]">تغيّرت النتائج بعد الإصدار</span>
+                                </div>
+                            </td>
+                            <td class="px-3.5 py-3 whitespace-nowrap">
+                                <div class="font-bold" x-text="dayText(d.issued_at)"></div>
+                                <div class="text-[11px] text-slate-500 mt-0.5" x-text="Number(d.print_count) > 0 ? ('طُبعت ' + d.print_count + (Number(d.print_count) === 1 ? ' مرة' : ' مرات')) : 'لم تُطبع بعد'"></div>
+                            </td>
+                            <td class="px-3.5 py-3 text-left whitespace-nowrap">
+                                <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                    @if($odUser && $odUser->hasPermission('documents.reprint'))
+                                    <button type="button" x-show="d.status === 'VALID'" @click="reprint(d)" data-od-action="reprint" class="px-4 py-1.5 rounded-lg bg-[#14268d] text-white text-[11.5px] font-black hover:opacity-90" x-text="Number(d.print_count) > 0 ? 'إعادة طباعة' : 'طباعة'"></button>
+                                    @endif
+                                    @if($odUser && $odUser->hasPermission('documents.approve_central'))
+                                    <button type="button" x-show="d.status === 'PENDING_CENTRAL'" @click="approve(d)" class="px-3 py-1.5 rounded-lg border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-black hover:bg-emerald-600 hover:text-white transition-colors">اعتماد مركزي</button>
+                                    @endif
+                                    @if($odUser && $odUser->hasPermission('documents.reissue'))
+                                    <button type="button" x-show="d.status === 'VALID'" @click="askReason(d, 'reissue')" class="px-3 py-1.5 rounded-lg border text-[11px] font-bold" :class="darkMode ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'">إعادة إصدار</button>
+                                    @endif
+                                    @if($odUser && $odUser->hasPermission('documents.revoke'))
+                                    <button type="button" x-show="d.status === 'VALID' || d.status === 'PENDING_CENTRAL'" @click="askReason(d, 'revoke')" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 dark:text-rose-300 text-[11px] font-bold hover:bg-rose-600 hover:text-white transition-colors">إلغاء</button>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="!archive.length"><td colspan="6" class="px-3 py-6 text-center text-slate-500 font-bold">لا توجد وثائق مطابقة.</td></tr>
+                    <tr x-show="!archive.length && !archiveBusy"><td colspan="4" class="px-3 py-8 text-center text-slate-500 font-bold">لا توجد وثائق مطابقة.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -725,19 +752,6 @@
             <button type="button" @click="loadArchive(archivePage + 1)" :disabled="archivePage >= archiveLast || archiveBusy" class="px-3.5 py-1.5 rounded-xl border disabled:opacity-50" :class="darkMode ? 'border-slate-700 bg-slate-900' : 'border-slate-300 bg-white'">التالي</button>
         </div>
 
-        <div x-show="action" class="rounded-2xl border-2 p-4 space-y-3" data-od-reason-dialog
-             :class="action && action.kind === 'revoke' ? 'border-rose-300 bg-rose-50/70 dark:border-rose-800 dark:bg-rose-950/30' : 'border-[#2b78a5]/40 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/30'">
-            <div class="text-sm font-black" x-text="action ? ((action.kind === 'revoke' ? 'إلغاء الوثيقة ' : (action.kind === 'reprint' ? 'إعادة طباعة الوثيقة ' : 'إعادة إصدار الوثيقة ')) + action.doc.serial_label) : ''"></div>
-            <label class="text-xs font-bold space-y-1.5 block">
-                <span x-text="action && action.kind === 'revoke' ? 'سبب الإلغاء (10 أحرف على الأقل، إلزامي)' : (action && action.kind === 'reprint' ? 'سبب إعادة الطباعة (5 أحرف على الأقل، إلزامي ويُسجَّل في سجل التدقيق)' : 'سبب إعادة الإصدار (إلزامي)')"></span>
-                <textarea :value="action ? action.reason : ''" @input="if (action) { action.reason = $event.target.value }" rows="2" class="w-full px-3 py-2 rounded-xl border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'"></textarea>
-            </label>
-            <div class="flex gap-2">
-                <button type="button" data-od-action="confirm-reason" @click="confirmAction()" :disabled="archiveBusy" class="px-5 py-2 rounded-xl text-white text-xs font-black disabled:opacity-50" :class="action && action.kind === 'revoke' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#14268d] hover:opacity-95'">تأكيد</button>
-                <button type="button" @click="action = null" class="px-4 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700 bg-slate-900 text-slate-300' : 'border-slate-300 bg-white text-slate-700'">تراجع</button>
-            </div>
-        </div>
-        <div x-show="archiveMessage" class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300" data-od-archive-message x-text="archiveMessage"></div>
     </div>
     @endif
 

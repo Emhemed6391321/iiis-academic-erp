@@ -221,6 +221,8 @@ class AcademicSystemSeeder extends Seeder
         (require database_path('migrations/2027_01_05_000004_add_import_permissions.php'))->up();
         // Feature 006: the 8 documents.* permissions and their default role grants (idempotent).
         (require database_path('migrations/2026_12_20_000004_add_documents_permissions.php'))->up();
+        // 2.18.3: branch roles open their own branch's archive to find and print what they issued (idempotent).
+        (require database_path('migrations/2027_02_20_000001_grant_documents_archive_to_branch_roles.php'))->up();
         // Feature 008: the 12 reports.* permissions and their default role grants (idempotent).
         (require database_path('migrations/2027_01_15_000004_add_reports_permissions.php'))->up();
         // Attendance edit after an absence warning: the permission and its two role grants (idempotent).

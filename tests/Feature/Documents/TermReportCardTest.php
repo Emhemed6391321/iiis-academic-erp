@@ -145,7 +145,7 @@ class TermReportCardTest extends MarksTestCase
         $this->assertSame('VALID', $doc->status);
         $this->assertCount(count($names), $payload['rows']);
         $this->assertSame(['ممتاز'], array_values(array_unique(array_column($payload['rows'], 'grade'))));
-        $this->assertSame('100.00', $payload['totals']['percentage']);
+        $this->assertSame('100', $payload['totals']['percentage']);
         $this->assertArrayNotHasKey('result', $payload['totals']);
 
         $this->assertStringContainsString('صحيفة الفصل الدراسي الأول', $bytes);
@@ -154,7 +154,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringContainsString('النجاح والرسوب يُحددان في نهاية العام', $bytes);
         $this->assertStringContainsString('data-signature="approved_by"', $bytes);
         $this->assertTrue($payload['card']['show_total']);
-        $this->assertSame(2, substr_count($bytes, '<th>المجموع</th>'), 'the total column and the totals row');
+        $this->assertSame(1, substr_count($bytes, '<th>المجموع</th>'), 'the total column');
+        $this->assertStringContainsString('المجموع الكلي', $bytes);
         $this->assertStringNotContainsString('ناجح', $bytes);
         $this->assertStringNotContainsString('راسب', $bytes);
     }
@@ -288,7 +289,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertTrue($payload['card']['show_coursework']);
         $this->assertFalse($payload['card']['show_exam']);
         $this->assertFalse($payload['card']['show_total'], 'with one column the total would repeat it');
-        $this->assertSame(1, substr_count($bytes, '<th>المجموع</th>'), 'only the totals row');
+        $this->assertSame(0, substr_count($bytes, '<th>المجموع</th>'), 'no total column, only the totals row');
+        $this->assertStringContainsString('colspan="2" class="c">المجموع الكلي', $bytes);
         $this->assertStringContainsString('صحيفة الفترة الأولى', $bytes);
         $this->assertStringContainsString('أعمال الفترة', $bytes);
         $this->assertStringNotContainsString('امتحان الفترة', $bytes);
@@ -314,7 +316,7 @@ class TermReportCardTest extends MarksTestCase
         [, $bytes, $payload] = $this->issue($e, 'P1_REPORT_CARD');
         $row = collect($payload['rows'])->firstWhere('subject', $split[0]);
 
-        $this->assertSame(['6.00', '10.00', '16.00', '16.00', 'ممتاز'], [$row['coursework'], $row['exam'], $row['total'], $row['max'], $row['grade']]);
+        $this->assertSame(['6', '10', '16', '16', 'ممتاز'], [$row['coursework'], $row['exam'], $row['total'], $row['max'], $row['grade']]);
         $this->assertTrue($payload['card']['show_exam']);
         $this->assertStringContainsString('امتحان الفترة', $bytes);
         $this->assertCount(count($names), $payload['rows']);
@@ -336,5 +338,15 @@ class TermReportCardTest extends MarksTestCase
         $e = $this->enrollmentFor($this->branchB);
 
         $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJsonValidationErrors('student_id');
+    }
+
+    public function test_marks_print_without_trailing_zeros_and_rows_fill_the_page(): void
+    {
+        $fmt = new \ReflectionMethod(\App\Services\Documents\Payloads\TermReportCard::class, 'fmt');
+        $card = app(\App\Services\Documents\Payloads\TermReportCard::class);
+        $this->assertSame(['12', '12.5', '12.25', '0'], [$fmt->invoke($card, 1200), $fmt->invoke($card, 1250), $fmt->invoke($card, 1225), $fmt->invoke($card, 0)]);
+        $this->assertSame('7.2', \App\Services\Documents\Payloads\TermReportCard::rowHeight(12));
+        $this->assertSame('9.5', \App\Services\Documents\Payloads\TermReportCard::rowHeight(4), 'few subjects: rows stop growing');
+        $this->assertSame('5.2', \App\Services\Documents\Payloads\TermReportCard::rowHeight(20), 'many subjects: rows stop shrinking');
     }
 }

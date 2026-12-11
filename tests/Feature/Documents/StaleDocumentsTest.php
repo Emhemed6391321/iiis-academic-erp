@@ -45,7 +45,7 @@ class StaleDocumentsTest extends ArchiveTestCase
 
         $r = $this->actingAs($this->dir())->getJson('/api/v1/documents/stale')->assertOk();
         $this->assertSame([$doc->id], array_column($r->json('data'), 'id'));
-        $this->actingAs($this->issuer())->getJson('/api/v1/documents/stale')->assertStatus(403);
+        $this->actingAs($this->userWithRole('branch_registrar', $this->branchA))->getJson('/api/v1/documents/stale')->assertStatus(403);
     }
 
     public function test_stale_list_is_paged_with_total_and_capped_per_page(): void

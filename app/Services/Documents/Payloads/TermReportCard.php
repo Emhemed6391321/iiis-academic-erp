@@ -50,7 +50,15 @@ class TermReportCard
             // The total column prints only with both columns: with one of them it would repeat that column.
             'show_total' => true,
             'note' => "تبيّن هذه الصحيفة مستوى الطالب في {$name}. النجاح والرسوب يُحددان في نهاية العام.",
+            'row_height' => self::rowHeight(12),
+            'total_span' => 4,
         ];
+    }
+
+    /** Height of a subject row in mm, so the card fills one A4 page whatever the number of subjects (about 86 mm for all rows). */
+    public static function rowHeight(int $rows): string
+    {
+        return number_format(max(5.2, min(9.5, 86 / max(1, $rows))), 1, '.', '');
     }
 
     /**
@@ -123,11 +131,15 @@ class TermReportCard
                 'max' => $this->fmt($max),
                 'grade' => $special ?? $this->grade($snapshot->policy, $total, $max),
             ];
+            $rows[array_key_last($rows)]['follow_up'] = $rows[array_key_last($rows)]['grade'] === self::FOLLOW_UP;
         }
 
         $card['show_coursework'] = $anyCoursework;
         $card['show_exam'] = $anyExam;
         $card['show_total'] = $anyCoursework && $anyExam;
+        $card['row_height'] = self::rowHeight(count($rows));
+        // the totals row: its label spans the columns before the total (the single mark column holds the sum when there is no total column)
+        $card['total_span'] = $card['show_total'] ? 4 : 2;
 
         return [
             'applicable' => $rows !== [] || $missing !== [],
@@ -137,7 +149,7 @@ class TermReportCard
             'totals' => [
                 'mark' => $this->fmt($sum),
                 'max' => $this->fmt($sumMax),
-                'percentage' => $sumMax > 0 ? number_format($sum * 100 / $sumMax, 2, '.', '') : '',
+                'percentage' => $sumMax > 0 ? (string) (int) round($sum * 100 / $sumMax) : '',
             ],
             'card' => $card,
         ];
@@ -208,8 +220,9 @@ class TermReportCard
         return self::LABELS[$cell['status']] ?? $this->fmt($this->hundredths($cell['value']));
     }
 
+    /** A mark without trailing zeros: 12.00 reads 12 and 12.50 reads 12.5; a parent has no use for the fraction digits. */
     private function fmt(int $h): string
     {
-        return number_format($h / 100, 2, '.', '');
+        return rtrim(rtrim(number_format($h / 100, 2, '.', ''), '0'), '.');
     }
 }

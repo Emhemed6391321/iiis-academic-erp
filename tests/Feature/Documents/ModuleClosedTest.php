@@ -50,7 +50,8 @@ class ModuleClosedTest extends DocumentsTestCase
     {
         $this->openModule();
         $this->actingAs($this->userWithRole('branch_registrar', $this->branchA))->getJson('/api/v1/documents/types')->assertForbidden();
-        $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->getJson('/api/v1/documents/stale')->assertForbidden();
+        $this->actingAs($this->userWithRole('branch_registrar', $this->branchA))->getJson('/api/v1/documents/stale')->assertForbidden();
+        $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->getJson('/api/v1/documents/stale')->assertOk();
         $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->getJson('/api/v1/documents/types')->assertOk();
     }
 

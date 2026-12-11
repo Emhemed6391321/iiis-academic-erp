@@ -70,8 +70,9 @@ class DualApprovalTest extends ArchiveTestCase
         $this->assertEqualsCanonicalizing([$a, $b], $ids);
         $this->assertNotContains($plain, $ids);
 
-        // a branch officer holds no archive-listing permission at all
-        $this->actingAs($this->issuer())->getJson('/api/v1/documents?status=PENDING_CENTRAL')->assertStatus(403);
+        // a branch officer lists its own branch only (2.18.3); a role without the archive permission is refused
+        $this->assertNotContains($b, array_column($this->actingAs($this->issuer())->getJson('/api/v1/documents?status=PENDING_CENTRAL')->assertOk()->json('data'), 'id'));
+        $this->actingAs($this->userWithRole('branch_registrar', $this->branchA))->getJson('/api/v1/documents?status=PENDING_CENTRAL')->assertStatus(403);
     }
 
     public function test_dual_approval_applies_to_no_other_type(): void

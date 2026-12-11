@@ -165,8 +165,9 @@ class MigrationsTest extends DocumentsTestCase
         $all = self::PERMISSIONS;
         sort($all);
         $this->assertSame($all, $holds('super_admin'));
-        $this->assertSame(['documents.issue_branch', 'documents.reprint'], $holds('branch_manager'));
-        $this->assertSame(['documents.issue_branch', 'documents.reprint'], $holds('branch_exams_officer'));
+        // 2.18.3 (2027_02_20_000001) added the archive to both branch roles
+        $this->assertSame(['documents.archive.view', 'documents.issue_branch', 'documents.reprint'], $holds('branch_manager'));
+        $this->assertSame(['documents.archive.view', 'documents.issue_branch', 'documents.reprint'], $holds('branch_exams_officer'));
         $this->assertSame(['documents.archive.view', 'documents.issue_branch', 'documents.issue_central', 'documents.reissue', 'documents.reprint'], $holds('hq_documents_unit_head'));
         $this->assertSame(['documents.approve_central', 'documents.archive.view', 'documents.revoke', 'documents.templates.manage'], $holds('hq_studies_exams_office_director'));
         $this->assertSame([], $holds('hq_it_office'));
