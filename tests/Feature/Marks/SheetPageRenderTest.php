@@ -45,7 +45,7 @@ class SheetPageRenderTest extends MarksTestCase
             $this->assertStringContainsString($text, $html);
         }
         $this->assertStringContainsString('id="marks-grid"', $html);
-        $this->assertStringContainsString('اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.', $html);
+        $this->assertStringContainsString('اختصارات: غ = غائب بلا عذر، ع = غائب بعذر، غش = غش.', $html);
         $this->assertStringContainsString("'غش': 'CHEATING', 'ع': 'ABSENT_EXCUSED'", $html);
         $this->assertStringContainsString("codes['غ'] = 'ABSENT_UNEXCUSED'", $html);
         $this->assertStringContainsString('x-for="cell in visibleCells()"', $html);

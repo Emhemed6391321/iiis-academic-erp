@@ -15,7 +15,7 @@ use InvalidArgumentException;
  */
 final class RuleSetResolver
 {
-    public const COMPONENTS = ['COURSEWORK', 'EXAM', 'TOTAL', 'PERIOD'];
+    public const COMPONENTS = ['COURSEWORK', 'EXAM', 'TOTAL', 'PERIOD', 'PERIOD_EXAM'];
 
     /** Sheets of these periods are always approved centrally, whatever the year policy lists (INTEGRATION 4.2). */
     private const ALWAYS_CENTRAL_PERIOD_KEYS = ['DIPLOMA_FINAL', 'SECOND_ROUND_DIPLOMA'];
@@ -25,6 +25,7 @@ final class RuleSetResolver
         'S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'],
         'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam'],
         'P1_COURSEWORK' => ['P1', 'coursework'], 'P2_COURSEWORK' => ['P2', 'coursework'],
+        'P1_EXAM' => ['P1', 'exam'], 'P2_EXAM' => ['P2', 'exam'],
         'DIPLOMA_FINAL' => ['FINAL', 'exam'],
     ];
 
@@ -82,6 +83,14 @@ final class RuleSetResolver
             return null;
         }
 
+        // The exam of a periodic assessment (grade 3) exists only when the rule gives its period an exam cap; without one the
+        // period is a single mark and the exam sheet holds nobody (a cap of 0 means the field does not exist).
+        if ($component === 'PERIOD_EXAM') {
+            $periodTerm = $this->termOf($rule, $periodKey);
+
+            return new MarkLimits($periodTerm !== null && $periodTerm[1] === 'exam' ? (int) ($periodTerm[0]->maxExam ?? 0) : 0);
+        }
+
         // A sheet of one term is bounded by that term's cap (the engine refuses a mark above it), not by the whole-year cap.
         $term = $secondRound ? null : $this->termOf($rule, $periodKey);
         if ($term !== null) {
@@ -98,6 +107,7 @@ final class RuleSetResolver
             'COURSEWORK' => new MarkLimits($rule->maxCoursework),
             // M-6: the cap of one periodic assessment; until the head of studies sets it, the coursework maximum bounds the cell
             'PERIOD' => new MarkLimits($rule->maxPeriod ?? $rule->maxCoursework),
+            'PERIOD_EXAM' => new MarkLimits(0),
             'EXAM' => $secondRound
                 ? new MarkLimits($rule->secondRoundMaxExam ?? $rule->maxExam, $rule->secondRoundExamMin ?? $this->examMinimum($rule))
                 : new MarkLimits($rule->maxExam, $this->examMinimum($rule)),

@@ -264,17 +264,7 @@
                     </select>
                 </label>
 
-                <label class="text-xs font-bold space-y-1.5" x-show="documentType === 'TRANSFER_PASS_FORM'">
-                    <span class="block text-[#14268d] dark:text-sky-300">الفترة (نهاية العام / الفصل الأول)</span>
-                    <select x-model="term" @change="preflight()" data-od-term
-                            class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2b78a5]/40"
-                            :class="darkMode ? 'bg-sky-950/40 border-sky-700 text-sky-100' : 'bg-sky-50/70 border-sky-300 text-[#14268d]'">
-                        <option value="YEAR">نهاية العام</option>
-                        <option value="S1">الفصل الأول</option>
-                    </select>
-                </label>
-
-                <label class="text-xs font-bold space-y-1.5">
+                <label class="text-xs font-bold space-y-1.5" x-show="!isReportCard(documentType)">
                     <span class="block text-slate-600 dark:text-slate-300">الدور</span>
                     <select x-model="round" @change="preflight()" data-od-round
                             class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2b78a5]/40"
@@ -296,10 +286,10 @@
                 </label>
             </div>
 
-            <div x-show="documentType === 'TRANSFER_PASS_FORM' && term === 'S1'"
+            <div x-show="isReportCard(documentType)" data-od-card-note
                  class="rounded-xl border px-3.5 py-2.5 text-[11.5px] font-bold"
                  :class="darkMode ? 'border-sky-800/60 bg-sky-950/30 text-sky-200' : 'border-sky-200 bg-sky-50 text-sky-900'">
-                وثيقة الفصل الدراسي الأول متاحة لطلاب السنتين الأولى والثانية فور اعتماد كشوف الفصل الأول من الفرع، دون انتظار نتيجة نهاية العام.
+                تصدر الصحيفة بعد اعتماد كشوف الفرع، وفيها تقدير كل مقرر دون ناجح أو راسب.
             </div>
 
             {{-- Preflight feedback --}}
@@ -376,15 +366,7 @@
                     </select>
                 </label>
 
-                <label class="text-xs font-bold space-y-1.5" x-show="batch.type === 'TRANSFER_PASS_FORM'">
-                    <span class="block text-[#14268d] dark:text-sky-300">الفترة</span>
-                    <select x-model="batch.term" data-od-batch-term class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-sky-950/40 border-sky-700 text-sky-100' : 'bg-sky-50/70 border-sky-300 text-[#14268d]'">
-                        <option value="YEAR">نهاية العام</option>
-                        <option value="S1">الفصل الأول</option>
-                    </select>
-                </label>
-
-                <label class="text-xs font-bold space-y-1.5">
+                <label class="text-xs font-bold space-y-1.5" x-show="!isReportCard(batch.type)">
                     <span class="block text-slate-600 dark:text-slate-300">الدور</span>
                     <select x-model="batch.round" data-od-batch-round class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
                         <option value="FIRST">الدور الأول</option>

@@ -53,8 +53,10 @@ class MarkSheet extends Model
     public const COMPONENT_COURSEWORK = 'COURSEWORK';
     public const COMPONENT_EXAM = 'EXAM';
     public const COMPONENT_PERIOD = 'PERIOD';
+    /** The exam of a periodic assessment of grade 3 (counted inside the year coursework). */
+    public const COMPONENT_PERIOD_EXAM = 'PERIOD_EXAM';
     public const COMPONENT_DIPLOMA_EXAM = 'DIPLOMA_EXAM';
-    public const COMPONENTS = [self::COMPONENT_COURSEWORK, self::COMPONENT_EXAM, self::COMPONENT_PERIOD, self::COMPONENT_DIPLOMA_EXAM];
+    public const COMPONENTS = [self::COMPONENT_COURSEWORK, self::COMPONENT_EXAM, self::COMPONENT_PERIOD, self::COMPONENT_PERIOD_EXAM, self::COMPONENT_DIPLOMA_EXAM];
 
     protected $table = 'mark_sheets';
 

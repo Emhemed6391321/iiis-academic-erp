@@ -199,7 +199,7 @@
             'academic-structure-rules': { bucket: 'primary', order: 1, step: '01', desc: 'تهيئة الأعوام الدراسية، فترات التقييم، المقررات، وحزم القواعد والقيود السنوية.' },
             'marks-entry':              { bucket: 'primary', order: 2, step: '02', desc: 'أرقام الجلوس والأرقام السرية، فتح كشوف الرصد، الاعتماد، وطلبات فك الاعتماد.' },
             'results-rollover':         { bucket: 'primary', order: 3, step: '03', desc: 'احتساب النتائج، الدور الثاني، الإعلان والاعتماد المركزي، التظلمات، والترفيع.' },
-            'official-documents':       { bucket: 'compact', order: 4, step: '04', featured: true, desc: 'إصدار الوثائق الفردية والجماعية، وثيقة الفصل الأول، الكشوف التشغيلية، الأرشيف، والقوالب.' },
+            'official-documents':       { bucket: 'compact', order: 4, step: '04', featured: true, desc: 'إصدار الوثائق الفردية والجماعية، صحيفة الفصل الأول والفترة الأولى، الكشوف التشغيلية، الأرشيف، والقوالب.' },
             'reports':                  { bucket: 'compact', order: 5, step: '05', desc: 'النظرة العامة، نسب النجاح، كشوف الناجحين والراسبين، والتقارير الدورية.' },
             'curriculum':               { bucket: 'compact', order: 6, step: '',   desc: 'إدارة المناهج والمقررات الدراسية والمراحل والشُعب والأقسام العلمية.' },
             'historical-import':        { bucket: 'compact', order: 7, step: '',   desc: 'استيراد ومراجعة السجلات والدرجات التاريخية للأعوام الدراسية السابقة.' }

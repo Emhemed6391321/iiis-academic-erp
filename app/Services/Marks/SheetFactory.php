@@ -39,6 +39,8 @@ class SheetFactory
         'S2_COURSEWORK' => MarkSheet::COMPONENT_COURSEWORK,
         'P1_COURSEWORK' => MarkSheet::COMPONENT_PERIOD,
         'P2_COURSEWORK' => MarkSheet::COMPONENT_PERIOD,
+        'P1_EXAM' => MarkSheet::COMPONENT_PERIOD_EXAM,
+        'P2_EXAM' => MarkSheet::COMPONENT_PERIOD_EXAM,
         'S1_EXAM' => MarkSheet::COMPONENT_EXAM,
         'S2_EXAM' => MarkSheet::COMPONENT_EXAM,
         'SECOND_ROUND' => MarkSheet::COMPONENT_EXAM,
@@ -46,8 +48,12 @@ class SheetFactory
         'SECOND_ROUND_DIPLOMA' => MarkSheet::COMPONENT_DIPLOMA_EXAM,
     ];
 
+    public const NO_PERIOD_EXAM = 'قواعد هذا المقرر لا تحدد درجة لامتحان الفترة. حدّدها في «تعديل القواعد» ثم انشر القواعد.';
+
+    public const WORK_SHEET_OLD_LIMITS = 'كشف أعمال هذه الفترة رُصد قبل تقسيم درجتها إلى أعمال وامتحان. أفرغ درجاته (بعد فك اعتماده إن كان معتمداً) ثم افتح كشف الامتحان.';
+
     /** Components that belong to the third (diploma) level only; the others belong to levels 1 and 2. */
-    private const LEVEL_THREE_COMPONENTS = [MarkSheet::COMPONENT_PERIOD, MarkSheet::COMPONENT_DIPLOMA_EXAM];
+    private const LEVEL_THREE_COMPONENTS = [MarkSheet::COMPONENT_PERIOD, MarkSheet::COMPONENT_PERIOD_EXAM, MarkSheet::COMPONENT_DIPLOMA_EXAM];
 
     public function __construct(
         private readonly RuleSetResolver $rules,
@@ -80,7 +86,7 @@ class SheetFactory
         $isThree = (int) $level->level_order === 3;
         if ($isThree !== in_array($component, self::LEVEL_THREE_COMPONENTS, true)) {
             throw new InvalidMarkInput($isThree
-                ? 'الصف الثالث يُرصد بالفترتين وامتحان الدبلوم فقط.'
+                ? 'السنة الثالثة تُرصد بالفترتين وامتحان الدبلوم فقط.'
                 : 'الصفان الأول والثاني يُرصدان بأعمال الفصل وامتحانه فقط.');
         }
 
@@ -111,6 +117,9 @@ class SheetFactory
         $version = $this->rules->effectiveVersion($key->academicYearId)
             ?? throw new InvalidMarkInput('لا توجد حزمة قواعد منشورة لهذا العام الدراسي، فلا يمكن فتح كشف.', InvalidMarkInput::VALIDATION, ['rule_set' => 'missing']);
         $snapshot = $this->rules->snapshotOf($version);
+        if ($component === MarkSheet::COMPONENT_PERIOD_EXAM && ! $this->hasPeriodExam($snapshot, (int) $level->level_order, $key)) {
+            throw new InvalidMarkInput(self::NO_PERIOD_EXAM, InvalidMarkInput::VALIDATION, ['period_exam' => 'missing']);
+        }
 
         try {
             return BusyRetry::run(fn () => DB::transaction(function () use ($actor, $key, $data, $component, $level, $version, $snapshot): array {
@@ -118,6 +127,9 @@ class SheetFactory
                     return [$existing, false];
                 }
                 $this->gate->assertOpen($key->periodKey, $key->branchId, $key->academicYearId, (int) $level->level_order, $actor);
+                if ($component === MarkSheet::COMPONENT_PERIOD_EXAM) {
+                    $this->alignPeriodWork($key, $version, $snapshot, $actor);
+                }
 
                 $sheet = MarkSheet::withoutGlobalScopes()->create([
                     'branch_id' => $key->branchId,
@@ -275,6 +287,68 @@ class SheetFactory
         })->values();
     }
 
+    /** Whether any enrollment type of the subject has a period-exam mark in this period (grade 3, set per subject in the rules). */
+    private function hasPeriodExam($snapshot, int $levelOrder, MarkSheetKey $key): bool
+    {
+        foreach ($snapshot->rules[$levelOrder][$key->subjectId] ?? [] as $type => $rule) {
+            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, (string) $type, 'PERIOD_EXAM', false, $key->periodKey);
+            if ($limits !== null && $limits->max > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A period split into work and exam needs both sheets on the same rules. The work sheet of the period may have been opened
+     * before the split, with the whole period mark as its cap. While nothing is entered in it, it takes the limits of the version
+     * the exam sheet opens on (audited); once it holds marks it is left untouched and the exam sheet is refused, so a period is
+     * never marked over its share. A work sheet whose limits already match is left as it is.
+     *
+     * @throws InvalidMarkInput
+     */
+    private function alignPeriodWork(MarkSheetKey $key, RuleSetVersion $version, $snapshot, User $actor): void
+    {
+        $workPeriod = str_replace('_EXAM', '_COURSEWORK', $key->periodKey);
+        $work = $this->find(new MarkSheetKey($key->branchId, $key->academicYearId, $key->studyLevelId, $key->subjectId, $workPeriod, $key->round));
+        if ($work === null || (int) $work->rule_set_version_id === (int) $version->id) {
+            return;
+        }
+        $marks = Mark::withoutGlobalScopes()->where('mark_sheet_id', $work->id)->get();
+        $types = StudentEnrollment::withoutGlobalScopes()->whereIn('id', $marks->pluck('enrollment_id')->all())->pluck('enrollment_type', 'id');
+        $changes = [];
+        foreach ($marks as $mark) {
+            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, (string) ($types[$mark->enrollment_id] ?? 'REGULAR'), 'PERIOD', false, $workPeriod);
+            $max = $limits !== null ? self::money($limits->max) : null;
+            if ($max !== ($mark->max_value !== null ? number_format((float) $mark->max_value, 2, '.', '') : null)) {
+                $changes[$mark->id] = ['max_value' => $max, 'min_value' => $limits?->min !== null ? self::money($limits->min) : null, 'is_required' => (bool) $mark->is_required && $limits !== null && $limits->max > 0];
+            }
+        }
+        $open = in_array($work->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $work->source === MarkSheet::SOURCE_ENTRY;
+        if (! $open || $marks->contains(fn (Mark $m) => $m->entry_status !== Mark::EMPTY)) {
+            if ($changes === []) {
+                return;
+            }
+            throw new InvalidMarkInput(self::WORK_SHEET_OLD_LIMITS, InvalidMarkInput::VALIDATION, ['period_work' => 'old_limits']);
+        }
+        // an untouched open sheet follows the new version even with no student yet: late enrollments are seeded from the sheet's version
+
+        foreach ($changes as $markId => $fields) {
+            Mark::withoutGlobalScopes()->whereKey($markId)->update($fields + ['version' => DB::raw('version + 1'), 'updated_at' => now()]);
+        }
+        MarkSheet::withoutGlobalScopes()->whereKey($work->id)->update(['rule_set_version_id' => $version->id, 'updated_at' => now()]);
+        $this->auditor->record(new AuditRecord(
+            eventType: 'SHEET_LIMITS_REFRESHED',
+            entityType: 'mark_sheet',
+            entityId: "sheet:{$work->id}",
+            old: ['rule_set_version_id' => (int) $work->rule_set_version_id],
+            new: ['rule_set_version_id' => (int) $version->id, 'marks' => count($changes)],
+            actorId: $actor->id,
+            branchId: $work->branch_id,
+        ));
+    }
+
     private function find(MarkSheetKey $key): ?MarkSheet
     {
         return MarkSheet::withoutGlobalScopes()
@@ -330,6 +404,7 @@ class SheetFactory
         return match ($sheetComponent) {
             MarkSheet::COMPONENT_COURSEWORK => 'COURSEWORK',
             MarkSheet::COMPONENT_PERIOD => 'PERIOD',
+            MarkSheet::COMPONENT_PERIOD_EXAM => 'PERIOD_EXAM',
             default => 'EXAM',
         };
     }

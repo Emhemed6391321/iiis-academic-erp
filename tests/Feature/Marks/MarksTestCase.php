@@ -35,7 +35,7 @@ abstract class MarksTestCase extends AcademicTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // A freshly created year carries the ten provisioned (disabled) assessment periods; historical years have none.
+        // A freshly created year carries the twelve provisioned (disabled) assessment periods; historical years have none.
         $this->actingAs($this->superAdmin());
         $this->yearId = app(AcademicYearLifecycleService::class)->create([
             'code' => '2031-2032', 'name' => 'عام 2031-2032', 'start_date' => '2031-09-01', 'end_date' => '2032-06-30',

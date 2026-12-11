@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\AcademicTestCase;
 
-/** T058 / research R7: the ten period keys live beside the legacy window types; window_type is never modified. */
+/** T058 / research R7: the twelve period keys live beside the legacy window types; window_type is never modified. */
 class OperationalWindowCoexistenceTest extends AcademicTestCase
 {
     private function migration(): object
@@ -120,7 +120,7 @@ class OperationalWindowCoexistenceTest extends AcademicTestCase
         $created = OperationalWindow::provisionPeriodsForYear($year);
 
         $this->assertNotContains('S1_EXAM', $created);
-        $this->assertSame(9, count($created));
+        $this->assertSame(count(OperationalWindow::PERIOD_KEYS) - 1, count($created));
         $this->assertSame(1, OperationalWindow::where('academic_year_id', $year)->where('period_key', 'S1_EXAM')->count());
         $this->assertSame('S1_EXAM', OperationalWindow::find($legacy)->period_key);
         $this->assertSame([], OperationalWindow::provisionPeriodsForYear($year), 'second call creates nothing');

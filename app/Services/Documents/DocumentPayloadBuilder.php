@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Services\AdminSettingsService;
 use App\Services\Documents\Payloads\PassFormPayload;
+use App\Services\Documents\Payloads\TermReportCard;
 use App\Services\Results\ResultLabels;
 use App\Support\Documents\HijriDate;
 use Carbon\CarbonInterface;
@@ -100,10 +101,10 @@ class DocumentPayloadBuilder
             'footer' => ['text' => (string) ($config['footer_text'] ?? '')],
         ];
 
-        if (in_array($type->code, self::RESULT_TYPES, true) && $enrollment !== null) {
-            $payload = $term === 'S1'
-                ? $this->withFirstSemester($payload, $enrollment)
-                : $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
+        if (isset(TermReportCard::TERMS[$type->code])) {
+            $payload = $this->withReportCard($payload, $enrollment, TermReportCard::TERMS[$type->code]);
+        } elseif (in_array($type->code, self::RESULT_TYPES, true) && $enrollment !== null) {
+            $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
         }
 
         return $payload;
@@ -119,14 +120,22 @@ class DocumentPayloadBuilder
         return trim(rtrim(trim(str_replace('{branch_name}', '', $template)), ' -'));
     }
 
-    /** @param  array<string, mixed>  $payload */
-    private function withFirstSemester(array $payload, StudentEnrollment $enrollment): array
+    /**
+     * The report card of a term: grades per subject from the approved sheets, never a pass or a fail. Without an enrollment (the
+     * template preview) only the printed words of the term are filled.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function withReportCard(array $payload, ?StudentEnrollment $enrollment, string $term): array
     {
-        $part = app(Payloads\FirstSemesterResult::class)->compute($enrollment);
-        $payload['doc']['term'] = 'S1';
-        $payload['doc']['title'] = 'وثيقة نجاح - الفصل الدراسي الأول';
-        $payload['rows'] = $part['rows'];
-        $payload['totals'] = ['result' => $part['all_passed'] ? 'ناجح في الفصل الأول' : ''];
+        $payload['card'] = TermReportCard::card($term);
+        $payload['totals'] = ['mark' => '', 'max' => '', 'percentage' => ''];
+        if ($enrollment !== null) {
+            $part = app(TermReportCard::class)->compute($enrollment, $term);
+            $payload['card'] = $part['card'];
+            $payload['rows'] = $part['rows'];
+            $payload['totals'] = $part['totals'] ?: $payload['totals'];
+        }
 
         return $payload;
     }

@@ -45,6 +45,7 @@ class BulkSheetService
 
         $created = $existing = 0;
         $refused = [];
+        $workCause = false;
         foreach ($subjects as $subject) {
             try {
                 [, $new] = $this->factory->open($actor, $branchId, [
@@ -52,12 +53,21 @@ class BulkSheetService
                 ]);
                 $new ? $created++ : $existing++;
             } catch (InvalidMarkInput|PeriodClosedException $e) {
-                // a failure before anything opened is a request-wide cause (closed period, legacy or closed year): refuse it whole
-                if ($created + $existing === 0) {
+                // a failure before anything opened is a request-wide cause (closed period, legacy or closed year): refuse it whole.
+                // A subject without a period exam is its own cause: the other subjects of the level still open.
+                $ownCause = $e instanceof InvalidMarkInput && (isset($e->errors['period_exam']) || isset($e->errors['period_work']));
+                $workCause = $workCause || ($e instanceof InvalidMarkInput && isset($e->errors['period_work']));
+                if ($created + $existing === 0 && ! $ownCause) {
                     throw $e;
                 }
                 $refused[] = ['subject_id' => $subject->id, 'subject_name' => $subject->nameIn($yearId), 'message' => $e->getMessage()];
             }
+        }
+        if ($created + $existing === 0 && $refused !== [] && $workCause) {
+            throw new InvalidMarkInput(SheetFactory::WORK_SHEET_OLD_LIMITS, InvalidMarkInput::VALIDATION, ['period_work' => 'old_limits']);
+        }
+        if ($created + $existing === 0 && $refused !== []) {
+            throw new InvalidMarkInput('قواعد هذه المرحلة لا تحدد درجة لامتحان الفترة. حدّدها في «تعديل القواعد» ثم انشر القواعد.', InvalidMarkInput::VALIDATION, ['period_exam' => 'missing']);
         }
 
         return ['created' => $created, 'existing' => $existing, 'refused' => $refused];

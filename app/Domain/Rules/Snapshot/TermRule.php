@@ -7,6 +7,9 @@ use App\Domain\Rules\Support\Decimal;
 /** One period of a subject (semester, period or the final exam). Caps are hundredths or null when not capped. */
 final readonly class TermRule
 {
+    /** A periodic assessment of grade 3: its coursework and its exam both count inside the year coursework. */
+    public const KIND_PERIOD = 'PERIOD';
+
     public function __construct(
         public string $key,
         public string $kind,

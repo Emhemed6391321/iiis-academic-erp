@@ -157,6 +157,7 @@ return [
         'PERIOD_OVERRIDE_USED',
         // feature 004 US2: roster sync of an open sheet (late enrollments, exits)
         'SHEET_ROSTER_SYNCED',
+        'SHEET_LIMITS_REFRESHED',
         // feature 004 US5: the requester withdraws a pending single-cell unlock request
         'UNLOCK_CANCELLED',
         // feature 005 (results, rounds, promotion), tasks T004

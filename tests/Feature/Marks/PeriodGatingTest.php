@@ -69,7 +69,7 @@ class PeriodGatingTest extends MarksTestCase
         $this->createSheet($this->actorFor($period), $this->payloadFor($period, $level, $code))->assertStatus(201);
     }
 
-    public function test_all_ten_period_keys_are_judged_by_the_gate_and_no_assessment_period_symbol_exists(): void
+    public function test_all_twelve_period_keys_are_judged_by_the_gate_and_no_assessment_period_symbol_exists(): void
     {
         $this->readyMarks([]);
         $gate = app(MarksPeriodGate::class);
@@ -79,7 +79,7 @@ class PeriodGatingTest extends MarksTestCase
             $this->openPeriod($key);
             $this->assertTrue($gate->isOpen($key, $this->branchA->id, $this->yearId, 1), "{$key} open");
         }
-        $this->assertCount(10, OperationalWindow::PERIOD_KEYS);
+        $this->assertCount(12, OperationalWindow::PERIOD_KEYS);
 
         $this->assertFalse(class_exists('App\Models\AssessmentPeriod'));
         foreach ([app_path('Services/Marks'), app_path('Models/Marks'), app_path('Http/Controllers/Api/Marks')] as $dir) {

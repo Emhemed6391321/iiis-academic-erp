@@ -4,6 +4,7 @@ namespace App\Domain\Rules\Validation;
 
 use App\Domain\Rules\Snapshot\RuleSetSnapshot;
 use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
+use App\Domain\Rules\Snapshot\TermRule;
 
 /**
  * Validates a whole rule-set snapshot before publishing (contracts/rule-engine.md "المدقق").
@@ -112,7 +113,8 @@ final class RuleSetValidator
                 ? 'القيمة لا يجوز أن تكون سالبة.' : 'حد الفترة الدورية يتجاوز كبرى أعمال السنة.');
         }
         // M-6: grade-3 subjects that carry coursework need a period cap; until it is set cells fall back to the coursework maximum
-        if ($r->level === $topLevel && $r->maxPeriod === null && $r->maxCoursework > 0) {
+        $periodsCapped = array_filter($r->terms, fn ($t) => $t->kind === TermRule::KIND_PERIOD && $t->maxCoursework !== null) !== [];
+        if ($r->level === $topLevel && $r->maxPeriod === null && $r->maxCoursework > 0 && ! $periodsCapped) {
             $out[] = new Violation(Violation::WARNING, "{$path}.max_period", 'PERIOD_CAP_MISSING', 'لم يُحدَّد حد الفترة الدورية؛ يُستعمل مؤقتاً الحد الأقصى لأعمال السنة.');
         }
 
@@ -148,10 +150,15 @@ final class RuleSetValidator
     private function termFindings(SubjectRuleSnapshot $r, string $path): array
     {
         $out = [];
+        // The exam of a periodic assessment (grade 3) is part of the year coursework, so its cap is counted on that side.
+        $isPeriod = fn ($t) => $t->kind === TermRule::KIND_PERIOD;
+        $coursework = array_map(fn ($t) => $isPeriod($t) && $t->maxExam !== null ? ($t->maxCoursework ?? 0) + $t->maxExam : $t->maxCoursework, $r->terms);
+        $exam = array_map(fn ($t) => $t->maxExam, array_values(array_filter($r->terms, fn ($t) => ! $isPeriod($t))));
         $checks = [
-            ['coursework', array_map(fn ($t) => $t->maxCoursework, $r->terms), $r->maxCoursework],
-            ['exam', array_map(fn ($t) => $t->maxExam, $r->terms), $r->maxExam],
+            ['coursework', $coursework, $r->maxCoursework],
+            ['exam', $exam, $r->maxExam],
         ];
+        $periodic = array_filter($r->terms, $isPeriod) !== [];
         foreach ($checks as [$label, $caps, $max]) {
             $set = array_values(array_filter($caps, fn ($v) => $v !== null));
             if ($set === []) {
@@ -159,7 +166,27 @@ final class RuleSetValidator
             }
             $complete = count($set) === count($caps);
             if (array_sum($set) > $max || ($complete && array_sum($set) !== $max)) {
-                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$label}", 'TERMS_SUM_MISMATCH', 'مجموع سقوف الفترات لا يطابق كبرى المقرر.');
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$label}", 'TERMS_SUM_MISMATCH', $periodic && $label === 'coursework'
+                    ? 'مجموع درجات الفترات (أعمالاً وامتحاناً) يجب أن يساوي كبرى أعمال السنة.'
+                    : 'مجموع سقوف الفترات لا يطابق كبرى المقرر.');
+            }
+        }
+
+        // Grade 3: once every period states its marks (coursework, and an exam when it has one), the periods together make the year coursework.
+        $periods = array_values(array_filter($r->terms, $isPeriod));
+        foreach ($periods as $t) {
+            if (($t->maxExam ?? 0) < 0 || ($t->maxCoursework ?? 0) < 0) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$t->key}", 'NEGATIVE_VALUE', 'القيمة لا يجوز أن تكون سالبة.');
+            }
+            if ($t->maxExam !== null && $t->maxExam > 0 && $t->maxCoursework === null) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.{$t->key}", 'PERIOD_COURSEWORK_REQUIRED', 'حدّد درجة أعمال الفترة ما دام لها امتحان (اكتب 0 إن لم تكن لها أعمال).');
+            }
+        }
+        $split = array_filter($periods, fn ($t) => $t->maxCoursework !== null);
+        if ($periods !== [] && count($split) === count($periods)) {
+            $sum = array_sum(array_map(fn ($t) => $t->maxCoursework + ($t->maxExam ?? 0), $periods));
+            if ($sum !== $r->maxCoursework && ! in_array('TERMS_SUM_MISMATCH', array_map(fn (Violation $v) => $v->code, $out), true)) {
+                $out[] = new Violation(Violation::ERROR, "{$path}.terms.coursework", 'PERIODS_SUM_MISMATCH', 'مجموع درجات الفترات (أعمالاً وامتحاناً) يجب أن يساوي كبرى أعمال السنة.');
             }
         }
 

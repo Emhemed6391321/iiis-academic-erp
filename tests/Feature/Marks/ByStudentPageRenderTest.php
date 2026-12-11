@@ -120,7 +120,7 @@ class ByStudentPageRenderTest extends MarksTestCase
 
         $this->assertNotHidden($dom, 'mode-switcher');
         $this->assertNotHidden($dom, 'group-select');
-        foreach (['بالمقرر', 'بالطالب', 'بالمجموعة', 'كل الطلبة'] as $text) {
+        foreach (['الشعبة', 'رصد طالب واحد بكل مقرراته', 'كل الطلبة'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $this->assertStringContainsString('?group=', $html);

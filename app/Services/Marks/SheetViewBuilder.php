@@ -29,6 +29,7 @@ class SheetViewBuilder
         'S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'],
         'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam'],
         'P1_COURSEWORK' => ['P1', 'coursework'], 'P2_COURSEWORK' => ['P2', 'coursework'],
+        'P1_EXAM' => ['P1', 'exam'], 'P2_EXAM' => ['P2', 'exam'],
         'DIPLOMA_FINAL' => ['FINAL', 'exam'],
     ];
 
@@ -230,7 +231,7 @@ class SheetViewBuilder
             $rule = $snapshot->rule($levelOrder, (int) $sheet->subject_id, (string) $enrollment->enrollment_type);
             foreach ($byEnrollment[$m->enrollment_id] ?? [] as $cell) {
                 [$term, $field] = self::TERM_OF_PERIOD[$siblings[$cell->mark_sheet_id]->period_key];
-                if ($rule !== null && $rule->capOf($term, $field) === 0) {
+                if ($rule !== null && ! $rule->hasCell($term, $field)) {
                     continue; // the same as the result computation: a period this enrollment type has no part in
                 }
                 if ($cell->entry_status === Mark::VALUE) {

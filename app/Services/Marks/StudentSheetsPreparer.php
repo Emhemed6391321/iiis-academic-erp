@@ -25,7 +25,7 @@ class StudentSheetsPreparer
     /** First-round periods of each level kind, in screen order. */
     private const PERIODS_LEVELS_ONE_TWO = ['S1_COURSEWORK', 'S1_EXAM', 'S2_COURSEWORK', 'S2_EXAM'];
 
-    private const PERIODS_LEVEL_THREE = ['P1_COURSEWORK', 'P2_COURSEWORK', 'DIPLOMA_FINAL'];
+    private const PERIODS_LEVEL_THREE = ['P1_COURSEWORK', 'P1_EXAM', 'P2_COURSEWORK', 'P2_EXAM', 'DIPLOMA_FINAL'];
 
     public function __construct(
         private readonly RuleSetResolver $rules,

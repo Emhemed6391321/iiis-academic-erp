@@ -1,8 +1,8 @@
 {{-- A short "how to use this page" box at the top of a studies-and-exams page. Folds; the page remembers whether the user folded it.
      @include('partials.page-guide', ['key' => 'marks.sheets', 'steps' => ['...', '...'], 'tips' => ['...']])
      steps: what to do, in order (3-6 short lines). tips: optional short notes (shortcuts, what a colour means). Plain Arabic, no English.
-     closed: true starts it folded on a daily work screen; it opens with one click and the user's choice is remembered. --}}
-<details class="page-guide" data-guide="{{ $key }}" @if (empty($closed)) open @endif>
+     It starts folded on every page; open: true starts it open. It opens with one click and the user's choice is remembered. --}}
+<details class="page-guide" data-guide="{{ $key }}" @if (! empty($open)) open @endif>
     <summary>طريقة الاستعمال</summary>
     <ol>
         @foreach ($steps as $step)

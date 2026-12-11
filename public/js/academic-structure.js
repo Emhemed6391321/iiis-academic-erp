@@ -17,7 +17,9 @@
         REGISTRATION: 'التسجيل',
         S1_COURSEWORK: 'أعمال الفصل الأول',
         P1_COURSEWORK: 'أعمال الفترة الأولى',
+        P1_EXAM: 'امتحان الفترة الأولى',
         P2_COURSEWORK: 'أعمال الفترة الثانية',
+        P2_EXAM: 'امتحان الفترة الثانية',
         S1_EXAM: 'امتحان الفصل الأول',
         S2_COURSEWORK: 'أعمال الفصل الثاني',
         S2_EXAM: 'امتحان الفصل الثاني',
@@ -128,7 +130,15 @@
         { key: 'min_mark', label: 'الدرجة الصغرى', type: 'num' },
         { key: 'max_coursework', label: 'كبرى أعمال السنة', type: 'num' },
         { key: 'max_exam', label: 'كبرى الامتحان', type: 'num' },
-        { key: 'max_period', level3: true, label: 'حد الفترة الدورية', type: 'num' },
+        { key: 'term.P1.max_coursework', type: 'term', term: 'P1', field: 'max_coursework', levels: [3], label: 'أعمال الفترة الأولى' },
+        { key: 'term.P1.max_exam', type: 'term', term: 'P1', field: 'max_exam', levels: [3], label: 'امتحان الفترة الأولى' },
+        { key: 'term.P2.max_coursework', type: 'term', term: 'P2', field: 'max_coursework', levels: [3], label: 'أعمال الفترة الثانية' },
+        { key: 'term.P2.max_exam', type: 'term', term: 'P2', field: 'max_exam', levels: [3], label: 'امتحان الفترة الثانية' },
+        { key: 'term.S1.max_coursework', type: 'term', term: 'S1', field: 'max_coursework', levels: [1, 2], label: 'أعمال الفصل الأول' },
+        { key: 'term.S1.max_exam', type: 'term', term: 'S1', field: 'max_exam', levels: [1, 2], label: 'امتحان الفصل الأول' },
+        { key: 'term.S2.max_coursework', type: 'term', term: 'S2', field: 'max_coursework', levels: [1, 2], label: 'أعمال الفصل الثاني' },
+        { key: 'term.S2.max_exam', type: 'term', term: 'S2', field: 'max_exam', levels: [1, 2], label: 'امتحان الفصل الثاني' },
+        { key: 'max_period', advanced: true, label: 'حد الفترة الدورية', type: 'num' },
         { key: 'exam_min_mode', advanced: true, label: 'نمط حد الامتحان', type: 'enum', options: [['NONE', 'بلا حد'], ['PERCENT', 'نسبة'], ['ABSOLUTE', 'قيمة مطلقة']] },
         { key: 'exam_min_percent_bp', label: 'نسبة حد الامتحان %', type: 'int', pct: true },
         { key: 'exam_min_rounding', advanced: true, label: 'تقريب الحد', type: 'enum', nullable: true, options: [['NEAREST', 'الأقرب'], ['UP', 'للأعلى'], ['DOWN', 'للأدنى'], ['NONE', 'بلا تقريب']] },
@@ -357,17 +367,45 @@
                 });
             },
             // the grid shows the everyday fields; the advanced ones (owner 2026-11-28) wait behind «عرض الحقول المتقدمة».
-            // «حد الفترة الدورية» belongs to the third year only. A hidden column that holds an error is always shown.
+            // Term cap columns show by level only. A hidden column that holds an error is always shown.
             acRuleColumns: function () {
                 var self = this, ed = this.ac.ed;
                 return RULE_COLUMNS.filter(function (c) {
+                    if (c.type === 'term') return c.levels.indexOf(Number(ed.level)) !== -1;
                     if (ed.showAdvanced) return true;
-                    if (c.level3 && Number(ed.level) === 3) return true;
-                    if (!c.advanced && !c.level3) return true;
+                    if (!c.advanced) return true;
                     return (ed.rows || []).some(function (r) { return !!self.acCellError(r, c.key); });
                 });
             },
-            acHiddenColumnCount: function () { return RULE_COLUMNS.length - this.acRuleColumns().length; },
+            acHiddenColumnCount: function () {
+                var shown = this.acRuleColumns().filter(function (c) { return c.type !== 'term'; }).length;
+                return RULE_COLUMNS.filter(function (c) { return c.type !== 'term'; }).length - shown;
+            },
+            acTermOf: function (row, key) {
+                var list = (row && row.values && row.values.terms) || [];
+                for (var i = 0; i < list.length; i++) { if (list[i].key === key) return list[i]; }
+                return null;
+            },
+            acHasTerm: function (row, c) { return !!this.acTermOf(row, c.term); },
+            acTermCap: function (row, c) {
+                var t = this.acTermOf(row, c.term);
+                if (!t || t[c.field] === null || t[c.field] === undefined) return '';
+                return t[c.field];
+            },
+            acSetTermCap: function (row, c, value) {
+                var t = this.acTermOf(row, c.term);
+                if (t) t[c.field] = value;
+            },
+            acSchemeTerms: function (scheme) {
+                function mk(key, kind, label) { return { key: key, kind: kind, label: label, max_coursework: null, max_exam: null, min_total: null, min_exam: null }; }
+                if (scheme === 'SEMESTRAL') return [mk('S1', 'SEMESTER', 'الفصل الأول'), mk('S2', 'SEMESTER', 'الفصل الثاني')];
+                if (scheme === 'PERIODS') return [mk('P1', 'PERIOD', 'الفترة الأولى'), mk('P2', 'PERIOD', 'الفترة الثانية'), mk('FINAL', 'EXAM', 'الامتحان النهائي')];
+                return [mk('Y', 'YEAR', '')];
+            },
+            acSchemeChanged: function (row, c) {
+                if (c.key !== 'term_scheme' || !row.isNew) return;
+                row.values.terms = this.acSchemeTerms(row.values.term_scheme);
+            },
             acToggleAdvanced: function () { this.ac.ed.showAdvanced = !this.ac.ed.showAdvanced; this.acSaveEditorFilter(); },
             // the exam-minimum share is stored in basis points (4000) and shown as a percent (40)
             acPctOf: function (row, key) {
@@ -1056,7 +1094,7 @@
             },
             acRowFromRule: function (level, rule) {
                 var values = {};
-                RULE_COLUMNS.forEach(function (c) { values[c.key] = rule[c.key] === undefined ? null : rule[c.key]; });
+                RULE_COLUMNS.forEach(function (c) { if (c.type === 'term') return; values[c.key] = rule[c.key] === undefined ? null : rule[c.key]; });
                 values.terms = clone(rule.terms || []);
                 values.combine_method = rule.combine_method || 'SUM_TERMS';
                 var row = {
@@ -1100,10 +1138,12 @@
                 if (!subject) return;
                 var values = {};
                 RULE_COLUMNS.forEach(function (c) {
+                    if (c.type === 'term') return;
                     values[c.key] = c.type === 'bool' ? false : (c.type === 'enum' && !c.nullable ? c.options[0][0] : null);
                 });
                 values.combine_method = 'SUM_TERMS';
-                values.terms = [{ key: 'Y', kind: 'YEAR', label: '', max_coursework: null, max_exam: null, min_total: null, min_exam: null }];
+                values.term_scheme = Number(ed.level) === 3 ? 'PERIODS' : 'SEMESTRAL';
+                values.terms = this.acSchemeTerms(values.term_scheme);
                 var row = {
                     key: ed.level + '.' + id + '.' + ed.type, level: Number(ed.level), subject_id: id, name: subject.name, official_code: subject.official_code,
                     enrollment_type: ed.type, values: values, id: null, row_version: null, isNew: true, orig: ''
@@ -1129,6 +1169,7 @@
                 var v = row.values;
                 var out = { level: Number(row.level), subject_id: Number(row.subject_id), enrollment_type: row.enrollment_type };
                 RULE_COLUMNS.forEach(function (c) {
+                    if (c.type === 'term') return;
                     var value = v[c.key];
                     if (c.type === 'num' || c.type === 'int') {
                         out[c.key] = isEmpty(value) ? null : toNumber(value);

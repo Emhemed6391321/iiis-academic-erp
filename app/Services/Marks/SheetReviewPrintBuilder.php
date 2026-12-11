@@ -25,11 +25,12 @@ class SheetReviewPrintBuilder
 
     public const PERIODS = [
         'S1_COURSEWORK' => 'أعمال الفصل الأول', 'S1_EXAM' => 'امتحان الفصل الأول', 'S2_COURSEWORK' => 'أعمال الفصل الثاني', 'S2_EXAM' => 'امتحان الفصل الثاني',
-        'P1_COURSEWORK' => 'الفترة الأولى', 'P2_COURSEWORK' => 'الفترة الثانية', 'DIPLOMA_FINAL' => 'امتحان الدبلوم', 'SECOND_ROUND' => 'الدور الثاني',
+        'P1_COURSEWORK' => 'أعمال الفترة الأولى', 'P1_EXAM' => 'امتحان الفترة الأولى', 'P2_COURSEWORK' => 'أعمال الفترة الثانية', 'P2_EXAM' => 'امتحان الفترة الثانية',
+        'DIPLOMA_FINAL' => 'امتحان الدبلوم', 'SECOND_ROUND' => 'الدور الثاني',
         'SECOND_ROUND_DIPLOMA' => 'الدور الثاني للدبلوم',
     ];
 
-    public const COMPONENTS = ['COURSEWORK' => 'أعمال السنة', 'EXAM' => 'امتحان', 'PERIOD' => 'درجة الفترة', 'DIPLOMA_EXAM' => 'امتحان الدبلوم'];
+    public const COMPONENTS = ['COURSEWORK' => 'أعمال السنة', 'EXAM' => 'امتحان', 'PERIOD' => 'أعمال الفترة', 'PERIOD_EXAM' => 'امتحان الفترة', 'DIPLOMA_EXAM' => 'امتحان الدبلوم'];
 
     public const ROUNDS = ['FIRST' => 'الدور الأول', 'SECOND' => 'الدور الثاني', 'SPECIAL' => 'امتحان خاص', 'SUPPLEMENTARY' => 'امتحان تكميلي'];
 

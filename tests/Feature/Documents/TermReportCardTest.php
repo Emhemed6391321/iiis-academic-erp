@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature\Documents;
+
+use App\Models\DocumentType;
+use App\Models\IssuedDocument;
+use App\Models\Marks\Mark;
+use App\Models\Marks\MarkSheet;
+use App\Models\RuleSetVersion;
+use App\Models\StudentEnrollment;
+use App\Services\Academic\RuleSetResolver;
+use App\Services\Academic\RuleSetVersionService;
+use App\Services\Documents\Payloads\TermReportCard;
+use App\Services\Documents\TemplatePreview;
+use App\Support\Modules\FeatureSwitch;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Marks\BuildsSheets;
+use Tests\Feature\Marks\MarksTestCase;
+
+/**
+ * The report cards of the first semester (years 1-2) and of the first period (year 3): approved sheets are enough, every subject
+ * carries a grade, a subject under half of its mark reads «يحتاج إلى متابعة», and nothing says pass or fail.
+ */
+class TermReportCardTest extends MarksTestCase
+{
+    use BuildsSheets;
+
+    private const PERIODS = ['S1' => ['S1_COURSEWORK', 'S1_EXAM'], 'P1' => ['P1_COURSEWORK', 'P1_EXAM']];
+
+    private function ready(bool $split = false): void
+    {
+        Storage::fake('issued_documents');
+        if ($split) {
+            $this->publishSplitRules();
+            $this->openMarksModule();
+        } else {
+            $this->readyMarks([]);
+        }
+        foreach (['S1_COURSEWORK', 'S1_EXAM', 'P1_COURSEWORK', 'P1_EXAM'] as $period) {
+            $this->openPeriod($period);
+        }
+        FeatureSwitch::set('official_documents', true);
+        DB::table('official_document_signatories')->where('document_code', 'transfer_pass_form')->where('slot_key', 'approved_by')
+            ->update(['custom_title_override' => 'مدير المعهد', 'custom_name_override' => 'اسم المدير']);
+    }
+
+    /** Year 3 with each period split: 6 for the work and 10 for the exam (two periods = the 32 of the year coursework). */
+    private function publishSplitRules(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $versionId = $this->draftFromFixture($this->yearId, 'y2018_plus', function (array $raw): array {
+            foreach ($raw['rules'] as &$rule) {
+                if ($rule['level'] === 3 && $rule['enrollment_type'] === 'REGULAR' && (float) $rule['max_coursework'] === 32.0) {
+                    foreach ($rule['terms'] as &$term) {
+                        if ($term['kind'] === 'PERIOD') {
+                            $term['max_coursework'] = 6;
+                            $term['max_exam'] = 10;
+                        }
+                    }
+                    unset($term);
+                }
+            }
+
+            return $raw;
+        });
+        $this->version = app(RuleSetVersionService::class)->publish(RuleSetVersion::findOrFail($versionId));
+    }
+
+    /**
+     * Opens and approves the sheets of the term for every subject that has a cell in it; the cells of $e get $share of their maximum.
+     *
+     * @return array{0: string[], 1: array<string, array<string, MarkSheet>>}
+     */
+    private function termSheets(StudentEnrollment $e, string $term, int $level, float $share = 1.0): array
+    {
+        $manager = $this->branchUser('branch_manager');
+        [$cwPeriod, $exPeriod] = self::PERIODS[$term];
+        $names = [];
+        $sheets = [];
+        foreach (app(RuleSetResolver::class)->effectiveFor($this->yearId)->subjectRules($level, 'REGULAR') as $rule) {
+            foreach (['coursework' => $cwPeriod, 'exam' => $exPeriod] as $field => $period) {
+                if (! $rule->hasCell($term, $field)) {
+                    continue;
+                }
+                $sheet = $this->sheetFor($manager, $this->sheetPayload($period, $level, (int) $rule->officialCode));
+                $max = (float) DB::table('marks')->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)->value('max_value');
+                DB::table('marks')->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)
+                    ->update(['raw_value' => round($max * $share, 2), 'entry_status' => Mark::VALUE]);
+                DB::table('mark_sheets')->where('id', $sheet->id)->update(['status' => MarkSheet::STATUS_BRANCH_APPROVED, 'requires_central' => false]);
+                $sheets[$rule->name][$period] = $sheet;
+                $names[$rule->name] = $rule->name;
+            }
+        }
+
+        return [array_values($names), $sheets];
+    }
+
+    private function body(StudentEnrollment $e, string $type = 'S1_REPORT_CARD'): array
+    {
+        return ['document_type' => $type, 'student_id' => $e->student_id, 'enrollment_id' => $e->id, 'round' => 'FIRST'];
+    }
+
+    private function officer()
+    {
+        return $this->userWithRole('branch_exams_officer', $this->branchA);
+    }
+
+    /** @return array{0: IssuedDocument, 1: string, 2: array<string, mixed>} the document, its archived bytes and its stored payload */
+    private function issue(StudentEnrollment $e, string $type = 'S1_REPORT_CARD'): array
+    {
+        $id = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e, $type))->assertStatus(201)->json('data.id');
+        $doc = IssuedDocument::withoutGlobalScopes()->findOrFail($id);
+        $payload = json_decode((string) DB::table('issued_document_snapshots')->where('issued_document_id', $id)->value('payload'), true);
+
+        return [$doc, Storage::disk('issued_documents')->get($doc->file_path), $payload];
+    }
+
+    public function test_the_two_types_are_seeded_as_branch_documents_signed_by_the_director_alone(): void
+    {
+        foreach (['S1_REPORT_CARD' => ['SRC', 'صحيفة الفصل الدراسي الأول'], 'P1_REPORT_CARD' => ['PRC', 'صحيفة الفترة الأولى']] as $code => [$prefix, $name]) {
+            $type = DocumentType::query()->where('code', $code)->firstOrFail();
+            $this->assertSame([$prefix, $name, 'BRANCH', 'transfer_pass_form', 'documents.term_report_card'], [$type->serial_prefix, $type->name_ar, $type->scope, $type->signatory_document_code, $type->template_view]);
+            $this->assertFalse((bool) $type->requires_results_approval);
+            $this->assertSame(['approved_by'], array_column((array) $type->publishedTemplate(null)->config['signature_slots'], 'slot_key'));
+        }
+
+        $before = [DB::table('document_types')->count(), DB::table('document_templates')->count()];
+        (require database_path('migrations/2027_02_19_000002_add_term_report_card_document_types.php'))->up();
+        $this->assertSame($before, [DB::table('document_types')->count(), DB::table('document_templates')->count()], 'running it again adds nothing');
+    }
+
+    public function test_the_first_semester_card_issues_from_approved_sheets_with_a_grade_per_subject_and_no_verdict(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names] = $this->termSheets($e, 'S1', 1);
+
+        [$doc, $bytes, $payload] = $this->issue($e);
+
+        $this->assertStringStartsWith('SRC-', (string) $doc->serial_label);
+        $this->assertNull($doc->term);
+        $this->assertNull($doc->round);
+        $this->assertNull($doc->result_label);
+        $this->assertSame('VALID', $doc->status);
+        $this->assertCount(count($names), $payload['rows']);
+        $this->assertSame(['ممتاز'], array_values(array_unique(array_column($payload['rows'], 'grade'))));
+        $this->assertSame('100.00', $payload['totals']['percentage']);
+        $this->assertArrayNotHasKey('result', $payload['totals']);
+
+        $this->assertStringContainsString('صحيفة الفصل الدراسي الأول', $bytes);
+        $this->assertStringContainsString('أعمال الفصل', $bytes);
+        $this->assertStringContainsString('امتحان الفصل', $bytes);
+        $this->assertStringContainsString('النجاح والرسوب يُحددان في نهاية العام', $bytes);
+        $this->assertStringContainsString('data-signature="approved_by"', $bytes);
+        $this->assertStringNotContainsString('ناجح', $bytes);
+        $this->assertStringNotContainsString('راسب', $bytes);
+    }
+
+    public function test_a_subject_under_half_reads_follow_up_and_never_fail(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names, $sheets] = $this->termSheets($e, 'S1', 1, 0.7);
+        $weak = $names[0];
+        foreach ($sheets[$weak] as $sheet) {
+            $max = (float) DB::table('marks')->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)->value('max_value');
+            DB::table('marks')->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)->update(['raw_value' => round($max * 0.4, 2)]);
+        }
+        $absent = $names[1];
+        DB::table('marks')->where('mark_sheet_id', $sheets[$absent]['S1_EXAM']->id)->where('enrollment_id', $e->id)
+            ->update(['raw_value' => null, 'entry_status' => Mark::ABSENT_UNEXCUSED]);
+
+        [, $bytes, $payload] = $this->issue($e);
+        $grades = array_column($payload['rows'], 'grade', 'subject');
+
+        $this->assertSame(TermReportCard::FOLLOW_UP, $grades[$weak]);
+        $this->assertSame('غائب', $grades[$absent]);
+        $this->assertSame('جيد', $grades[$names[2]], '70% of the term mark');
+        $this->assertStringContainsString('يحتاج إلى متابعة', $bytes);
+        $this->assertStringNotContainsString('راسب', $bytes);
+        $this->assertStringNotContainsString('ناجح', $bytes);
+    }
+
+    public function test_exactly_half_is_graded_and_just_under_half_is_follow_up(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names, $sheets] = $this->termSheets($e, 'S1', 1, 0.5);
+        $under = $names[0];
+        DB::table('marks')->where('mark_sheet_id', $sheets[$under]['S1_EXAM']->id)->where('enrollment_id', $e->id)->decrement('raw_value', 0.25);
+
+        [, , $payload] = $this->issue($e);
+        $grades = array_column($payload['rows'], 'grade', 'subject');
+
+        $this->assertSame(TermReportCard::FOLLOW_UP, $grades[$under]);
+        $this->assertSame('مقبول', $grades[$names[1]]);
+    }
+
+    public function test_a_sheet_not_approved_yet_refuses_and_names_the_subject_before_any_serial(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names, $sheets] = $this->termSheets($e, 'S1', 1);
+        $subject = $names[0];
+        DB::table('mark_sheets')->where('id', $sheets[$subject]['S1_EXAM']->id)->update(['status' => MarkSheet::STATUS_DRAFT]);
+
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422);
+
+        $this->assertSame('TERM_MARKS_NOT_APPROVED', $r->json('gate'));
+        $this->assertStringContainsString('درجات الفصل الدراسي الأول لم تُعتمد بعد في', $r->json('message'));
+        $this->assertStringContainsString($subject, $r->json('message'));
+        $this->assertSame(0, DB::table('issued_documents')->count());
+    }
+
+    public function test_each_card_belongs_to_its_years(): void
+    {
+        $this->ready();
+        $first = $this->enrollmentFor($this->branchA);
+        $third = $this->enrollmentFor($this->branchA, 'REGULAR', 3);
+
+        $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($third))
+            ->assertStatus(422)->assertJson(['gate' => 'LEVEL_MISMATCH', 'message' => 'هذه الوثيقة لطلاب السنتين الأولى والثانية فقط.']);
+        $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($first, 'P1_REPORT_CARD'))
+            ->assertStatus(422)->assertJson(['gate' => 'LEVEL_MISMATCH', 'message' => 'هذه الوثيقة لطلاب السنة الثالثة فقط.']);
+    }
+
+    public function test_an_intisab_student_has_no_card(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA, 'INTISAB');
+
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422);
+
+        $this->assertSame('TERM_NOT_AVAILABLE', $r->json('gate'));
+        $this->assertStringContainsString('طالب الانتساب لا صحيفة له', $r->json('message'));
+    }
+
+    public function test_the_old_first_semester_pass_document_is_refused_and_points_at_the_card(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        $this->termSheets($e, 'S1', 1);
+
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', ['document_type' => 'TRANSFER_PASS_FORM', 'student_id' => $e->student_id, 'enrollment_id' => $e->id, 'term' => 'S1'])
+            ->assertStatus(422);
+
+        $this->assertSame('TERM_NOT_SUPPORTED', $r->json('gate'));
+        $this->assertStringContainsString('صحيفة الفصل الدراسي الأول', $r->json('message'));
+        $this->assertSame(0, DB::table('issued_documents')->count());
+    }
+
+    public function test_a_period_without_an_exam_in_the_rules_prints_the_work_column_alone(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA, 'REGULAR', 3);
+        $this->termSheets($e, 'P1', 3, 0.9);
+
+        [$doc, $bytes, $payload] = $this->issue($e, 'P1_REPORT_CARD');
+
+        $this->assertStringStartsWith('PRC-', (string) $doc->serial_label);
+        $this->assertTrue($payload['card']['show_coursework']);
+        $this->assertFalse($payload['card']['show_exam']);
+        $this->assertStringContainsString('صحيفة الفترة الأولى', $bytes);
+        $this->assertStringContainsString('أعمال الفترة', $bytes);
+        $this->assertStringNotContainsString('امتحان الفترة', $bytes);
+        $this->assertSame(['ممتاز'], array_values(array_unique(array_column($payload['rows'], 'grade'))));
+    }
+
+    public function test_a_split_period_needs_both_sheets_and_prints_work_and_exam(): void
+    {
+        $this->ready(true);
+        $e = $this->enrollmentFor($this->branchA, 'REGULAR', 3);
+        [$names, $sheets] = $this->termSheets($e, 'P1', 3);
+        $split = collect($sheets)->filter(fn (array $byPeriod) => isset($byPeriod['P1_EXAM']))->keys()->all();
+        $this->assertNotEmpty($split);
+
+        // the exam sheet of one subject is still a draft: no card
+        DB::table('mark_sheets')->where('id', $sheets[$split[0]]['P1_EXAM']->id)->update(['status' => MarkSheet::STATUS_DRAFT]);
+        $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e, 'P1_REPORT_CARD'))->assertStatus(422);
+        $this->assertSame('TERM_MARKS_NOT_APPROVED', $r->json('gate'));
+        $this->assertStringContainsString('درجات الفترة الأولى لم تُعتمد بعد في', $r->json('message'));
+        $this->assertStringContainsString($split[0], $r->json('message'));
+
+        DB::table('mark_sheets')->where('id', $sheets[$split[0]]['P1_EXAM']->id)->update(['status' => MarkSheet::STATUS_BRANCH_APPROVED]);
+        [, $bytes, $payload] = $this->issue($e, 'P1_REPORT_CARD');
+        $row = collect($payload['rows'])->firstWhere('subject', $split[0]);
+
+        $this->assertSame(['6.00', '10.00', '16.00', '16.00', 'ممتاز'], [$row['coursework'], $row['exam'], $row['total'], $row['max'], $row['grade']]);
+        $this->assertTrue($payload['card']['show_exam']);
+        $this->assertStringContainsString('امتحان الفترة', $bytes);
+        $this->assertCount(count($names), $payload['rows']);
+    }
+
+    public function test_the_template_preview_renders_a_sample_card(): void
+    {
+        $template = DocumentType::query()->where('code', 'P1_REPORT_CARD')->firstOrFail()->publishedTemplate(null);
+
+        $out = app(TemplatePreview::class)->render($template, now());
+
+        $this->assertStringContainsString('صحيفة الفترة الأولى', $out['bytes']);
+        $this->assertStringContainsString('مقرر تجريبي', $out['bytes']);
+    }
+
+    public function test_a_branch_user_cannot_issue_a_card_for_another_branch(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchB);
+
+        $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422)->assertJsonValidationErrors('student_id');
+    }
+}

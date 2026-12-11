@@ -15,7 +15,7 @@
 
         return {
             activeTab: defaultTab,
-            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', term: 'YEAR', enrollments: [], enrollmentId: '',
+            query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
             readiness: { branch: '', list: [], loaded: false, blocked() { return this.list.filter((t) => !t.ready); } },
 
@@ -50,7 +50,7 @@
             },
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
-            batch: { type: '', round: 'FIRST', term: 'YEAR', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
+            batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null },
             archive: [], archivePage: 1, archiveLast: 1, staleCount: 0, filters: { serial: '', student: '', status: '', type: '', year: '', branch: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
             // templates (US6)
@@ -62,7 +62,7 @@
                 window.PageState.save('dash.official_documents', {
                     active_tab: this.activeTab,
                     sheet_year: s.year, sheet_level: s.level, sheet_branch: s.branch, sheet_scope: s.scope,
-                    batch_type: b.type, batch_term: b.term, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
+                    batch_type: b.type, batch_round: b.round, batch_year: b.year, batch_level: b.level, batch_branch: b.branch,
                     batch_id: b.id ? String(b.id) : '',
                     f_serial: f.serial, f_student: f.student, f_status: f.status, f_type: f.type, f_year: f.year, f_branch: f.branch,
                 }, { url: false });
@@ -72,7 +72,7 @@
                 const s = window.PageState.restore('dash.official_documents', {
                     active_tab: '',
                     sheet_year: '', sheet_level: '', sheet_branch: '', sheet_scope: '',
-                    batch_type: '', batch_term: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '', batch_id: '',
+                    batch_type: '', batch_round: '', batch_year: '', batch_level: '', batch_branch: '', batch_id: '',
                     f_serial: '', f_student: '', f_status: '', f_type: '', f_year: '', f_branch: '',
                 });
                 // the last batch sent from this browser: an unfinished one is shown again so «تحديث» can carry it on
@@ -88,7 +88,6 @@
                 this.batch.year = pick('[x-model="batch.year"]', s.batch_year);
                 this.batch.level = pick('[x-model="batch.level"]', s.batch_level);
                 this.batch.branch = pick('[x-model="batch.branch"]', s.batch_branch);
-                if (s.batch_term === 'YEAR' || s.batch_term === 'S1') this.batch.term = s.batch_term;
                 if (['FIRST', 'SECOND', 'SPECIAL', 'SUPPLEMENTARY'].indexOf(s.batch_round) !== -1) this.batch.round = s.batch_round;
                 this.filters.serial = s.f_serial; this.filters.student = s.f_student;
                 this.filters.status = ['VALID', 'PENDING_CENTRAL', 'REVOKED', 'REISSUED'].indexOf(s.f_status) !== -1 ? s.f_status : '';
@@ -98,7 +97,7 @@
             },
             async init() {
                 this.odRestore();
-                this.$watch(() => [this.sheets.year, this.sheets.level, this.sheets.branch, this.sheets.scope, this.batch.type, this.batch.term, this.batch.round,
+                this.$watch(() => [this.sheets.year, this.sheets.level, this.sheets.branch, this.sheets.scope, this.batch.type, this.batch.round,
                     this.batch.year, this.batch.level, this.batch.branch, this.batch.id, this.filters.serial, this.filters.student, this.filters.status, this.filters.type,
                     this.filters.year, this.filters.branch].join('|'), () => this.odRemember());
                 this.$watch('currentSection', (v) => {
@@ -215,7 +214,7 @@
                 const b = this.batch;
                 if (!b.selected.length || b.selected.length > 200) { b.message = 'اختر من 1 إلى 200 طالب.'; return; }
                 b.message = ''; b.busy = true; b.status = null;
-                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, term: b.type === 'TRANSFER_PASS_FORM' ? b.term : 'YEAR', student_ids: b.selected.slice() });
+                const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, student_ids: b.selected.slice() });
                 b.busy = false;
                 if (!r.ok) { b.message = r.data.message || 'تعذّر إرسال الدفعة.'; return; }
                 b.roundName = ({ FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'الامتحان الخاص', SUPPLEMENTARY: 'امتحان الملحق' })[b.round] || '';
@@ -371,7 +370,9 @@
                 this.issuedPrinted = true;
                 await this.loadArchive();
             },
-            body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.documentType === 'TRANSFER_PASS_FORM') b.term = this.term; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
+            // the report cards of a term: no round, only the approved sheets of that term
+            isReportCard(code) { return code === 'S1_REPORT_CARD' || code === 'P1_REPORT_CARD'; },
+            body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
             async preflight() {
                 this.issued = null; this.checked = false; this.reasons = [];
                 if (!this.student || !this.documentType) return;

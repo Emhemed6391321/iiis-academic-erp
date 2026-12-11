@@ -26,14 +26,16 @@ class OperationalWindow extends Model
     ];
 
     /**
-     * The ten assessment periods of feature 003 (research R7), in display order. A period is a row of this table
+     * The assessment periods (feature 003, research R7; the two period exams of grade 3 were added in 2.18.0), in display order. A period is a row of this table
      * identified by (academic_year_id, period_key); there is no separate AssessmentPeriod class or table.
      */
     public const PERIOD_KEYS = [
         'REGISTRATION',
         'S1_COURSEWORK',
         'P1_COURSEWORK',
+        'P1_EXAM',
         'P2_COURSEWORK',
+        'P2_EXAM',
         'S1_EXAM',
         'S2_COURSEWORK',
         'S2_EXAM',
@@ -65,7 +67,9 @@ class OperationalWindow extends Model
         'REGISTRATION' => 'ALL',
         'S1_COURSEWORK' => 'L12',
         'P1_COURSEWORK' => 'L3',
+        'P1_EXAM' => 'L3',
         'P2_COURSEWORK' => 'L3',
+        'P2_EXAM' => 'L3',
         'S1_EXAM' => 'L12',
         'S2_COURSEWORK' => 'L12',
         'S2_EXAM' => 'L12',

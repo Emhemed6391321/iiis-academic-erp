@@ -10,7 +10,7 @@ use App\Services\Academic\PeriodAvailabilityService;
 use Carbon\Carbon;
 use Tests\Support\AcademicTestCase;
 
-/** T056 / INTEGRATION 2 / research R7: one availability query for the ten periods, level scope and branch extensions. */
+/** T056 / INTEGRATION 2 / research R7: one availability query for the twelve periods, level scope and branch extensions. */
 class PeriodAvailabilityServiceTest extends AcademicTestCase
 {
     private AcademicYear $year;
@@ -42,10 +42,10 @@ class PeriodAvailabilityServiceTest extends AcademicTestCase
         return $w->fresh();
     }
 
-    public function test_year_creation_provisions_the_ten_disabled_periods(): void
+    public function test_year_creation_provisions_the_twelve_disabled_periods(): void
     {
         $this->assertSame(OperationalWindow::PERIOD_KEYS, OperationalWindow::where('academic_year_id', $this->year->id)->orderBy('sort_order')->pluck('period_key')->all());
-        $this->assertCount(10, OperationalWindow::PERIOD_KEYS);
+        $this->assertCount(12, OperationalWindow::PERIOD_KEYS);
         $this->assertSame(0, OperationalWindow::where('academic_year_id', $this->year->id)->where('is_active', true)->count());
     }
 

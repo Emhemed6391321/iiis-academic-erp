@@ -156,17 +156,13 @@
         </div>
     </div>
     @include('partials.page-guide', ['key' => 'marks.sheet', 'steps' => [
-        'اكتب درجة كل طالب في خانته؛ تُحفظ تلقائياً بعد توقفك عن الكتابة لحظة، أو فوراً بزر «حفظ الآن».',
+        'اكتب درجة كل طالب في خانته؛ تُحفظ تلقائياً.',
         'تنقّل بين الخانات بمفتاح Enter أو الأسهم.',
-        'للانتقال إلى كشف آخر غيّر المقرر أو الفترة أو المرحلة من الشريط أعلى الصفحة، أو اضغط «المقرر التالي»؛ تُحفظ درجاتك قبل الانتقال.',
         'للغائب بلا عذر اكتب «غ»، وللغائب بعذر «ع»، وللغش «غش».',
-        'لنقل عمود درجات من Excel: انسخه هناك، ثم ضع المؤشر في أول خانة هنا والصق.',
-        'حين تكتمل الخانات المطلوبة اضغط «اعتماد نهائي»؛ بعده لا يُعدَّل الكشف إلا بطلب فك اعتماد.',
+        'لنقل عمود من Excel: انسخه ثم الصق في أول خانة.',
+        'حين تكتمل الخانات اضغط «اعتماد نهائي».',
     ], 'tips' => [
-        'الخانة الحمراء قيمتها غير مقبولة (أكبر من الحد الأعلى أو ليست رقماً)، وتظهر رسالتها بجانبها.',
-        'الأرقام العربية (١٢) والإنجليزية (12) مقبولة كلتاهما.',
-        'إذا كان في الكشف طلاب نظام وطلاب انتساب يظهر كل منهما في تبويب مستقل بعدده ونسبة إنجازه، ويُطبع كل منهما في قسم مستقل من كشف المراجعة.',
-        'طالب الانتساب لا يظهر إلا في كشف امتحان نهاية العام، ودرجته من كامل درجة المقرر.',
+        'الخانة الحمراء قيمتها غير مقبولة.',
     ], 'closed' => true])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة الرصد.</div></noscript>
@@ -182,8 +178,7 @@
     <div class="card" id="sheet-header">
         <div class="meta-line">
             <span class="badge" :class="statusClass()" x-text="statusLabel()"></span>
-            <span><b>نوع الدرجة:</b> <span x-text="componentLabel()"></span></span>
-            <span><b>الاعتماد المركزي:</b> <span x-text="sheet.requires_central ? 'مطلوب' : 'غير مطلوب'"></span></span>
+            <span x-show="sheet.requires_central">يحتاج اعتماداً مركزياً</span>
             <span x-show="sheet.teacher_name"><b>المدرس:</b> <span x-text="sheet.teacher_name"></span></span>
             {{-- US7 BEGIN: assessment-period banner and countdown --}}
             <span id="period-banner" class="pill" :class="period.open ? 'ok' : 'bad'" x-show="sheet.id" x-cloak>
@@ -191,7 +186,7 @@
                     <span>فترة الرصد مفتوحة<span x-show="windowClosesAt"> وتنتهي في <b x-text="windowClosesText()"></b> (متبقٍ: <b x-text="countdownText()"></b>)</span>.</span>
                 </template>
                 <template x-if="!period.open">
-                    <span><b x-text="periodClosedText()"></b> لا يمكن إدخال الدرجات أو اعتماد الكشف حتى تُفتح الفترة من جديد.</span>
+                    <span><b x-text="periodClosedText()"></b></span>
                 </template>
             </span>
             {{-- US7 END --}}
@@ -200,9 +195,7 @@
         <div class="actions-row">
             {{-- US2 BEGIN: entry-mode switcher (by subject = this page, by student, by group) and roster sync --}}
             <div id="mode-switcher" class="small">
-                <b>نمط الرصد:</b>
-                <span class="badge ok">بالمقرر (هذا الكشف)</span>
-                <label>بالمجموعة:
+                <label>الشعبة:
                     <select id="group-select" x-model="group" @change="changeGroup()">
                         <option value="">كل الطلبة</option>
                         <template x-for="g in groups" :key="g.id">
@@ -210,21 +203,21 @@
                         </template>
                     </select>
                 </label>
-                <label x-show="!blind">بالطالب:
+                <label x-show="!blind">
                     <select x-model="studentJump" @change="openStudent()">
-                        <option value="">اختر طالباً للرصد بكل مقرراته</option>
+                        <option value="">رصد طالب واحد بكل مقرراته</option>
                         <template x-for="c in tabCells()" :key="c.mark_id">
                             <option :value="c.enrollment_id" x-text="c.student_name"></option>
                         </template>
                     </select>
                 </label>
                 <button type="button" class="btn sec" x-show="canBlind" @click="toggleBlind()" :disabled="saving || loading" x-text="blind ? 'إيقاف الرصد المحجوب' : 'الرصد المحجوب'"></button>
-                <button type="button" class="btn sec" @click="syncRoster()" :disabled="saving || syncing || sheet.locked">مزامنة قائمة الطلبة</button>
+                <button type="button" class="btn sec" @click="syncRoster()" :disabled="saving || syncing || sheet.locked">تحديث قائمة الطلاب</button>
             </div>
             {{-- US2 END --}}
             {{-- US3: review print and branch final approval --}}
             <div id="approval-bar">
-                <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener" title="قبل الاعتماد اطبع كشف المراجعة وراجعه مع أوراق الإجابة. بعد الاعتماد يُقفل الكشف كاملاً.">طباعة كشف المراجعة</a>
+                <a class="btn" :href="'/marks/sheets/' + id + '/review-print'" target="_blank" rel="noopener">طباعة كشف المراجعة</a>
                 <button type="button" class="btn approve" x-show="sheet.can_approve" @click="askApprove()" :disabled="saving || approving">اعتماد نهائي</button>
                 {{-- US5 BEGIN --}}
                 <a class="btn" href="/marks/unlock-requests" target="_blank" rel="noopener">طلبات فك الاعتماد</a>
@@ -277,9 +270,9 @@
                         <th>الحالة</th>
                         <th>الدرجة</th>
                         <th>الحد الأعلى</th>
-                        <th title="مجموع الطالب في المقرر كله من كل الفترات المرصودة حتى الآن (أعمال السنة والامتحان)، محسوباً بقواعد العام، من الدرجة العظمى للمقرر. يتغير كلما رُصدت فترة أخرى.">مجموع المقرر<span class="sub">من كل الفترات</span></th>
+                        <th title="مجموع الطالب في المقرر حتى الآن">مجموع المقرر<span class="sub">من كل الفترات</span></th>
                         {{-- US5 BEGIN --}}
-                        <th>فك الاعتماد</th>
+                        <th x-show="sheet.locked">فك الاعتماد</th>
                         {{-- US5 END --}}
                         {{-- US8 BEGIN --}}
                         @if($canAuditView ?? false)<th>السجل</th>@endif
@@ -323,7 +316,7 @@
                             <td class="num" x-text="cell.max_value === null ? '-' : cell.max_value"></td>
                             <td class="num total" x-text="derivedTotal(cell)" :title="derivedTitle(cell)"></td>
                             {{-- US5 BEGIN: single-cell unlock request action and state --}}
-                            <td class="num">
+                            <td class="num" x-show="sheet.locked">
                                 <button type="button" class="btn sec" x-show="cell.can_request_unlock" @click="askUnlock(cell)">طلب فك اعتماد</button>
                                 <span class="badge warn" x-show="cell.unlock && cell.unlock.status === 'PENDING'" x-text="'طلب قيد الانتظار ' + (cell.unlock ? cell.unlock.number : '')"></span>
                                 <span class="badge ok" x-show="cell.unlock && cell.unlock.status === 'APPROVED'" x-text="cell.unlock && cell.unlock.changed ? 'عُدِّلت' : 'بانتظار التعديل'"></span>
@@ -340,7 +333,7 @@
             </table>
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0">لا يوجد طلاب مقيّدون في هذا الكشف.</div>
-        <div class="small" style="margin-top:8px">«مجموع المقرر» هو مجموع الطالب في المقرر كله من كل الفترات المرصودة حتى الآن (أعمال السنة والامتحان)، محسوباً بقواعد العام ومن الدرجة العظمى للمقرر؛ يُحسب تلقائياً ولا يُدخل يدوياً، ومرّر المؤشر فوقه لترى تفصيله. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة. للتنقل استخدم Enter أو الأسهم. اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
+        <div class="small" style="margin-top:8px">اختصارات: غ = غائب بلا عذر، ع = غائب بعذر، غش = غش.</div>
     </div>
 
     {{-- US3: confirm approval --}}
@@ -474,10 +467,10 @@
 function marksSheetPage(sheetId) {
     const PERIODS = {
         S1_COURSEWORK: 'أعمال الفصل الأول', S1_EXAM: 'امتحان الفصل الأول', S2_COURSEWORK: 'أعمال الفصل الثاني', S2_EXAM: 'امتحان الفصل الثاني',
-        P1_COURSEWORK: 'الفترة الأولى', P2_COURSEWORK: 'الفترة الثانية', DIPLOMA_FINAL: 'امتحان الدبلوم', SECOND_ROUND: 'الدور الثاني',
+        P1_COURSEWORK: 'أعمال الفترة الأولى', P2_COURSEWORK: 'أعمال الفترة الثانية', P1_EXAM: 'امتحان الفترة الأولى', P2_EXAM: 'امتحان الفترة الثانية', DIPLOMA_FINAL: 'امتحان الدبلوم', SECOND_ROUND: 'الدور الثاني',
         SECOND_ROUND_DIPLOMA: 'الدور الثاني للدبلوم'
     };
-    const COMPONENTS = { COURSEWORK: 'أعمال السنة', EXAM: 'امتحان', PERIOD: 'درجة الفترة', DIPLOMA_EXAM: 'امتحان الدبلوم' };
+    const COMPONENTS = { COURSEWORK: 'أعمال السنة', EXAM: 'امتحان', PERIOD: 'أعمال الفترة', PERIOD_EXAM: 'امتحان الفترة', DIPLOMA_EXAM: 'امتحان الدبلوم' };
     const ROUNDS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };
     const STATUSES = { draft: 'مسودة', branch_approved: 'معتمد من الفرع', central_approved: 'معتمد مركزياً', returned: 'معاد للفرع' };
     const MAX_CELLS = 200; // same limit as the server

@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Services\Documents\Payloads;
+
+use App\Domain\Rules\Engine\BandResolver;
+use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
+use App\Domain\Rules\Snapshot\TermRule;
+use App\Models\Marks\Mark;
+use App\Models\StudentEnrollment;
+use App\Models\StudyYear;
+use App\Services\Academic\NoEffectiveRuleSet;
+use App\Services\Academic\RuleSetResolver;
+use App\Services\Marks\MarkReader;
+
+/**
+ * The report card of one term: the first semester (years 1-2) or the first period (year 3). It reads the APPROVED first-round cells
+ * through MarkReader and grades every subject by the bands of the effective rule set. It never says pass or fail: a subject under
+ * half of its mark reads «يحتاج إلى متابعة», and the year result is decided at the end of the year only.
+ */
+class TermReportCard
+{
+    /** document type code => the term it prints */
+    public const TERMS = ['S1_REPORT_CARD' => 'S1', 'P1_REPORT_CARD' => 'P1'];
+
+    public const FOLLOW_UP = 'يحتاج إلى متابعة';
+
+    /** term => [coursework period, exam period, term name, coursework column, exam column] */
+    private const SHAPE = [
+        'S1' => ['S1_COURSEWORK', 'S1_EXAM', 'الفصل الدراسي الأول', 'أعمال الفصل', 'امتحان الفصل'],
+        'P1' => ['P1_COURSEWORK', 'P1_EXAM', 'الفترة الأولى', 'أعمال الفترة', 'امتحان الفترة'],
+    ];
+
+    private const LABELS = [Mark::ABSENT_EXCUSED => 'غائب بعذر', Mark::ABSENT_UNEXCUSED => 'غائب', Mark::CHEATING => 'غش'];
+
+    public function __construct(private readonly MarkReader $marks, private readonly RuleSetResolver $rules) {}
+
+    /** The printed words of a term, with no student behind them (used by the template preview as well). */
+    public static function card(string $term): array
+    {
+        [, , $name, $coursework, $exam] = self::SHAPE[$term];
+
+        return [
+            'term' => $term,
+            'term_name' => $name,
+            'coursework_label' => $coursework,
+            'exam_label' => $exam,
+            'show_coursework' => true,
+            'show_exam' => true,
+            'note' => "تبيّن هذه الصحيفة مستوى الطالب في {$name}. النجاح والرسوب يُحددان في نهاية العام.",
+        ];
+    }
+
+    /**
+     * @return array{applicable: bool, rows: array<int, array<string, mixed>>, missing: string[], totals: array<string, string>, card: array<string, mixed>}
+     */
+    public function compute(StudentEnrollment $enrollment, string $term): array
+    {
+        [$cwPeriod, $exPeriod] = self::SHAPE[$term];
+        $card = self::card($term);
+        $none = ['applicable' => false, 'rows' => [], 'missing' => [], 'totals' => [], 'card' => $card];
+
+        $level = (int) StudyYear::query()->whereKey($enrollment->study_year_id)->value('level_order');
+        try {
+            $snapshot = $this->rules->effectiveFor((int) $enrollment->academic_year_id);
+        } catch (NoEffectiveRuleSet) {
+            return $none;
+        }
+
+        $cells = [];
+        foreach ($this->marks->approvedMarksFor((int) $enrollment->id, 'FIRST') as $m) {
+            $cells[$m['subject_id']][$m['period_key']] = $m;
+        }
+
+        $rows = [];
+        $missing = [];
+        $sum = 0;
+        $sumMax = 0;
+        $anyCoursework = false;
+        $anyExam = false;
+        foreach ($snapshot->subjectRules($level, (string) $enrollment->enrollment_type) as $rule) {
+            $needsCoursework = $rule->hasCell($term, 'coursework');
+            $needsExam = $rule->hasCell($term, 'exam');
+            if (! $needsCoursework && ! $needsExam) {
+                continue;
+            }
+            $cw = $needsCoursework ? ($cells[$rule->subjectId][$cwPeriod] ?? null) : null;
+            $ex = $needsExam ? ($cells[$rule->subjectId][$exPeriod] ?? null) : null;
+            if (($needsCoursework && $cw === null) || ($needsExam && $ex === null)) {
+                $missing[] = $rule->name;
+
+                continue;
+            }
+            $anyCoursework = $anyCoursework || $needsCoursework;
+            $anyExam = $anyExam || $needsExam;
+
+            $total = ($cw === null ? 0 : $this->hundredths($cw['value'])) + ($ex === null ? 0 : $this->hundredths($ex['value']));
+            $max = ($cw === null ? 0 : $this->cap($cw, $rule, $term, 'coursework')) + ($ex === null ? 0 : $this->cap($ex, $rule, $term, 'exam'));
+            $special = null;
+            foreach ([$cw, $ex] as $cell) {
+                if ($cell !== null && isset(self::LABELS[$cell['status']])) {
+                    $special = self::LABELS[$cell['status']];
+                }
+            }
+            $sum += $total;
+            $sumMax += $max;
+            $rows[] = [
+                'no' => count($rows) + 1,
+                'subject' => $rule->name,
+                'coursework' => $cw === null ? '' : $this->cell($cw),
+                'exam' => $ex === null ? '' : $this->cell($ex),
+                'total' => $this->fmt($total),
+                'max' => $this->fmt($max),
+                'grade' => $special ?? $this->grade($snapshot->policy, $total, $max),
+            ];
+        }
+
+        $card['show_coursework'] = $anyCoursework;
+        $card['show_exam'] = $anyExam;
+
+        return [
+            'applicable' => $rows !== [] || $missing !== [],
+            'rows' => $rows,
+            'missing' => $missing,
+            'totals' => [
+                'mark' => $this->fmt($sum),
+                'max' => $this->fmt($sumMax),
+                'percentage' => $sumMax > 0 ? number_format($sum * 100 / $sumMax, 2, '.', '') : '',
+            ],
+            'card' => $card,
+        ];
+    }
+
+    /** The grade of one subject; under half of the mark (or in the failing band) it is a call for follow-up, never «راسب». */
+    private function grade(\App\Domain\Rules\Snapshot\YearPolicy $policy, int $total, int $max): string
+    {
+        if ($max <= 0) {
+            return '';
+        }
+        if ($total * 2 < $max) {
+            return self::FOLLOW_UP;
+        }
+        $band = BandResolver::resolve($policy, $total, $max);
+        if ($band === null) {
+            return '';
+        }
+
+        return $band->key === 'FAIL' || $band->fromBp === 0 ? self::FOLLOW_UP : $band->label;
+    }
+
+    /** The maximum the cell was entered against (frozen on the cell); the rule answers for a cell that predates the frozen limit. */
+    private function cap(array $cell, SubjectRuleSnapshot $rule, string $term, string $field): int
+    {
+        if ($cell['max_value'] !== null) {
+            return $this->hundredths($cell['max_value']);
+        }
+        foreach ($rule->terms as $t) {
+            if ($t->key === $term) {
+                if ($field === 'exam') {
+                    return (int) ($t->maxExam ?? 0);
+                }
+
+                return (int) ($t->maxCoursework ?? ($t->kind === TermRule::KIND_PERIOD ? ($rule->maxPeriod ?? $rule->maxCoursework) : 0));
+            }
+        }
+
+        return 0;
+    }
+
+    private function hundredths(?float $value): int
+    {
+        return $value === null ? 0 : (int) round($value * 100);
+    }
+
+    private function cell(array $cell): string
+    {
+        return self::LABELS[$cell['status']] ?? $this->fmt($this->hundredths($cell['value']));
+    }
+
+    private function fmt(int $h): string
+    {
+        return number_format($h / 100, 2, '.', '');
+    }
+}

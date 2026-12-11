@@ -56,6 +56,23 @@ final readonly class SubjectRuleSnapshot
         return null;
     }
 
+    /**
+     * Whether a mark is entered for one field ('coursework' or 'exam') of one term. A cap of 0 never has a cell. An unset cap has one,
+     * except the exam of a PERIOD term: a period holds an exam mark only when the rule gives it a cap (grade 3, set per subject).
+     */
+    public function hasCell(string $termKey, string $field): bool
+    {
+        foreach ($this->terms as $term) {
+            if ($term->key === $termKey) {
+                $cap = $field === 'exam' ? $term->maxExam : $term->maxCoursework;
+
+                return $cap === null ? ! ($field === 'exam' && $term->kind === TermRule::KIND_PERIOD) : $cap > 0;
+            }
+        }
+
+        return false;
+    }
+
     /** @param array<string, mixed> $raw */
     public static function fromArray(array $raw): self
     {

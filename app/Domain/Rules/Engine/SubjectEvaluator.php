@@ -8,6 +8,7 @@ use App\Domain\Rules\Result\Reason;
 use App\Domain\Rules\Result\SubjectResult;
 use App\Domain\Rules\Result\Trace;
 use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
+use App\Domain\Rules\Snapshot\TermRule;
 use App\Domain\Rules\Snapshot\YearPolicy;
 use App\Domain\Rules\Support\Decimal;
 use App\Domain\Rules\Support\Rounding;
@@ -170,7 +171,12 @@ final class SubjectEvaluator
 
                     return Reason::MARK_EXCEEDS_MAX;
                 }
-                $exSum = ($exSum ?? 0) + $term->exam;
+                // the exam of a periodic assessment (grade 3) is year coursework: the exam minimum judges the final exam alone
+                if ($ruleTerm->kind === TermRule::KIND_PERIOD) {
+                    $cwSum = ($cwSum ?? 0) + $term->exam;
+                } else {
+                    $exSum = ($exSum ?? 0) + $term->exam;
+                }
             }
         }
 

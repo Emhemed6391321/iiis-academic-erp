@@ -21,6 +21,7 @@ final class MarkHistoryQuery
         'SHEET_RETURNED' => 'إعادة الكشف إلى الفرع',
         'SHEET_REAPPROVED' => 'إعادة اعتماد الكشف',
         'SHEET_ROSTER_SYNCED' => 'مزامنة قائمة الطلبة',
+        'SHEET_LIMITS_REFRESHED' => 'تحديث حدود الكشف بعد تقسيم درجة الفترة',
         'UNLOCK_REQUESTED' => 'طلب فك اعتماد',
         'UNLOCK_APPROVED' => 'الموافقة على فك الاعتماد',
         'UNLOCK_REJECTED' => 'رفض طلب فك الاعتماد',

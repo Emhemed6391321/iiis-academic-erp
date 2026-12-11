@@ -67,7 +67,7 @@ class ClientResolutionsM2M3Test extends MarksTestCase
     {
         [$user, , $one] = $this->entryWorld(1);
         $html = $this->actingAs($user)->get("/marks/sheets/{$one->id}")->assertOk()->getContent();
-        foreach (['autoSyncRoster', 'تمت إضافة', 'sync-roster', 'مزامنة قائمة الطلبة'] as $needle) {
+        foreach (['autoSyncRoster', 'تمت إضافة', 'sync-roster', 'تحديث قائمة الطلاب'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
     }

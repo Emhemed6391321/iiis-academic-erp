@@ -11,6 +11,7 @@ use App\Domain\Rules\Result\LevelResult;
 use App\Domain\Rules\Result\SubjectResult as EngineSubject;
 use App\Domain\Rules\Snapshot\RuleSetSnapshot;
 use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
+use App\Domain\Rules\Snapshot\TermRule;
 use App\Domain\Rules\Support\Decimal;
 use App\Domain\Rules\Support\Rounding;
 use App\Events\ResultsComputed;
@@ -74,8 +75,12 @@ class ResultComputationService
         'S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'],
         'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam'],
         'P1_COURSEWORK' => ['P1', 'coursework'], 'P2_COURSEWORK' => ['P2', 'coursework'],
+        'P1_EXAM' => ['P1', 'exam'], 'P2_EXAM' => ['P2', 'exam'],
         'DIPLOMA_FINAL' => ['FINAL', 'exam'],
     ];
+
+    /** Sheets of the exam of a periodic assessment (grade 3): year coursework, so a re-sit neither replaces nor stands for them. */
+    private const PERIOD_EXAM_KEYS = ['P1_EXAM', 'P2_EXAM'];
 
     /** Annual statuses whose enrollment still has a result to compute (a transferred / suspended / dropped row does not). */
     private const COMPUTABLE_STATUSES = ['ENROLLED', 'PROMOTED', 'HELD_BACK', 'FAILED', 'GRADUATED'];
@@ -190,7 +195,7 @@ class ResultComputationService
                 continue; // a subject outside the level's rules, or a period no term owns, never reaches the engine
             }
             [$term, $field] = self::TERM_OF_PERIOD[$row['period_key']];
-            if ($ruled[$subject]->capOf($term, $field) === 0) {
+            if (! $ruled[$subject]->hasCell($term, $field)) {
                 continue; // a period this enrollment type has no part in (e.g. an Intisab first-semester exam entered before the rules said so)
             }
             $inputs[$subject] ??= ['terms' => [], 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false];
@@ -259,7 +264,7 @@ class ResultComputationService
                     continue;
                 }
                 if (isset($roundMarks[$subject])) {
-                    $excluded[$subject] ??= $this->firstExamOf($inputs[$subject] ?? []);
+                    $excluded[$subject] ??= $this->firstExamOf($inputs[$subject] ?? [], $ruled[$subject]);
                     $excluded[$subject]['replaced_by'] = $roundMarks[$subject]['status'] === Mark::VALUE && $roundMarks[$subject]['value'] !== null ? (int) round($roundMarks[$subject]['value'] * Decimal::MARK_SCALE) : null;
                     $excluded[$subject]['replaced_by_round'] = $laterRound;
                     $this->replaceExam($inputs, $cells, $ruled[$subject], $roundMarks[$subject], $laterRound === EnrollmentResult::ROUND_SECOND, $laterRound === $round && in_array($subject, $excusedResit, true));
@@ -279,11 +284,12 @@ class ResultComputationService
      * @param  array<string, mixed>  $input  first-round engine input of the subject
      * @return array<string, mixed>
      */
-    private function firstExamOf(array $input): array
+    private function firstExamOf(array $input, SubjectRuleSnapshot $rule): array
     {
+        $periodTerms = self::periodTermKeys($rule);
         $sum = null;
-        foreach ($input['terms'] ?? [] as $fields) {
-            if (isset($fields['exam'])) {
+        foreach ($input['terms'] ?? [] as $term => $fields) {
+            if (isset($fields['exam']) && ! in_array((string) $term, $periodTerms, true)) { // a period exam is year coursework, not the exam a re-sit replaces
                 $sum = ($sum ?? 0) + $fields['exam'];
             }
         }
@@ -304,10 +310,15 @@ class ResultComputationService
     private function replaceExam(array &$inputs, array &$cells, SubjectRuleSnapshot $rule, array $mark, bool $secondRoundResit = false, bool $uncapped = false): void
     {
         $subject = $rule->subjectId;
+        $periodTerms = self::periodTermKeys($rule);
         $terms = [];
         foreach ($inputs[$subject]['terms'] ?? [] as $term => $fields) {
             if (isset($fields['coursework'])) {
                 $terms[$term]['coursework'] = $fields['coursework'];
+            }
+            // the exam of a periodic assessment is year coursework: a re-sit never replaces it
+            if (isset($fields['exam']) && in_array((string) $term, $periodTerms, true)) {
+                $terms[$term]['exam'] = $fields['exam'];
             }
         }
         $input = ['terms' => $terms, 'absence' => SubjectMarks::ABSENCE_NONE, 'cheating' => false, 'second_round_resit' => $secondRoundResit && ! $uncapped];
@@ -317,7 +328,7 @@ class ResultComputationService
 
         if ($mark['status'] === Mark::VALUE && $mark['value'] !== null) {
             $left = (int) round($mark['value'] * Decimal::MARK_SCALE);
-            $examTerms = array_values(array_filter($rule->terms, fn ($t) => $t->maxExam === null || $t->maxExam > 0));
+            $examTerms = array_values(array_filter($rule->terms, fn ($t) => $t->kind !== TermRule::KIND_PERIOD && ($t->maxExam === null || $t->maxExam > 0)));
             foreach ($examTerms as $i => $term) {
                 $part = $i === count($examTerms) - 1 ? $left : min($left, (int) $term->maxExam);
                 $input['terms'][$term->key]['exam'] = $part / Decimal::MARK_SCALE;
@@ -333,9 +344,9 @@ class ResultComputationService
         $inputs[$subject] = $input;
 
         // the round cell stands for every exam cell of the subject, so none of them counts as missing
-        $own = array_filter($cells[$subject] ?? [], fn ($c, $period) => str_ends_with($period, '_COURSEWORK'), ARRAY_FILTER_USE_BOTH);
+        $own = array_filter($cells[$subject] ?? [], fn ($c, $period) => str_ends_with($period, '_COURSEWORK') || in_array($period, self::PERIOD_EXAM_KEYS, true), ARRAY_FILTER_USE_BOTH);
         foreach (self::TERM_OF_PERIOD as $period => [, $field]) {
-            if ($field === 'exam') {
+            if ($field === 'exam' && ! in_array($period, self::PERIOD_EXAM_KEYS, true)) {
                 $own[$period] = ['status' => $mark['status'], 'value' => $mark['value']];
             }
         }
@@ -350,6 +361,12 @@ class ResultComputationService
      * @param  array<int, array<string, mixed>>  $cells
      * @return int[]
      */
+    /** @return string[] keys of the rule terms that are periodic assessments */
+    private static function periodTermKeys(SubjectRuleSnapshot $rule): array
+    {
+        return array_values(array_map(fn ($t) => $t->key, array_filter($rule->terms, fn ($t) => $t->kind === TermRule::KIND_PERIOD)));
+    }
+
     private function missingSubjects(array $rules, array $cells, bool $exempt): array
     {
         $periodOf = [];
@@ -364,9 +381,9 @@ class ResultComputationService
             }
             $have = $cells[$rule->subjectId] ?? [];
             foreach ($rule->terms as $term) {
-                foreach (['coursework' => $term->maxCoursework, 'exam' => $term->maxExam] as $field => $cap) {
+                foreach (['coursework', 'exam'] as $field) {
                     $period = $periodOf[$term->key][$field] ?? null;
-                    if ($period !== null && ($cap === null || $cap > 0) && ! isset($have[$period])) {
+                    if ($period !== null && $rule->hasCell($term->key, $field) && ! isset($have[$period])) {
                         $missing[$rule->subjectId] = $rule->subjectId;
                     }
                 }

@@ -11,7 +11,7 @@ final class AcademicLabels
 {
     public const PERIODS = [
         'REGISTRATION' => 'التسجيل', 'S1_COURSEWORK' => 'أعمال الفصل الأول', 'P1_COURSEWORK' => 'أعمال الفترة الأولى',
-        'P2_COURSEWORK' => 'أعمال الفترة الثانية', 'S1_EXAM' => 'امتحان الفصل الأول', 'S2_COURSEWORK' => 'أعمال الفصل الثاني',
+        'P1_EXAM' => 'امتحان الفترة الأولى', 'P2_COURSEWORK' => 'أعمال الفترة الثانية', 'P2_EXAM' => 'امتحان الفترة الثانية', 'S1_EXAM' => 'امتحان الفصل الأول', 'S2_COURSEWORK' => 'أعمال الفصل الثاني',
         'S2_EXAM' => 'امتحان الفصل الثاني', 'DIPLOMA_FINAL' => 'امتحان الدبلوم النهائي', 'SECOND_ROUND' => 'الدور الثاني',
         'SECOND_ROUND_DIPLOMA' => 'الدور الثاني للدبلوم',
     ];

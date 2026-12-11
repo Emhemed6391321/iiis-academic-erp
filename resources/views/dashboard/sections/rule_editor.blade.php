@@ -10,7 +10,7 @@
             <div>
                 <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">الأعوام والقواعد</span>
                 <h3 class="text-xl md:text-2xl font-black tracking-tight mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">تعديل القواعد</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">كل قيمة هنا خاصة بالعام وقابلة للتعديل من مكتب الدراسة والامتحانات؛ لا توجد قيم ثابتة في النظام. الحفظ على دفعة واحدة: إن وُجد خطأ لا يُحفظ شيء وتُعلَّم الخلايا المعنية.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">قيم كل عام تُعدَّل هنا. إن وُجد خطأ لا يُحفظ شيء وتُعلَّم الخلايا.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
                 @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acEditorYearChanged()'])
@@ -26,6 +26,7 @@
     'اختر العام ثم الإصدار من أعلى الصفحة؛ لا يُعدَّل إلا الإصدار المسودة.',
     'في «قواعد المقررات» اختر المستوى وصفة القيد (نظامي أو انتساب)، واستعمل البحث إن كثرت المقررات.',
     'عدّل الخلايا ثم اضغط «حفظ القواعد المعدلة»؛ تظهر الأخطاء بالعربية تحت الخلية المعنية.',
+    'لكل مقرر اكتب درجة الأعمال ودرجة الامتحان للفصل الأول أو الفترة الأولى في أعمدتها.',
     'لرفع قواعد من ملف اضغط «تنزيل نموذج المقررات» وعبّئه ثم «رفع النموذج».',
     'في «سياسة العام» حدّد طريقة احتساب أيام المهلة ومهلة التظلم ومعالجة الغياب بعذر وأدنى سن للانتساب، ثم «حفظ سياسة العام».',
     'اضغط «تشغيل التحقق» قبل النشر من «قواعد الأعوام».',
@@ -95,12 +96,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2" data-ac-advanced-bar>
-                    <p class="text-[11px] text-slate-500 font-bold">يعرض الجدول الحقول اليومية. الحقول المتقدمة (طريقة حد الامتحان وتقريبه وقيمته الثابتة، والرفع في الدور الثاني، وحدود الدور الثاني) تعمل كما هي ولو كانت مخفية.</p>
+                    <span></span>
                     <button type="button" data-ac-advanced-toggle @click="acToggleAdvanced()" class="px-3 py-1.5 rounded-xl border text-[11px] font-black whitespace-nowrap"
                             :class="ac.ed.showAdvanced ? 'border-sky-500 text-sky-700 bg-sky-50' : (darkMode ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-600')"
                             x-text="ac.ed.showAdvanced ? 'إخفاء الحقول المتقدمة' : ('عرض الحقول المتقدمة' + (acHiddenColumnCount() ? ' (' + acHiddenColumnCount() + ')' : ''))"></button>
                 </div>
-                <p class="text-[11px] text-slate-500 font-bold" data-ac-period-cap-hint x-show="acRuleColumns().some(c => c.key === 'max_period')">«حد الفترة الدورية»: الدرجة العظمى للفترة الدورية الواحدة في الصف الثالث (لكل مقرر ولكل عام). إن تُرك فارغاً يُقيَّد رصد الفترة بكبرى أعمال السنة ويظهر تنبيه في التحقق.</p>
                 <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <table class="text-xs text-right min-w-full">
                         <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
@@ -136,11 +136,19 @@
                                                        :class="[acCellError(row, c.key) ? 'border-rose-500 ring-1 ring-rose-400' : (darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300')]"
                                                        :aria-invalid="acCellError(row, c.key) ? 'true' : 'false'">
                                             </template>
+                                            <template x-if="c.type === 'term'">
+                                                <span>
+                                                    <input type="text" inputmode="decimal" dir="ltr" x-show="acHasTerm(row, c)" :value="acTermCap(row, c)" @input="acSetTermCap(row, c, $event.target.value)" :disabled="!acEditable() || !acHasTerm(row, c)"
+                                                           class="w-24 px-2 py-1 rounded border text-[11px] font-mono disabled:opacity-70"
+                                                           :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
+                                                    <span x-show="!acHasTerm(row, c)" class="text-slate-400">—</span>
+                                                </span>
+                                            </template>
                                             <template x-if="c.type === 'bool'">
                                                 <input type="checkbox" x-model="row.values[c.key]" :disabled="!acEditable()" class="rounded" :class="acCellError(row, c.key) ? 'ring-2 ring-rose-500' : ''">
                                             </template>
                                             <template x-if="c.type === 'enum'">
-                                                <select x-model="row.values[c.key]" :disabled="!acEditable()" class="px-1 py-1 rounded border text-[11px] disabled:opacity-70"
+                                                <select x-model="row.values[c.key]" @change="acSchemeChanged(row, c)" :disabled="!acEditable()" class="px-1 py-1 rounded border text-[11px] disabled:opacity-70"
                                                         :class="[acCellError(row, c.key) ? 'border-rose-500 ring-1 ring-rose-400' : (darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300')]">
                                                     <option value="" x-show="c.nullable">—</option>
                                                     <template x-for="o in c.options" :key="o[0]"><option :value="o[0]" x-text="o[1]"></option></template>
@@ -204,9 +212,7 @@
                             <option value="">— اختر المقرر —</option>
                             <template x-for="s in acAvailableSubjects()" :key="s.id"><option :value="s.id" x-text="s.name + (s.official_code ? ' (' + s.official_code + ')' : '')"></option></template>
                         </select></label>
-                    <button type="button" data-ac-write="rule-add" @click="acAddRow()" class="px-4 py-2 rounded-xl border text-xs font-bold">إضافة صف</button>
-                    <p class="text-[11px] text-slate-500">تظهر الصفوف الجديدة فارغة؛ عند الحفظ يعلّم الخادم بالعربية كل خلية ناقصة أو غير صحيحة.</p>
-                </div>
+                    <button type="button" data-ac-write="rule-add" @click="acAddRow()" class="px-4 py-2 rounded-xl border text-xs font-bold">إضافة صف</button>                </div>
                 @endif
             </div>
 

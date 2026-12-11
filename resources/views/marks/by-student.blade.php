@@ -50,13 +50,10 @@
         </div>
     </div>
     @include('partials.page-guide', ['key' => 'marks.by-student', 'steps' => [
-        'تأكد من اسم الطالب ورقمه الأكاديمي وعدّاد الغياب في أعلى الصفحة.',
         'اختر فترة الرصد أو اكتب اسم المقرر لتضييق الجدول.',
-        'اختر الحالة واكتب الدرجة في خانة كل مقرر.',
-        'تُحفظ الدرجة بعد توقفك عن الكتابة لحظة، أو اضغط Enter، أو «حفظ الآن».',
+        'اكتب الدرجة في خانة كل مقرر؛ تُحفظ تلقائياً.',
     ], 'tips' => [
-        'الخانة المعلَّمة بالأحمر مرفوضة: صحّح قيمتها ثم احفظ.',
-        'المقرر الذي عليه «الفترة مغلقة» لا تُعدَّل درجته.',
+        'الخانة الحمراء قيمتها غير مقبولة.',
     ]])
 
     <noscript><div class="msg err">يلزم تفعيل جافاسكربت لاستخدام شاشة الرصد.</div></noscript>
@@ -77,7 +74,6 @@
             <div><b>غياب الامتحانات بدون عذر:</b> <span class="badge" x-text="examAbsences.unexcused"></span></div>
             <div><b>غياب الامتحانات بعذر:</b> <span class="badge" x-text="examAbsences.excused"></span></div>
         </div>
-        <div class="small" style="margin-top:6px">عدّاد الغياب المانع يُحتسب بأيام الغياب بدون عذر من سجل الحضور خلال العام الدراسي؛ أما «غياب الامتحانات» فهو عدد خانات المقررات المرصودة غياباً وهو للاطلاع فقط. ويحدد النظام الأثر من القواعد المعتمدة.</div>
     </div>
 
     <div class="card">
@@ -151,7 +147,7 @@
         </div>
         <div class="small" style="margin-top:6px" x-show="!loading && cells.length === 0 && subjects.length === 0">لا توجد مقررات لهذا الطالب في قواعد العام الدراسي.</div>
         <div id="subjects-without-sheet" x-show="!loading && (withoutCells().length > 0 || refused.length > 0)" style="margin-top:12px">
-            <div class="msg info" style="margin-bottom:6px">مقررات الطالب التي لا توجد لها خانة رصد الآن. تُضاف تلقائياً عند فتح فترة الرصد.</div>
+            <div class="msg info" style="margin-bottom:6px">مقررات بلا خانة رصد الآن:</div>
             <table>
                 <thead><tr><th>المقرر</th><th>السبب</th></tr></thead>
                 <tbody>
@@ -164,7 +160,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="small" style="margin-top:8px">تُحفظ الخانات الصحيحة وتبقى المرفوضة معلَّمة بسببها لتصحّحها. يُحفظ التعديل تلقائياً بعد توقفك عن الكتابة لحظة.</div>
         <div class="small" style="margin-top:4px">اختصارات: غ غائب بدون عذر، ع غائب بعذر، غش غش.</div>
     </div>
 </div>
@@ -173,7 +168,7 @@
 function marksByStudentPage(enrollmentId) {
     const PERIODS = {
         S1_COURSEWORK: 'أعمال الفصل الأول', S1_EXAM: 'امتحان الفصل الأول', S2_COURSEWORK: 'أعمال الفصل الثاني', S2_EXAM: 'امتحان الفصل الثاني',
-        P1_COURSEWORK: 'الفترة الأولى', P2_COURSEWORK: 'الفترة الثانية', DIPLOMA_FINAL: 'امتحان الدبلوم', SECOND_ROUND: 'الدور الثاني',
+        P1_COURSEWORK: 'أعمال الفترة الأولى', P2_COURSEWORK: 'أعمال الفترة الثانية', P1_EXAM: 'امتحان الفترة الأولى', P2_EXAM: 'امتحان الفترة الثانية', DIPLOMA_FINAL: 'امتحان الدبلوم', SECOND_ROUND: 'الدور الثاني',
         SECOND_ROUND_DIPLOMA: 'الدور الثاني للدبلوم'
     };
     const ROUNDS = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };

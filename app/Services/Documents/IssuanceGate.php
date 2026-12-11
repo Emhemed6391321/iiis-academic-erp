@@ -12,6 +12,7 @@ use App\Models\StudentEnrollment;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\Documents\Exceptions\IssuanceBlocked;
+use App\Services\Documents\Payloads\TermReportCard;
 use App\Services\Results\ResultGate;
 
 /**
@@ -32,6 +33,7 @@ class IssuanceGate
         'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2],
         'DIPLOMA_GENERAL_TRANSCRIPT' => [3], 'DIPLOMA_PASS_STATEMENT' => [3], 'DIPLOMA_PASS_FORM' => [3],
         'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
+        'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3],
     ];
 
     public function __construct(private readonly ResultGate $resultGate, private readonly ResultsReadModel $results) {}
@@ -60,10 +62,13 @@ class IssuanceGate
             throw new IssuanceBlocked('WRONG_BRANCH', 'لا يمكنك إصدار وثيقة لطالب من فرع آخر.');
         }
 
-        $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
-        if ($term !== 'S1') { // the first-semester form has its own year check (TERM_NOT_AVAILABLE)
-            $this->assertLevelMatches($type, $enrollment);
+        // the first-semester pass document is gone: a term is printed by its report card, which never says pass or fail
+        if ($term === 'S1') {
+            throw new IssuanceBlocked('TERM_NOT_SUPPORTED', 'وثيقة نجاح الفصل الأول أُلغيت. اختر «صحيفة الفصل الدراسي الأول» من نوع الوثيقة.');
         }
+
+        $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
+        $this->assertLevelMatches($type, $enrollment);
         $this->assertCleanConductRecord($type, $student);
         $template = $type->publishedTemplate($enrollment?->academic_year_id ? (int) $enrollment->academic_year_id : null);
         if ($template === null) {
@@ -71,20 +76,17 @@ class IssuanceGate
         }
 
         $round = $type->requires_results_approval ? ($round ?: 'FIRST') : $round;
-        if ($term === 'S1') {
-            // first semester alone: only approved S1 sheets count, no result release is needed
-            if ($type->code !== 'TRANSFER_PASS_FORM') {
-                throw new IssuanceBlocked('TERM_NOT_SUPPORTED', 'وثيقة الفصل الأول متاحة لاستمارة نجاح سنوات النقل فقط.');
-            }
-            $round = 'FIRST';
-            $this->assertFirstSemesterApproved($enrollment);
+        if (isset(TermReportCard::TERMS[$type->code])) {
+            // a report card needs the approved sheets of its term only: no round, no result release
+            $round = null;
+            $this->assertTermMarksApproved($enrollment, TermReportCard::TERMS[$type->code]);
         } elseif ($type->requires_results_approval) {
             $this->assertResultsApproved($enrollment, (string) $round);
         }
 
         $signatories = $this->resolveSignatories($type, $template, $student);
 
-        return new GateResult($type, $student, $enrollment, $template, $signatories, $round, $term === 'S1' ? 'S1' : 'YEAR');
+        return new GateResult($type, $student, $enrollment, $template, $signatories, $round, 'YEAR');
     }
 
     private function resolveEnrollment(DocumentType $type, Student $student, ?StudentEnrollment $enrollment): ?StudentEnrollment
@@ -136,14 +138,18 @@ class IssuanceGate
         }
     }
 
-    private function assertFirstSemesterApproved(?StudentEnrollment $enrollment): void
+    /** Every subject the rules give a mark in this term must have its sheets approved; a student with no such subject has no card. */
+    private function assertTermMarksApproved(?StudentEnrollment $enrollment, string $term): void
     {
-        $part = $enrollment === null ? ['applicable' => false, 'missing' => []] : app(\App\Services\Documents\Payloads\FirstSemesterResult::class)->compute($enrollment);
+        $name = TermReportCard::card($term)['term_name'];
+        $part = $enrollment === null ? ['applicable' => false, 'missing' => []] : app(TermReportCard::class)->compute($enrollment, $term);
         if (! $part['applicable']) {
-            throw new IssuanceBlocked('TERM_NOT_AVAILABLE', 'وثيقة الفصل الأول متاحة لطلاب السنتين الأولى والثانية فقط.');
+            throw new IssuanceBlocked('TERM_NOT_AVAILABLE', $enrollment?->enrollment_type === 'INTISAB'
+                ? 'طالب الانتساب لا صحيفة له: يُرصد له امتحان نهاية العام فقط.'
+                : "قواعد العام لا تحدد درجات تُرصد في {$name}.");
         }
         if ($part['missing'] !== []) {
-            throw new IssuanceBlocked('S1_MARKS_NOT_APPROVED', 'درجات الفصل الأول لم تُعتمد بعد في: ' . implode('، ', $part['missing']), ['subjects' => $part['missing']]);
+            throw new IssuanceBlocked('TERM_MARKS_NOT_APPROVED', "درجات {$name} لم تُعتمد بعد في: " . implode('، ', $part['missing']), ['subjects' => $part['missing']]);
         }
     }
 
