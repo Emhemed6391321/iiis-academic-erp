@@ -289,7 +289,7 @@
             <div x-show="isReportCard(documentType)" data-od-card-note
                  class="rounded-xl border px-3.5 py-2.5 text-[11.5px] font-bold"
                  :class="darkMode ? 'border-sky-800/60 bg-sky-950/30 text-sky-200' : 'border-sky-200 bg-sky-50 text-sky-900'">
-                تصدر الصحيفة بعد اعتماد كشوف الفرع، وفيها تقدير كل مقرر دون ناجح أو راسب.
+                تصدر البطاقة بعد اعتماد كشوف الفرع، وفيها تقدير كل مقرر دون ناجح أو راسب.
             </div>
 
             {{-- Preflight feedback --}}

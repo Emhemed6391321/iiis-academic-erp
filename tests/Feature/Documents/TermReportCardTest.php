@@ -5,6 +5,7 @@ namespace Tests\Feature\Documents;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
 use App\Models\Marks\Mark;
+use App\Services\Documents\VerificationService;
 use App\Models\Marks\MarkSheet;
 use App\Models\RuleSetVersion;
 use App\Models\StudentEnrollment;
@@ -118,7 +119,7 @@ class TermReportCardTest extends MarksTestCase
 
     public function test_the_two_types_are_seeded_as_branch_documents_signed_by_the_director_alone(): void
     {
-        foreach (['S1_REPORT_CARD' => ['SRC', 'صحيفة الفصل الدراسي الأول'], 'P1_REPORT_CARD' => ['PRC', 'صحيفة الفترة الأولى']] as $code => [$prefix, $name]) {
+        foreach (['S1_REPORT_CARD' => ['SRC', 'بطاقة الفصل الدراسي الأول'], 'P1_REPORT_CARD' => ['PRC', 'بطاقة الفترة الأولى']] as $code => [$prefix, $name]) {
             $type = DocumentType::query()->where('code', $code)->firstOrFail();
             $this->assertSame([$prefix, $name, 'BRANCH', 'transfer_pass_form', 'documents.term_report_card'], [$type->serial_prefix, $type->name_ar, $type->scope, $type->signatory_document_code, $type->template_view]);
             $this->assertFalse((bool) $type->requires_results_approval);
@@ -128,6 +129,12 @@ class TermReportCardTest extends MarksTestCase
         $before = [DB::table('document_types')->count(), DB::table('document_templates')->count()];
         (require database_path('migrations/2027_02_19_000002_add_term_report_card_document_types.php'))->up();
         $this->assertSame($before, [DB::table('document_types')->count(), DB::table('document_templates')->count()], 'running it again adds nothing');
+
+        // 2.18.3: renamed to «بطاقة» by a new published template version; running the rename again changes nothing
+        $this->assertSame('بطاقة الفصل الدراسي الأول', DocumentType::query()->where('code', 'S1_REPORT_CARD')->firstOrFail()->publishedTemplate(null)->config['title']);
+        $templates = DB::table('document_templates')->count();
+        (require database_path('migrations/2027_02_21_000001_rename_term_report_cards_to_bitaqa.php'))->up();
+        $this->assertSame($templates, DB::table('document_templates')->count());
     }
 
     public function test_the_first_semester_card_issues_from_approved_sheets_with_a_grade_per_subject_and_no_verdict(): void
@@ -148,7 +155,7 @@ class TermReportCardTest extends MarksTestCase
         $this->assertSame('100', $payload['totals']['percentage']);
         $this->assertArrayNotHasKey('result', $payload['totals']);
 
-        $this->assertStringContainsString('صحيفة الفصل الدراسي الأول', $bytes);
+        $this->assertStringContainsString('بطاقة الفصل الدراسي الأول', $bytes);
         $this->assertStringContainsString('أعمال الفصل', $bytes);
         $this->assertStringContainsString('امتحان الفصل', $bytes);
         $this->assertStringContainsString('النجاح والرسوب يُحددان في نهاية العام', $bytes);
@@ -260,7 +267,7 @@ class TermReportCardTest extends MarksTestCase
         $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))->assertStatus(422);
 
         $this->assertSame('TERM_NOT_AVAILABLE', $r->json('gate'));
-        $this->assertStringContainsString('طالب الانتساب لا صحيفة له', $r->json('message'));
+        $this->assertStringContainsString('طالب الانتساب لا بطاقة له', $r->json('message'));
     }
 
     public function test_the_old_first_semester_pass_document_is_refused_and_points_at_the_card(): void
@@ -273,7 +280,7 @@ class TermReportCardTest extends MarksTestCase
             ->assertStatus(422);
 
         $this->assertSame('TERM_NOT_SUPPORTED', $r->json('gate'));
-        $this->assertStringContainsString('صحيفة الفصل الدراسي الأول', $r->json('message'));
+        $this->assertStringContainsString('بطاقة الفصل الدراسي الأول', $r->json('message'));
         $this->assertSame(0, DB::table('issued_documents')->count());
     }
 
@@ -291,7 +298,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertFalse($payload['card']['show_total'], 'with one column the total would repeat it');
         $this->assertSame(0, substr_count($bytes, '<th>المجموع</th>'), 'no total column, only the totals row');
         $this->assertStringContainsString('colspan="2" class="c">المجموع الكلي', $bytes);
-        $this->assertStringContainsString('صحيفة الفترة الأولى', $bytes);
+        $this->assertStringNotContainsString('<td colspan="2"></td>', $bytes, 'no blank cells without a total column');
+        $this->assertStringContainsString('بطاقة الفترة الأولى', $bytes);
         $this->assertStringContainsString('أعمال الفترة', $bytes);
         $this->assertStringNotContainsString('امتحان الفترة', $bytes);
         $this->assertSame(['ممتاز'], array_values(array_unique(array_column($payload['rows'], 'grade'))));
@@ -328,7 +336,7 @@ class TermReportCardTest extends MarksTestCase
 
         $out = app(TemplatePreview::class)->render($template, now());
 
-        $this->assertStringContainsString('صحيفة الفترة الأولى', $out['bytes']);
+        $this->assertStringContainsString('بطاقة الفترة الأولى', $out['bytes']);
         $this->assertStringContainsString('مقرر تجريبي', $out['bytes']);
     }
 
@@ -348,5 +356,27 @@ class TermReportCardTest extends MarksTestCase
         $this->assertSame('7.2', \App\Services\Documents\Payloads\TermReportCard::rowHeight(12));
         $this->assertSame('9.5', \App\Services\Documents\Payloads\TermReportCard::rowHeight(4), 'few subjects: rows stop growing');
         $this->assertSame('5.2', \App\Services\Documents\Payloads\TermReportCard::rowHeight(20), 'many subjects: rows stop shrinking');
+    }
+    /** 2.18.3: the QR page of a valid card shows the whole card; the JSON answer and a revoked card show no marks. */
+    public function test_the_qr_page_shows_the_whole_card_while_it_is_valid(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        [$names] = $this->termSheets($e, 'S1', 1);
+        [$doc, , $payload] = $this->issue($e);
+
+        $page = $this->get('/verify/' . $doc->document_uuid)->assertOk()->getContent();
+        $this->assertStringContainsString('data-verify-card', $page);
+        $this->assertSame(count($names), substr_count($page, 'data-verify-row'));
+        $this->assertStringContainsString($names[0], $page);
+        $this->assertStringContainsString($payload['totals']['mark'], $page);
+        $this->assertStringContainsString('بطاقة الفصل الدراسي الأول', $page);
+
+        $json = $this->getJson('/api/v1/verify/' . $doc->document_uuid)->assertOk();
+        $this->assertSame(VerificationService::WHITELIST, array_keys($json->json('data.document')));
+        $this->assertArrayNotHasKey('card', $json->json('data'));
+
+        DB::table('issued_documents')->where('id', $doc->id)->update(['status' => IssuedDocument::STATUS_REVOKED, 'revoked_at' => now()]);
+        $this->assertStringNotContainsString('data-verify-card', $this->get('/verify/' . $doc->document_uuid)->assertOk()->getContent());
     }
 }

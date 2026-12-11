@@ -94,28 +94,29 @@
 <table class="marks">
     <thead>
         <tr>
-            <th style="width: 7%;">م</th><th style="width: 31%;">المقرر</th>
+            <th style="width: 7%;">م</th><th style="width: 31%;">المقرر</th><th>الدرجة العظمى</th>
             @if ($p['card']['show_coursework'])<th>{{ $p['card']['coursework_label'] }}</th>@endif
             @if ($p['card']['show_exam'])<th>{{ $p['card']['exam_label'] }}</th>@endif
-            @if ($p['card']['show_total'] ?? true)<th>المجموع</th>@endif<th>الدرجة العظمى</th><th style="width: 19%;">التقدير</th>
+            @if ($p['card']['show_total'] ?? true)<th>المجموع</th>@endif<th style="width: 19%;">التقدير</th>
         </tr>
     </thead>
     <tbody>
         @foreach ($p['rows'] as $row)
             <tr data-row="subject" style="height: {{ $p['card']['row_height'] ?? '7.5' }}mm;">
-                <td class="c"><span class="num">{{ $row['no'] }}</span></td><td>{{ $row['subject'] }}</td>
+                <td class="c"><span class="num">{{ $row['no'] }}</span></td><td>{{ $row['subject'] }}</td><td class="c"><span class="num">{{ $row['max'] }}</span></td>
                 @if ($p['card']['show_coursework'])<td class="c"><span class="num">{{ $row['coursework'] }}</span></td>@endif
                 @if ($p['card']['show_exam'])<td class="c"><span class="num">{{ $row['exam'] }}</span></td>@endif
-                @if ($p['card']['show_total'] ?? true)<td class="c tot"><span class="num">{{ $row['total'] }}</span></td>@endif<td class="c"><span class="num">{{ $row['max'] }}</span></td>
+                @if ($p['card']['show_total'] ?? true)<td class="c tot"><span class="num">{{ $row['total'] }}</span></td>@endif
                 <td class="c grade">@if (! empty($row['follow_up']))<span class="follow">{{ $row['grade'] }}</span>@else{{ $row['grade'] }}@endif</td>
             </tr>
         @endforeach
     </tbody>
     <tfoot>
         <tr data-row="totals">
-            <td colspan="{{ $p['card']['total_span'] ?? 4 }}" class="c">المجموع الكلي</td>
-            <td class="c"><span class="num">{{ $p['totals']['mark'] }}</span></td>
+            <td colspan="2" class="c">المجموع الكلي</td>
             <td class="c"><span class="num">{{ $p['totals']['max'] }}</span></td>
+            @if (($p['card']['gap_span'] ?? 0) > 0)<td colspan="{{ $p['card']['gap_span'] }}"></td>@endif
+            <td class="c"><span class="num">{{ $p['totals']['mark'] }}</span></td>
             <td class="c">النسبة <span class="num">{{ $p['totals']['percentage'] }}%</span></td>
         </tr>
     </tfoot>

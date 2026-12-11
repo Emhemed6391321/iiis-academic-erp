@@ -49,9 +49,9 @@ class TermReportCard
             'show_exam' => true,
             // The total column prints only with both columns: with one of them it would repeat that column.
             'show_total' => true,
-            'note' => "تبيّن هذه الصحيفة مستوى الطالب في {$name}. النجاح والرسوب يُحددان في نهاية العام.",
+            'note' => "تبيّن هذه البطاقة مستوى الطالب في {$name}. النجاح والرسوب يُحددان في نهاية العام.",
             'row_height' => self::rowHeight(12),
-            'total_span' => 4,
+            'gap_span' => 2,
         ];
     }
 
@@ -138,8 +138,9 @@ class TermReportCard
         $card['show_exam'] = $anyExam;
         $card['show_total'] = $anyCoursework && $anyExam;
         $card['row_height'] = self::rowHeight(count($rows));
-        // the totals row: its label spans the columns before the total (the single mark column holds the sum when there is no total column)
-        $card['total_span'] = $card['show_total'] ? 4 : 2;
+        // the totals row: label, then the maximum, then blank cells under the coursework and exam columns, then the sum under the
+        // total column (with no total column the single mark column holds the sum, so nothing is left blank)
+        $card['gap_span'] = $card['show_total'] ? 2 : 0;
 
         return [
             'applicable' => $rows !== [] || $missing !== [],

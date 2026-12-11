@@ -64,7 +64,7 @@ class IssuanceGate
 
         // the first-semester pass document is gone: a term is printed by its report card, which never says pass or fail
         if ($term === 'S1') {
-            throw new IssuanceBlocked('TERM_NOT_SUPPORTED', 'وثيقة نجاح الفصل الأول أُلغيت. اختر «صحيفة الفصل الدراسي الأول» من نوع الوثيقة.');
+            throw new IssuanceBlocked('TERM_NOT_SUPPORTED', 'وثيقة نجاح الفصل الأول أُلغيت. اختر «بطاقة الفصل الدراسي الأول» من نوع الوثيقة.');
         }
 
         $enrollment = $this->resolveEnrollment($type, $student, $enrollment);
@@ -145,7 +145,7 @@ class IssuanceGate
         $part = $enrollment === null ? ['applicable' => false, 'missing' => []] : app(TermReportCard::class)->compute($enrollment, $term);
         if (! $part['applicable']) {
             throw new IssuanceBlocked('TERM_NOT_AVAILABLE', $enrollment?->enrollment_type === 'INTISAB'
-                ? 'طالب الانتساب لا صحيفة له: يُرصد له امتحان نهاية العام فقط.'
+                ? 'طالب الانتساب لا بطاقة له: يُرصد له امتحان نهاية العام فقط.'
                 : "قواعد العام لا تحدد درجات تُرصد في {$name}.");
         }
         if ($part['missing'] !== []) {

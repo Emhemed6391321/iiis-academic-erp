@@ -25,7 +25,7 @@ class PublicVerificationController extends Controller
 
         $found = $verification->lookup($uuid);
         if ($found !== null) {
-            return $this->noCache($json ? $this->newJson($found) : $this->newView($found));
+            return $this->noCache($json ? $this->newJson($found) : $this->newView($found, $verification->reportCard($uuid)));
         }
 
         $result = $ledgerService->verifyDocument($uuid);
@@ -52,10 +52,11 @@ class PublicVerificationController extends Controller
     }
 
     /** @param  array{exists: true, status: string, is_valid: bool, document: array<string, mixed>|null}  $found */
-    private function newView(array $found): Response
+    private function newView(array $found, ?array $card = null): Response
     {
         return response()->view('documents.verify', [
             'found' => $found,
+            'card' => $card,
             'instituteName' => \App\Services\AdminSettingsService::getInstituteProfile()['institute_name'],
         ]);
     }

@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
 use App\Models\IssuedDocumentSnapshot;
+use App\Services\Documents\Payloads\TermReportCard;
 use Throwable;
 
 /**
@@ -65,6 +66,51 @@ class VerificationService
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * The full term report card for the public page (owner request 2027-02-28): the card is handed to the parent, and its QR shows
+     * the same card. Only a VALID, intact S1/P1 report card answers; every other document keeps the summary alone, and the JSON
+     * answer never carries it.
+     *
+     * @return array{title: string, level: string, section: string, year: string, labels: array<string, string>, show: array<string, bool>, rows: array<int, array<string, mixed>>, totals: array<string, string>, note: string}|null
+     */
+    public function reportCard(string $uuid): ?array
+    {
+        $document = IssuedDocument::withoutGlobalScopes()->where('document_uuid', $uuid)->first();
+        if ($document === null || $document->status !== IssuedDocument::STATUS_VALID) {
+            return null;
+        }
+        $code = (string) DocumentType::query()->whereKey($document->document_type_id)->value('code');
+        if (! isset(TermReportCard::TERMS[$code]) || ! $this->intact($document)) {
+            return null;
+        }
+        $payload = json_decode((string) IssuedDocumentSnapshot::query()->where('issued_document_id', $document->id)->value('payload'), true) ?: [];
+        $card = (array) ($payload['card'] ?? []);
+
+        return [
+            'title' => (string) ($payload['doc']['title'] ?? ''),
+            'level' => (string) ($payload['enrollment']['level'] ?? ''),
+            'section' => (string) ($payload['enrollment']['section'] ?? ''),
+            'year' => $this->year($payload),
+            'labels' => ['coursework' => (string) ($card['coursework_label'] ?? ''), 'exam' => (string) ($card['exam_label'] ?? '')],
+            'show' => [
+                'coursework' => (bool) ($card['show_coursework'] ?? true),
+                'exam' => (bool) ($card['show_exam'] ?? true),
+                'total' => (bool) ($card['show_total'] ?? true),
+            ],
+            'rows' => array_map(fn (array $r) => [
+                'subject' => (string) ($r['subject'] ?? ''), 'max' => (string) ($r['max'] ?? ''),
+                'coursework' => (string) ($r['coursework'] ?? ''), 'exam' => (string) ($r['exam'] ?? ''),
+                'total' => (string) ($r['total'] ?? ''), 'grade' => (string) ($r['grade'] ?? ''),
+                'follow_up' => ($r['grade'] ?? '') === TermReportCard::FOLLOW_UP,
+            ], array_values((array) ($payload['rows'] ?? []))),
+            'totals' => [
+                'mark' => (string) ($payload['totals']['mark'] ?? ''), 'max' => (string) ($payload['totals']['max'] ?? ''),
+                'percentage' => (string) ($payload['totals']['percentage'] ?? ''),
+            ],
+            'note' => (string) ($card['note'] ?? ''),
+        ];
     }
 
     /** @return array<string, mixed> exactly {@see self::WHITELIST} */
