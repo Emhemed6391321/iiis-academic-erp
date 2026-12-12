@@ -23,7 +23,7 @@ class LoginSecurityService
      */
     public function checkLockout(string $login, string $ip): array
     {
-        $accountKey = $this->accountLockKey($login);
+        $accountKey = $this->accountLockKey($login, $ip);
         $ipKey = $this->ipLockKey($ip);
 
         $accountLockExpiry = Cache::get($accountKey);
@@ -64,7 +64,7 @@ class LoginSecurityService
      */
     public function recordFailedAttempt(string $login, string $ip): array
     {
-        $accountCounterKey = $this->accountCounterKey($login);
+        $accountCounterKey = $this->accountCounterKey($login, $ip);
         $ipCounterKey = $this->ipCounterKey($ip);
 
         $accountAttempts = (int) Cache::get($accountCounterKey, 0) + 1;
@@ -75,7 +75,7 @@ class LoginSecurityService
         Cache::put($ipCounterKey, $ipAttempts, 86400);
 
         // Evaluate progressive lockout for account
-        $this->evaluateLockout($this->accountLockKey($login), $accountAttempts);
+        $this->evaluateLockout($this->accountLockKey($login, $ip), $accountAttempts);
 
         // Evaluate progressive lockout for IP
         $this->evaluateLockout($this->ipLockKey($ip), $ipAttempts);
@@ -91,9 +91,9 @@ class LoginSecurityService
      */
     public function clearAttempts(string $login, string $ip): void
     {
-        Cache::forget($this->accountCounterKey($login));
+        Cache::forget($this->accountCounterKey($login, $ip));
         Cache::forget($this->ipCounterKey($ip));
-        Cache::forget($this->accountLockKey($login));
+        Cache::forget($this->accountLockKey($login, $ip));
         Cache::forget($this->ipLockKey($ip));
     }
 
@@ -127,9 +127,10 @@ class LoginSecurityService
         return "{$hours} ساعة";
     }
 
-    private function accountLockKey(string $login): string
+    // The account lock is per login AND address: failures from one address never lock the real user out from another.
+    private function accountLockKey(string $login, string $ip): string
     {
-        return 'sec:lock:acc:' . hash('sha256', strtolower(trim($login)));
+        return 'sec:lock:acc:' . hash('sha256', strtolower(trim($login)) . '|' . trim($ip));
     }
 
     private function ipLockKey(string $ip): string
@@ -137,9 +138,9 @@ class LoginSecurityService
         return 'sec:lock:ip:' . hash('sha256', trim($ip));
     }
 
-    private function accountCounterKey(string $login): string
+    private function accountCounterKey(string $login, string $ip): string
     {
-        return 'sec:cnt:acc:' . hash('sha256', strtolower(trim($login)));
+        return 'sec:cnt:acc:' . hash('sha256', strtolower(trim($login)) . '|' . trim($ip));
     }
 
     private function ipCounterKey(string $ip): string

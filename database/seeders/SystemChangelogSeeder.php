@@ -860,6 +860,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-03 12:00:00',
             ],
+            [
+                'version' => '2.20.1',
+                'title' => 'إصلاحات أمنية في الدخول وصور الفروع والنسخ الاحتياطي',
+                'description' => 'المحاولات الفاشلة لتسجيل الدخول من عنوان شبكة (IP) تقفل الحساب على ذلك العنوان وحده، فلا يستطيع أحد قفل حساب غيره بكتابة كلمة سر خاطئة. صورة الفرع تُحفظ بامتداد يُحدَّد من محتوى الملف لا من اسمه. استعادة النسخة الاحتياطية ترفض النسخة التي لا تحوي ملف قاعدة البيانات بدل أن تعلن النجاح، وتحفظ القاعدة الحالية كاملة قبل الاستبدال. والنسخة الاحتياطية المكتملة لا تُعلَّم «فاشلة» إذا تعثّر بعدها حذف النسخ القديمة.',
+                'type' => 'security',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['auth', 'branches', 'backups', 'procedures'],
+                'tags' => ['الأمان', 'النسخ الاحتياطي'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-03 13:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

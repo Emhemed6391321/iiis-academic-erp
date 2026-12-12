@@ -867,7 +867,7 @@ class BranchOperationsController extends Controller
         $branch = Branch::findOrFail($id);
 
         $request->validate([
-            'photo' => 'required|file|image|mimes:jpeg,png,jpg,webp,gif,svg,jfif,bmp|max:10240',
+            'photo' => 'required|file|image|mimes:jpeg,png,jpg,webp,gif,jfif,bmp|max:10240',
             'caption' => 'nullable|string|max:150',
             'category' => 'nullable|string|max:50',
         ], [
@@ -877,7 +877,8 @@ class BranchOperationsController extends Controller
         ]);
 
         $file = $request->file('photo');
-        $filename = 'branch_' . $id . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        // extension from the detected content, never the client's file name: a "x.html" name would be served from the public folder as a web page
+        $filename = 'branch_' . $id . '_' . uniqid() . '.' . $file->extension();
         $path = $file->storeAs('branches/' . $id, $filename, 'public');
         $url = '/storage/' . $path;
 

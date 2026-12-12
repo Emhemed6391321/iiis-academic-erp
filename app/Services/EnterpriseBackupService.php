@@ -111,28 +111,32 @@ class EnterpriseBackupService
                 'completed_at'         => Carbon::now(),
             ]);
 
-            // 8. Log to Forensic Audit Trail
-            SystemAuditTrail::log(
-                'BACKUP_CREATED',
-                "إنشاء نسخة احتياطية مشفرة بنجاح ({$type}): {$finalFileName} (الحجم: " . $ledger->human_readable_size . ")",
-                [
-                    'backup_id' => $ledger->id,
-                    'file_name' => $finalFileName,
-                    'size_bytes' => $fileSizeBytes,
-                    'sha256' => $sha256Checksum,
-                    'type' => $type,
-                ],
-                $userId,
-                null,
-                'BackupLedger',
-                $ledger->id,
-                [],
-                $ledger->toArray(),
-                'INFO'
-            );
+            // 8-9 run after the backup is complete: a failure here is logged and never marks the good backup "failed"
+            // (the retention policy deletes failed backups' files after 24 hours).
+            try {
+                SystemAuditTrail::log(
+                    'BACKUP_CREATED',
+                    "إنشاء نسخة احتياطية مشفرة بنجاح ({$type}): {$finalFileName} (الحجم: " . $ledger->human_readable_size . ")",
+                    [
+                        'backup_id' => $ledger->id,
+                        'file_name' => $finalFileName,
+                        'size_bytes' => $fileSizeBytes,
+                        'sha256' => $sha256Checksum,
+                        'type' => $type,
+                    ],
+                    $userId,
+                    null,
+                    'BackupLedger',
+                    $ledger->id,
+                    [],
+                    $ledger->toArray(),
+                    'INFO'
+                );
 
-            // 9. Apply Retention Policy
-            self::applyRetentionPolicy();
+                self::applyRetentionPolicy();
+            } catch (Throwable $e) {
+                Log::error('Backup completed, but its audit entry or the retention policy failed: ' . $e->getMessage(), ['backup_id' => $ledger->id]);
+            }
 
             return $ledger->fresh();
 
@@ -656,13 +660,20 @@ class EnterpriseBackupService
             if ($driver === 'sqlite') {
                 if ($dbPath === ':memory:' || empty($dbPath)) {
                     $restoredDb = true;
-                } elseif ($snapshotFile && File::exists($snapshotFile)) {
-                    // Keep the database we are about to overwrite so a bad restore can be undone.
+                } elseif ($snapshotFile && File::exists($snapshotFile) && str_ends_with($snapshotFile, '.sqlite')) {
+                    // Keep the database we are about to overwrite so a bad restore can be undone; the checkpoint first moves
+                    // the WAL content into the main file, otherwise the safety copy misses the latest writes.
                     if (File::exists($dbPath)) {
+                        DB::connection($dbConnection)->statement('PRAGMA wal_checkpoint(TRUNCATE)');
                         File::copy($dbPath, $dbPath . '.pre-restore-' . date('Ymd_His'));
                     }
+                    DB::disconnect($dbConnection);
+                    // The -wal/-shm files belong to the replaced database: left in place, SQLite would replay them onto the restored one.
+                    File::delete([$dbPath . '-wal', $dbPath . '-shm']);
                     File::copy($snapshotFile, $dbPath);
                     $restoredDb = true;
+                } else {
+                    throw new Exception('ملف قاعدة البيانات غير موجود داخل النسخة الاحتياطية، فلم يُستعد شيء.');
                 }
             } elseif (in_array($driver, ['mysql', 'mariadb', 'pgsql'], true)) {
                 if (!$snapshotFile || !File::exists($snapshotFile) || !str_ends_with($snapshotFile, '.sql')) {
