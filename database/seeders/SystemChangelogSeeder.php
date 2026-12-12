@@ -847,6 +847,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-02 12:00:00',
             ],
+            [
+                'version' => '2.20.0',
+                'title' => 'قائمة الطلبة الموقوفين وقائمة طلبة السنة الاستثنائية',
+                'description' => 'في «التقارير والإحصائيات» قائمتان جديدتان. «الطلبة الموقوفون» تعرض كل طالب أُوقف قيده في العام المختار مع سبب الإيقاف وتاريخه، سواء أُوقف بقرار تغيير قيد أو بطلب إيقاف. «طلبة السنة الاستثنائية» تعرض الطلبة المقيدين في سنة استثنائية مع حالة القيد ورقم القرار. تُختار القائمة بالعام والفرع، والمستوى وصفة القيد عند الحاجة، وتُطبع أو تُصدَّر إلى Excel، وكل طباعة أو تصدير يُسجَّل في التدقيق. الفرع يرى طلابه فقط، ومن أُسندت إليه شعب يرى طلاب شعبه فقط.',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['reports', 'procedures'],
+                'tags' => ['التقارير', 'شؤون الطلاب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-03 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

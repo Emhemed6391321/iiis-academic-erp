@@ -109,7 +109,7 @@ class ExportParityTest extends ReportsTestCase
         return match ($code) {
             'comparison.branches' => 'comparison/branches', 'comparison.years' => 'comparison/years', 'comparison.subjects' => 'comparison/subjects',
             'lists.passed' => 'lists/passed', 'lists.failed' => 'lists/failed', 'lists.general-result' => 'lists/general-result',
-            'lists.branch-marks' => 'lists/branch-marks',
+            'lists.branch-marks' => 'lists/branch-marks', 'lists.suspended' => 'lists/suspended', 'lists.exceptional-year' => 'lists/exceptional-year',
             'reconciliation.post-promotion' => 'reconciliation/post-promotion',
             default => str_starts_with($code, 'admin.') ? 'admin/' . substr($code, 6) : $code,
         };
