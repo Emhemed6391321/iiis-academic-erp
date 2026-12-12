@@ -25,15 +25,27 @@ class StrugglingReport implements ReportQuery
 {
     public const DEFAULT_MIN_FAILED = 2;
 
-    public function __construct(private readonly ResultsReadModel $results, private readonly ResultGate $gate, private readonly MarksSource $marks) {}
+    /**
+     * `subjects` (letter of 8 Nov, failure list for all students or one student): every student who failed or missed at least one
+     * subject, with the subject names; `student` narrows it to one student by academic number or part of the name.
+     */
+    public function __construct(private readonly ResultsReadModel $results, private readonly ResultGate $gate, private readonly MarksSource $marks, private readonly string $variant = 'struggling') {}
 
     public function run(array $filters, User $user): ReportResult
     {
         $year = $filters['academic_year_id'] ?? throw ReportException::validation('academic_year_id', 'حدّد العام الدراسي.');
         $branch = $this->marks->requireBranch($filters, $user);
         $round = $filters['round'] ?? 'FIRST';
-        $min = max(1, (int) ($filters['min_failed'] ?? self::DEFAULT_MIN_FAILED));
+        $bySubject = $this->variant === 'subjects';
+        $min = $bySubject ? 1 : max(1, (int) ($filters['min_failed'] ?? self::DEFAULT_MIN_FAILED));
         $level = $filters['study_level_id'] ?? null;
+        $resit = $bySubject ? ['FAIL', 'ABSENT'] : ['FAIL'];
+        $only = null; // enrollment ids of the searched student
+        if ($bySubject && ($filters['student'] ?? null) !== null) {
+            $needle = (string) $filters['student'];
+            $ids = Student::query()->where('academic_number', $needle)->orWhere('full_name', 'like', '%' . addcslashes($needle, '%_\\') . '%')->limit(200)->pluck('id');
+            $only = array_flip(StudentEnrollment::query()->where('academic_year_id', (int) $year)->whereIn('student_id', $ids)->pluck('id')->all());
+        }
 
         try {
             $this->gate->assert($branch, (int) $year, $round, ResultGate::PASS_FAIL_LISTS);
@@ -44,18 +56,20 @@ class StrugglingReport implements ReportQuery
         $mine = SectionReportScope::allowedEnrollments($user);
         $found = [];
         foreach ($this->results->slice((int) $year, $branch, $level === null ? null : (int) $level, $round) as $row) {
-            if (($mine !== null && ! isset($mine[$row->enrollment_id])) || $row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
+            if (($only !== null && ! isset($only[$row->enrollment_id])) || ($mine !== null && ! isset($mine[$row->enrollment_id])) || $row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
                 continue;
             }
             if (($filters['enrollment_type'] ?? null) !== null && $row->enrollment_type !== $filters['enrollment_type']) {
                 continue;
             }
-            $failed = 0;
+            $lines = [];
             foreach ($this->results->subjectRows($row->enrollment_id, $round) as $line) {
-                $failed += ($line['outcome'] ?? null) === 'FAIL' ? 1 : 0;
+                if (in_array($line['outcome'] ?? null, $resit, true)) {
+                    $lines[] = [(int) $line['subject_id'], $line['outcome']];
+                }
             }
-            if ($failed >= $min) {
-                $found[] = [$row, $failed];
+            if (count($lines) >= $min) {
+                $found[] = [$row, count($lines), $lines];
             }
         }
         usort($found, fn ($a, $b) => [-1 * $a[1], $a[0]->enrollment_id] <=> [-1 * $b[1], $b[0]->enrollment_id]);
@@ -67,9 +81,29 @@ class StrugglingReport implements ReportQuery
         $students = Student::withoutGlobalScopes()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
         $levels = StudyYear::query()->pluck('name', 'id')->all();
         $rows = [];
-        foreach ($slice as $i => [$r, $failed]) {
-            $s = $students[$enrollments[$r->enrollment_id]->student_id ?? 0] ?? null;
-            $rows[] = ['serial' => $offset + $i + 1, 'student_name' => $s?->full_name, 'academic_number' => $s?->academic_number, 'level' => $levels[$r->study_level_id] ?? '-', 'failed_subjects' => $failed, 'percentage' => $r->percentage];
+        $names = [];
+        if ($bySubject) {
+            $subjectIds = array_unique(array_merge([], ...array_map(fn ($f) => array_column($f[2], 0), $slice)));
+            foreach (\App\Models\Subject::withoutGlobalScopes()->whereIn('id', $subjectIds)->get() as $subject) {
+                $names[$subject->id] = $subject->nameIn((int) $year);
+            }
+        }
+        foreach ($slice as $i => [$r, $failed, $lines]) {
+            $enrollment = $enrollments[$r->enrollment_id] ?? null;
+            $s = $students[$enrollment->student_id ?? 0] ?? null;
+            $rows[] = ['serial' => $offset + $i + 1, 'student_name' => $s?->full_name, 'academic_number' => $s?->academic_number]
+                + ($bySubject ? ['seat_number' => $enrollment?->seat_number] : [])
+                + ['level' => $levels[$r->study_level_id] ?? '-', 'failed_subjects' => $failed]
+                + ($bySubject ? ['subjects' => implode('، ', array_map(fn ($l) => ($names[$l[0]] ?? '-') . ($l[1] === 'ABSENT' ? ' (غياب)' : ''), $lines))] : [])
+                + ['percentage' => $r->percentage];
+        }
+
+        if ($bySubject) {
+            return new ReportResult('lists.failed-subjects', 'كشف الرسوب في المقررات', [
+                ['key' => 'serial', 'label' => 'م', 'type' => 'int'], ['key' => 'student_name', 'label' => 'اسم الطالب'], ['key' => 'academic_number', 'label' => 'الرقم الأكاديمي'],
+                ['key' => 'seat_number', 'label' => 'رقم الجلوس'], ['key' => 'level', 'label' => 'المستوى'], ['key' => 'failed_subjects', 'label' => 'العدد', 'type' => 'int'],
+                ['key' => 'subjects', 'label' => 'المقررات الراسب فيها'], ['key' => 'percentage', 'label' => 'النسبة المئوية', 'type' => 'pct'],
+            ], $rows, ['count' => $total], $this->marks->meta($filters, ['notes' => ['كل طالب رسب أو غاب في مقرر واحد على الأقل في الدور المختار، مع أسماء المقررات.']]), $this->marks->pagination($page, $per, $total));
         }
 
         return new ReportResult('admin.struggling', 'الطلبة المتعثرون', [

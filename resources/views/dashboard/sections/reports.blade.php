@@ -115,6 +115,8 @@
                 <select x-model="f.round" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <option value="FIRST">الدور الأول</option><option value="SECOND">الدور الثاني</option><option value="SPECIAL">الامتحان الخاص</option><option value="SUPPLEMENTARY">امتحان الملحق</option>
                 </select></label>
+            <label class="text-xs font-bold space-y-1" x-show="uses('student')"><span>طالب معيّن (اختياري)</span>
+                <input type="text" x-model.trim="f.student" maxlength="100" placeholder="الرقم الأكاديمي أو جزء من الاسم" class="px-3 py-2 rounded-lg border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('prelim') && canPreliminary"><input type="checkbox" x-model="f.include_preliminary" class="rounded"><span>إظهار الأرقام الأولية</span></label>
             <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('names')"><input type="checkbox" x-model="f.names" class="rounded"><span>عرض الأسماء</span></label>
             <label class="flex items-center gap-2 text-xs font-bold pb-2" x-show="uses('byBranch') && branches.length"><input type="checkbox" x-model="f.byBranch" class="rounded"><span>التفصيل حسب الفرع</span></label>

@@ -182,12 +182,25 @@
             },
             async loadMarkSheets() {
                 this.sheets.message = ''; this.sheets.list = [];
-                const r = await call('GET', '/api/v1/marks/sheets?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level));
+                const r = await call('GET', '/api/v1/marks/sheets?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level)
+                    + (this.sheets.branch ? '&branch_id=' + encodeURIComponent(this.sheets.branch) : ''));
                 if (!r.ok) { this.sheets.message = r.data.message || 'تعذّر تحميل كشوف الرصد.'; return; }
                 this.sheets.list = r.data.data || [];
                 if (!this.sheets.list.length) this.sheets.message = 'لا توجد كشوف رصد لهذه المرحلة.';
             },
             printMarkSheet(m) { window.open('/api/v1/documents/sheets/mark-sheet/' + m.id, '_blank'); },
+            printSheetKind(kind, m) { window.open('/api/v1/documents/sheets/' + kind + '/' + m.id, '_blank'); },
+            isExamSheet(m) { return ['EXAM', 'PERIOD_EXAM', 'DIPLOMA_EXAM'].includes(m.component); },
+            sheetLabel(m) {
+                const rounds = { FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'امتحان خاص', SUPPLEMENTARY: 'امتحان تكميلي' };
+                return [m.subject_name || ('كشف رقم ' + m.id), m.period_key, rounds[m.round] || m.round, m.teacher_name].filter(Boolean).join(' - ');
+            },
+            printStudentNames() {
+                this.sheets.message = '';
+                let url = '/api/v1/documents/sheets/student-names?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level);
+                if (this.sheets.branch) url += '&branch_id=' + encodeURIComponent(this.sheets.branch);
+                window.open(url, '_blank');
+            },
             // bulk issue: the server records the batch, then each POST .../run issues the next few students; the screen repeats it until DONE
             async batchLoad() {
                 const b = this.batch;

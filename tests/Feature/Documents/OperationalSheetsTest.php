@@ -119,6 +119,67 @@ class OperationalSheetsTest extends MarksTestCase
         $this->assertStringNotContainsString('خالد', $html);
     }
 
+    public function test_the_roll_call_lists_the_exam_sheet_students_with_a_signature_column_and_no_marks(): void
+    {
+        $this->ready();
+        $this->named($this->branchA, 'خالد');
+        $manager = $this->branchUser('branch_manager');
+        $sheet = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM'));
+
+        $html = $this->actingAs($manager)->get('/api/v1/documents/sheets/roll-call/' . $sheet->id)->assertOk()->getContent();
+        $this->assertStringContainsString('كشف المناداة', $html);
+        $this->assertStringContainsString('خالد', $html);
+        $this->assertStringContainsString('توقيع الطالب', $html);
+        $this->assertStringContainsString('توقيع المراقب', $html);
+        $this->assertStringNotContainsString('<th>الدرجة</th>', $html);
+        $this->assertSame(1, $this->printAudit());
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+
+        // a coursework sheet has no roll call, and a foreign branch sheet stays a 404
+        $this->openPeriod('S1_COURSEWORK');
+        $coursework = $this->sheetFor($manager, $this->sheetPayload('S1_COURSEWORK'));
+        $this->actingAs($manager)->getJson('/api/v1/documents/sheets/roll-call/' . $coursework->id)->assertStatus(422);
+        $this->actingAs($this->branchUser('branch_manager', $this->branchB))->getJson('/api/v1/documents/sheets/roll-call/' . $sheet->id)->assertStatus(404);
+        $this->assertSame(1, $this->printAudit());
+    }
+
+    public function test_the_coursework_detail_sheet_has_blank_columns_and_the_teacher_signature(): void
+    {
+        $this->ready();
+        $this->openPeriod('S1_COURSEWORK');
+        $this->named($this->branchA, 'خالد');
+        $manager = $this->branchUser('branch_manager');
+        $sheet = $this->sheetFor($manager, $this->sheetPayload('S1_COURSEWORK'));
+
+        $html = $this->actingAs($manager)->get('/api/v1/documents/sheets/coursework-detail/' . $sheet->id)->assertOk()->getContent();
+        $this->assertStringContainsString('كشف تفاصيل درجة الأعمال', $html);
+        $this->assertStringContainsString('خالد', $html);
+        foreach (['الكراسات', 'الواجبات', 'الامتحان الجزئي', 'توقيع مدرس المادة'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $exam = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM'));
+        $this->actingAs($manager)->getJson('/api/v1/documents/sheets/coursework-detail/' . $exam->id)->assertStatus(422);
+    }
+
+    public function test_the_student_names_list_holds_the_enrolled_students_of_the_own_branch_only(): void
+    {
+        $this->ready();
+        $this->named($this->branchA, 'أحمد');
+        $suspended = $this->named($this->branchA, 'موقوف');
+        DB::table('student_enrollments')->where('id', $suspended->id)->update(['annual_status' => 'SUSPENDED']);
+        $this->named($this->branchB, 'ياسر');
+        $url = '/api/v1/documents/sheets/student-names?' . http_build_query(['year' => $this->yearId, 'level' => $this->level(1)->id]);
+
+        $manager = $this->branchUser('branch_manager');
+        $html = $this->actingAs($manager)->get($url)->assertOk()->getContent();
+        $this->assertStringContainsString('كشف أسماء الطلبة', $html);
+        $this->assertStringContainsString('أحمد', $html);
+        $this->assertStringNotContainsString('موقوف', $html);
+        $this->assertStringNotContainsString('ياسر', $html);
+        $this->assertSame(1, $this->printAudit());
+        $this->actingAs($manager)->getJson($url . '&branch_id=' . $this->branchB->id)->assertStatus(403);
+    }
+
     public function test_permission_and_module_switch_apply(): void
     {
         $this->ready();

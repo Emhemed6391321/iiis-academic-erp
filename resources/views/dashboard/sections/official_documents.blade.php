@@ -545,7 +545,20 @@
                 @endif
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div class="rounded-xl border p-4 flex flex-col justify-between gap-3" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'">
+                    <div>
+                        <div class="text-sm font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">كشف أسماء الطلبة</div>
+                        <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">الطلبة المقيدون في العام والمرحلة، مرتبون بالاسم، بتوقيع مدير المعهد.</p>
+                    </div>
+                    <div>
+                        <button type="button" data-od-action="print-student-names" @click="printStudentNames()" :disabled="!sheets.year || !sheets.level || (sheets.branchRequired && !sheets.branch)"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-black shadow-sm hover:opacity-95 disabled:opacity-45">
+                            <span>طباعة كشف الأسماء</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="rounded-xl border p-4 flex flex-col justify-between gap-3" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'">
                     <div>
                         <div class="text-sm font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">قائمة أرقام الجلوس</div>
@@ -562,7 +575,7 @@
                 <div class="rounded-xl border p-4 flex flex-col justify-between gap-3" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'">
                     <div>
                         <div class="text-sm font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">كشوف رصد الدرجات</div>
-                        <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">استعراض كشوف الرصد المفتوحة للمرحلة وطباعة كشف كل مقرر بتوقيع المدرس والمدير.</p>
+                        <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">كشوف الرصد المفتوحة للمرحلة: كشف الرصد، وكشف المناداة للامتحانات، وكشف تفاصيل الأعمال للمدرس.</p>
                     </div>
                     <div>
                         <button type="button" data-od-action="load-mark-sheets" @click="loadMarkSheets()" :disabled="!sheets.year || !sheets.level"
@@ -586,9 +599,11 @@
                 <tbody>
                     <template x-for="m in sheets.list" :key="m.id">
                         <tr class="border-t" :class="darkMode ? 'border-slate-800 hover:bg-slate-800/40' : 'border-[#e8ebf2] hover:bg-slate-50'">
-                            <td class="px-3.5 py-2.5 font-bold" x-text="'كشف رقم ' + m.id + ' - ' + m.period_key + ' - ' + (m.teacher_name || '')"></td>
-                            <td class="px-3.5 py-2.5 text-left">
-                                <button type="button" class="px-3.5 py-1.5 rounded-lg bg-[#2b78a5]/10 text-[#14268d] dark:bg-sky-900/40 dark:text-sky-300 border border-[#2b78a5]/25 text-[11px] font-black hover:bg-[#2b78a5] hover:text-white transition-colors" @click="printMarkSheet(m)">طباعة كشف الرصد</button>
+                            <td class="px-3.5 py-2.5 font-bold" x-text="sheetLabel(m)"></td>
+                            <td class="px-3.5 py-2.5 text-left whitespace-nowrap space-x-1 space-x-reverse">
+                                <button type="button" class="px-3.5 py-1.5 rounded-lg bg-[#2b78a5]/10 text-[#14268d] dark:bg-sky-900/40 dark:text-sky-300 border border-[#2b78a5]/25 text-[11px] font-black hover:bg-[#2b78a5] hover:text-white transition-colors" @click="printMarkSheet(m)">كشف الرصد</button>
+                                <button type="button" x-show="isExamSheet(m)" data-od-action="print-roll-call" class="px-3.5 py-1.5 rounded-lg bg-[#2b78a5]/10 text-[#14268d] dark:bg-sky-900/40 dark:text-sky-300 border border-[#2b78a5]/25 text-[11px] font-black hover:bg-[#2b78a5] hover:text-white transition-colors" @click="printSheetKind('roll-call', m)">كشف المناداة</button>
+                                <button type="button" x-show="!isExamSheet(m)" data-od-action="print-coursework-detail" class="px-3.5 py-1.5 rounded-lg bg-[#2b78a5]/10 text-[#14268d] dark:bg-sky-900/40 dark:text-sky-300 border border-[#2b78a5]/25 text-[11px] font-black hover:bg-[#2b78a5] hover:text-white transition-colors" @click="printSheetKind('coursework-detail', m)">تفاصيل الأعمال</button>
                             </td>
                         </tr>
                     </template>

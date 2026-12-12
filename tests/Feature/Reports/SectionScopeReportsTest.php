@@ -67,7 +67,7 @@ class SectionScopeReportsTest extends ReportsTestCase
     {
         return match ($code) {
             'lists.passed' => 'lists/passed', 'lists.failed' => 'lists/failed', 'lists.general-result' => 'lists/general-result', 'lists.branch-marks' => 'lists/branch-marks',
-            'lists.suspended' => 'lists/suspended', 'lists.exceptional-year' => 'lists/exceptional-year',
+            'lists.suspended' => 'lists/suspended', 'lists.exceptional-year' => 'lists/exceptional-year', 'lists.failed-subjects' => 'lists/failed-subjects',
             default => str_starts_with($code, 'admin.') ? 'admin/' . substr($code, 6) : $code,
         };
     }

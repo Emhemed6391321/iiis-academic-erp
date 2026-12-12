@@ -44,6 +44,38 @@ class OperationalSheetController extends Controller
         return $this->page('documents.mark_sheet', $payload);
     }
 
+    public function studentNames(Request $request): Response|JsonResponse
+    {
+        $data = $request->validate([
+            'year' => 'required|integer|exists:academic_years,id',
+            'level' => 'required|integer|exists:study_years,id',
+            'branch_id' => 'nullable|integer',
+        ]);
+
+        return $this->render('documents.student_names_list', fn () => $this->sheets->studentNames($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null));
+    }
+
+    public function rollCall(Request $request, int $id): Response|JsonResponse
+    {
+        return $this->render('documents.roll_call', fn () => $this->sheets->rollCall($request->user(), $id));
+    }
+
+    public function courseworkDetail(Request $request, int $id): Response|JsonResponse
+    {
+        return $this->render('documents.coursework_detail', fn () => $this->sheets->courseworkDetail($request->user(), $id));
+    }
+
+    private function render(string $view, \Closure $build): Response|JsonResponse
+    {
+        try {
+            $payload = $build();
+        } catch (DocumentActionRefused $e) {
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage()], $e->status);
+        }
+
+        return $this->page($view, $payload);
+    }
+
     private function page(string $view, array $payload): Response
     {
         return response(view($view, ['p' => $payload])->render(), 200, [

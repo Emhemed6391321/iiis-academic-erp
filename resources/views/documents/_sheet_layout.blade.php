@@ -20,6 +20,13 @@
                 <div class="line"></div>
             </td>
         @endif
+        @foreach ($p['blank_signatures'] ?? [] as $who)
+            <td class="center" data-signature="blank">
+                <div class="who">توقيع {{ $who }}</div>
+                <div class="name">&nbsp;</div>
+                <div class="line"></div>
+            </td>
+        @endforeach
         @foreach ($p['signatories'] as $signatory)
             <td class="center" data-signature="1">
                 <div class="who">{{ $signatory['title'] }}</div>

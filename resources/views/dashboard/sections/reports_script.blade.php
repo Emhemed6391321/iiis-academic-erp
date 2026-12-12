@@ -13,6 +13,7 @@ window.reportsScreen = function (boot) {
         'lists.branch-marks': ['year', 'branch', 'level', 'round', 'prelim'],
         'lists.suspended': ['year', 'branch', 'level', 'type'],
         'lists.exceptional-year': ['year', 'branch', 'level', 'type'],
+        'lists.failed-subjects': ['year', 'branch', 'level', 'round', 'type', 'student'],
         'grade-bands': ['year', 'branch', 'type', 'prelim'],
         'top-students': ['year', 'branch', 'type'],
         'admin.absence': ['year', 'branch', 'level', 'round', 'subject', 'names'],
@@ -26,7 +27,7 @@ window.reportsScreen = function (boot) {
     };
     var PATHS = {
         'comparison.branches': 'comparison/branches', 'comparison.years': 'comparison/years', 'comparison.subjects': 'comparison/subjects',
-        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result', 'lists.branch-marks': 'lists/branch-marks', 'lists.suspended': 'lists/suspended', 'lists.exceptional-year': 'lists/exceptional-year',
+        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result', 'lists.branch-marks': 'lists/branch-marks', 'lists.suspended': 'lists/suspended', 'lists.exceptional-year': 'lists/exceptional-year', 'lists.failed-subjects': 'lists/failed-subjects',
         'grade-bands': 'grade-bands', 'top-students': 'top-students', 'admin.absence': 'admin/absence', 'admin.zeros': 'admin/zeros',
         'admin.completion': 'admin/completion', 'admin.outliers': 'admin/outliers', 'admin.student-counts': 'admin/student-counts',
         'admin.struggling': 'admin/struggling', 'reconciliation.post-promotion': 'reconciliation/post-promotion', 'periodic': 'periodic'
@@ -38,7 +39,7 @@ window.reportsScreen = function (boot) {
         pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '', classes: {} },
         catalog: [], code: '', busy: false, error: '', result: null,
         ov: { year: '', data: null, busy: false, error: '', open: {} },
-        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false },
+        f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false, student: '' },
 
         rpRestore: function () {
             if (!window.PageState) return;
@@ -123,7 +124,7 @@ window.reportsScreen = function (boot) {
                 branch_id: this.uses('branch') ? this.f.branch_id : '', study_level_id: this.uses('level') ? this.f.study_level_id : '', subject_id: this.uses('subject') ? this.f.subject_id : '', enrollment_type: this.uses('type') ? this.f.enrollment_type : '',
                 gender: this.uses('gender') ? this.f.gender : '', round: this.uses('round') ? this.f.round : '',
                 include_preliminary: this.uses('prelim') && this.canPreliminary ? this.f.include_preliminary : false,
-                group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', with_names: this.uses('names') && this.f.names ? true : '', page: page || 1
+                group_by: this.uses('byBranch') && this.f.byBranch ? 'branch' : '', with_names: this.uses('names') && this.f.names ? true : '', student: this.uses('student') ? this.f.student : '', page: page || 1
             };
             var res = await this.api(PATHS[this.code], params);
             this.busy = false;
@@ -136,7 +137,7 @@ window.reportsScreen = function (boot) {
         reportsExport: function (format) {
             var q = new URLSearchParams(); var f = this.f;
             var map = { academic_year_id: this.uses('year') ? f.academic_year_id : '', year_from: this.uses('range') ? f.year_from : '', year_to: this.uses('range') ? f.year_to : '', branch_id: this.uses('branch') ? f.branch_id : '', study_level_id: this.uses('level') ? f.study_level_id : '', subject_id: this.uses('subject') ? f.subject_id : '', enrollment_type: this.uses('type') ? f.enrollment_type : '',
-                round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', with_names: this.uses('names') && f.names ? '1' : '',
+                round: this.uses('round') ? f.round : '', gender: this.uses('gender') ? f.gender : '', student: this.uses('student') ? f.student : '', with_names: this.uses('names') && f.names ? '1' : '',
                 include_preliminary: this.uses('prelim') && this.canPreliminary && f.include_preliminary ? '1' : '', group_by: this.uses('byBranch') && f.byBranch ? 'branch' : '' };
             Object.keys(map).forEach(function (k) { if (map[k] !== '' && map[k] !== null && map[k] !== undefined) q.set(k, map[k]); });
             q.set('format', format);

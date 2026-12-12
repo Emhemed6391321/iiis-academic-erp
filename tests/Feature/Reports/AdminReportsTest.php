@@ -150,6 +150,30 @@ class AdminReportsTest extends ReportsTestCase
         $this->assertCount(2, $this->fetch('admin/struggling', ['branch_id' => $this->branchA->id, 'min_failed' => 1])->json('data.rows'));
     }
 
+    public function test_failed_subjects_list_names_the_subjects_and_finds_one_student(): void
+    {
+        [$s1, $s2, $s3] = $this->subjectIds(3);
+        $one = $this->makeResult($this->branchA, ['stat' => 'FAILED', 'name' => 'راسب', 'subjects' => [$s1 => 'FAIL', $s2 => 'ABSENT', $s3 => 'PASS']]);
+        $this->makeResult($this->branchA, ['stat' => 'FAILED', 'name' => 'آخر', 'subjects' => [$s1 => 'FAIL', $s2 => 'PASS']]);
+        $this->makeResult($this->branchA, ['stat' => 'PASSED', 'name' => 'ناجح', 'subjects' => [$s1 => 'PASS']]);
+        $this->release($this->branchA, ResultRelease::STATE_BRANCH_READY);
+        $this->fetch('lists/failed-subjects', ['branch_id' => $this->branchA->id])->assertStatus(422)->assertJsonPath('code', 'NOT_CENTRALLY_APPROVED');
+
+        $this->release($this->branchA, ResultRelease::STATE_CENTRAL_APPROVED);
+        $rows = collect($this->fetch('lists/failed-subjects', ['branch_id' => $this->branchA->id])->assertOk()->json('data.rows'));
+        $this->assertCount(2, $rows, 'every student with one failed subject or more');
+        $row = $rows->firstWhere('failed_subjects', 2);
+        $name1 = \App\Models\Subject::find($s1)->nameIn($this->yearId);
+        $name2 = \App\Models\Subject::find($s2)->nameIn($this->yearId);
+        $this->assertStringContainsString($name1, $row['subjects']);
+        $this->assertStringContainsString($name2 . ' (غياب)', $row['subjects']);
+
+        $number = \App\Models\Student::find($one->student_id)->academic_number;
+        $found = $this->fetch('lists/failed-subjects', ['branch_id' => $this->branchA->id, 'student' => $number])->assertOk()->json('data.rows');
+        $this->assertCount(1, $found);
+        $this->assertSame($number, $found[0]['academic_number']);
+    }
+
     public function test_reconciliation_compares_promoted_with_next_year_enrollments_and_is_central_only(): void
     {
         $promoted = $this->makeResult($this->branchA, ['stat' => 'PASSED']);

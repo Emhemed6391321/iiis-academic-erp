@@ -254,6 +254,149 @@ class OperationalSheetService
         return $payload;
     }
 
+    /**
+     * The student names list (letter of 8 Nov): every ENROLLED student of the year / level / branch, by name. Director signature only.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function studentNames(User $user, int $yearId, int $levelId, ?int $branchId): array
+    {
+        $type = DocumentType::query()->where('code', 'SEAT_NUMBERS_LIST')->firstOrFail();
+        if (! $user->hasPermission($type->issuePermission()) && ! $user->hasPermission('documents.issue_central')) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'لا تملك صلاحية طباعة كشف أسماء الطلبة.', 403);
+        }
+        $branchId = $this->resolveBranch($user, $branchId);
+
+        $enrollments = StudentEnrollment::query()->where('academic_year_id', $yearId)->where('study_year_id', $levelId)
+            ->where('branch_id', $branchId)->where('annual_status', 'ENROLLED')->get();
+        $enrollments = SectionScope::onlyMine($enrollments, $user);
+        $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+
+        $rows = [];
+        foreach ($enrollments as $e) {
+            $student = $students[$e->student_id] ?? null;
+            if ($student !== null) {
+                $rows[] = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'enrollment_type' => \App\Services\Results\ResultLabels::enrollmentType($e->enrollment_type)];
+            }
+        }
+        usort($rows, fn ($a, $b) => strcmp((string) $a['name'], (string) $b['name']));
+        foreach ($rows as $i => &$row) {
+            $row = ['index' => $i + 1] + $row;
+        }
+        unset($row);
+
+        $branch = Branch::withoutGlobalScopes()->find($branchId);
+        $payload = [
+            'title' => 'كشف أسماء الطلبة',
+            'header' => $this->header($type, $branch?->name),
+            'context' => ['level' => StudyYear::find($levelId)?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
+            'rows' => $rows, 'total' => count($rows),
+            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+        $this->audit($user, $branchId, "student_names:{$yearId}:{$levelId}:{$branchId}", 'طباعة كشف أسماء الطلبة', [
+            'sheet' => 'STUDENT_NAMES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'rows' => count($rows),
+        ]);
+
+        return $payload;
+    }
+
+    /**
+     * The roll-call sheet of one exam sheet: its students with a signature column, no marks. A second-round sheet holds only the
+     * students sent to that round in that subject (its roster), so the same print serves as the second-round failure list.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function rollCall(User $user, int $sheetId): array
+    {
+        return $this->rosterSheet($user, $sheetId, 'roll_call', [MarkSheet::COMPONENT_EXAM, MarkSheet::COMPONENT_PERIOD_EXAM, MarkSheet::COMPONENT_DIPLOMA_EXAM],
+            'كشف المناداة', 'كشف المناداة لكشوف الامتحانات فقط.');
+    }
+
+    /**
+     * The coursework detail sheet the institute hands to the teacher (letter of 8 Nov): blank columns for notebooks, homework and
+     * the partial exam; only the total is entered in the system afterwards.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function courseworkDetail(User $user, int $sheetId): array
+    {
+        return $this->rosterSheet($user, $sheetId, 'coursework_detail', [MarkSheet::COMPONENT_COURSEWORK, MarkSheet::COMPONENT_PERIOD],
+            'كشف تفاصيل درجة الأعمال', 'كشف تفاصيل الأعمال لكشوف الأعمال فقط.');
+    }
+
+    /**
+     * @param  list<string>  $components
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    private function rosterSheet(User $user, int $sheetId, string $kind, array $components, string $title, string $wrongKind): array
+    {
+        $type = DocumentType::query()->where('code', 'MARK_SHEET')->firstOrFail();
+        if (! $user->hasPermission($type->issuePermission()) && ! $user->hasPermission('documents.issue_central')) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'لا تملك صلاحية طباعة كشوف الرصد.', 403);
+        }
+        $sheet = MarkSheet::query()->findOrFail($sheetId); // BranchScope + NotVoided: a foreign or voided sheet is a 404
+        if (! in_array($sheet->component, $components, true)) {
+            throw new DocumentActionRefused('WRONG_SHEET', $wrongKind, 422);
+        }
+
+        $marks = Mark::query()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->get();
+        $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->whereIn('id', $marks->pluck('enrollment_id'))->get(), $user);
+        $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+
+        $rows = [];
+        foreach ($enrollments as $e) {
+            $student = $students[$e->student_id] ?? null;
+            if ($student !== null) {
+                $rows[] = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'seat_number' => $e->seat_number];
+            }
+        }
+        // roll call goes by seat number; the teacher's sheet by name
+        usort($rows, $kind === 'roll_call'
+            ? fn ($a, $b) => [(string) $a['seat_number'], (string) $a['name']] <=> [(string) $b['seat_number'], (string) $b['name']]
+            : fn ($a, $b) => strcmp((string) $a['name'], (string) $b['name']));
+        foreach ($rows as $i => &$row) {
+            $row = ['index' => $i + 1] + $row;
+        }
+        unset($row);
+
+        $branch = Branch::withoutGlobalScopes()->find($sheet->branch_id);
+        $context = [
+            'subject' => Subject::find($sheet->subject_id)?->nameIn($sheet->academic_year_id),
+            'level' => StudyYear::find($sheet->study_level_id)?->name,
+            'year' => AcademicYear::find($sheet->academic_year_id)?->name,
+            'branch' => $branch?->name,
+            'period' => SheetReviewPrintBuilder::PERIODS[$sheet->period_key] ?? '',
+            'round' => SheetReviewPrintBuilder::ROUNDS[$sheet->round] ?? '',
+        ];
+        if ($kind === 'coursework_detail') {
+            $context['teacher'] = $sheet->teacher_name; // the layout adds the teacher's signature when this key is present
+        }
+        $payload = [
+            'title' => $title,
+            'header' => $this->header($type, $branch?->name),
+            'context' => $context,
+            'rows' => $rows, 'total' => count($rows),
+            'blank_signatures' => $kind === 'roll_call' ? ['المراقب'] : [],
+            'signatories' => $this->signatories('mark_sheet', (int) $sheet->branch_id),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+
+        $this->audit($user, (int) $sheet->branch_id, $kind . ':' . $sheet->id, 'طباعة ' . $title, [
+            'sheet' => strtoupper($kind), 'mark_sheet_id' => $sheet->id, 'rows' => count($rows),
+        ]);
+
+        return $payload;
+    }
+
     /** @param  \Illuminate\Support\Collection  $seats seat rows with their enrollment loaded */
     private function onlyMySeats($seats, User $user)
     {

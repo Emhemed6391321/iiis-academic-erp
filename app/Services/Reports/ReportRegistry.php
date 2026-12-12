@@ -47,6 +47,7 @@ final class ReportRegistry
         'lists.branch-marks' => ['title' => 'كشف درجات الفرع', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => BranchMarksReport::class, 'named_list' => true],
         'lists.suspended' => ['title' => 'الطلبة الموقوفون', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => EnrollmentListReport::class, 'variant' => 'suspended', 'named_list' => true],
         'lists.exceptional-year' => ['title' => 'طلبة السنة الاستثنائية', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => EnrollmentListReport::class, 'variant' => 'exceptional', 'named_list' => true],
+        'lists.failed-subjects' => ['title' => 'كشف الرسوب في المقررات', 'permission' => 'reports.stats.lists', 'central_only' => false, 'class' => StrugglingReport::class, 'variant' => 'subjects', 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'grade-bands' => ['title' => 'توزيع التقديرات', 'permission' => 'reports.stats.grades', 'central_only' => false, 'class' => GradeBandReport::class],
         'top-students' => ['title' => 'قائمة الأوائل', 'permission' => 'reports.stats.top_students', 'central_only' => false, 'class' => TopStudentsReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
         'admin.absence' => ['title' => 'تقرير الغياب', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => AbsenceReport::class, 'named_list' => 'with_names'],
