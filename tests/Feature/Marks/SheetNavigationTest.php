@@ -91,4 +91,21 @@ class SheetNavigationTest extends MarksTestCase
         $this->assertStringNotContainsString('<option value="DIPLOMA_FINAL">', $html);
         $this->assertSame(substr_count($html, '<div'), substr_count($html, '</div'));
     }
+
+    /** 2.19.1: both subject lists are built from the chosen level; hidden options still showed every level on phones. */
+    public function test_the_subject_lists_are_built_from_the_chosen_level(): void
+    {
+        $this->readyMarks();
+        $html = $this->actingAs($this->branchUser('branch_manager'))->get('/marks/sheets')->assertOk()->getContent();
+
+        $this->assertStringContainsString('x-for="s in subjectsFor(filters.level)"', $html);
+        $this->assertStringContainsString('x-for="s in subjectsFor(form.study_level_id)"', $html);
+        $this->assertStringNotContainsString('x-show="!form.study_level_id ||', $html);
+        $this->assertStringNotContainsString('x-show="!filters.level ||', $html);
+
+        $this->assertSame(1, preg_match('/subjectList: (\[.*?\]),\n/', $html, $m));
+        $list = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+        $subject = \App\Models\Subject::active()->first();
+        $this->assertContains(['id' => $subject->id, 'name' => $subject->default_name, 'level' => $subject->study_year_id], $list);
+    }
 }

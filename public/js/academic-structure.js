@@ -215,7 +215,9 @@
     function academicStructureMixin() {
         return {
             ac: {
-                err: {}, busy: {}, notice: {}, keepNotice: null,
+                err: {}, notice: {}, keepNotice: null,
+                // Every key starts false: a missing key left «تشغيل المحاكاة» disabled until another action ran (2.19.1).
+                busy: { years: false, subjects: false, sections: false, courselink: false, periods: false, rulesets: false, editor: false, policy: false, review: false, simulator: false, simcases: false, ledger: false, exam: false },
                 // years
                 years: [], includeHistorical: false, yearId: null, yearsLoaded: false, yearFilter: { q: '', lifecycle: '' },
                 newYear: { open: false, code: '', name: '', start_date: '', end_date: '', label_gregorian: '', label_hijri: '', notes: '' },

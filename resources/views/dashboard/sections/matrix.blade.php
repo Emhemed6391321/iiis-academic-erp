@@ -23,57 +23,11 @@
                         </div>
                     </div>
 
-                    <!-- تفعيل وتعطيل الوحدات (المدير العام فقط): يرى كل الوحدات دائماً، ويحدد ما يراه بقية المستخدمين -->
-                    <div x-show="isSuperAdmin" class="p-4 rounded-[14px] border space-y-3"
-                         :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50 border-slate-200'">
-                        {{-- Owner request 2026-11-27: who sees the new studies-and-exams department. One permission (studies.access),
-                             ticked per role here or in its row below; a holder types the department password once per session. --}}
-                        <template x-if="matrixData.studies_department && matrixData.studies_department[0]">
-                            <div data-studies-access-card class="p-3 rounded-[12px] border space-y-2"
-                                 :class="darkMode ? 'bg-sky-950/30 border-sky-900' : 'bg-sky-50 border-sky-200'">
-                                <div>
-                                    <h3 class="text-sm font-extrabold" :class="darkMode ? 'text-sky-300' : 'text-sky-800'">من يدخل قسم الدراسة والامتحانات</h3>
-                                    <p class="text-[11px]" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">حدّد الأدوار التي يظهر لها القسم. صاحب الدور يكتب كلمة سر القسم مرة في كل جلسة، ثم يرى الخدمات التي له صلاحيتها في الوحدات أدناه. المدير العام يدخل دائماً.</p>
-                                </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <template x-for="role in rolesList.filter(r => r.name !== 'super_admin')" :key="'sa-' + role.id">
-                                        <label class="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-[8px] border text-[11px]"
-                                               :class="darkMode ? 'border-slate-700 bg-slate-900/60' : 'border-slate-200 bg-white'">
-                                            <input type="checkbox"
-                                                   :checked="role.permissions && role.permissions.some(p => p.id === matrixData.studies_department[0].id)"
-                                                   @change="toggleMatrixPermission(role.id, matrixData.studies_department[0].id, $event.target.checked, $event.target)"
-                                                   class="rounded text-[#0284c7] focus:ring-[#0284c7] w-4 h-4">
-                                            <span x-text="role.display_name || role.name"></span>
-                                        </label>
-                                    </template>
-                                </div>
-                            </div>
-                        </template>
-                        <div>
-                            <h3 class="text-sm font-extrabold">تفعيل الوحدات وتعطيلها</h3>
-                            <p class="text-[11px] text-slate-400">الوحدات الأربع أدناه شاشات قديمة مقفلة. الرصد والنتائج والوثائق صارت في قسم الدراسة والامتحانات، ودخوله من الاختيار أعلاه.</p>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            <template x-for="m in moduleStates" :key="m.key">
-                                <div class="flex items-center justify-between gap-3 p-3 rounded-[12px] border"
-                                     :class="darkMode ? 'bg-slate-900/60 border-slate-700' : 'bg-white border-slate-200'">
-                                    <div>
-                                        <div class="text-xs font-bold" x-text="m.label"></div>
-                                        <div class="text-[10px]" :class="m.locked ? 'text-amber-500' : 'text-emerald-500'"
-                                             x-text="m.locked ? 'معطّلة لبقية المستخدمين (مقفلة)' : 'مفعّلة لبقية المستخدمين'"></div>
-                                    </div>
-                                    <button type="button" @click="toggleModuleLock(m.key)" disabled
-                                            title="هذه الوحدة مغلقة بالكامل حالياً (قريباً) ولا يمكن تفعيلها قبل الافتتاح"
-                                            class="cursor-not-allowed opacity-60"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                                            :class="m.locked ? 'bg-slate-400' : 'bg-emerald-500'"
-                                            :aria-pressed="(!m.locked).toString()" :title="m.locked ? 'تفعيل الوحدة' : 'تعطيل الوحدة'">
-                                        <span class="inline-block h-5 w-5 transform rounded-full bg-white transition-transform"
-                                              :class="m.locked ? 'translate-x-0.5' : 'translate-x-5'"></span>
-                                    </button>
-                                </div>
-                            </template>
-                        </div>
+                    {{-- 2.19.1: the studies-department roles box (password, removed in 2.18.4) and the four old locked screens are gone;
+                         modules open and close in admin settings only. --}}
+                    <div x-show="isSuperAdmin" data-matrix-modules-note class="p-3 rounded-[12px] border text-[11px] font-bold"
+                         :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                        فتح الوحدات وإغلاقها من «الإعدادات الإدارية» ← «وحدات النظام». قسم الدراسة والامتحانات يظهر لكل من له صلاحية في إحدى شاشاته.
                     </div>
 
                     <!-- Roles Cards Summary -->

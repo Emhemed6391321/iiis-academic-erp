@@ -95,9 +95,10 @@
             <label>المقرر
                 <select id="filter-subject" x-model="filters.subject" @change="load()">
                     <option value="">كل المقررات</option>
-                    @foreach ($subjects as $subject)
-                        <option value="{{ $subject->id }}" x-show="!filters.level || filters.level == '{{ $subject->study_year_id }}'">{{ $subject->default_name }}</option>
-                    @endforeach
+                    {{-- Built from the chosen level only: a hidden <option> still shows on phones (2.19.1). --}}
+                    <template x-for="s in subjectsFor(filters.level)" :key="'f' + s.id">
+                        <option :value="s.id" x-text="s.name" :selected="String(s.id) === String(filters.subject)"></option>
+                    </template>
                 </select>
             </label>
             <label>فترة الرصد
@@ -168,9 +169,9 @@
             <label>المقرر
                 <select id="new-subject" x-model="form.subject_id">
                     <option value="">اختر المقرر</option>
-                    @foreach ($subjects as $subject)
-                        <option value="{{ $subject->id }}" x-show="!form.study_level_id || form.study_level_id == '{{ $subject->study_year_id }}'">{{ $subject->default_name }}</option>
-                    @endforeach
+                    <template x-for="s in subjectsFor(form.study_level_id)" :key="'n' + s.id">
+                        <option :value="s.id" x-text="s.name" :selected="String(s.id) === String(form.subject_id)"></option>
+                    </template>
                 </select>
             </label>
             <label>فترة الرصد
@@ -262,6 +263,9 @@ function sheetsListPage() {
         branches: @json($branchNames),
         total: 0,
         subjects: @json($subjects->pluck('default_name', 'id')),
+        subjectList: @json($subjects->map(fn ($s) => ['id' => $s->id, 'name' => $s->default_name, 'level' => $s->study_year_id])->values()),
+        // The subjects of one level; every subject when no level is chosen.
+        subjectsFor(level) { return level ? this.subjectList.filter(s => String(s.level) === String(level)) : this.subjectList; },
         rows: [],
         filters: { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', subject: '', period: '', round: '', status: '' },
         showCreate: false,
