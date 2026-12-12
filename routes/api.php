@@ -702,6 +702,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
             'lists/suspended' => ['lists.suspended', 'reports.stats.lists'],
             'lists/exceptional-year' => ['lists.exceptional-year', 'reports.stats.lists'],
             'lists/failed-subjects' => ['lists.failed-subjects', 'reports.stats.lists'],
+            'lists/exhausted-years' => ['lists.exhausted-years', 'reports.stats.lists'],
             'grade-bands' => ['grade-bands', 'reports.stats.grades'],
             'top-students' => ['top-students', 'reports.stats.top_students'],
             'admin/absence' => ['admin.absence', 'reports.stats.admin'],

@@ -14,6 +14,7 @@ window.reportsScreen = function (boot) {
         'lists.suspended': ['year', 'branch', 'level', 'type'],
         'lists.exceptional-year': ['year', 'branch', 'level', 'type'],
         'lists.failed-subjects': ['year', 'branch', 'level', 'round', 'type', 'student'],
+        'lists.exhausted-years': ['year', 'branch', 'level', 'type'],
         'grade-bands': ['year', 'branch', 'type', 'prelim'],
         'top-students': ['year', 'branch', 'type'],
         'admin.absence': ['year', 'branch', 'level', 'round', 'subject', 'names'],
@@ -27,7 +28,7 @@ window.reportsScreen = function (boot) {
     };
     var PATHS = {
         'comparison.branches': 'comparison/branches', 'comparison.years': 'comparison/years', 'comparison.subjects': 'comparison/subjects',
-        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result', 'lists.branch-marks': 'lists/branch-marks', 'lists.suspended': 'lists/suspended', 'lists.exceptional-year': 'lists/exceptional-year', 'lists.failed-subjects': 'lists/failed-subjects',
+        'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result', 'lists.branch-marks': 'lists/branch-marks', 'lists.suspended': 'lists/suspended', 'lists.exceptional-year': 'lists/exceptional-year', 'lists.failed-subjects': 'lists/failed-subjects', 'lists.exhausted-years': 'lists/exhausted-years',
         'grade-bands': 'grade-bands', 'top-students': 'top-students', 'admin.absence': 'admin/absence', 'admin.zeros': 'admin/zeros',
         'admin.completion': 'admin/completion', 'admin.outliers': 'admin/outliers', 'admin.student-counts': 'admin/student-counts',
         'admin.struggling': 'admin/struggling', 'reconciliation.post-promotion': 'reconciliation/post-promotion', 'periodic': 'periodic'
