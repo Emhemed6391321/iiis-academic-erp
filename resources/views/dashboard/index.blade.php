@@ -36,6 +36,10 @@
             {{-- 2. شؤون الطلاب والتعليم --}}
             @include('dashboard.sections.students')
             @include('dashboard.sections.student_file')
+            {{-- مؤقت: إضافة طلاب السنتين الثانية والثالثة من ملف (المدير العام فقط) --}}
+            @if(auth()->user() && auth()->user()->isSuperAdmin())
+                @include('dashboard.sections.continuing_import')
+            @endif
             @include('dashboard.sections.student_workflow')
             @include('dashboard.sections.excuses')
             @include('dashboard.sections.attendance')

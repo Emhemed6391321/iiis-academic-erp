@@ -131,6 +131,21 @@
                     <span x-show="!sidebarCollapsed" class="truncate">الحضور والغياب</span>
                 </button>
 
+                {{-- مؤقت: للمدير العام فقط --}}
+                @if(auth()->user() && auth()->user()->isSuperAdmin())
+                <button type="button" @click="currentSection = 'continuing_import'"
+                        data-continuing-import-nav
+                        class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
+                        :class="[
+                            currentSection === 'continuing_import' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? 'justify-center px-0' : ''
+                        ]"
+                        title="إضافة طلاب السنتين الثانية والثالثة">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                    <span x-show="!sidebarCollapsed" class="truncate">إضافة طلاب الثانية والثالثة</span>
+                </button>
+                @endif
+
                 <!-- زر ملف الطالب — يظهر عند تحديد طالب -->
                 <button @click="currentSection = 'student_file'"
                         x-show="studentFile.student !== null && hasPermission('students.view')"

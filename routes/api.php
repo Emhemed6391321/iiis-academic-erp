@@ -99,6 +99,10 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/students', [StudentController::class, 'store'])->middleware(['academic.year.active', 'permission:students.create']);
     Route::post('/students/exceptional-registration', [\App\Http\Controllers\Api\ExceptionalRegistrationController::class, 'store'])->middleware(['academic.year.active', 'permission:students.create']);
     Route::post('/students/import-batch', [StudentController::class, 'importBatch'])->middleware(['academic.year.active', 'permission:students.create']);
+    // Temporary: second- and third-year students from one Excel/CSV file, general manager only (checked in the controller).
+    Route::get('/continuing-students/template', [\App\Http\Controllers\Api\ContinuingStudentImportController::class, 'template']);
+    Route::post('/continuing-students/check', [\App\Http\Controllers\Api\ContinuingStudentImportController::class, 'check'])->middleware('academic.year.active');
+    Route::post('/continuing-students/import', [\App\Http\Controllers\Api\ContinuingStudentImportController::class, 'import'])->middleware('academic.year.active');
     // Declared before /students/{student} so the literal path is not read as a student id.
     Route::get('/students/pending-registrations', [StudentController::class, 'pendingRegistrations'])->middleware('permission:students.approve_hq');
     Route::get('/students/non-libyan/pending', [StudentController::class, 'nonLibyanPending'])->middleware('permission:students.approve_hq');
