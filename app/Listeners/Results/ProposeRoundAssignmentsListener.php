@@ -21,7 +21,7 @@ final class ProposeRoundAssignmentsListener
 
     public function handle(ResultsComputed $event): void
     {
-        if (FeatureSwitch::isClosed('results_rollover') || ! in_array($event->round, [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL], true)) {
+        if (! FeatureSwitch::isOpenForEveryone('results_rollover') || ! in_array($event->round, [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_SECOND, EnrollmentResult::ROUND_SPECIAL], true)) {
             return;
         }
 

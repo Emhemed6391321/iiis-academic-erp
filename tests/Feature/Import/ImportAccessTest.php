@@ -77,14 +77,16 @@ class ImportAccessTest extends AcademicTestCase
         }
     }
 
-    public function test_a_closed_module_answers_423_module_closed_to_everybody(): void
+    public function test_a_closed_module_answers_423_module_closed_to_everybody_but_the_general_manager(): void
     {
         $this->assertTrue(FeatureSwitch::isClosed('historical_import'), 'closed by default');
         foreach ($this->importRoutes() as $r) {
-            foreach (['hq_it_office', 'super_admin'] as $role) {
+            foreach (['hq_it_office'] as $role) {
                 $this->actingAs($this->userWithRole($role))->json($r['method'], $r['uri'])
                     ->assertStatus(423)->assertJson(['code' => 'MODULE_CLOSED', 'feature' => 'historical_import']);
             }
+            // 2.18.5: the general manager sees a closed module to prepare it
+            $this->assertNotSame(423, $this->actingAs($this->superAdmin())->json($r['method'], $r['uri'])->getStatusCode());
         }
     }
 

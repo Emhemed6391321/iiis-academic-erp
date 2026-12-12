@@ -112,9 +112,12 @@ class EnrollmentChangesIsolationTest extends EnrollmentChangeTestCase
         $this->actingAs($manager)->getJson('/api/v1/enrollment-changes/suggested')->assertStatus(423);
         $this->actingAs($manager)->getJson("/api/v1/enrollment-changes/{$this->own}")->assertStatus(423);
         $this->submit('WITHDRAWAL', $this->fresh())->assertStatus(423);
-        $this->decideChange($this->own)->assertStatus(423);
+        $this->decideChange($this->own, 'APPROVED', $this->userWithRole('hq_studies_exams_office_director'))->assertStatus(423);
         $this->applyChange($this->own)->assertStatus(423);
         $this->actingAs($manager)->postJson("/api/v1/enrollment-changes/{$this->own}/cancel", ['reason' => 'الوحدة مغلقة'])->assertStatus(423);
         $this->actingAs($manager)->get('/enrollment-changes')->assertStatus(423);
+
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertNotSame(423, $this->actingAs($this->superAdmin())->getJson('/api/v1/enrollment-changes')->getStatusCode());
     }
 }

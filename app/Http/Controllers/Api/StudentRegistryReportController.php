@@ -42,7 +42,7 @@ class StudentRegistryReportController extends Controller
      */
     private function delegateToNewIssuance(Student $student, string $documentType): ?JsonResponse
     {
-        if (! \App\Support\Modules\FeatureSwitch::isOpen('official_documents')) {
+        if (! \App\Support\Modules\FeatureSwitch::isOpenForEveryone('official_documents')) {
             return null;
         }
 

@@ -64,8 +64,8 @@ class OfficialDocumentController extends Controller
                 foreach ((array) ($template->config['signature_slots'] ?? []) as $slot) {
                     $key = (string) ($slot['slot_key'] ?? '');
                     $row = $directory[$key] ?? null;
-                    if (($problem = \App\Services\Documents\IssuanceGate::slotProblem($slot, $row)) !== null) {
-                        $problems[] = ['slot' => $key, 'label' => (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key), 'problem' => $problem];
+                    if (($missing = \App\Services\Documents\IssuanceGate::describeSlotProblem((string) $type->signatory_document_code, $slot, $row)) !== null) {
+                        $problems[] = ['slot' => $key, 'label' => $missing['label'], 'document' => $missing['document'], 'problem' => $missing['problem']];
                     }
                 }
             }

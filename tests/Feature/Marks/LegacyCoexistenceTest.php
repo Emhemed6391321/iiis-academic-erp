@@ -173,7 +173,9 @@ class LegacyCoexistenceTest extends MarksTestCase
         $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/marks/legacy/years')->assertStatus(403);
 
         $this->actingAs($this->superAdmin())->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => false, 'reason' => 'إغلاق للاختبار'])->assertOk();
-        $this->actingAs($this->superAdmin())->getJson('/api/v1/marks/legacy/years')->assertStatus(423);
+        $this->actingAs($this->userWithRole('hq_exams_director'))->getJson('/api/v1/marks/legacy/years')->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertNotSame(423, $this->actingAs($this->superAdmin())->getJson('/api/v1/marks/legacy/years')->getStatusCode());
     }
 
     public function test_legacy_write_routes_stay_closed_under_the_grading_module(): void

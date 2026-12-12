@@ -28,7 +28,7 @@ final class LegacyRolloverGuard
 
         // The legacy screen is retired only once the new rollover is actually usable: while the results_rollover module is
         // still closed (the default after deploy), the office keeps the old yearly progression instead of having none at all.
-        return \App\Support\Modules\FeatureSwitch::isOpen('results_rollover');
+        return \App\Support\Modules\FeatureSwitch::isOpenForEveryone('results_rollover');
     }
 
     public static function response(): JsonResponse

@@ -17,15 +17,17 @@ class ReportsScreenRenderTest extends ReportsTestCase
         return strip_tags(preg_replace('#<script.*?</script>|<style.*?</style>#s', '', $html));
     }
 
-    public function test_a_closed_module_renders_nothing_for_anybody(): void
+    public function test_a_closed_module_renders_nothing_for_everybody_but_the_general_manager(): void
     {
         $this->closeModule();
-        foreach (['super_admin', 'hq_studies_exams_office_director', 'branch_manager'] as $role) {
+        foreach (['hq_studies_exams_office_director', 'branch_manager'] as $role) {
             $html = $this->page($role, $role === 'branch_manager');
             $this->assertStringNotContainsString(self::GROUP, $html, $role);
             $this->assertStringNotContainsString('data-reports-screen', $html, $role);
             $this->assertStringNotContainsString('reportsScreen', $html, $role);
         }
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertStringContainsString(self::GROUP, $this->page('super_admin'));
     }
 
     public function test_an_open_module_renders_the_screen_and_the_sidebar_link_for_report_holders(): void

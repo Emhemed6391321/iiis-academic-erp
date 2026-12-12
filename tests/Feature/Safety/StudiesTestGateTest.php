@@ -118,13 +118,18 @@ class StudiesTestGateTest extends AcademicTestCase
     public function test_a_closed_module_opens_only_for_the_session_that_unlocked(): void
     {
         $this->closeGate();
-        $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertStatus(423);
+        // 2.18.5: the general manager always sees a closed module, so the proof runs with a holder of studies.access who is not the general manager
+        $user = $this->userWithRole('hq_exams_director');
+        DB::table('role_permissions')->insert(['role_id' => $user->role_id, 'permission_id' => (int) DB::table('permissions')->where('code', TestGate::ACCESS_PERMISSION)->value('id')]);
+        $this->actingAs($user, 'web')->get('/marks/sheets')->assertStatus(423);
 
-        $this->unlock()->assertRedirect('/?section=studies_hub');
+        $this->actingAs($user, 'web')->post('/studies-test-access', ['password' => self::PASSWORD])->assertRedirect('/?section=studies_hub');
 
-        $this->actingAs($this->admin(), 'web')->get('/marks/sheets')->assertOk();
+        $this->actingAs($user->fresh(), 'web')->get('/marks/sheets')->assertOk();
         $this->assertFalse(\App\Support\Modules\FeatureSwitch::state()['marks_entry']);
-        $this->actingAs($this->superAdmin(), 'web')->get('/marks/sheets')->assertStatus(423);
+        $this->actingAs($this->userWithRole('hq_exams_director'), 'web')->get('/marks/sheets')->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->actingAs($this->superAdmin(), 'web')->get('/marks/sheets')->assertOk();
     }
 
     /** Owner request 2026-11-27: the department is one row of the permission matrix; only a holder may type the password. */

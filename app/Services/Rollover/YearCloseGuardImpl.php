@@ -22,7 +22,7 @@ final class YearCloseGuardImpl implements YearCloseGuard
 
     public function assertCanClose(AcademicYear $year): void
     {
-        if (! FeatureSwitch::isOpen(RolloverGate::MODULE) || isset(self::$permits[(int) $year->id])) {
+        if (! FeatureSwitch::isOpenForEveryone(RolloverGate::MODULE) || isset(self::$permits[(int) $year->id])) {
             return;
         }
         $unfinished = $this->unfinishedBranchIds((int) $year->id);

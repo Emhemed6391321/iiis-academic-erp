@@ -55,6 +55,7 @@ class BranchManagerPermissionsTest extends TestCase
         'marks.audit_view', // decision M-10: a branch manager reads the mark audit history of the own branch only
         'documents.issue_branch', // feature 006 (INTEGRATION 3.2): the branch issues and reprints the official documents of its own students
         'documents.reprint',
+        'documents.archive.view', // 2.18.3: the branch opens the archive of its own documents
         // feature 008 (INTEGRATION 3.2): own-branch reports; never comparison, view_preliminary or settings.manage
         'reports.stats.gender',
         'reports.stats.subjects',

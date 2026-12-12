@@ -58,8 +58,13 @@ class PublicResultLookupTest extends ResultsTestCase
     public function test_closed_switch_returns_404_for_get_and_post(): void
     {
         FeatureSwitch::set('results_lookup', false);
+        // the public is anonymous; the base class logged in the general manager to build the data
+        \Illuminate\Support\Facades\Auth::forgetGuards();
         $this->get('/results-lookup')->assertNotFound();
         $this->lookup('501', '1')->assertNotFound();
+
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->actingAs($this->superAdmin())->get('/results-lookup')->assertOk();
     }
 
     public function test_announced_result_is_shown_without_the_national_id(): void

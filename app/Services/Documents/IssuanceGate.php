@@ -206,6 +206,45 @@ class IssuanceGate
     }
 
     /**
+     * 2.18.5: what a required slot lacks, named as the settings screen names it: the slot's own label (read even when the slot
+     * is switched off, so a message never shows a raw key such as approved_by) and the Arabic name of its directory.
+     *
+     * @param  array<string, mixed>  $slot
+     * @param  array<string, mixed>|null  $row
+     * @return array{label:string, document:string, problem:string, inactive:bool}|null
+     */
+    public static function describeSlotProblem(string $documentCode, array $slot, ?array $row): ?array
+    {
+        if (($problem = self::slotProblem($slot, $row)) === null) {
+            return null;
+        }
+        $key = (string) ($slot['slot_key'] ?? '');
+        $stored = $row === null
+            ? \App\Models\OfficialDocumentSignatory::query()->where('document_code', $documentCode)->where('slot_key', $key)->first(['slot_label', 'is_active'])
+            : null;
+        $label = trim((string) ($row['slot_label'] ?? $stored?->slot_label ?? $slot['fallback_title'] ?? ''));
+        $inactive = $stored !== null && ! $stored->is_active;
+
+        return [
+            'label' => $label !== '' ? $label : 'خانة التوقيع',
+            'document' => \App\Models\OfficialDocumentSignatory::DOCUMENT_LABELS[$documentCode] ?? $documentCode,
+            'problem' => $row === null ? ($inactive ? 'غير مفعّلة' : 'غير موجودة') : $problem,
+            'inactive' => $inactive,
+        ];
+    }
+
+    /** @param  array{label:string, document:string, problem:string, inactive:bool}  $missing */
+    public static function signatoryMessage(array $missing): string
+    {
+        $where = '«الإعدادات الإدارية» ← «مسميات التوقيعات والاعتمادات»';
+        if ($missing['inactive']) {
+            return "لا يمكن الإصدار: خانة التوقيع «{$missing['label']}» في «{$missing['document']}» غير مفعّلة. فعّلها من {$where}.";
+        }
+
+        return "لا يمكن الإصدار: خانة التوقيع «{$missing['label']}» في «{$missing['document']}» ناقصة ({$missing['problem']}). أكملها من {$where}.";
+    }
+
+    /**
      * Every required slot of the template must be defined: a title, and a name when the slot shows names (FR-005).
      *
      * @return array<int, array{slot_key:string,title:string,name:string,show_name:bool,show_title:bool}>
@@ -222,9 +261,8 @@ class IssuanceGate
             $showName = (bool) ($row['show_name'] ?? true);
             $showTitle = (bool) ($row['show_title'] ?? true);
 
-            if (($problem = self::slotProblem($slot, $row)) !== null) {
-                $label = (string) ($row['slot_label'] ?? $slot['fallback_title'] ?? $key);
-                throw new IssuanceBlocked('SIGNATORY_MISSING', "لا يمكن الإصدار: الموقّع «{$label}» ناقص ({$problem}) في إعدادات الموقّعين.", ['slot_key' => $key]);
+            if (($missing = self::describeSlotProblem((string) $type->signatory_document_code, $slot, $row)) !== null) {
+                throw new IssuanceBlocked('SIGNATORY_MISSING', self::signatoryMessage($missing), ['slot_key' => $key]);
             }
             $out[] = ['slot_key' => $key, 'title' => $title, 'name' => $name, 'show_name' => $showName, 'show_title' => $showTitle, 'stamp' => ! ($type->code === 'TRANSFER_GENERAL_TRANSCRIPT' && $key === 'prepared_by')];
         }

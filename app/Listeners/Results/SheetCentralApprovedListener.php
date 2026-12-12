@@ -22,7 +22,7 @@ final class SheetCentralApprovedListener
 
     public function handle(SheetCentralApproved $event): void
     {
-        if (FeatureSwitch::isClosed('results_rollover') || ! ResultComputationService::supports($event->round)) {
+        if (! FeatureSwitch::isOpenForEveryone('results_rollover') || ! ResultComputationService::supports($event->round)) {
             return;
         }
 

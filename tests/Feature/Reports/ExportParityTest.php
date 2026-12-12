@@ -158,7 +158,9 @@ class ExportParityTest extends ReportsTestCase
         $this->export('nope', [], $this->hq())->assertStatus(404);
         $this->export('gender', $this->params('gender'), $this->hq(), 'docx')->assertStatus(422);
         $this->closeModule();
-        $this->export('gender', $this->params('gender'), $this->superAdmin())->assertStatus(423);
+        $this->export('gender', $this->params('gender'), $this->hq())->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertNotSame(423, $this->export('gender', $this->params('gender'), $this->superAdmin())->getStatusCode());
     }
 
     public function test_above_the_row_cap_the_export_is_refused_with_a_narrowing_message(): void

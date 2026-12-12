@@ -69,7 +69,7 @@ class RolloverGate
     /** Arabic reason the student cannot be moved, or null when movement is allowed. */
     public function blockReason(Student $student): ?string
     {
-        if (! FeatureSwitch::isOpen(self::MODULE)) {
+        if (! FeatureSwitch::isOpenForEveryone(self::MODULE)) {
             return null;
         }
         $current = AcademicYear::withoutGlobalScopes()->where('is_current', true)->orderByDesc('start_date')->first();

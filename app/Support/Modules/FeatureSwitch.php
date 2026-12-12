@@ -3,6 +3,7 @@
 namespace App\Support\Modules;
 
 use App\Models\AdministrativeSetting;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 /**
@@ -38,13 +39,36 @@ final class FeatureSwitch
             return false;
         }
 
+        // 2.18.5: the general manager sees a closed module, to prepare it, while it stays closed for everyone else.
+        if (self::viewerIsGeneralManager()) {
+            return false;
+        }
+
         // A tester who entered the temporary password sees the module open in their own session only; the stored state is untouched.
         return ! TestGate::unlocked();
+    }
+
+    private static function viewerIsGeneralManager(): bool
+    {
+        try {
+            return (bool) Auth::user()?->isSuperAdmin();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public static function isOpen(string $module): bool
     {
         return self::isKnown($module) && ! self::isClosed($module);
+    }
+
+    /**
+     * 2.18.5: the stored state alone, whoever is looking. For behaviour that touches everybody rather than what one user sees:
+     * retiring a legacy flow, handing legacy certificates to the new issuance, listeners that compute on approval.
+     */
+    public static function isOpenForEveryone(string $module): bool
+    {
+        return self::isKnown($module) && (self::readMap()[$module] ?? false) === true;
     }
 
     /** @return array<string, bool> every known key with its effective state (true = open) */

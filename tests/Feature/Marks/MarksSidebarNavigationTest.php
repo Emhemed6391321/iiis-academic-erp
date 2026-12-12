@@ -23,11 +23,13 @@ class MarksSidebarNavigationTest extends MarksTestCase
 
     public function test_closed_module_renders_no_marks_links(): void
     {
-        foreach (['super_admin', 'hq_exams_director'] as $role) {
+        foreach (['hq_exams_director'] as $role) {
             $html = $this->html($role);
             $this->assertStringNotContainsString(self::GROUP, $html, $role);
             $this->assertStringNotContainsString('data-marks-nav=', $html, $role);
         }
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertStringContainsString(self::GROUP, $this->html('super_admin'));
     }
 
     public function test_open_module_shows_every_link_to_the_general_manager(): void

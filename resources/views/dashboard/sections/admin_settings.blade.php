@@ -1267,6 +1267,7 @@
         <div class="p-4 rounded-[18px] border text-xs font-bold leading-6"
             :class="darkMode ? 'bg-slate-900/90 border-slate-800 text-slate-300' : 'bg-amber-50 border-amber-200 text-amber-900'">
             الوحدات الجديدة تبقى مغلقة حتى تفتحها أنت بعد اعتماد نتائج القبول. كل فتح أو إغلاق يتطلب سبباً مكتوباً ويُسجَّل في سجل العمليات باسمك.
+            <span class="block mt-1" data-module-switch-gm-note>الوحدة المغلقة تظهر لك وحدك لتجهيزها، ولا يراها غيرك حتى تفتحها.</span>
         </div>
 
         <div x-show="adminSettings.featureSwitches.error" class="p-3 rounded-xl text-xs font-bold bg-red-50 border border-red-200 text-red-700"

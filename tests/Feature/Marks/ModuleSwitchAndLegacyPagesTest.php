@@ -63,7 +63,9 @@ class ModuleSwitchAndLegacyPagesTest extends MarksTestCase
 
     public function test_legacy_page_is_closed_while_the_module_is_closed(): void
     {
-        $this->assertNotSame(200, $this->actingAs($this->superAdmin())->get('/marks/legacy')->status());
+        $this->assertNotSame(200, $this->actingAs($this->userWithRole('hq_exams_director'))->get('/marks/legacy')->status());
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->actingAs($this->superAdmin())->get('/marks/legacy')->assertOk();
     }
 
     public function test_legacy_page_requires_the_marks_view_permission(): void
@@ -99,7 +101,9 @@ class ModuleSwitchAndLegacyPagesTest extends MarksTestCase
 
     public function test_sidebar_links_the_legacy_page_only_while_open_and_with_marks_view(): void
     {
-        $this->assertStringNotContainsString('data-marks-nav="legacy"', $this->actingAs($this->superAdmin())->get('/')->getContent());
+        $this->assertStringNotContainsString('data-marks-nav="legacy"', $this->actingAs($this->userWithRole('hq_exams_director'))->get('/')->getContent());
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertStringContainsString('data-marks-nav="legacy"', $this->actingAs($this->superAdmin())->get('/')->getContent());
 
         FeatureSwitch::set('marks_entry', true);
         $html = $this->actingAs($this->superAdmin())->get('/')->assertOk()->getContent();

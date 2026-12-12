@@ -73,11 +73,13 @@ class ReportsAccessTest extends ReportsTestCase
         }
     }
 
-    public function test_a_closed_module_is_423_with_its_code_for_everybody(): void
+    public function test_a_closed_module_is_423_with_its_code_for_everybody_but_the_general_manager(): void
     {
         $this->closeModule();
         foreach ($this->reportRoutes() as $r) {
-            $this->actingAs($this->superAdmin())->getJson($r['uri'])->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+            $this->actingAs($this->hq())->getJson($r['uri'])->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+            // 2.18.5: the general manager sees a closed module to prepare it
+            $this->assertNotSame(423, $this->actingAs($this->superAdmin())->getJson($r['uri'])->getStatusCode());
         }
     }
 
@@ -85,7 +87,7 @@ class ReportsAccessTest extends ReportsTestCase
     {
         $this->assertTrue(\App\Support\Modules\FeatureSwitch::isKnown('reports_statistics'));
         \Illuminate\Support\Facades\DB::table('administrative_settings')->where('key', \App\Support\Modules\FeatureSwitch::SETTING_KEY)->delete();
-        $this->assertTrue(\App\Support\Modules\FeatureSwitch::isClosed('reports_statistics'));
+        $this->assertFalse(\App\Support\Modules\FeatureSwitch::state()['reports_statistics']);
     }
 
     public function test_a_branch_user_naming_another_branch_gets_403_on_every_branch_capable_report(): void
@@ -112,7 +114,9 @@ class ReportsAccessTest extends ReportsTestCase
 
         $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->assertStatus(403);
         $this->closeModule();
-        $this->actingAs($this->superAdmin())->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+        $this->actingAs($this->hq())->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->assertStatus(423)->assertJsonPath('code', 'MODULE_CLOSED');
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertNotSame(423, $this->actingAs($this->superAdmin())->getJson('/api/v1/reports/gender/export?academic_year_id=' . $this->yearId)->getStatusCode());
         \Illuminate\Support\Facades\Auth::forgetGuards();
         $this->flushSession();
         $this->getJson('/api/v1/reports/gender/export')->assertStatus(401);

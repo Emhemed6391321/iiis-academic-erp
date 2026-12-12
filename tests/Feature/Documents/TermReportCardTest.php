@@ -42,7 +42,7 @@ class TermReportCardTest extends MarksTestCase
             $this->openPeriod($period);
         }
         FeatureSwitch::set('official_documents', true);
-        DB::table('official_document_signatories')->where('document_code', 'transfer_pass_form')->where('slot_key', 'approved_by')
+        DB::table('official_document_signatories')->where('document_code', 'term_report_card')->where('slot_key', 'approved_by')
             ->update(['custom_title_override' => 'مدير المعهد', 'custom_name_override' => 'اسم المدير']);
     }
 
@@ -121,7 +121,7 @@ class TermReportCardTest extends MarksTestCase
     {
         foreach (['S1_REPORT_CARD' => ['SRC', 'بطاقة الفصل الدراسي الأول'], 'P1_REPORT_CARD' => ['PRC', 'بطاقة الفترة الأولى']] as $code => [$prefix, $name]) {
             $type = DocumentType::query()->where('code', $code)->firstOrFail();
-            $this->assertSame([$prefix, $name, 'BRANCH', 'transfer_pass_form', 'documents.term_report_card'], [$type->serial_prefix, $type->name_ar, $type->scope, $type->signatory_document_code, $type->template_view]);
+            $this->assertSame([$prefix, $name, 'BRANCH', 'term_report_card', 'documents.term_report_card'], [$type->serial_prefix, $type->name_ar, $type->scope, $type->signatory_document_code, $type->template_view]);
             $this->assertFalse((bool) $type->requires_results_approval);
             $this->assertSame(['approved_by'], array_column((array) $type->publishedTemplate(null)->config['signature_slots'], 'slot_key'));
         }
@@ -378,5 +378,47 @@ class TermReportCardTest extends MarksTestCase
 
         DB::table('issued_documents')->where('id', $doc->id)->update(['status' => IssuedDocument::STATUS_REVOKED, 'revoked_at' => now()]);
         $this->assertStringNotContainsString('data-verify-card', $this->get('/verify/' . $doc->document_uuid)->assertOk()->getContent());
+    }
+
+    public function test_the_cards_have_their_own_signature_slot_named_after_them(): void
+    {
+        $slot = DB::table('official_document_signatories')->where('document_code', 'term_report_card')->where('slot_key', 'approved_by')->first();
+        $this->assertNotNull($slot);
+        $this->assertSame('يعتمد / مدير المعهد', $slot->slot_label);
+        $this->assertTrue((bool) $slot->is_active);
+        $this->assertSame('بطاقة الفصل الدراسي الأول وبطاقة الفترة الأولى', \App\Models\OfficialDocumentSignatory::DOCUMENT_LABELS['term_report_card']);
+
+        // the migration copies the pass form's director slot once, switched on, and leaves the pass form as it is
+        DB::table('official_document_signatories')->where('document_code', 'term_report_card')->delete();
+        DB::table('document_types')->whereIn('code', ['S1_REPORT_CARD', 'P1_REPORT_CARD'])->update(['signatory_document_code' => 'transfer_pass_form']);
+        DB::table('official_document_signatories')->where('document_code', 'transfer_pass_form')->where('slot_key', 'approved_by')
+            ->update(['is_active' => false, 'show_name' => true, 'custom_title_override' => 'مدير فرع المعهد', 'custom_name_override' => 'اسم المدير']);
+        $migration = require database_path('migrations/2027_02_28_000002_give_term_report_cards_their_own_signature.php');
+        $migration->up();
+        $migration->up();
+
+        $copies = DB::table('official_document_signatories')->where('document_code', 'term_report_card')->get();
+        $this->assertCount(1, $copies);
+        $this->assertSame(['مدير فرع المعهد', 'اسم المدير', true, true, true], [$copies[0]->custom_title_override, $copies[0]->custom_name_override, (bool) $copies[0]->is_active, (bool) $copies[0]->show_title, (bool) $copies[0]->show_name]);
+        $this->assertFalse((bool) DB::table('official_document_signatories')->where('document_code', 'transfer_pass_form')->where('slot_key', 'approved_by')->value('is_active'));
+        $this->assertSame(['term_report_card'], DB::table('document_types')->whereIn('code', ['S1_REPORT_CARD', 'P1_REPORT_CARD'])->distinct()->pluck('signatory_document_code')->all());
+    }
+
+    public function test_a_switched_off_slot_is_refused_with_its_label_and_document_never_its_key(): void
+    {
+        $this->ready();
+        $e = $this->enrollmentFor($this->branchA);
+        $this->termSheets($e, 'S1', 1);
+        DB::table('official_document_signatories')->where('document_code', 'term_report_card')->where('slot_key', 'approved_by')->update(['is_active' => false]);
+        \App\Services\AdminSettingsService::clearCache();
+
+        $message = (string) $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', $this->body($e))
+            ->assertStatus(422)->assertJson(['gate' => 'SIGNATORY_MISSING'])->json('message');
+
+        $this->assertStringContainsString('«يعتمد / مدير المعهد»', $message);
+        $this->assertStringContainsString('«بطاقة الفصل الدراسي الأول وبطاقة الفترة الأولى»', $message);
+        $this->assertStringContainsString('غير مفعّلة', $message);
+        $this->assertStringContainsString('مسميات التوقيعات والاعتمادات', $message);
+        $this->assertStringNotContainsString('approved_by', $message);
     }
 }

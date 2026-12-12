@@ -74,7 +74,7 @@
                         @endunless
 
                         {{-- Client decision 2026-11-10: once the new rollover is usable, this legacy tab is gone (LegacyRolloverGuard answers 410 from then on anyway). --}}
-                        @php($rolloverMoved = \App\Support\Modules\FeatureSwitch::isOpen('results_rollover') && auth()->user()?->hasPermission('rollover.plan'))
+                        @php($rolloverMoved = \App\Support\Modules\FeatureSwitch::isOpenForEveryone('results_rollover') && auth()->user()?->hasPermission('rollover.plan'))
                         @unless($rolloverMoved)
                         <button @click="settingsTab = 'progression'; loadProgressionLogs();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"

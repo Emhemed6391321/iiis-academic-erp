@@ -26,14 +26,15 @@ class ModuleClosedTest extends DocumentsTestCase
         ];
     }
 
-    public function test_every_documents_route_is_closed_by_default_even_for_super_admin(): void
+    public function test_every_documents_route_is_closed_by_default_for_everyone_but_the_general_manager(): void
     {
-        $admin = $this->superAdmin();
+        $admin = $this->userWithRole('branch_manager', $this->branchA);
         foreach ($this->routes() as [$method, $uri]) {
             $this->actingAs($admin)->json($method, $uri)
                 ->assertStatus(423)->assertJson(['success' => false, 'code' => 'MODULE_CLOSED', 'feature' => 'official_documents']);
         }
-        $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->getJson('/api/v1/documents/types')->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->assertNotSame(423, $this->actingAs($this->superAdmin())->getJson('/api/v1/documents/types')->getStatusCode());
     }
 
     public function test_opening_the_key_makes_the_routes_reachable(): void

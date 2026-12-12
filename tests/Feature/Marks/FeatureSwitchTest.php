@@ -36,9 +36,11 @@ class FeatureSwitchTest extends AcademicTestCase
         foreach (self::KEYS as $key) {
             $this->assertTrue(FeatureSwitch::isClosed($key), $key);
         }
-        $this->actingAs($this->superAdmin())->getJson('/api/v1/__probe/marks-entry')
+        $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/__probe/marks-entry')
             ->assertStatus(423)->assertJson(['success' => false, 'code' => 'MODULE_CLOSED', 'feature' => 'marks_entry']);
         $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->getJson('/api/v1/__probe/marks-entry')->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->actingAs($this->superAdmin())->getJson('/api/v1/__probe/marks-entry')->assertOk();
     }
 
     public function test_the_legacy_closed_modules_constant_still_closes_grading_and_is_unchanged(): void
@@ -52,10 +54,12 @@ class FeatureSwitchTest extends AcademicTestCase
     {
         $this->open('marks_entry')->assertOk()->assertJson(['success' => true, 'data' => ['key' => 'marks_entry', 'open' => true]]);
 
-        $this->assertFalse(FeatureSwitch::isClosed('marks_entry'));
-        $this->assertTrue(FeatureSwitch::isClosed('results_rollover'), 'opening one key opens no other key');
+        $this->assertTrue(FeatureSwitch::state()['marks_entry']);
+        $this->assertFalse(FeatureSwitch::state()['results_rollover'], 'opening one key opens no other key');
         $this->actingAs($this->superAdmin())->getJson('/api/v1/__probe/marks-entry')->assertOk();
-        $this->actingAs($this->superAdmin())->getJson('/api/v1/__probe/rollover')->assertStatus(423);
+        $this->actingAs($this->userWithRole('hq_it_office'))->getJson('/api/v1/__probe/rollover')->assertStatus(423);
+        // 2.18.5: the general manager sees a closed module to prepare it
+        $this->actingAs($this->superAdmin())->getJson('/api/v1/__probe/rollover')->assertOk();
 
         $audit = DB::table('system_audit_trails')->where('event_type', 'FEATURE_SWITCH_CHANGED')->latest('id')->first();
         $this->assertNotNull($audit);
@@ -63,7 +67,7 @@ class FeatureSwitchTest extends AcademicTestCase
         $this->assertSame('اعتماد الإصدار بعد القبول', $audit->reason);
 
         $this->actingAs($this->superAdmin())->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => false, 'reason' => 'إيقاف مؤقت للمراجعة'])->assertOk();
-        $this->assertTrue(FeatureSwitch::isClosed('marks_entry'));
+        $this->assertFalse(FeatureSwitch::state()['marks_entry']);
         $this->assertSame(2, DB::table('system_audit_trails')->where('event_type', 'FEATURE_SWITCH_CHANGED')->count());
     }
 
@@ -71,7 +75,7 @@ class FeatureSwitchTest extends AcademicTestCase
     {
         $this->actingAs($this->superAdmin())->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => true])->assertStatus(422);
         $this->actingAs($this->superAdmin())->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => true, 'reason' => 'ab'])->assertStatus(422);
-        $this->assertTrue(FeatureSwitch::isClosed('marks_entry'));
+        $this->assertFalse(FeatureSwitch::state()['marks_entry']);
         $this->assertSame(0, DB::table('system_audit_trails')->where('event_type', 'FEATURE_SWITCH_CHANGED')->count());
     }
 
@@ -104,16 +108,16 @@ class FeatureSwitchTest extends AcademicTestCase
         });
 
         $this->putJson('/api/v1/system/feature-switches/marks_entry', ['open' => true, 'reason' => 'اعتماد الإصدار بعد القبول'])->assertStatus(500);
-        $this->assertTrue(FeatureSwitch::isClosed('marks_entry'));
+        $this->assertFalse(FeatureSwitch::state()['marks_entry']);
     }
 
     public function test_a_database_read_failure_closes_the_module(): void
     {
         $this->open('marks_entry')->assertOk();
-        $this->assertFalse(FeatureSwitch::isClosed('marks_entry'));
+        $this->assertTrue(FeatureSwitch::state()['marks_entry']);
 
         Schema::drop('administrative_settings'); // sqlite DDL is transactional; RefreshDatabase rolls it back
-        $this->assertTrue(FeatureSwitch::isClosed('marks_entry'));
+        $this->assertFalse(FeatureSwitch::state()['marks_entry']);
     }
 
     public function test_a_corrupt_or_unexpected_stored_value_closes_the_module(): void
