@@ -886,6 +886,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-04 12:00:00',
             ],
+            [
+                'version' => '2.21.1',
+                'title' => 'استيراد حتى 2000 طالب في الملف الواحد',
+                'description' => 'شاشة «إضافة طلاب السنتين الثانية والثالثة» صارت تقبل ملفاً فيه حتى 2000 طالب بدل 1000، فيُرفع ملف كل الفروع مرة واحدة. الفحص والاستيراد يأخذان وقتاً أطول مع الملف الكبير، فانتظر حتى تظهر النتيجة.',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['شؤون الطلاب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-05 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

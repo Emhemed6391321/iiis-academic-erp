@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Validator;
  */
 class ContinuingStudentImportService
 {
-    public const MAX_ROWS = 1000;
+    public const MAX_ROWS = 2000;
 
     public const LEVELS = [2, 3];
 

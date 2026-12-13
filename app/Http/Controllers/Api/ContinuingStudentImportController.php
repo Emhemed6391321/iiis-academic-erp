@@ -55,6 +55,7 @@ class ContinuingStudentImportController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
+        set_time_limit(300); // a 2,000-row file takes several seconds; the default 30 s could cut it
         $result = $this->service->check($rows);
 
         return response()->json([
@@ -81,6 +82,7 @@ class ContinuingStudentImportController extends Controller
         }
 
         $user = Auth::user();
+        set_time_limit(300); // 1,837 rows took 18 s locally; each row is its own transaction, so a cut-off loses no row
         $result = $this->service->import($rows, $user);
         $count = count($result['imported']);
 
