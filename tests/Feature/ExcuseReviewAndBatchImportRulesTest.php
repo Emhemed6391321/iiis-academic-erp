@@ -179,6 +179,27 @@ class ExcuseReviewAndBatchImportRulesTest extends TestCase
         $this->assertDatabaseMissing('students', ['national_id' => '120050099001']);
     }
 
+    public function test_import_follows_the_registration_requirements_for_the_phones(): void
+    {
+        $req = \App\Services\Registration\RegistrationRequirementsRepository::defaults();
+        foreach ($req['fields'] as $i => $f) {
+            if (in_array($f['key'], ['phone', 'guardian_phone'], true)) {
+                $req['fields'][$i]['required'] = false;
+            }
+        }
+        \App\Services\AdminSettingsService::setSetting(\App\Services\Registration\RegistrationRequirementsRepository::KEY, $req, 'registration', null, 'json', $this->admin->id);
+
+        $payload = $this->importPayload([
+            $this->importRow(['national_id' => '120050099011', 'phone' => '', 'guardian_phone' => '']),
+            $this->importRow(['national_id' => '120050099012', 'birth_place' => '']),
+        ]);
+
+        $res = $this->actingAs($this->admin)->postJson('/api/v1/students/import-batch', $payload);
+        $res->assertOk()->assertJsonPath('imported_count', 1)->assertJsonPath('failed_count', 1);
+        $this->assertDatabaseHas('students', ['national_id' => '120050099011']);
+        $this->assertDatabaseMissing('students', ['national_id' => '120050099012']); // birth place is still mandatory
+    }
+
     public function test_import_rejects_blank_required_values_unknown_branch_and_never_creates_a_branch(): void
     {
         $before = Branch::count();

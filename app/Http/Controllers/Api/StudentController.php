@@ -23,6 +23,7 @@ use App\Models\SystemAuditTrail;
 use App\Rules\AdmissionAgeRule;
 use App\Services\AcademicNumberGeneratorService;
 use App\Services\AdministrativeRequestService;
+use App\Services\Registration\RegistrationRequirementResolver;
 use App\Services\Registration\RegistrationRoutingService;
 use App\Services\Registration\RegistrationSubmissionService;
 use App\Services\SecureFileVaultService;
@@ -1216,11 +1217,18 @@ class StudentController extends Controller
                 continue;
             }
 
+            // Birth place and the two phones are mandatory only when the registration requirements say so.
+            $resolver = app(RegistrationRequirementResolver::class);
+            $required = collect($resolver->resolveForContext($resolver->context([
+                'nationality_category' => strlen($nationalId) === 12 ? 'LIBYAN' : 'OTHER',
+                'study_type' => $studyType,
+                'current_study_year_id' => $studyYearId,
+            ]))['fields'])->where('required', true)->pluck('key')->all();
             $missing = [];
             if ($gender === null) $missing[] = 'الجنس';
-            if ($birthPlace === '') $missing[] = 'مكان الميلاد';
-            if ($phone === '') $missing[] = 'رقم الهاتف';
-            if ($guardianPhone === '') $missing[] = 'هاتف ولي الأمر';
+            if ($birthPlace === '' && in_array('birth_place', $required, true)) $missing[] = 'مكان الميلاد';
+            if ($phone === '' && in_array('phone', $required, true)) $missing[] = 'رقم الهاتف';
+            if ($guardianPhone === '' && in_array('guardian_phone', $required, true)) $missing[] = 'هاتف ولي الأمر';
             if ($missing) {
                 $rowError('بيانات ناقصة في هذا السطر: ' . implode('، ', $missing) . '.');
                 continue;
