@@ -43,7 +43,7 @@ class StrugglingReport implements ReportQuery
         $only = null; // enrollment ids of the searched student
         if ($bySubject && ($filters['student'] ?? null) !== null) {
             $needle = (string) $filters['student'];
-            $ids = Student::query()->where('academic_number', $needle)->orWhere('full_name', 'like', '%' . addcslashes($needle, '%_\\') . '%')->limit(200)->pluck('id');
+            $ids = Student::query()->where(fn ($q) => $q->where('academic_number', $needle)->orWhere(fn ($n) => $n->whereNameMatches($needle)))->limit(200)->pluck('id');
             $only = array_flip(StudentEnrollment::query()->where('academic_year_id', (int) $year)->whereIn('student_id', $ids)->pluck('id')->all());
         }
 

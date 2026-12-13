@@ -2,9 +2,9 @@
 
 namespace App\Services\Reports\Queries;
 
+use App\Contracts\Results\ResultsReadModel;
 use App\Exceptions\Reports\ReportException;
 use App\Exceptions\Results\GateDenied;
-use App\Models\Results\EnrollmentResult;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Models\User;
@@ -24,9 +24,11 @@ use App\Services\Results\TargetYearPolicy;
  */
 class ExhaustedYearsReport implements ReportQuery
 {
-    private const FAILED_YEAR = [EnrollmentResult::OUTCOME_REPEAT, EnrollmentResult::OUTCOME_FAILED];
+    /** Stored outcomes of a failed year (the results model's REPEAT and FAILED). */
+    private const FAILED_YEAR = ['REPEAT', 'FAILED'];
 
     public function __construct(
+        private readonly ResultsReadModel $results,
         private readonly MarksSource $marks,
         private readonly ResultGate $gate,
         private readonly ResultHistoryReader $history,
@@ -43,11 +45,19 @@ class ExhaustedYearsReport implements ReportQuery
             throw ReportException::notCentrallyApproved();
         }
 
+        // only enrollments whose result reads as failed or absent can qualify; the exact own result is read below
+        $candidates = [];
+        $level = ($filters['study_level_id'] ?? null) !== null ? (int) $filters['study_level_id'] : null;
+        foreach ($this->results->slice($year, $branch, $level, 'FIRST') as $row) {
+            if (in_array($row->stat_outcome, ['FAILED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
+                $candidates[] = $row->enrollment_id;
+            }
+        }
+
         $q = StudentEnrollment::query()->where('academic_year_id', $year)->where('branch_id', $branch)
             ->when(($filters['study_level_id'] ?? null) !== null, fn ($w) => $w->where('study_year_id', (int) $filters['study_level_id']))
             ->when(($filters['enrollment_type'] ?? null) !== null, fn ($w) => $w->where('enrollment_type', $filters['enrollment_type']))
-            // only enrollments with a failed-year result can qualify; the exact own result is read below
-            ->whereIn('id', EnrollmentResult::withoutGlobalScopes()->importVisible()->where('academic_year_id', $year)->whereIn('outcome', self::FAILED_YEAR)->select('enrollment_id'));
+            ->whereIn('id', $candidates);
         $sections = $user->sectionIds();
         if ($sections !== []) {
             $q->whereIn('department_id', $sections);

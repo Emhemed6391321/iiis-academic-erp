@@ -172,6 +172,10 @@ class AdminReportsTest extends ReportsTestCase
         $found = $this->fetch('lists/failed-subjects', ['branch_id' => $this->branchA->id, 'student' => $number])->assertOk()->json('data.rows');
         $this->assertCount(1, $found);
         $this->assertSame($number, $found[0]['academic_number']);
+
+        $byName = $this->fetch('lists/failed-subjects', ['branch_id' => $this->branchA->id, 'student' => 'راسب'])->assertOk()->json('data.rows');
+        $this->assertCount(1, $byName, 'a name search finds the student');
+        $this->assertSame($number, $byName[0]['academic_number']);
     }
 
     public function test_reconciliation_compares_promoted_with_next_year_enrollments_and_is_central_only(): void
