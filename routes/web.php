@@ -187,6 +187,11 @@ Route::get('/results-lookup', [\App\Http\Controllers\PublicResultLookupControlle
 Route::post('/results-lookup', [\App\Http\Controllers\PublicResultLookupController::class, 'search'])
     ->middleware(['throttle:results-lookup', 'throttle:results-lookup-global'])
     ->name('results.lookup.search');
+// 2.23.0: the first-semester / first-period report card, academic number plus national id (switch term_cards_lookup)
+Route::get('/term-card-lookup', [\App\Http\Controllers\PublicTermCardLookupController::class, 'form'])->name('term-card.lookup');
+Route::post('/term-card-lookup', [\App\Http\Controllers\PublicTermCardLookupController::class, 'search'])
+    ->middleware(['throttle:results-lookup', 'throttle:results-lookup-global'])
+    ->name('term-card.lookup.search');
 
 Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
     ->middleware(['throttle:15,1', 'throttle:verify-global'])

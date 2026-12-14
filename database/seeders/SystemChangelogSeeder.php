@@ -938,6 +938,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-08 12:00:00',
             ],
+            [
+                'version' => '2.23.0',
+                'title' => 'استعلام الطالب عن بطاقة الفصل الأول والفترة الأولى',
+                'description' => 'صفحة عامة جديدة يكتب فيها الطالب رقم قيده ورقمه الوطني (أو رقم جواز سفره)، فتظهر بطاقة الفصل الدراسي الأول للسنتين الأولى والثانية، أو بطاقة الفترة الأولى للسنة الثالثة: المقررات والأعمال والامتحان والمجموع والتقدير، دون نجاح أو رسوب. لا تظهر البطاقة إلا بعد اعتماد كشوف كل مقرراتها. الصفحة مغلقة حتى يفتحها المدير العام من مفاتيح الوحدات، ورابطها /term-card-lookup.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['documents', 'students', 'procedures'],
+                'tags' => ['الوثائق الرسمية', 'القبول وشؤون الطلاب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-09 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
