@@ -96,7 +96,7 @@ class CentralQueuePermissionTest extends RegistrationTestCase
         $this->actingAs($this->managerA)->postJson('/api/v1/admin-requests', [
             'request_type' => 'LATE_REGISTRATION',
             'subject_name' => 'طالب تجريبي',
-            'national_id' => '9995000001',
+            'national_id' => '999500000001',
             'justification' => 'سبب كافٍ للطلب المتأخر',
         ])->assertCreated();
 
@@ -104,12 +104,12 @@ class CentralQueuePermissionTest extends RegistrationTestCase
             $this->actingAs($this->managerA)->postJson('/api/v1/admin-requests', [
                 'request_type' => $type,
                 'subject_name' => 'طالب تجريبي',
-                'national_id' => '9995000002',
+                'national_id' => '999500000002',
                 'justification' => 'محاولة إنشاء نوع غير مفتوح',
             ])->assertStatus(422);
         }
 
-        $this->assertSame(0, AdministrativeRequest::withoutGlobalScopes()->where('national_id', '9995000002')->count(), 'Refused types create no request.');
+        $this->assertSame(0, AdministrativeRequest::withoutGlobalScopes()->where('national_id', '999500000002')->count(), 'Refused types create no request.');
     }
 
     #[Test]

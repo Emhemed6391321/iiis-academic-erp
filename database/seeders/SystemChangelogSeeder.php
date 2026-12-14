@@ -951,6 +951,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-09 12:00:00',
             ],
+            [
+                'version' => '2.23.1',
+                'title' => 'الرقم الوطني في الطلبات الإدارية وتقدير البطاقة عند نصف الدرجة',
+                'description' => 'الطلب الإداري (ومنه استثناء العمر) لا يُقبل إلا برقم وطني من 12 رقماً كما في شاشة التسجيل، لأن الموافقة تُربط بالطالب بهذا الرقم نفسه؛ وكان الطلب برقم ناقص يُعتمد ثم لا يتعرف عليه التسجيل. وبطاقة الفصل الأول والفترة الأولى تقرّب مجموع المقرر قبل التقدير كما تفعل النتيجة النهائية، فـ 49.5 من 100 تُقدَّر كـ 50.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['administrative_requests', 'documents', 'procedures'],
+                'tags' => ['القبول وشؤون الطلاب', 'الوثائق الرسمية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-10 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

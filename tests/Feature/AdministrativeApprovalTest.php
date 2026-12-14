@@ -98,6 +98,21 @@ class AdministrativeApprovalTest extends TestCase
         $this->assertSame('PENDING_HQ', AdministrativeRequest::find($requestId)->status);
     }
 
+    public function test_a_request_national_id_must_be_twelve_digits_like_the_registration_form(): void
+    {
+        $overage = $this->registration(['birth_date' => $this->birthDateForAge(19)]);
+        $body = ['request_type' => AdministrativeRequest::TYPE_AGE_EXCEPTION, 'subject_name' => 'محمد الورفلي', 'justification' => 'طالب متفوق ومزكى من مجلس الفرع.'];
+
+        // one digit short: an approval on it could never match the student at registration
+        $this->submitRequest($body + ['national_id' => substr($overage['national_id'], 0, 11)])
+            ->assertStatus(422)->assertJsonPath('errors.national_id.0', 'الرقم الوطني يجب أن يتكون من 12 رقماً بالضبط.');
+
+        // spaces are dropped, so the stored number is the one the form will send
+        $spaced = substr($overage['national_id'], 0, 6) . ' ' . substr($overage['national_id'], 6);
+        $id = $this->submitRequest($body + ['national_id' => $spaced])->assertStatus(201)->json('request.id');
+        $this->assertSame($overage['national_id'], AdministrativeRequest::withoutGlobalScopes()->findOrFail($id)->national_id);
+    }
+
     public function test_approved_age_exception_admits_once_and_cannot_be_reused(): void
     {
         $overage = $this->registration(['birth_date' => $this->birthDateForAge(19)]);

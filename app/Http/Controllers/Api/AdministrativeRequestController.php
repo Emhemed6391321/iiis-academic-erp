@@ -165,18 +165,22 @@ class AdministrativeRequestController extends Controller
     {
         $user = Auth::user();
 
+        // Same format the registration form demands: an approval is matched to the student by this exact number.
+        if ($request->filled('national_id')) {
+            $request->merge(['national_id' => preg_replace('/\s+/', '', (string) $request->input('national_id'))]);
+        }
         $validated = $request->validate([
             'request_type' => 'required|string|max:40',
             'subject_name' => 'required_without:student_id|nullable|string|max:150',
             'student_id' => 'nullable|integer',
-            'national_id' => 'nullable|string|max:20',
+            'national_id' => ['nullable', 'string', 'regex:/^[0-9]{12}$/'],
             'passport_number' => 'nullable|string|max:50',
             'administrative_number' => 'nullable|string|max:50',
             'study_year_id' => 'required_if:request_type,' . AdministrativeRequest::TYPE_GRADE_LEVEL . '|nullable|exists:study_years,id',
             'branch_id' => 'nullable|exists:branches,id',
             'justification' => 'required|string|min:10|max:2000',
             'payload' => 'nullable|array',
-        ]);
+        ], ['national_id.regex' => 'الرقم الوطني يجب أن يتكون من 12 رقماً بالضبط.']);
 
         // US7: core-data changes are filed from the student file (POST /students/{id}/core-change-requests), never here.
         if ($validated['request_type'] === AdministrativeRequest::TYPE_CORE_DATA_CHANGE) {

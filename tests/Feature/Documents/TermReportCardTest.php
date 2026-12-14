@@ -192,19 +192,22 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringNotContainsString('ناجح', $bytes);
     }
 
-    public function test_exactly_half_is_graded_and_just_under_half_is_follow_up(): void
+    public function test_half_is_judged_after_rounding_like_the_rule_engine(): void
     {
         $this->ready();
         $e = $this->enrollmentFor($this->branchA);
         [$names, $sheets] = $this->termSheets($e, 'S1', 1, 0.5);
-        $under = $names[0];
-        DB::table('marks')->where('mark_sheet_id', $sheets[$under]['S1_EXAM']->id)->where('enrollment_id', $e->id)->decrement('raw_value', 0.25);
+        [$roundsUp, $under] = [$names[0], $names[1]];
+        // HALF_UP: half minus 0.5 rounds back to half; half minus 0.75 rounds down below it
+        DB::table('marks')->where('mark_sheet_id', $sheets[$roundsUp]['S1_EXAM']->id)->where('enrollment_id', $e->id)->decrement('raw_value', 0.5);
+        DB::table('marks')->where('mark_sheet_id', $sheets[$under]['S1_EXAM']->id)->where('enrollment_id', $e->id)->decrement('raw_value', 0.75);
 
         [, , $payload] = $this->issue($e);
         $grades = array_column($payload['rows'], 'grade', 'subject');
 
+        $this->assertSame('مقبول', $grades[$roundsUp]);
         $this->assertSame(TermReportCard::FOLLOW_UP, $grades[$under]);
-        $this->assertSame('مقبول', $grades[$names[1]]);
+        $this->assertSame('مقبول', $grades[$names[2]]);
     }
 
     public function test_a_sheet_not_approved_yet_refuses_and_names_the_subject_before_any_serial(): void

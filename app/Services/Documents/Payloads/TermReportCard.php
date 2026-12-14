@@ -5,6 +5,7 @@ namespace App\Services\Documents\Payloads;
 use App\Domain\Rules\Engine\BandResolver;
 use App\Domain\Rules\Snapshot\SubjectRuleSnapshot;
 use App\Domain\Rules\Snapshot\TermRule;
+use App\Domain\Rules\Support\Rounding;
 use App\Models\Marks\Mark;
 use App\Models\Marks\MarkSheet;
 use App\Models\StudentEnrollment;
@@ -181,6 +182,8 @@ class TermReportCard
         if ($max <= 0) {
             return '';
         }
+        // rounded the way the rule engine rounds a subject total, so 49.5 of 100 reads as 50 here too
+        $total = Rounding::toWholeMarks($total, $policy->roundingMode);
         if ($total * 2 < $max) {
             return self::FOLLOW_UP;
         }
