@@ -30,7 +30,7 @@ class IssuanceGate
 
     /** The study year (level_order) each result document belongs to: transfer documents for years 1-2, diploma and grade 3 for year 3. */
     private const TYPE_LEVELS = [
-        'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2],
+        'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2], 'TRANSFER_TRANSCRIPT' => [1, 2],
         'DIPLOMA_GENERAL_TRANSCRIPT' => [3], 'DIPLOMA_PASS_STATEMENT' => [3], 'DIPLOMA_PASS_FORM' => [3],
         'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
         'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3],

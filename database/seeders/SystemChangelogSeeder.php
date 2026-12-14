@@ -912,6 +912,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-06 12:00:00',
             ],
+            [
+                'version' => '2.22.0',
+                'title' => 'كشف درجات سنوات النقل',
+                'description' => 'وثيقة رسمية جديدة «كشف درجات سنوات النقل» لطالب السنة الأولى أو الثانية: درجات كل المواد والنتيجة المعتمدة مركزياً، برقم تسلسلي ورمز تحقق وأرشفة. يوقّعها رئيس قسم الدراسة والامتحانات بالمعهد ومدير المعهد، ولها خانتان باسمها في «إعدادات الموقّعين». تُصدر من «إصدار فردي» أو بالجملة بعد اعتماد نتائج الفرع.',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['documents', 'procedures'],
+                'tags' => ['الوثائق الرسمية'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-03-07 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
