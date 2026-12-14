@@ -899,6 +899,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-05 12:00:00',
             ],
+            [
+                'version' => '2.21.2',
+                'title' => 'كشف تفاصيل الأعمال بخانات المعهد',
+                'description' => 'كشف «تفاصيل الأعمال» صار بخانات ورقة المعهد: الأنشطة اليومية، والاختبارات التحريرية، ثم مجموع الأعمال (أو مجموع أعمال الفترة في كشف الفترة). يُكتب تحت كل خانة درجتها القصوى: لكل من الخانتين نصف درجة الأعمال، مثل 2.5 و2.5 من 5 لمادة الحصة الواحدة، و5 و5 من 10 لمادة الحصتين. يُرصد المجموع وحده في المنظومة كما كان.',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['documents', 'procedures'],
+                'tags' => ['الوثائق الرسمية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-06 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

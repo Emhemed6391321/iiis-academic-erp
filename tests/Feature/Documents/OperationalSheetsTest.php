@@ -154,9 +154,14 @@ class OperationalSheetsTest extends MarksTestCase
         $html = $this->actingAs($manager)->get('/api/v1/documents/sheets/coursework-detail/' . $sheet->id)->assertOk()->getContent();
         $this->assertStringContainsString('كشف تفاصيل درجة الأعمال', $html);
         $this->assertStringContainsString('خالد', $html);
-        foreach (['الكراسات', 'الواجبات', 'الامتحان الجزئي', 'توقيع مدرس المادة'] as $text) {
+        foreach (['الأنشطة اليومية', 'الاختبارات التحريرية', 'مجموع الأعمال', 'توقيع مدرس المادة'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
+        $max = (float) \App\Models\Marks\Mark::where('mark_sheet_id', $sheet->id)->value('max_value');
+        $this->assertGreaterThan(0, $max, 'the rules give the coursework a maximum');
+        $half = rtrim(rtrim(number_format($max / 2, 2, '.', ''), '0'), '.'); // each part is half of the coursework maximum
+        $this->assertStringContainsString('(من ' . $half . ')', $html);
+        $this->assertStringNotContainsString('الكراسات', $html);
         $exam = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM'));
         $this->actingAs($manager)->getJson('/api/v1/documents/sheets/coursework-detail/' . $exam->id)->assertStatus(422);
     }

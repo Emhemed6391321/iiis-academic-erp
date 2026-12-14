@@ -379,6 +379,13 @@ class OperationalSheetService
         ];
         if ($kind === 'coursework_detail') {
             $context['teacher'] = $sheet->teacher_name; // the layout adds the teacher's signature when this key is present
+            // Institute sheet (14 Dec): daily activities and written tests, half of the coursework each (2.5 + 2.5 of 5, 5 + 5 of 10).
+            $maxes = $marks->pluck('max_value')->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v)->unique()->values();
+            $max = $maxes->count() === 1 ? $maxes->first() : null; // no single maximum on the sheet: headers without numbers
+            $fmt = fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+            $context['work_label'] = $sheet->component === MarkSheet::COMPONENT_PERIOD ? 'مجموع أعمال الفترة' : 'مجموع الأعمال';
+            $context['work_max'] = $max === null ? '' : '(من ' . $fmt($max) . ')';
+            $context['part_max'] = $max === null ? '' : '(من ' . $fmt($max / 2) . ')';
         }
         $payload = [
             'title' => $title,

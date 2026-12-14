@@ -12,16 +12,16 @@
         <td>مدرس المادة: {{ $p['context']['teacher'] }}</td>
     </tr>
 </table>
-<p style="margin-top: 6px;">يملأ المدرس هذا الكشف، ثم يُرصد مجموع الأعمال وحده في المنظومة.</p>
+<p style="margin-top: 6px;">يملأ المدرس هذا الكشف، ثم يُرصد {{ $p['context']['work_label'] }} وحده في المنظومة.</p>
 @endsection
 @section('body')
 <table class="grid" style="margin-top: 8px;">
-    <thead><tr><th style="width: 40px;">م</th><th>اسم الطالب</th><th>الرقم الأكاديمي</th><th style="width: 80px;">الكراسات</th><th style="width: 80px;">الواجبات</th><th style="width: 80px;">الامتحان الجزئي</th><th style="width: 80px;">المجموع</th></tr></thead>
+    <thead><tr><th style="width: 40px;">م</th><th>اسم الطالب</th><th>الرقم الأكاديمي</th><th style="width: 95px;">الأنشطة اليومية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">الاختبارات التحريرية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">{{ $p['context']['work_label'] }}<br>{{ $p['context']['work_max'] }}</th></tr></thead>
     <tbody>
         @forelse ($p['rows'] as $row)
-            <tr><td class="num">{{ $row['index'] }}</td><td>{{ $row['name'] }}</td><td class="num">{{ $row['academic_number'] }}</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td class="num">{{ $row['index'] }}</td><td>{{ $row['name'] }}</td><td class="num">{{ $row['academic_number'] }}</td><td></td><td></td><td></td></tr>
         @empty
-            <tr><td colspan="7" class="center">لا يوجد طلبة في هذا الكشف.</td></tr>
+            <tr><td colspan="6" class="center">لا يوجد طلبة في هذا الكشف.</td></tr>
         @endforelse
     </tbody>
 </table>
