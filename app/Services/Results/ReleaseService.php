@@ -124,12 +124,6 @@ class ReleaseService
                 'source_type' => 'result_release', 'source_id' => $row->id,
             ]);
 
-            // 003 freezes the effective version here; a failure (no rules) aborts the whole approval
-            event(new CentralResultsApproved(
-                $yearId, $decision->decision_number, $approver->id, DateTimeImmutable::createFromInterface($now),
-                null, $branchId, $row->round, (int) $row->id,
-            ));
-
             $scope = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $row->round);
             $subjects = SubjectResult::withoutGlobalScopes()->where('round', $row->round)->whereIn('enrollment_id', (clone $scope)->select('enrollment_id'));
             $approved = (clone $scope)->where('state', EnrollmentResult::STATE_COMPUTED)->update(['state' => EnrollmentResult::STATE_APPROVED, 'updated_at' => $now]);
@@ -142,6 +136,13 @@ class ReleaseService
                 'administrative_decision_id' => $decision->id,
                 'rule_set_version_id' => $version->id,
             ])->save();
+
+            // fired once the results and the release read APPROVED, so the report aggregates the listener rebuilds come out approved.
+            // 003 freezes the effective version here; a failure (no rules) still aborts the whole approval (same transaction)
+            event(new CentralResultsApproved(
+                $yearId, $decision->decision_number, $approver->id, DateTimeImmutable::createFromInterface($now),
+                null, $branchId, $row->round, (int) $row->id,
+            ));
 
             $this->audit->record(new AuditRecord(
                 eventType: 'RELEASE_CENTRAL_APPROVED', entityType: 'result_release', entityId: $row->id,

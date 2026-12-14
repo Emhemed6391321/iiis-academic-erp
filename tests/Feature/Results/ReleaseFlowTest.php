@@ -166,6 +166,10 @@ class ReleaseFlowTest extends ResultsTestCase
         $this->assertSame(0, EnrollmentResult::query()->where('state', '!=', 'APPROVED')->count());
         $this->assertSame(0, SubjectResult::query()->where('state', '!=', 'APPROVED')->count());
         $this->assertTrue(DB::table('system_audit_trails')->where('event_type', 'RELEASE_CENTRAL_APPROVED')->where('entity_id', $id)->where('request_no', $number)->exists());
+        // 2.22.1: the report aggregates are rebuilt after the results read APPROVED, not before (they stayed PRELIMINARY)
+        $slices = DB::table('aggregate_slices')->where('branch_id', $this->branchA->id)->where('academic_year_id', $this->yearId)->where('round', 'FIRST')->pluck('approval_state');
+        $this->assertNotEmpty($slices);
+        $this->assertSame(['APPROVED'], $slices->unique()->values()->all());
 
         // the lists open now
         $this->actingAs($this->manager())->getJson("/api/v1/releases/lists?year={$this->yearId}&round=FIRST")->assertOk()

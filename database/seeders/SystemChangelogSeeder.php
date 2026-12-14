@@ -925,6 +925,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-03-07 12:00:00',
             ],
+            [
+                'version' => '2.22.1',
+                'title' => 'تقارير الإحصاء تظهر بعد الاعتماد المركزي',
+                'description' => 'بعد الاعتماد المركزي لنتائج فرع كانت تقارير الإحصاء (نسب النجاح حسب الجنس، ونسب النجاح في المقررات، والمقارنات، وتوزيع التقديرات) تبقى فارغة لذلك الفرع، لأن أرقامه حُدّثت قبل أن تصير نتائجه «معتمدة». صارت تُحدَّث بعد اعتماد النتائج مباشرة، فتظهر الأرقام الرسمية فوراً. قوائم الأسماء لم تتأثر.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results', 'reports', 'procedures'],
+                'tags' => ['التقارير والإحصائيات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-08 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
