@@ -31,7 +31,7 @@ return [
 
     // Public verification throttles (route throttle:15,1 per client + a global ceiling).
     'verify_throttle' => '15,1',
-    'verify_global_per_minute' => 600,
+    'verify_global_per_minute' => 6000, // 2.23.2: a server guard only; 600 was low enough to turn real visitors away at peaks
 
     // Largest batch accepted by POST /api/v1/documents/batch.
     'batch_max' => 200,

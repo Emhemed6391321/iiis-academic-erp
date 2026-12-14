@@ -964,6 +964,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-10 12:00:00',
             ],
+            [
+                'version' => '2.23.2',
+                'title' => 'الاستعلام العام يتحمل إقبال يوم إعلان النتائج',
+                'description' => 'رُفع الحد العام لصفحات الاستعلام عن النتيجة وعن بطاقة الفصل الأول والفترة الأولى، وصفحة التحقق من الوثائق، من 600 إلى 6000 طلب في الدقيقة لكل الزوار معاً، فلا يُردّ الطلاب برسالة «طلبات كثيرة» حين يستعلم الآلاف في وقت واحد. حد كل جهاز كما هو (10 محاولات في الدقيقة للنتيجة والبطاقة).',
+                'type' => 'performance',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results', 'documents', 'procedures'],
+                'tags' => ['النتائج', 'الوثائق الرسمية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-11 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

@@ -65,17 +65,18 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
-        // Public result lookup: per client and a global ceiling.
+        // Public result lookup: per client and a global ceiling. The ceiling only guards the server: on announcement day thousands
+        // of students look up within minutes, and 600 a minute turned real students away (2.23.2). A lookup is a few indexed reads.
         \Illuminate\Support\Facades\RateLimiter::for('results-lookup', function (\Illuminate\Http\Request $request) {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('results-lookup|' . $request->ip());
         });
         \Illuminate\Support\Facades\RateLimiter::for('results-lookup-global', function () {
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute(600)->by('results-lookup-global');
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(6000)->by('results-lookup-global');
         });
 
         // Feature 006: global ceiling on the public verification endpoint (the per-client throttle stays on the route).
         \Illuminate\Support\Facades\RateLimiter::for('verify-global', function () {
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('documents.verify_global_per_minute', 600))->by('verify-global');
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('documents.verify_global_per_minute', 6000))->by('verify-global');
         });
 
         // Feature 006 (T006): official documents cannot be signed or verified without DOCUMENT_SIGNATURE_KEY. Log it loudly once per
