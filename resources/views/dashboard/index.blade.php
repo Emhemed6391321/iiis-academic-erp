@@ -28,7 +28,11 @@
             @include('dashboard.sections.studies_hub')
             @include('dashboard.sections.studies_guide')
             @include('dashboard.sections.service_frame')
-            @include('dashboard.sections.procedures')
+            {{-- The guide's data (about 400 KB) is a separate file the browser keeps, not part of every page load. The view has no Blade code, so its markup is printed as is. --}}
+            @php($sopPath = resource_path('views/dashboard/sections/procedures.blade.php'))
+            @php($sopView = file_get_contents($sopPath))
+            {!! substr($sopView, 0, strpos($sopView, '<script>')) !!}
+            <script src="{{ route('sop-directory.js', ['v' => filemtime($sopPath)]) }}"></script>
             @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
                 @include('dashboard.sections.matrix')
             @endif

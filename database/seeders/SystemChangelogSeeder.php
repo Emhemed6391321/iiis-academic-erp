@@ -1016,6 +1016,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-14 12:00:00',
             ],
+            [
+                'version' => '2.23.6',
+                'title' => 'صفحة رئيسية أخف',
+                'description' => 'بيانات دليل الإجراءات لم تعد تُرسل مع كل فتح للصفحة الرئيسية؛ يحمّلها المتصفح مرة واحدة ويحتفظ بها، فتفتح الصفحة أسرع على الاتصال البطيء.',
+                'type' => 'performance',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard', 'procedures'],
+                'tags' => ['الأداء'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-15 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

@@ -67,6 +67,28 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertStringNotContainsString('>v2.4<', $html);
     }
 
+    public function test_procedures_script_is_a_separate_cached_file_and_the_page_keeps_the_markup(): void
+    {
+        $role = Role::create(['name' => 'super_admin', 'display_name' => 'المدير العام', 'scope_type' => 'GLOBAL_SCOPE']);
+        $user = User::factory()->create(['role_id' => $role->id, 'must_change_password' => false]);
+        $path = resource_path('views/dashboard/sections/procedures.blade.php');
+        $raw = (string) file_get_contents($path);
+
+        // The page prints the view's markup as is, so the view must stay free of Blade code.
+        $this->assertSame($raw, view('dashboard.sections.procedures')->render());
+
+        $html = $this->actingAs($user)->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('x-data="sopDirectory()"', $html);
+        $this->assertStringNotContainsString("code: 'SOP-STU-01'", $html);
+        $this->assertStringContainsString('/sop-directory.js?v=' . filemtime($path), $html);
+
+        $js = $this->actingAs($user)->get('/sop-directory.js')->assertOk();
+        $this->assertStringContainsString('max-age=31536000', (string) $js->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('function sopDirectory()', trim($js->getContent()));
+        $this->assertStringContainsString("code: 'SOP-STU-01'", $js->getContent());
+        $this->assertStringNotContainsString('script>', $js->getContent());
+    }
+
     public function test_sop_codes_are_unique_because_the_directory_is_a_keyed_list(): void
     {
         $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));

@@ -115,6 +115,17 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ]);
     })->name('dashboard');
 
+    // The procedures guide's script, cut out of its view so the browser keeps it; the address changes when the file does.
+    Route::get('/sop-directory.js', function () {
+        $view = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));
+        $start = strpos($view, '<script>') + 8;
+
+        return response(substr($view, $start, strrpos($view, '</script>') - $start), 200, [
+            'Content-Type'  => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
+    })->name('sop-directory.js');
+
     Route::get('/settings', function (Request $request) {
         $tab = $request->query('tab', 'calendar');
         return redirect('/?section=settings&tab=' . urlencode($tab));
