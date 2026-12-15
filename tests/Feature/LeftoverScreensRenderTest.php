@@ -18,7 +18,7 @@ class LeftoverScreensRenderTest extends TestCase
         $role = Role::firstOrCreate(['name' => 'super_admin'], ['display_name' => 'مدير عام', 'scope_type' => 'GLOBAL_SCOPE']);
         $this->actingAs(User::factory()->create(['role_id' => $role->id, 'branch_id' => null]));
 
-        return $this->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->get('/')->assertOk()->getContent());
     }
 
     public function test_contract_actions_show_the_server_message_on_refusal(): void

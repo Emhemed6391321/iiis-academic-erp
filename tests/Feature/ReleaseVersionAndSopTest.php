@@ -89,6 +89,38 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertStringNotContainsString('script>', $js->getContent());
     }
 
+    public function test_dashboard_script_is_a_separate_cached_file_and_user_values_stay_in_the_page(): void
+    {
+        $role = Role::create(['name' => 'super_admin', 'display_name' => 'المدير العام', 'scope_type' => 'GLOBAL_SCOPE']);
+        $user = User::factory()->create(['role_id' => $role->id, 'must_change_password' => false, 'name' => "O'Test </script> مدير"]);
+        $path = resource_path('views/dashboard/modals/scripts.blade.php');
+        $raw = (string) file_get_contents($path);
+
+        // The script is sent as is to every user, so it must stay free of Blade code and of per-user values.
+        $this->assertSame(trim($raw), trim(view('dashboard.modals.scripts')->render()));
+
+        $html = $this->actingAs($user)->get('/?section=students')->assertOk()->getContent();
+        $this->assertStringNotContainsString('function academicApp()', $html);
+        $this->assertStringContainsString('/dashboard-scripts.js?v=' . filemtime($path), $html);
+        $this->assertStringContainsString('bug-report-fab-root', $html);
+        $this->assertStringNotContainsString("O'Test </script>", $html);
+        $this->assertSame(1, preg_match('/window\.dashBoot = JSON\.parse\(\'(.*?)\'\);<\/script>/s', $html, $m));
+        $boot = json_decode(json_decode('"' . str_replace('"', '\"', $m[1]) . '"'), true);
+        $this->assertSame("O'Test </script> مدير", $boot['user']['name']);
+        $this->assertSame('students', $boot['initialSection']);
+        $this->assertSame($user->id, $boot['user']['id']);
+        $this->assertTrue($boot['isSuperAdmin']);
+        $this->assertSame('HQ', $boot['userScope']);
+        $this->assertNull($boot['userBranchId']);
+        $this->assertIsArray($boot['userPermissions']);
+
+        $js = $this->actingAs($user)->get('/dashboard-scripts.js')->assertOk();
+        $this->assertStringContainsString('max-age=31536000', (string) $js->headers->get('Cache-Control'));
+        $this->assertStringContainsString('function academicApp()', $js->getContent());
+        $this->assertStringNotContainsString('</script>', $js->getContent());
+        $this->assertStringNotContainsString('bug-report-fab-root', $js->getContent());
+    }
+
     public function test_sop_codes_are_unique_because_the_directory_is_a_keyed_list(): void
     {
         $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));

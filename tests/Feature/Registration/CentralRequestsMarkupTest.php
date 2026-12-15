@@ -13,7 +13,7 @@ class CentralRequestsMarkupTest extends RegistrationTestCase
 {
     private function dashboard(): string
     {
-        return $this->actingAs($this->managerA)->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->actingAs($this->managerA)->get('/')->assertOk()->getContent());
     }
 
     public function test_the_queue_script_loads_before_the_dashboard_and_is_mixed_in(): void

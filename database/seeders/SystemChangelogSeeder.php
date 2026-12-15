@@ -1029,6 +1029,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-15 12:00:00',
             ],
+            [
+                'version' => '2.23.7',
+                'title' => 'صفحة رئيسية أخف (2)',
+                'description' => 'برنامج لوحة التحكم لم يعد يُرسل مع كل فتح للصفحة الرئيسية؛ يحمّله المتصفح مرة واحدة ويحتفظ به. خفّت الصفحة بنحو نصف ميغابايت أخرى.',
+                'type' => 'performance',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard', 'procedures'],
+                'tags' => ['الأداء'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-16 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

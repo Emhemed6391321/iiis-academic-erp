@@ -11,7 +11,7 @@ class ReviewFixesXssAndThrottleTest extends AcademicTestCase
     {
         $html = $this->actingAs($this->superAdmin())->get('/?course_id=alert(1)||1')->assertOk()->getContent();
         $this->assertStringNotContainsString('alert(1)', $html);
-        $this->assertStringContainsString('selectedCourseId: 1,', $html);
+        $this->assertStringContainsString('initialCourseId\\u0022:1,', $html);
     }
 
     public function test_quote_breaking_course_id_is_not_reflected(): void

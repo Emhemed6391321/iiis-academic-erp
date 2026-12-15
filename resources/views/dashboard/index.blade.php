@@ -123,7 +123,7 @@
 
     <!-- النوافذ المنبثقة والنصوص البرمجية (Modals & Scripts) -->
     @include('dashboard.modals.all_modals')
-    @include('dashboard.modals.scripts')
+    @include('dashboard.modals.scripts_loader')
 
 </body>
 </html>

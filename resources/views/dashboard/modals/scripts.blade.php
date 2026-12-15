@@ -190,16 +190,16 @@
                     this.mobileSidebarOpen = false;
                     this.sidebarOpen = false;
                 },
-                currentSection: '{{ $initialSection ?? "dashboard" }}',
+                currentSection: dashBoot.initialSection ?? 'dashboard',
                 bugReportsNavBadge: 0,
-                selectedCourseId: {{ (int) ($initialCourseId ?? 1) }},
-                settingsTab: '{{ $initialSettingsTab ?? "years" }}',
-                selectedAcademicYearId: '{{ $currentAcademicYear ? $currentAcademicYear->id : 1 }}',
-                activeAcademicYearName: '{{ $currentAcademicYear ? $currentAcademicYear->name : "2026-2027" }}',
-                academicYears: @json($allAcademicYears->map(fn ($y) => ['id' => $y->id, 'name' => $y->name])->values()),
-                studyYears: @json(\App\Models\StudyYear::orderBy('level_order')->get(['id', 'name'])),
+                selectedCourseId: dashBoot.initialCourseId ?? 1,
+                settingsTab: dashBoot.initialSettingsTab ?? 'years',
+                selectedAcademicYearId: dashBoot.yearId,
+                activeAcademicYearName: dashBoot.yearName,
+                academicYears: dashBoot.yearOptions,
+                studyYears: dashBoot.studyYears,
                 activeBranchFilter: '0',
-                authUserName: @json(auth()->user()->name ?? ''),
+                authUserName: dashBoot.authUserName,
                 branchRequestsList: [],
 
                 // =========================================================================
@@ -214,21 +214,21 @@
                     passwordSuccessMessage: '',
                     passwordErrorMessage: '',
                     data: {
-                        id: {{ Auth::id() ?? 1 }},
-                        name: '{{ addslashes(Auth::user()->name ?? "المدير العام للمعهد التخصصي") }}',
-                        email: '{{ addslashes(Auth::user()->email ?? "admin@iiis.sch.ly") }}',
-                        phone: '{{ addslashes(Auth::user()->phone ?? "091-0000000") }}',
-                        national_id: '{{ addslashes(Auth::user()->national_id ?? "119000000000") }}',
-                        role_name: '{{ addslashes(Auth::user()->role->display_name ?? "المدير العام") }}',
-                        scope_type: '{{ addslashes(Auth::user()->role->scope_type ?? "GLOBAL_SCOPE") }}',
-                        branch_name: '{{ addslashes(Auth::user()->branch->name ?? "الإدارة المركزية العامة") }}',
-                        created_at: '{{ Auth::user()->created_at ? Auth::user()->created_at->format("Y-m-d") : "2026-01-01" }}'
+                        id: dashBoot.user.id,
+                        name: dashBoot.user.name,
+                        email: dashBoot.user.email,
+                        phone: dashBoot.user.phone,
+                        national_id: dashBoot.user.national_id,
+                        role_name: dashBoot.user.role_name,
+                        scope_type: dashBoot.user.scope_type,
+                        branch_name: dashBoot.user.branch_name,
+                        created_at: dashBoot.user.created_at
                     },
                     form: {
-                        name: '{{ addslashes(Auth::user()->name ?? "المدير العام للمعهد التخصصي") }}',
-                        email: '{{ addslashes(Auth::user()->email ?? "admin@iiis.sch.ly") }}',
-                        phone: '{{ addslashes(Auth::user()->phone ?? "091-0000000") }}',
-                        national_id: '{{ addslashes(Auth::user()->national_id ?? "119000000000") }}'
+                        name: dashBoot.user.name,
+                        email: dashBoot.user.email,
+                        phone: dashBoot.user.phone,
+                        national_id: dashBoot.user.national_id
                     },
                     passwordForm: {
                         current_password: '',
@@ -240,10 +240,10 @@
                 // =========================================================================
                 // RBAC ENFORCEMENT & ACCESS CONTROL STATE
                 // =========================================================================
-                isSuperAdmin: {{ (Auth::check() && Auth::user()->isSuperAdmin()) ? 'true' : 'false' }},
-                userScope: '{{ (Auth::check() && Auth::user()->hasGlobalAccessScope()) ? "HQ" : "BRANCH" }}',
-                userBranchId: {{ Auth::user()?->branch_id ?? 'null' }},
-                userPermissions: @json(Auth::check() ? Auth::user()->getAllPermissionsList() : []),
+                isSuperAdmin: dashBoot.isSuperAdmin,
+                userScope: dashBoot.userScope,
+                userBranchId: dashBoot.userBranchId,
+                userPermissions: dashBoot.userPermissions,
 
                 hasPermission(permissionCode) {
                     if (this.isSuperAdmin) return true;
@@ -749,10 +749,10 @@
                 openCreateYearModal: false,
                 openEditYearModal: false,
                 openPositionModal: false,
-                settingsYears: {!! isset($allAcademicYears) ? json_encode($allAcademicYears) : '[]' !!},
+                settingsYears: JSON.parse(JSON.stringify(dashBoot.years)),
                 settingsData: {
-                    academic_years: {!! isset($allAcademicYears) ? json_encode($allAcademicYears) : '[]' !!},
-                    active_year: {!! isset($currentAcademicYear) && $currentAcademicYear ? json_encode($currentAcademicYear) : 'null' !!},
+                    academic_years: JSON.parse(JSON.stringify(dashBoot.years)),
+                    active_year: dashBoot.activeYear,
                     kpis: { total_days: 0, weekend_days: 0, official_holidays: 0, net_study_days: 0, study_percentage: 0 },
                     calendar_events: [],
                     schedules: [],
@@ -997,7 +997,7 @@
                     activeTab: 'profile',
                     isLoading: false,
                     isSaving: false,
-                    profile: @json($instituteProfile ?? \App\Services\AdminSettingsService::getInstituteProfile()),
+                    profile: dashBoot.profile,
                     logoPreviewUrl: null,
                     logoFile: null,
                     orgUnits: [],
@@ -1010,7 +1010,7 @@
                     admissionRules: { loading: false, saving: false, loaded: false, rules: [], cities: '', referenceDate: '', defaults: [] },
                     nationalities: { loading: false, saving: false, loaded: false, list: [], newName: '' },
                     backupsList: [],
-                    featureSwitches: { loading: false, saving: false, list: [], error: '', pending: null, reason: '', minReason: {{ (int) config('audit.min_reason_length', 5) }} },
+                    featureSwitches: { loading: false, saving: false, list: [], error: '', pending: null, reason: '', minReason: dashBoot.minReason },
                     backupsSummary: {},
                     isLoadingBackups: false,
                     isCreatingBackup: false,
@@ -3442,7 +3442,7 @@
                     if (this.settingsData && this.settingsData.active_year) {
                         return this.settingsData.active_year.name || this.settingsData.active_year.code;
                     }
-                    return this.activeAcademicYearName || '{{ $currentAcademicYear ? $currentAcademicYear->name : "2026-2027" }}';
+                    return this.activeAcademicYearName || dashBoot.yearName;
                 },
 
                 async handleAcademicYearChange(newYearId) {
@@ -3495,10 +3495,10 @@ async initApp() {
 
                     // Deep linking & URL query handling
                     const urlParams = new URLSearchParams(window.location.search);
-                    const qSection = urlParams.get('section') || '{{ $initialSection ?? "" }}';
-                    const qCourseId = urlParams.get('course_id') || urlParams.get('id') || '{{ (int) ($initialCourseId ?? 0) ?: '' }}';
-                    const qTab = urlParams.get('tab') || '{{ $initialSettingsTab ?? "" }}';
-                    const qAction = urlParams.get('action') || '{{ $initialAction ?? "" }}';
+                    const qSection = urlParams.get('section') || dashBoot.initialSection || '';
+                    const qCourseId = urlParams.get('course_id') || urlParams.get('id') || String(dashBoot.initialCourseId || '');
+                    const qTab = urlParams.get('tab') || dashBoot.initialSettingsTab || '';
+                    const qAction = urlParams.get('action') || dashBoot.initialAction || '';
 
                     // الأقسام المقفلة لا تُفتح حتى من الرابط المباشر (القيمة الأولية تأتي من الخادم دون مرور بالمراقب)
                     if (this.isModuleLocked(this.currentSection)) {

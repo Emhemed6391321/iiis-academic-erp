@@ -15,7 +15,7 @@ class AcademicScreensMarkupTest extends AcademicTestCase
 {
     private function html(): string
     {
-        return $this->actingAs($this->superAdmin())->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->actingAs($this->superAdmin())->get('/')->assertOk()->getContent());
     }
 
     public function test_module_loads_before_the_dashboard_script_and_is_mixed_in(): void

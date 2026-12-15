@@ -126,6 +126,17 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ]);
     })->name('sop-directory.js');
 
+    // The dashboard's main script (its first <script> block), served the same way; per-user values come from dashBoot in the page.
+    Route::get('/dashboard-scripts.js', function () {
+        $view = file_get_contents(resource_path('views/dashboard/modals/scripts.blade.php'));
+        $start = strpos($view, '<script>') + 8;
+
+        return response(substr($view, $start, strpos($view, '</script>') - $start), 200, [
+            'Content-Type'  => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
+    })->name('dashboard-scripts.js');
+
     Route::get('/settings', function (Request $request) {
         $tab = $request->query('tab', 'calendar');
         return redirect('/?section=settings&tab=' . urlencode($tab));

@@ -12,7 +12,7 @@ class CoreDataUiMarkupTest extends RegistrationTestCase
 {
     private function dashboard(): string
     {
-        return $this->actingAs($this->managerA)->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->actingAs($this->managerA)->get('/')->assertOk()->getContent());
     }
 
     #[Test]

@@ -13,7 +13,7 @@ class RegistrationWizardMarkupTest extends RegistrationTestCase
 {
     private function dashboard(): string
     {
-        return $this->actingAs($this->managerA)->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->actingAs($this->managerA)->get('/')->assertOk()->getContent());
     }
 
     public function test_dashboard_loads_the_wizard_module_before_the_dashboard_script(): void
@@ -84,7 +84,7 @@ class RegistrationWizardMarkupTest extends RegistrationTestCase
 
     public function test_admin_settings_include_the_requirements_editor(): void
     {
-        $html = $this->actingAs($this->gm)->get('/')->assertOk()->getContent();
+        $html = $this->withDashboardScript($this->actingAs($this->gm)->get('/')->assertOk()->getContent());
 
         $this->assertStringContainsString('data-reg-requirements-editor', $html);
         $this->assertStringContainsString("adminSettings.activeTab = 'reg_requirements'", $html);

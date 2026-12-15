@@ -137,7 +137,7 @@ class CoreChangeMixedSaveTest extends RegistrationTestCase
     #[Test]
     public function the_branch_screens_show_the_saved_and_request_message_and_the_combined_action_r6(): void
     {
-        $html = $this->actingAs($this->managerA)->get('/')->assertOk()->getContent();
+        $html = $this->withDashboardScript($this->actingAs($this->managerA)->get('/')->assertOk()->getContent());
 
         $this->assertStringContainsString('data.core_request', $html, 'the save reads the core request of a mixed save');
         $this->assertStringContainsString('data-core-save-with-request', $html, 'the lock box offers the one-action save for the branch');

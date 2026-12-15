@@ -29,7 +29,7 @@ class AcademicPermissionsUiTest extends AcademicTestCase
     {
         $user = $this->userWithRole($role, $branch ? $this->branchA : null);
 
-        return $this->actingAs($user)->get('/')->assertOk()->getContent();
+        return $this->withDashboardScript($this->actingAs($user)->get('/')->assertOk()->getContent());
     }
 
     /** @param string[] $present @param string[] $absent */
