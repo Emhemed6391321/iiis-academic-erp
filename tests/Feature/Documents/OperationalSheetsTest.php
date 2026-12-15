@@ -172,6 +172,8 @@ class OperationalSheetsTest extends MarksTestCase
         $this->named($this->branchA, 'أحمد');
         $suspended = $this->named($this->branchA, 'موقوف');
         DB::table('student_enrollments')->where('id', $suspended->id)->update(['annual_status' => 'SUSPENDED']);
+        $voided = $this->named($this->branchA, 'ملغى');
+        DB::table('student_enrollments')->where('id', $voided->id)->update(['voided_at' => now()]);
         $this->named($this->branchB, 'ياسر');
         $url = '/api/v1/documents/sheets/student-names?' . http_build_query(['year' => $this->yearId, 'level' => $this->level(1)->id]);
 
@@ -180,6 +182,7 @@ class OperationalSheetsTest extends MarksTestCase
         $this->assertStringContainsString('كشف أسماء الطلبة', $html);
         $this->assertStringContainsString('أحمد', $html);
         $this->assertStringNotContainsString('موقوف', $html);
+        $this->assertStringNotContainsString('ملغى', $html);
         $this->assertStringNotContainsString('ياسر', $html);
         $this->assertSame(1, $this->printAudit());
         $this->actingAs($manager)->getJson($url . '&branch_id=' . $this->branchB->id)->assertStatus(403);

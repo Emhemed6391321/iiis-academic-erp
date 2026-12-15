@@ -270,7 +270,7 @@ class OperationalSheetService
         $branchId = $this->resolveBranch($user, $branchId);
 
         $enrollments = StudentEnrollment::query()->where('academic_year_id', $yearId)->where('study_year_id', $levelId)
-            ->where('branch_id', $branchId)->where('annual_status', 'ENROLLED')->get();
+            ->where('branch_id', $branchId)->active()->get();
         $enrollments = SectionScope::onlyMine($enrollments, $user);
         $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
 

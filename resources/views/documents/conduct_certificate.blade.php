@@ -7,7 +7,7 @@
     رقم القيد <span class="num">{{ $p['student']['academic_number'] }}</span>،
     {{ $p['doc']['gender_forms']['enrolled'] }} بالمعهد في {{ $p['enrollment']['level'] }} للعام الدراسي
     <span class="num">{{ $p['enrollment']['year_hijri'] }}</span> هـ / <span class="num">{{ $p['enrollment']['year_gregorian'] }}</span> م،
-    وقد كان {{ $p['doc']['gender_forms']['he_she'] }} حسن السيرة والسلوك خلال فترة دراسته بالمعهد.
+    وقد {{ $p['doc']['gender_forms']['conduct'] }} بالمعهد.
 </p>
-<p class="prose">وأُعطيت له هذه الشهادة بناءً على طلبه لتقديمها لمن يهمه الأمر.</p>
+<p class="prose">وأُعطيت {{ $p['doc']['gender_forms']['to'] }} هذه الشهادة بناءً على {{ $p['doc']['gender_forms']['request'] }} لتقديمها لمن يهمه الأمر.</p>
 @endsection

@@ -186,8 +186,8 @@ class DocumentPayloadBuilder
     private function genderForms(string $gender): array
     {
         return $gender === 'FEMALE'
-            ? ['student' => 'الطالبة', 'passed' => 'ناجحة', 'son_of' => 'ابنة', 'he_she' => 'هي', 'enrolled' => 'مقيدة']
-            : ['student' => 'الطالب', 'passed' => 'ناجح', 'son_of' => 'ابن', 'he_she' => 'هو', 'enrolled' => 'مقيد'];
+            ? ['student' => 'الطالبة', 'passed' => 'نجحت', 'son_of' => 'ابنة', 'born' => 'المولودة', 'enrolled' => 'مقيدة', 'conduct' => 'كانت حسنة السيرة والسلوك خلال فترة دراستها', 'to' => 'لها', 'request' => 'طلبها']
+            : ['student' => 'الطالب', 'passed' => 'نجح', 'son_of' => 'ابن', 'born' => 'المولود', 'enrolled' => 'مقيد', 'conduct' => 'كان حسن السيرة والسلوك خلال فترة دراسته', 'to' => 'له', 'request' => 'طلبه'];
     }
 
     /** '1448-1449' (the academic year label) to its first Hijri year, in Latin digits. */

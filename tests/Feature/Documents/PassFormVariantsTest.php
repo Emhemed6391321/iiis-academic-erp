@@ -68,8 +68,41 @@ class PassFormVariantsTest extends PassFormTestCase
 
     public function test_the_general_result_is_the_label_of_the_stored_outcome(): void
     {
-        [, $p] = $this->issue($this->approvedEnrollment(null, 'REGULAR', null, ['outcome' => 'SECOND_ROUND']));
+        $this->fillSignatories(['transfer_transcript']);
+        [, $p] = $this->issue($this->approvedEnrollment(null, 'REGULAR', null, ['outcome' => 'SECOND_ROUND']), 'TRANSFER_TRANSCRIPT');
         $this->assertSame('مؤهل للدور الثاني', $p['totals']['result']);
+    }
+
+    /** 2.23.4: a document that says the student passed is refused, before a serial, unless the stored outcome is a pass. */
+    public function test_a_pass_document_is_refused_for_a_student_who_did_not_pass(): void
+    {
+        $this->openModule();
+        $this->fillSignatories(['diploma_pass_statement', 'grade3_pass_statement', 'grade3_transcript']);
+        $central = $this->userWithRole('hq_documents_unit_head');
+        foreach (['TRANSFER_PASS_FORM' => 'SECOND_ROUND', 'DIPLOMA_PASS_FORM' => 'FAILED', 'DIPLOMA_PASS_STATEMENT' => 'FAILED', 'GRADE3_PASS_STATEMENT' => 'SUPPLEMENTARY'] as $type => $outcome) {
+            $e = $this->approvedEnrollment(null, 'REGULAR', null, ['outcome' => $outcome]);
+            $user = $type === 'TRANSFER_PASS_FORM' ? $this->issuer() : $central;
+            $this->actingAs($user)->postJson('/api/v1/documents/issue', $this->body($e, $type))->assertStatus(422)->assertJson(['gate' => 'NOT_PASSED']);
+        }
+        $this->assertSame(0, IssuedDocument::withoutGlobalScopes()->count());
+
+        $e = $this->approvedEnrollment(null, 'REGULAR', null, ['outcome' => 'FAILED']);
+        $this->actingAs($central)->postJson('/api/v1/documents/issue', $this->body($e, 'GRADE3_TRANSCRIPT'))->assertStatus(201);
+    }
+
+    public function test_the_statement_wording_follows_the_students_gender(): void
+    {
+        $this->openModule();
+        $this->fillSignatories(['diploma_pass_statement']);
+        foreach (['FEMALE' => ['المولودة', 'قد نجحت في امتحانات', 'أُعطيت لها هذه الإفادة بناءً على طلبها'], 'MALE' => ['المولود', 'قد نجح في امتحانات', 'أُعطيت له هذه الإفادة بناءً على طلبه']] as $gender => $phrases) {
+            $e = $this->approvedEnrollment(null, 'REGULAR', null, ['outcome' => 'GRADUATED']);
+            DB::table('students')->where('id', $e->student_id)->update(['gender' => $gender]);
+            $id = $this->actingAs($this->userWithRole('hq_documents_unit_head'))->postJson('/api/v1/documents/issue', $this->body($e, 'DIPLOMA_PASS_STATEMENT'))->assertStatus(201)->json('data.id');
+            $text = preg_replace('/\s+/u', ' ', strip_tags(Storage::disk('issued_documents')->get(IssuedDocument::withoutGlobalScopes()->findOrFail($id)->file_path)));
+            foreach ($phrases as $phrase) {
+                $this->assertStringContainsString($phrase, $text);
+            }
+        }
     }
 
     public function test_the_diploma_form_is_issued_by_a_central_issuer_only(): void

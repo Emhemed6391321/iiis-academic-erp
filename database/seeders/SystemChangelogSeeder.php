@@ -990,6 +990,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-12 12:00:00',
             ],
+            [
+                'version' => '2.23.4',
+                'title' => 'تصحيحات في الوثائق الرسمية وكشف الأسماء',
+                'description' => 'استمارة النجاح وإفادة النجاح لا تصدران إلا لطالب ناجح، ولغير الناجح يُطبع كشف الدرجات. الوثائق التي فيها جدول المقررات تُطبع في صفحة واحدة ومعها رمز التحقق. كشف أسماء الطلبة لا يعرض القيد الملغى. وصُححت صياغة الإفادات والشهادات للطالب والطالبة.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents', 'procedures'],
+                'tags' => ['الدراسة والامتحانات', 'الوثائق الرسمية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-13 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

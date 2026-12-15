@@ -6,6 +6,7 @@ use App\Contracts\Results\ResultsReadModel;
 use App\Exceptions\Results\GateDenied;
 use App\Models\AcademicYear;
 use App\Models\DocumentType;
+use App\Models\Results\EnrollmentResult;
 use App\Models\Student;
 use App\Models\StudentBehavior;
 use App\Models\StudentEnrollment;
@@ -14,6 +15,7 @@ use App\Services\AdminSettingsService;
 use App\Services\Documents\Exceptions\IssuanceBlocked;
 use App\Services\Documents\Payloads\TermReportCard;
 use App\Services\Results\ResultGate;
+use App\Services\Results\ResultLabels;
 
 /**
  * Every precondition of issuing, checked BEFORE a serial number is consumed. Whether a result is approved is asked of the 005
@@ -35,6 +37,9 @@ class IssuanceGate
         'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
         'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3],
     ];
+
+    /** Documents that state the student passed; the transcripts print any approved result and stay open to everyone. */
+    private const PASS_TYPES = ['TRANSFER_PASS_FORM', 'DIPLOMA_PASS_FORM', 'DIPLOMA_PASS_STATEMENT', 'GRADE3_PASS_STATEMENT'];
 
     public function __construct(private readonly ResultGate $resultGate, private readonly ResultsReadModel $results) {}
 
@@ -82,6 +87,7 @@ class IssuanceGate
             $this->assertTermMarksApproved($enrollment, TermReportCard::TERMS[$type->code]);
         } elseif ($type->requires_results_approval) {
             $this->assertResultsApproved($enrollment, (string) $round);
+            $this->assertPassed($type, $enrollment, (string) $round);
         }
 
         $signatories = $this->resolveSignatories($type, $template, $student);
@@ -176,6 +182,17 @@ class IssuanceGate
         }
         if (! $this->results->centralApproved((int) $enrollment->id, $round)) {
             throw new IssuanceBlocked('RESULTS_NOT_APPROVED', $reason);
+        }
+    }
+
+    private function assertPassed(DocumentType $type, StudentEnrollment $enrollment, string $round): void
+    {
+        if (! in_array($type->code, self::PASS_TYPES, true)) {
+            return;
+        }
+        $outcome = $this->results->forDocument((int) $enrollment->id, $round)->outcome;
+        if (! in_array($outcome, [EnrollmentResult::OUTCOME_PROMOTED, EnrollmentResult::OUTCOME_GRADUATED], true)) {
+            throw new IssuanceBlocked('NOT_PASSED', 'لا تصدر هذه الوثيقة إلا لطالب ناجح. نتيجة الطالب في هذا الدور: ' . ResultLabels::outcome($outcome) . '. لطباعة درجاته اختر كشف الدرجات.');
         }
     }
 

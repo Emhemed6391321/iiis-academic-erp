@@ -9,5 +9,5 @@
     {{ $p['doc']['gender_forms']['enrolled'] }} بالمعهد في {{ $p['enrollment']['level'] }} - القسم {{ $p['enrollment']['section'] }}
     للعام الدراسي <span class="num">{{ $p['enrollment']['year_hijri'] }}</span> هـ / <span class="num">{{ $p['enrollment']['year_gregorian'] }}</span> م.
 </p>
-<p class="prose">وأُعطيت له هذه الإفادة بناءً على طلبه لتقديمها لمن يهمه الأمر.</p>
+<p class="prose">وأُعطيت {{ $p['doc']['gender_forms']['to'] }} هذه الإفادة بناءً على {{ $p['doc']['gender_forms']['request'] }} لتقديمها لمن يهمه الأمر.</p>
 @endsection

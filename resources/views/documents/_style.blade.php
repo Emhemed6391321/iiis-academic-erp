@@ -4,14 +4,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-    @page { size: A4; margin: 20mm; }
+    @page { size: A4; margin: 12mm 15mm; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { font-family: 'IBM Plex Sans Arabic', {{ config('documents.font_family') }}, 'Segoe UI', Tahoma, sans-serif; font-size: 10pt; line-height: 1.55; color: #0f172a; direction: rtl; text-align: right; margin: 0; }
     table { width: 100%; border-collapse: collapse; }
     td, th { padding: 2px 6px; vertical-align: middle; }
     .center { text-align: center; }
     .muted { color: #64748b; font-size: 8.5pt; }
-    .num { direction: ltr; unicode-bidi: isolate; }
+    .num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
     td.num, th.num { text-align: center; }
 
     /* header */
@@ -26,11 +26,11 @@
 
     /* title */
     .title { text-align: center; margin: 2px 0 8px; }
-    .title span { display: inline-block; font-size: 15pt; font-weight: 700; color: #075985; padding: 3px 22px; border-bottom: 2.5px solid #0ea5e9; }
+    .title span { display: inline-block; font-size: 14pt; font-weight: 700; color: #075985; padding: 3px 12px; border-bottom: 2.5px solid #0ea5e9; }
 
     /* tables */
     .grid { margin-top: 6px; }
-    .grid td, .grid th { border: 0.8px solid #bae6fd; }
+    .grid td, .grid th { border: 0.8px solid #bae6fd; padding: 1px 6px; }
     .grid th { background: #e0f2fe; color: #0c4a6e; font-weight: 600; }
     .grid thead th { background: #0284c7; color: #ffffff; border-color: #0284c7; text-align: center; }
     .grid tbody tr:nth-child(even) td { background: #f0f9ff; }
@@ -47,6 +47,7 @@
 
     /* footer */
     .doc-foot { margin-top: 10px; border-top: 0.8px solid #7dd3fc; }
+    .sign, .doc-foot { page-break-inside: avoid; }
     .doc-foot td { padding-top: 6px; vertical-align: middle; }
     .doc-foot .qr { width: 24mm; text-align: left; }
     .doc-foot .qr svg { width: 20mm; height: 20mm; }
