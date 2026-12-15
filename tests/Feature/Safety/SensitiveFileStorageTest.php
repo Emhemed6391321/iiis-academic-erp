@@ -190,6 +190,22 @@ class SensitiveFileStorageTest extends TestCase
         $this->actingAs($this->central)->get($url)->assertOk();
     }
 
+    public function test_download_raises_a_finite_time_limit_and_leaves_an_unlimited_one(): void
+    {
+        $url = $this->signed($this->storeFor($this->studentA));
+
+        $this->actingAs($this->managerA)->get($url)->assertOk();
+        $this->assertSame('0', ini_get('max_execution_time'));
+
+        try {
+            ini_set('max_execution_time', '30');
+            $this->actingAs($this->managerA)->get($url)->assertOk();
+            $this->assertSame('120', ini_get('max_execution_time'));
+        } finally {
+            set_time_limit(0); // back to unlimited, or the clock would stop the test run
+        }
+    }
+
     public function test_download_without_students_view_or_print_permission_is_forbidden(): void
     {
         $path = $this->storeFor($this->studentA);

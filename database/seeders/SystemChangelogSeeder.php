@@ -1003,6 +1003,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-13 12:00:00',
             ],
+            [
+                'version' => '2.23.5',
+                'title' => 'فتح وثائق الطالب على الاتصال البطيء',
+                'description' => 'مهلة فتح وثيقة من ملف الطالب صارت دقيقتين بدل 30 ثانية، فلا ينقطع تحميلها على الاتصال البطيء.',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['student_file', 'procedures'],
+                'tags' => ['ملف الطالب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-14 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
