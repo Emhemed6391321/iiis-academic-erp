@@ -977,6 +977,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-11 12:00:00',
             ],
+            [
+                'version' => '2.23.3',
+                'title' => 'نقل الطالب بين الفروع ينقل قيد العام معه',
+                'description' => 'عند نقل الطالب إلى فرع آخر ينتقل قيد العام الحالي معه فيظهر في كشوف الفرع الجديد، وكان القيد يبقى في الفرع القديم. الدرجات التي رصدها الفرع القديم تبقى محسوبة للطالب ولا تُرصد مرة ثانية، ويرصد الفرع الجديد الباقي. يُلغى رقم الجلوس القديم ولا يُعطى لطالب آخر، ويأخذ الطالب رقماً من فرعه الجديد. إذا اعتُمدت نتيجة الطالب لهذا العام فلا يُنقل إلا بعد ترحيل قيده إلى العام الجديد. ويظهر قرار النقل المباشر للفرع المستقبل أيضاً.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students', 'marks', 'administrative_requests', 'procedures'],
+                'tags' => ['القبول وشؤون الطلاب', 'الدراسة والامتحانات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-12 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

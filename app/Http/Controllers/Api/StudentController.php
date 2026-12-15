@@ -670,6 +670,11 @@ class StudentController extends Controller
             $dirtyKeys = array_keys($student->getDirty());
             $student->save();
 
+            // a branch corrected on the record moves the year's enrollment too, as a transfer does
+            if (in_array('branch_id', $dirtyKeys, true) && $student->branch_id) {
+                app(\App\Services\Academic\EnrollmentLedger::class)->moveToBranch($student, (int) $student->branch_id, 'تغيير فرع الطالب من سجله' . ($reason !== '' ? ': ' . $reason : '.'), $user->id);
+            }
+
             // owner decision 2026-12-09: a new level or enrollment type on the record moves this year's enrollment with it
             // (void + corrected row); refused, with nothing saved, when the year already has a final status
             if (array_intersect(['current_study_year_id', 'study_type'], $dirtyKeys) !== []) {

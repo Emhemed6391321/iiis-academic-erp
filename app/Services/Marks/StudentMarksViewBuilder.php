@@ -37,7 +37,9 @@ class StudentMarksViewBuilder
             ->where('source', MarkSheet::SOURCE_ENTRY)->get()->keyBy('id');
         // the diploma exam is invisible to anyone without its own permission
         $visible = $sheets->filter(fn (MarkSheet $s) => $s->component !== MarkSheet::COMPONENT_DIPLOMA_EXAM || $actor->hasPermission('marks.enter_diploma'));
-        $marks = $marks->filter(fn (Mark $m) => $visible->has($m->mark_sheet_id));
+        // a moved student's cells on the old branch's sheets show only when they hold a counted mark
+        $marks = $marks->filter(fn (Mark $m) => $visible->has($m->mark_sheet_id) && ((int) $visible[$m->mark_sheet_id]->branch_id === (int) $enrollment->branch_id
+            || ($m->roster_state === Mark::ROSTER_ACTIVE && $m->entry_status !== Mark::EMPTY)));
 
         // exam absences (per subject cell) over every visible sheet, whatever filter the screen applies; kept apart from the attendance days
         $examUnexcused = $marks->where('entry_status', Mark::ABSENT_UNEXCUSED)->count();
@@ -73,7 +75,7 @@ class StudentMarksViewBuilder
                     'min_value' => $m->min_value !== null ? (float) $m->min_value : null,
                     'roster_state' => $m->roster_state,
                     'period_open' => (bool) $periodState[$periodKey],
-                    'editable' => SheetViewBuilder::canEnter($actor, $sheet) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null)
+                    'editable' => SheetViewBuilder::canEnter($actor, $sheet) && ($actor->hasGlobalAccessScope() || (int) $actor->branch_id === (int) $sheet->branch_id) && $m->roster_state === Mark::ROSTER_ACTIVE && ($open || $m->unlock_request_id !== null)
                         && ($periodState[$periodKey] || $actor->isSuperAdmin() || $m->unlock_request_id !== null),
                 ];
             })

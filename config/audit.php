@@ -29,6 +29,7 @@ return [
         'RULE_VERSION_WITHDRAWN',
         'ENROLLMENT_STATUS_CHANGED',
         'ENROLLMENT_VOIDED',
+        'ENROLLMENT_BRANCH_CHANGED',
         // feature 004 (grade entry and staged approval)
         'SHEET_RETURNED',
         'UNLOCK_REQUESTED',
@@ -129,6 +130,7 @@ return [
         'ENROLLMENT_CREATED',
         'ENROLLMENT_STATUS_CHANGED',
         'ENROLLMENT_VOIDED',
+        'ENROLLMENT_BRANCH_CHANGED',
         'ENROLLMENT_BACKFILL_RUN',
         'ACADEMIC_SEED_APPLIED',
         // feature 003 US1/US3 additions

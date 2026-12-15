@@ -67,6 +67,12 @@ class Mark extends Model
         });
     }
 
+    /** Cells that count: the student is on the sheet and the cell is filled (a value, an absence or cheating). */
+    public function scopeEntered($query)
+    {
+        return $query->where('marks.roster_state', self::ROSTER_ACTIVE)->where('marks.entry_status', '!=', self::EMPTY)->whereNull('marks.import_voided_at');
+    }
+
     public function sheet(): BelongsTo
     {
         return $this->belongsTo(MarkSheet::class, 'mark_sheet_id');

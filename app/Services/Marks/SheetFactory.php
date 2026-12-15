@@ -262,11 +262,24 @@ class SheetFactory
      * open sheet at its next sync; the limits of a new row still come from the sheet's own version. A student whose type has
      * no rule stays in (his row shows that the rule is missing).
      *
+     * A student who moved between branches stays on the sheet that holds an entered mark of his and is left off the other
+     * branch's sheet of the same cell, so every mark is entered once and the old branch's marks keep counting.
+     *
      * @return Collection<int, StudentEnrollment>
      */
     private function rosterOf(MarkSheetKey $key, string $component): Collection
     {
         $enrollments = $this->roster->enrollmentsFor($key);
+        $entered = fn () => Mark::withoutGlobalScopes()->entered()
+            ->join('mark_sheets', 'mark_sheets.id', '=', 'marks.mark_sheet_id')->whereNull('mark_sheets.import_voided_at')
+            ->where('mark_sheets.academic_year_id', $key->academicYearId)->where('mark_sheets.study_level_id', $key->studyLevelId)
+            ->where('mark_sheets.subject_id', $key->subjectId)->where('mark_sheets.period_key', $key->periodKey)->where('mark_sheets.round', $key->round);
+        $elsewhere = $entered()->where('mark_sheets.branch_id', '!=', $key->branchId)->pluck('marks.enrollment_id')->flip();
+        $movedOut = StudentEnrollment::withoutGlobalScopes()->where('academic_year_id', $key->academicYearId)->where('study_year_id', $key->studyLevelId)
+            ->where('branch_id', '!=', $key->branchId)->where('annual_status', 'ENROLLED')->whereNull('voided_at')
+            ->whereIn('id', $entered()->where('mark_sheets.branch_id', $key->branchId)->select('marks.enrollment_id'))->get();
+        $enrollments = $enrollments->reject(fn (StudentEnrollment $e) => $elsewhere->has($e->id))->concat($movedOut)->values();
+
         $version = $this->rules->effectiveVersion($key->academicYearId);
         if ($version === null || $enrollments->isEmpty()) {
             return $enrollments;

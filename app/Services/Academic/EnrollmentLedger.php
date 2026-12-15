@@ -4,8 +4,11 @@ namespace App\Services\Academic;
 
 use App\Exceptions\Academic\EnrollmentLedgerException;
 use App\Models\EnrollmentStatusChange;
+use App\Models\Marks\SeatNumber;
+use App\Models\Results\EnrollmentResult;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -338,14 +341,7 @@ class EnrollmentLedger
      */
     public function staleRowFor(Student $student): ?StudentEnrollment
     {
-        $live = StudentEnrollment::withoutGlobalScopes()
-            ->select('student_enrollments.*')
-            ->join('academic_years', 'academic_years.id', '=', 'student_enrollments.academic_year_id')
-            ->where('student_enrollments.student_id', (int) $student->id)
-            ->where('student_enrollments.active_slot', 1)
-            ->where('academic_years.is_locked', false)
-            ->orderByDesc('academic_years.start_date')->orderByDesc('student_enrollments.id')
-            ->first();
+        $live = $this->openRowsOf((int) $student->id)->first();
         if ($live === null) {
             return null;
         }
@@ -396,7 +392,78 @@ class EnrollmentLedger
         });
     }
 
+    /**
+     * Owner decision 2026-12-15: a student who moves to another branch takes the year's enrollment along. The SAME row moves
+     * (no void + recreate as in followStudent), because the marks, results and documents hang on its id and the marks entered
+     * in the old branch must keep counting; the new branch enters the rest (SheetFactory::rosterOf). The old branch's seat
+     * number is retired, never reused, and the new branch issues its own. Rows of earlier years keep their branch.
+     * Joins the caller's transaction. Null = the student has no enrollment to move.
+     *
+     * @throws EnrollmentLedgerException when the year's result is already approved
+     */
+    public function moveToBranch(Student $student, int $toBranchId, string $reason, ?int $actorId = null): ?StudentEnrollment
+    {
+        $currentStart = DB::table('academic_years')->where('id', $this->currentYearId())->value('start_date');
+        $row = $this->openRowsOf((int) $student->id)
+            ->when($currentStart !== null, fn ($q) => $q->where('academic_years.start_date', '>=', $currentStart))
+            ->first();
+        if ($row === null || (int) $row->branch_id === $toBranchId || in_array((string) $row->annual_status, ['GRADUATED', 'DISCONTINUED', 'TRANSFERRED'], true)) {
+            return null;
+        }
+        $reason = $this->requireReason($reason);
+        $results = fn (string $table) => DB::table($table)->where('enrollment_id', $row->id)->whereNull('import_voided_at');
+        if (in_array((string) $row->annual_status, ['PROMOTED', 'HELD_BACK', 'FAILED'], true) || $results('enrollment_results')->where('state', EnrollmentResult::STATE_APPROVED)->exists()) {
+            throw new EnrollmentLedgerException('RESULT_APPROVED', 'نتيجة الطالب لهذا العام معتمدة في فرعه الحالي. يُنقل بعد ترحيل قيده إلى العام الجديد.');
+        }
+
+        return DB::transaction(function () use ($row, $toBranchId, $reason, $actorId, $results): StudentEnrollment {
+            $from = (int) $row->branch_id;
+            $seats = fn () => DB::table('seat_numbers')->where('enrollment_id', $row->id);
+            $oldSeat = $seats()->where('scope', SeatNumber::SCOPE_BRANCH)->first(['id', 'seat_number']);
+            if ($oldSeat !== null) {
+                $seats()->where('id', $oldSeat->id)->update(['scope' => SeatNumber::RETIRED_PREFIX . $oldSeat->id, 'updated_at' => now()]);
+            }
+            $seats()->where('scope', SeatNumber::SCOPE_CENTRAL)->update(['branch_id' => $toBranchId, 'updated_at' => now()]);
+
+            // a query update on purpose: the model refuses any change of branch_id, and this is its only allowed writer
+            DB::table('student_enrollments')->where('id', $row->id)->update([
+                'branch_id' => $toBranchId,
+                'seat_number' => $seats()->where('scope', SeatNumber::SCOPE_CENTRAL)->value('seat_number'),
+                'updated_at' => now(),
+            ]);
+            // a computed (not approved) result moves too and is recomputed by the new branch
+            foreach (['enrollment_results', 'subject_results'] as $table) {
+                $results($table)->update(['branch_id' => $toBranchId, 'state' => EnrollmentResult::STATE_STALE, 'updated_at' => now()]);
+            }
+
+            $this->audit->record(new AcademicAuditEvent(
+                eventType: 'ENROLLMENT_BRANCH_CHANGED',
+                entityType: 'student_enrollment',
+                entityId: $row->id,
+                old: ['branch_id' => $from, 'seat_number' => $oldSeat?->seat_number],
+                new: ['branch_id' => $toBranchId, 'seat_number' => null],
+                reason: $reason,
+                actorId: $actorId,
+                branchId: $from,
+            ), allowSystemActor: true);
+
+            return StudentEnrollment::withoutGlobalScopes()->findOrFail($row->id);
+        });
+    }
+
     // ---------------------------------------------------------------- helpers
+
+    /** The student's live rows in years that are not locked, newest year first. */
+    private function openRowsOf(int $studentId): Builder
+    {
+        return StudentEnrollment::withoutGlobalScopes()
+            ->select('student_enrollments.*')
+            ->join('academic_years', 'academic_years.id', '=', 'student_enrollments.academic_year_id')
+            ->where('student_enrollments.student_id', $studentId)
+            ->where('student_enrollments.active_slot', 1)
+            ->where('academic_years.is_locked', false)
+            ->orderByDesc('academic_years.start_date')->orderByDesc('student_enrollments.id');
+    }
 
     /** The live (not voided) row of a student in a year, ignoring the branch scope. */
     public function liveRow(int $studentId, int $academicYearId): ?StudentEnrollment

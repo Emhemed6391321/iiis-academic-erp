@@ -914,6 +914,7 @@ class StudentFileController extends Controller
         }
 
         $decision = null;
+        try {
         DB::transaction(function () use ($student, $request, $oldBranch, $docPath, &$decision) {
             // تسجيل سجل النقل
             $transfer = \App\Models\StudentTransfer::create([
@@ -929,6 +930,7 @@ class StudentFileController extends Controller
 
             // تحديث فرع الطالب
             $student->update(['branch_id' => $request->to_branch_id]);
+            app(\App\Services\Academic\EnrollmentLedger::class)->moveToBranch($student, (int) $request->to_branch_id, 'نقل الطالب إلى فرع آخر: ' . $request->reason, Auth::id());
 
             // تسجيل في السجل الموحد
             $this->logEvent($student, 'TRANSFER', (string)$oldBranch, (string)$request->to_branch_id, $request->reason, $docPath, [
@@ -942,8 +944,13 @@ class StudentFileController extends Controller
                 'student' => $student,
                 'branch_id' => $oldBranch,
                 'summary' => "نقل الطالب من الفرع #{$oldBranch} إلى الفرع #{$request->to_branch_id}: {$request->reason}",
+                // R-5: the receiving branch sees the decision as well, as in StudentTransferWorkflow
+                'payload' => ['counterparty_branch_id' => (int) $request->to_branch_id],
             ], 'APPROVED', Auth::user(), (string) $request->reason);
         });
+        } catch (\App\Exceptions\Academic\EnrollmentLedgerException $e) {
+            return response()->json(['success' => false, 'code' => $e->errorCode, 'message' => $e->getMessage() . ' لم يُحفظ شيء.'], 422);
+        }
 
         return response()->json([
             'success' => true,

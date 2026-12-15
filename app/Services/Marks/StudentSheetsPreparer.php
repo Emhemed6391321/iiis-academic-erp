@@ -84,6 +84,8 @@ class StudentSheetsPreparer
         $have = Mark::withoutGlobalScopes()->where('marks.enrollment_id', $enrollment->id)
             ->join('mark_sheets', 'mark_sheets.id', '=', 'marks.mark_sheet_id')
             ->where('mark_sheets.round', 'FIRST')
+            // a moved student's empty cell on the old branch's sheet does not stand for a mark; the new branch enters it
+            ->where(fn ($q) => $q->where('mark_sheets.branch_id', $enrollment->branch_id)->orWhere(fn ($q) => $q->entered()))
             ->get(['mark_sheets.subject_id', 'mark_sheets.period_key'])
             ->map(fn ($r) => $r->subject_id . ':' . $r->period_key)->flip();
 

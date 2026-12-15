@@ -26,6 +26,8 @@ class SeatNumber extends Model
     public const SCOPE_BRANCH = 'BRANCH';
     public const SCOPE_CENTRAL = 'CENTRAL';
     public const SCOPES = [self::SCOPE_BRANCH, self::SCOPE_CENTRAL];
+    /** Scope of a branch number whose student moved to another branch: prefix + row id. Kept so the number is never reissued. */
+    public const RETIRED_PREFIX = 'OLD';
 
     protected $table = 'seat_numbers';
 

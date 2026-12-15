@@ -232,6 +232,11 @@ class StudentTransferWorkflow
             if ($student) {
                 $oldBranchId = $student->branch_id;
                 $student->update(['branch_id' => $transfer->to_branch_id]);
+                try {
+                    app(\App\Services\Academic\EnrollmentLedger::class)->moveToBranch($student, (int) $transfer->to_branch_id, 'نقل الطالب إلى فرع آخر: ' . $transfer->reason, $hqAdmin->id);
+                } catch (\App\Exceptions\Academic\EnrollmentLedgerException $e) {
+                    throw ValidationException::withMessages(['enrollment' => $e->getMessage()]);
+                }
 
                 DB::table('student_status_history')->insert([
                     'student_id' => $student->id,

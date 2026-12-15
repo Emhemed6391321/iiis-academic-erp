@@ -51,7 +51,7 @@ class SheetIdentityOverlay
                 if ($hq || $seat->sent_to_branch_at !== null) {
                     $centralSeats[$seat->enrollment_id] = $seat->seat_number;
                 }
-            } else {
+            } elseif ($seat->scope === SeatNumber::SCOPE_BRANCH) {
                 $branchSeats[$seat->enrollment_id] = $seat->seat_number;
             }
         }

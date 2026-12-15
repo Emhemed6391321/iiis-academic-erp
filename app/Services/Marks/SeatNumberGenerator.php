@@ -229,7 +229,8 @@ class SeatNumberGenerator
             $records = [];
             foreach ($rows as $row) {
                 $this->allocator->issueInt(
-                    fn () => DB::table('seat_numbers')->where('academic_year_id', $year->id)->where('scope', $scope)->where('branch_key', $branchKey)
+                    fn () => DB::table('seat_numbers')->where('academic_year_id', $year->id)->where('branch_key', $branchKey)
+                        ->where(fn ($q) => $q->where('scope', $scope)->orWhere('scope', 'like', SeatNumber::RETIRED_PREFIX . '%')) // a moved student's number is not reused
                         ->when($perLevelSequence, fn ($q) => $q->where('study_level_id', $level->id)),
                     'sequence',
                     function (int $sequence) use ($row, $year, $level, $scope, $branchKey, $pattern, $exam, $actor, &$records): void {
