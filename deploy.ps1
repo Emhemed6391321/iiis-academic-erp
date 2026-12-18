@@ -92,9 +92,12 @@ PREV_HEAD=""
 SITE_DOWN=0
 REH_DIR=""
 OUT=$(mktemp)
+# The service runs as its own account (docs/ops/live-service-account.sh): hand back what the root steps below wrote.
+own_data() { if id -u iiis >/dev/null 2>&1; then chown -R iiis:iiis "$APP_DIR/storage"; fi; }
 on_exit() {
   rc=$?
   rm -f "$OUT"
+  own_data
   if [ -n "$REH_DIR" ]; then rm -rf "$REH_DIR"; fi
   if [ "$rc" -ne 0 ]; then
     echo ""
@@ -206,6 +209,7 @@ $PHP artisan cache:clear
 $PHP artisan config:clear
 
 STAGE="restart"
+own_data
 systemctl restart iiis-erp.service
 
 STAGE="reopen"
@@ -220,7 +224,8 @@ $remoteScript = $remoteScript.Replace("__APP_DIR__", $appDir).Replace("__PHP__",
 $remoteScript = $remoteScript -replace "`r", ""
 $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remoteScript))
 
-ssh -n $server "echo $encoded | base64 -d | bash"
+# Through stdin: Windows cuts a command line at about 8,000 characters. -i skips the BOM and CR that PowerShell adds.
+$encoded | ssh $server "base64 -di | bash"
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "`n================================================================" -ForegroundColor Green

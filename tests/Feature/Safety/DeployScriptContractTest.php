@@ -128,7 +128,16 @@ class DeployScriptContractTest extends TestCase
         $this->assertStringContainsString('"main"', $this->script);
         $this->assertStringContainsString('rev-list --count main..origin/main', $this->script);
         $this->assertStringContainsString('--untracked-files=no', $this->script);
-        $this->assertStringContainsString('ssh -n', $this->script);
+        // stdin, not the command line: Windows cuts a long one and the server would run nothing
+        $this->assertStringContainsString('$encoded | ssh $server "base64 -di | bash"', $this->script);
+    }
+
+    public function test_files_written_by_root_go_back_to_the_service_account_before_the_restart(): void
+    {
+        $r = $this->remoteScript();
+        $this->assertStringContainsString('id -u iiis', $r, 'harmless while the service still runs as root');
+        $this->assertMatchesRegularExpression('/STAGE="restart"\s+own_data\s+systemctl restart/', $r);
+        $this->assertMatchesRegularExpression('/on_exit\(\) \{[^}]*own_data/', $r, 'also after a failed deploy');
     }
 
     /** US8 / T093: optional rehearsal on a copy, BEFORE maintenance mode, aborting before any server change. */

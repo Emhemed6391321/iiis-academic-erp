@@ -1,15 +1,15 @@
 # Restore runbook (pre-deploy snapshot)
 
 Snapshots live in `/var/backups/iiis_erp/predeploy/` (`predeploy_<YYYYmmdd_His>.sqlite` + `.manifest.json` with sha256, row counts, git sha). Vault files are never re-archived: they live in the write-only mirror `storage/app/backups/vault_mirror` and are never deleted.
-Server facts: PHP = `/usr/local/bin/frankenphp php-cli`, service `iiis-erp.service`, app dir `/var/www/iiis_erp`, user root.
+Server facts: PHP = `/usr/local/bin/frankenphp php-cli`, service `iiis-erp.service`, app dir `/var/www/iiis_erp`, live database = the file `academic_system` in that dir. The service runs as `iiis` once `docs/ops/live-service-account.sh apply` has been run (root before that); code and `.env` are then read-only for it, and after editing `.env` restart the service. From then on run artisan by hand as that account: `cd /var/www/iiis_erp && runuser -u iiis -- /usr/local/bin/frankenphp php-cli artisan ...`; after running it as root, `chown -R iiis:iiis /var/www/iiis_erp/storage`.
 
 When to use: `deploy.ps1` printed "DEPLOY FAILED ... Service NOT restarted" at stage migrate/seed/caches and the database is half-migrated. Nothing is restored automatically.
 
 1. Do not restart the service. `systemctl stop iiis-erp.service` (if it is still running old code, stop it to freeze writes).
 2. Identify the snapshot printed by the deploy (`Predeploy snapshot: ...`) and read its manifest.
 3. Verify it: `sha256sum <snapshot>` must equal `db_sha256` in the manifest; `sqlite3 <snapshot> 'PRAGMA integrity_check'` must print `ok`.
-4. Keep the damaged DB for analysis: `cp /var/www/iiis_erp/database/database.sqlite /var/backups/iiis_erp/broken_$(date +%Y%m%d_%H%M%S).sqlite` (also `-wal`/`-shm` if present).
-5. Restore: `cp <snapshot> /var/www/iiis_erp/database/database.sqlite` and delete stale `database.sqlite-wal` / `-shm`.
+4. Keep the damaged DB for analysis: `cp /var/www/iiis_erp/academic_system /var/backups/iiis_erp/broken_$(date +%Y%m%d_%H%M%S).sqlite` (also `-wal`/`-shm` if present).
+5. Restore: `cp <snapshot> /var/www/iiis_erp/academic_system` and delete stale `academic_system-wal` / `-shm`, then, if the account `iiis` exists, `chown iiis:iiis /var/www/iiis_erp/academic_system`.
 6. Return the code to the previous release: `cd /var/www/iiis_erp && git reset --hard <PREV_HEAD printed by the deploy>` (only after step 5; the server tree is clean by contract).
 7. If `composer.lock` changed in that range: `COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-scripts --optimize-autoloader && /usr/local/bin/frankenphp php-cli artisan package:discover`.
 8. Vault files: nothing to restore for a failed deploy (migrations do not touch them). After a disaster, rebuild from the mirror with `iiis:backup-restore` (manifest-driven) or `rsync -a storage/app/backups/vault_mirror/primary/ storage/app/private/secure_vault/`.

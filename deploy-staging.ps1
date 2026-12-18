@@ -77,6 +77,7 @@ mkdir -p "$S/shared/backups" "$S/shared/storage/app/public" "$S/shared/storage/l
 id -u iiis-staging >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/iiis-staging --shell /usr/sbin/nologin iiis-staging
 
 systemctl stop iiis-staging.service 2>/dev/null || true
+chmod -t "$S/shared" # with fs.protected_regular=2 a sticky folder makes the database read-only for root, and migrate below runs as root
 
 echo "== code: __REF__"
 rm -rf "$S/app.new"
@@ -172,9 +173,9 @@ $PHP artisan package:discover # rebuilds bootstrap/cache, which the service acco
 echo "== ownership"
 mkdir -p "$S/app/public/uploads/curriculum"
 chown -R iiis-staging:iiis-staging "$S/shared/storage" "$S/app/public/uploads" "$S"/shared/database.sqlite*
-# SQLite needs to create files next to the database; the sticky bit keeps .env and backups out of the account's reach.
+# SQLite needs to create files next to the database; ReadOnlyPaths and InaccessiblePaths below protect .env and backups.
 chown root:iiis-staging "$S/shared" "$ENVF"
-chmod 1770 "$S/shared"
+chmod 770 "$S/shared"
 chmod 640 "$ENVF"
 chmod 700 "$S/shared/backups"
 
@@ -195,7 +196,8 @@ PrivateDevices=yes
 ProtectHome=yes
 ProtectSystem=strict
 ReadWritePaths=$S/shared $S/app/public/uploads
-InaccessiblePaths=$L /var/backups
+ReadOnlyPaths=$ENVF
+InaccessiblePaths=$L /var/backups $S/shared/backups
 WorkingDirectory=$S/app
 ExecStart=/usr/local/bin/frankenphp php-server --root $S/app/public --listen 127.0.0.1:__PORT__
 Restart=on-failure
