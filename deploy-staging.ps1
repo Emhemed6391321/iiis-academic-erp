@@ -5,6 +5,7 @@
   - code comes from a local git ref (scp), so nothing is pushed to GitHub;
   - .env is built from a whitelist, so no live path or secret other than APP_KEY reaches the test site;
   - no cron, mail goes to the log, backups go to the test site's own folder.
+  - it runs as its own account (iiis-staging): code is read-only for it, live files are hidden from it;
   - it listens on the server only. Open it from this computer:  ssh -N -L 8081:127.0.0.1:8081 root@102.203.201.67  then http://localhost:8081
 
   .\deploy-staging.ps1 -Preflight                 read-only report, changes nothing
@@ -34,7 +35,8 @@ function Invoke-Remote([string]$script) {
     $script = $script.Replace("__PORT__", "$Port").Replace("__REF__", $Ref).Replace("__REFRESH__", $(if ($RefreshDb) { "1" } else { "0" }))
     $script = $script -replace "`r", ""
     $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($script))
-    ssh -n $server "echo $encoded | base64 -d | bash" | Out-Host
+    # Through stdin: Windows cuts a command line at about 8,000 characters. -i skips the BOM and CR that PowerShell adds.
+    $encoded | ssh $server "base64 -di | bash" | Out-Host
     return $LASTEXITCODE
 }
 
@@ -71,6 +73,8 @@ export COMPOSER_ALLOW_SUPERUSER=1
 
 mkdir -p "$S/shared/backups" "$S/shared/storage/app/public" "$S/shared/storage/logs" \
          "$S/shared/storage/framework/cache/data" "$S/shared/storage/framework/sessions" "$S/shared/storage/framework/views"
+
+id -u iiis-staging >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/iiis-staging --shell /usr/sbin/nologin iiis-staging
 
 systemctl stop iiis-staging.service 2>/dev/null || true
 
@@ -144,6 +148,7 @@ PHP_EOF
   chmod 600 "$S/shared/database.sqlite"
 fi
 
+umask 022 # the settings step above tightens it; the service account must be able to read vendor
 echo "== dependencies"
 cd "$S/app.new"
 command -v composer >/dev/null 2>&1 || { echo "composer not found"; exit 4; }
@@ -162,6 +167,16 @@ mv "$S/app.new" "$S/app"
 cd "$S/app"
 $PHP artisan storage:link --force 2>/dev/null || true
 $PHP artisan optimize:clear
+$PHP artisan package:discover # rebuilds bootstrap/cache, which the service account cannot write
+
+echo "== ownership"
+mkdir -p "$S/app/public/uploads/curriculum"
+chown -R iiis-staging:iiis-staging "$S/shared/storage" "$S/app/public/uploads" "$S"/shared/database.sqlite*
+# SQLite needs to create files next to the database; the sticky bit keeps .env and backups out of the account's reach.
+chown root:iiis-staging "$S/shared" "$ENVF"
+chmod 1770 "$S/shared"
+chmod 640 "$ENVF"
+chmod 700 "$S/shared/backups"
 
 cat > /etc/systemd/system/iiis-staging.service <<EOF
 [Unit]
@@ -169,6 +184,18 @@ Description=IIIS test site (separate from iiis-erp)
 After=network.target
 
 [Service]
+User=iiis-staging
+Group=iiis-staging
+StateDirectory=iiis-staging
+Environment=HOME=/var/lib/iiis-staging
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=$S/shared $S/app/public/uploads
+InaccessiblePaths=$L /var/backups
 WorkingDirectory=$S/app
 ExecStart=/usr/local/bin/frankenphp php-server --root $S/app/public --listen 127.0.0.1:__PORT__
 Restart=on-failure
@@ -198,9 +225,11 @@ case "$HASH" in '$2y$'*) ;; *) echo "bad hash"; exit 3 ;; esac
 umask 077
 grep -v '^STUDIES_TEST_PASSWORD_HASH=' "$ENVF" > "$ENVF.new"
 printf "STUDIES_TEST_PASSWORD_HASH='%s'\n" "$HASH" >> "$ENVF.new"
+chown root:iiis-staging "$ENVF.new"
+chmod 640 "$ENVF.new"
 mv "$ENVF.new" "$ENVF"
 cd "$S/app"
-__PHP__ artisan cache:clear
+runuser -u iiis-staging -- __PHP__ artisan cache:clear
 systemctl restart iiis-staging.service
 sleep 1
 systemctl is-active iiis-staging.service
