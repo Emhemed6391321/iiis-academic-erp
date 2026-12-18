@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * gzip for large HTML/JSON responses. The dashboard is a ~2MB single page (all sections are rendered
  * server-side), which gzip shrinks roughly tenfold. Skipped when the web server already encoded the
  * response, for streamed/file responses, and for small bodies.
+ * It also gives every response of the web and api groups 120 s to reach a slow line.
  */
 class CompressResponse
 {
@@ -20,6 +21,13 @@ class CompressResponse
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+
+        // The limit also counts the wait on the browser, so a slow line was cut at 30 s while the body was still being sent.
+        // Only raise a finite limit: on an unlimited one (CLI, tests) set_time_limit() would start a clock.
+        $limit = (int) ini_get('max_execution_time');
+        if ($limit !== 0 && $limit < 120) {
+            @set_time_limit(120);
+        }
 
         if (!function_exists('gzencode')
             || !($response instanceof LaravelResponse || $response instanceof JsonResponse)

@@ -83,13 +83,6 @@ class SecureVaultDownloadController extends Controller
             $request
         );
 
-        // The limit also counts the wait on the browser, so a slow line was cut at 30 s while the file was still being sent.
-        // Only raise a finite limit: on an unlimited one (CLI, tests) set_time_limit() would start a clock.
-        $limit = (int) ini_get('max_execution_time');
-        if ($limit !== 0 && $limit < 120) {
-            @set_time_limit(120);
-        }
-
         return response($content, 200, [
             'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="' . basename($vaultPath, '.enc') . '"',

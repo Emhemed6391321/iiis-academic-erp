@@ -195,6 +195,43 @@ class ContinuingStudentImportTest extends TestCase
         $this->assertSame('INTISAB', StudentEnrollment::query()->where('student_id', $intisab->id)->value('enrollment_type'));
     }
 
+    public function test_a_first_year_repeater_is_enrolled_and_closed_files_are_refused(): void
+    {
+        $this->actingAs($this->gm);
+        $rows = [
+            $this->validRow(['national_id' => '120090011111', 'study_year' => 'السنة الأولى', 'entry_status' => 'معيد', 'notes' => '']), // 2: good
+            $this->validRow(['national_id' => '120090022222', 'study_year' => 'السنة الأولى', 'entry_status' => 'مقيد']),                 // 3: a new first-year student
+            $this->validRow(['national_id' => '120090033333', 'entry_status' => '6']),                                                     // 4: closed file
+            $this->validRow(['national_id' => '120090044444', 'entry_status' => 'خريج']),                                                  // 5: graduate
+            $this->validRow(['national_id' => '120090055555', 'entry_status' => '٢']),                                                     // 6: good, second-year repeater
+        ];
+
+        $response = $this->post('/api/v1/continuing-students/import', ['file' => $this->csvUpload($rows)], ['Accept' => 'application/json']);
+
+        $response->assertOk();
+        $this->assertSame([2, 6], array_column($response->json('imported'), 'line'));
+        $errors = collect($response->json('rejected'))->mapWithKeys(fn ($r) => [$r['line'] => implode(' ', $r['errors'])]);
+        $this->assertStringContainsString('استمارة التسجيل', $errors[3]);
+        $this->assertStringContainsString('لا تُستورد', $errors[4]);
+        $this->assertStringContainsString('لا تُستورد', $errors[5]);
+
+        $student = Student::withoutGlobalScopes()->where('national_id', '120090011111')->firstOrFail();
+        $this->assertSame('معيد.', $student->notes);
+        $this->assertSame(1, (int) StudyYear::whereKey($student->current_study_year_id)->value('level_order'));
+        $this->assertSame((int) $student->current_study_year_id, (int) StudentEnrollment::query()->where('student_id', $student->id)->value('study_year_id'));
+    }
+
+    public function test_a_repeater_age_is_judged_one_year_earlier(): void
+    {
+        $this->actingAs($this->gm);
+        // 19 on the current reference date (above the regular maximum of 18), 18 when he entered the first year last year.
+        $birth = app(AdmissionRulesService::class)->referenceDate()->copy()->subYears(19)->subDay()->format('Y-m-d');
+        $row = $this->validRow(['birth_date' => $birth, 'study_year' => 'السنة الأولى', 'entry_status' => 'معيد']);
+
+        $this->post('/api/v1/continuing-students/check', ['file' => $this->csvUpload([$row])], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('valid', 1);
+    }
+
     public function test_the_age_is_judged_on_the_first_year_entry_date(): void
     {
         $this->actingAs($this->gm);

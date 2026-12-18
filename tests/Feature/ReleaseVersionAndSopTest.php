@@ -121,6 +121,22 @@ class ReleaseVersionAndSopTest extends TestCase
         $this->assertStringNotContainsString('bug-report-fab-root', $js->getContent());
     }
 
+    public function test_dashboard_files_get_a_longer_time_limit_for_slow_lines(): void
+    {
+        $role = Role::create(['name' => 'super_admin', 'display_name' => 'المدير العام', 'scope_type' => 'GLOBAL_SCOPE']);
+        $user = User::factory()->create(['role_id' => $role->id, 'must_change_password' => false]);
+
+        try {
+            foreach (['/', '/sop-directory.js', '/dashboard-scripts.js'] as $url) {
+                ini_set('max_execution_time', '30');
+                $this->actingAs($user)->get($url)->assertOk();
+                $this->assertSame('120', ini_get('max_execution_time'), $url);
+            }
+        } finally {
+            set_time_limit(0); // back to unlimited, or the clock would stop the test run
+        }
+    }
+
     public function test_sop_codes_are_unique_because_the_directory_is_a_keyed_list(): void
     {
         $sop = file_get_contents(resource_path('views/dashboard/sections/procedures.blade.php'));

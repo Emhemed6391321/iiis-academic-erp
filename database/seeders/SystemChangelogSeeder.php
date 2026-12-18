@@ -1042,6 +1042,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-16 12:00:00',
             ],
+            [
+                'version' => '2.23.8',
+                'title' => 'استيراد معيدي السنة الأولى، ومهلة أطول للاتصال البطيء',
+                'description' => 'ملف استيراد الطلاب يقبل معيدي السنة الأولى، وفيه عمود جديد «حالة القيد» (مقيد أو معيد)، ويرفض المنسحب والخريج. ومهلة تحميل صفحات المنظومة وملفاتها صارت 120 ثانية بدل 30، فلا ينقطع التحميل على الاتصال البطيء.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students', 'dashboard'],
+                'tags' => ['الاستيراد', 'الأداء'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-17 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

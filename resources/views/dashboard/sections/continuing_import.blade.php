@@ -92,8 +92,8 @@
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">مؤقت - للمدير العام</span>
-            <h3 class="text-xl md:text-2xl font-black tracking-tight mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">إضافة طلاب السنتين الثانية والثالثة</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 leading-relaxed">أضف طلاب السنتين الثانية والثالثة من ملف واحد، بشروط التسجيل نفسها. يأخذ كل طالب رقم قيد ويُقيَّد في العام الدراسي الحالي، فيظهر في كشوف رصد الدرجات. طلاب السنة الأولى والطلاب غير الليبيين يُسجَّلون من استمارة التسجيل.</p>
+            <h3 class="text-xl md:text-2xl font-black tracking-tight mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">إضافة طلاب السنتين الثانية والثالثة ومعيدي الأولى</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 leading-relaxed">أضف طلاب السنتين الثانية والثالثة ومعيدي السنة الأولى من ملف واحد، بشروط التسجيل نفسها. يأخذ كل طالب رقم قيد ويُقيَّد في العام الدراسي الحالي، فيظهر في كشوف رصد الدرجات. اكتب «معيد» في عمود «حالة القيد» للطالب المعيد. المستجدون في السنة الأولى والطلاب غير الليبيين يُسجَّلون من استمارة التسجيل.</p>
         </div>
 
         <div x-show="error" x-cloak data-ci-error class="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-bold" x-text="error"></div>

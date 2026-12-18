@@ -25,12 +25,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Temporary bulk entry of second- and third-year students (general manager only) from one Excel or CSV file.
+ * Temporary bulk entry of second- and third-year students and first-year repeaters (general manager only) from one Excel or
+ * CSV file. New first-year students stay on the registration form, and a closed file (withdrawn, graduate) is refused.
  *
  * Each row goes through the checks of the registration form: the field formats, the mandatory fields set in the registration
  * requirements, the national ID (gender from its first digit), one file per identity, and the admission age rule. The age is
- * judged on the date the student entered the first year (reference date minus one year per level above the first), because a
- * second- or third-year student was admitted then. An approved age exception for the same identity waives the age rule, as in
+ * judged on the date the student entered the first year (reference date minus one year per level above the first, and one more
+ * for a repeater), because the student was admitted then. An approved age exception for the same identity waives the age rule, as in
  * the form. The grade-level reason (entry above the first year) is waived: that is the purpose of this screen.
  *
  * A valid row is enrolled like a direct registration: academic number, audit row, computer exemption and the yearly enrollment
@@ -41,7 +42,7 @@ class ContinuingStudentImportService
 {
     public const MAX_ROWS = 2000;
 
-    public const LEVELS = [2, 3];
+    public const LEVELS = [1, 2, 3];
 
     public const DEFAULT_HEALTH = 'سليم ومعافى';
 
@@ -63,8 +64,9 @@ class ContinuingStudentImportService
         'address' => ['label' => 'العنوان', 'required' => false, 'note' => ''],
         'branch' => ['label' => 'الفرع', 'required' => true, 'note' => 'اسم الفرع كما في ورقة «القوائم».'],
         'department' => ['label' => 'الشعبة', 'required' => true, 'note' => 'اسم الشعبة كما في ورقة «القوائم».'],
-        'study_year' => ['label' => 'السنة الدراسية', 'required' => true, 'note' => 'السنة الثانية أو السنة الثالثة فقط.'],
+        'study_year' => ['label' => 'السنة الدراسية', 'required' => true, 'note' => 'السنة الثانية أو السنة الثالثة، أو السنة الأولى للمعيد فقط.'],
         'study_type' => ['label' => 'صفة القيد', 'required' => true, 'note' => 'نظامي أو انتساب.'],
+        'entry_status' => ['label' => 'حالة القيد', 'required' => false, 'note' => 'مقيد أو معيد. إن تُرك فارغاً يُعد الطالب مقيداً. المعيد في السنة الأولى تُكتب حالته «معيد». المنسحب والخريج لا يُستوردان.'],
         'legacy_number' => ['label' => 'رقم القيد السابق', 'required' => false, 'note' => 'رقم الطالب في السجلات الورقية أو المنظومة السابقة، إن وُجد. يُحفظ مع ملفه ويُبحث به.'],
         'ministry_student_id' => ['label' => 'رقم قيد وزارة التعليم', 'required' => false, 'note' => ''],
         'email' => ['label' => 'البريد الإلكتروني', 'required' => false, 'note' => ''],
@@ -340,6 +342,13 @@ class ContinuingStudentImportService
             $errors[] = $v('study_type') === '' ? 'صفة القيد فارغة. اكتب نظامي أو انتساب.' : "صفة القيد «{$v('study_type')}» غير معروفة. اكتب نظامي أو انتساب.";
         }
 
+        $repeater = self::isRepeater($v('entry_status'));
+        if ($repeater === null) {
+            $errors[] = "حالة القيد «{$v('entry_status')}» لا تُستورد. يُستورد المقيد والمعيد فقط.";
+        } elseif (! $repeater && $studyYear && (int) $studyYear->level_order === 1) {
+            $errors[] = 'طالب السنة الأولى المستجد يُسجَّل من استمارة التسجيل. إن كان معيداً فاكتب «معيد» في «حالة القيد».';
+        }
+
         $birthDate = self::dateOf($v('birth_date'));
         if ($v('birth_date') !== '' && $birthDate === null) {
             $errors[] = "تاريخ الميلاد «{$v('birth_date')}» غير مفهوم. اكتبه سنة-شهر-يوم مثل 2007-03-15.";
@@ -370,7 +379,7 @@ class ContinuingStudentImportService
             'department_id' => $department?->id,
             'current_study_year_id' => $studyYear?->id,
             'study_type' => $studyType,
-            'notes' => $v('notes') ?: null,
+            'notes' => trim(($repeater ? 'معيد. ' : '') . $v('notes')) ?: null,
         ];
 
         // The same formats as the registration form (StudentController::register).
@@ -424,8 +433,8 @@ class ContinuingStudentImportService
         // The admission age rule, judged on the date the student entered the first year.
         $ageException = null;
         if ($birthDate && $gender && $studyType && $studyYear && $branch && $errors === []) {
-            $levelsAbove = max(0, (int) $studyYear->level_order - 1);
-            $reference = $this->admission->referenceDate()->copy()->subYears($levelsAbove);
+            $yearsAgo = max(0, (int) $studyYear->level_order - 1) + ($repeater ? 1 : 0);
+            $reference = $this->admission->referenceDate()->copy()->subYears($yearsAgo);
             $age = $this->admission->evaluate($studyType, $gender, $branch->city, Carbon::parse($birthDate)->startOfDay(), $reference, $this->currentYear()?->id);
             if ($age['reason'] === 'NO_RULE') {
                 $errors[] = $age['message'];
@@ -453,7 +462,7 @@ class ContinuingStudentImportService
             'summary' => [
                 'branch' => $branch?->name,
                 'department' => $department?->name,
-                'study_year' => $studyYear?->name,
+                'study_year' => $studyYear ? $studyYear->name . ($repeater ? ' (معيد)' : '') : null,
                 'study_type' => $studyType === 'INTISAB' ? 'انتساب' : ($studyType === 'REGULAR' ? 'نظامي' : null),
                 'gender' => $gender === 'FEMALE' ? 'أنثى' : ($gender === 'MALE' ? 'ذكر' : null),
             ],
@@ -520,7 +529,7 @@ class ContinuingStudentImportService
             'approved_by' => $actor->id,
             'approved_at' => Carbon::now(),
         ];
-        $data['notes'] = $data['notes'] ?: 'أُضيف من استيراد طلاب السنتين الثانية والثالثة.';
+        $data['notes'] = $data['notes'] ?: 'أُضيف من استيراد طلاب السنوات السابقة.';
 
         return DB::transaction(function () use ($data, $result, $actor, $year): Student {
             if ($result['age_exception'] && ! $this->requests->consume($result['age_exception'])) {
@@ -623,7 +632,7 @@ class ContinuingStudentImportService
     private function resolveStudyYear(string $raw): array
     {
         if ($raw === '') {
-            return [null, 'السنة الدراسية فارغة. اكتب السنة الثانية أو السنة الثالثة.'];
+            return [null, 'السنة الدراسية فارغة. اكتبها كما في ورقة «القوائم».'];
         }
         $this->studyYears ??= StudyYear::query()->get(['id', 'name', 'level_order']);
 
@@ -648,12 +657,10 @@ class ContinuingStudentImportService
         }
 
         if ($level === null) {
-            return [null, "السنة الدراسية «{$raw}» غير مفهومة. اكتب السنة الثانية أو السنة الثالثة."];
+            return [null, "السنة الدراسية «{$raw}» غير مفهومة. اكتبها كما في ورقة «القوائم»."];
         }
         if (! in_array($level, self::LEVELS, true)) {
-            return [null, $level === 1
-                ? 'طلاب السنة الأولى يُسجَّلون من استمارة التسجيل، وهذا الاستيراد للسنتين الثانية والثالثة فقط.'
-                : 'هذا الاستيراد للسنتين الثانية والثالثة فقط.'];
+            return [null, 'هذا الاستيراد للسنوات الأولى (المعيدون) والثانية والثالثة فقط.'];
         }
         $year = $this->studyYears->firstWhere('level_order', $level);
 
@@ -721,6 +728,16 @@ class ContinuingStudentImportService
         return match (true) {
             in_array($value, ['نظامي', 'regular'], true) => 'REGULAR',
             in_array($value, ['انتساب', 'منتسب', 'intisab'], true) => 'INTISAB',
+            default => null,
+        };
+    }
+
+    /** False for an enrolled student, true for a repeater, null for anything else (closed files: codes 4, 6, 7 of the old system). */
+    private static function isRepeater(string $raw): ?bool
+    {
+        return match (self::normalize(self::latinDigits($raw))) {
+            '', '1', 'مقيد', 'مقيده' => false,
+            '2', 'معيد', 'معيده' => true,
             default => null,
         };
     }
@@ -813,13 +830,13 @@ class ContinuingStudentImportService
         $instructions = [
             ['<b>طريقة التعبئة</b>', ''],
             ['1', 'سطر واحد لكل طالب في ورقة «الطلاب»، ابتداءً من السطر الثاني. لا تغيّر عناوين الأعمدة ولا ترتيبها.'],
-            ['2', 'هذا الملف لطلاب السنتين الثانية والثالثة فقط. طلاب السنة الأولى والطلاب غير الليبيين يُسجَّلون من استمارة التسجيل.'],
+            ['2', 'هذا الملف لطلاب السنتين الثانية والثالثة ومعيدي السنة الأولى. المستجدون في السنة الأولى والطلاب غير الليبيين يُسجَّلون من استمارة التسجيل.'],
             ['3', 'الأعمدة الزرقاء الداكنة إلزامية، والرمادية اختيارية.'],
             ['4', 'اكتب الفرع والشعبة والسنة الدراسية كما هي في ورقة «القوائم».'],
             ['5', 'إن كتبت الرقم الوطني أو الهاتف رقماً فقد يحذف Excel الصفر الأول أو يحوّله؛ اجعل خلايا هذه الأعمدة «نص».'],
             ['6', 'يُحفظ الملف بصيغة xlsx أو CSV UTF-8. الحد ' . self::MAX_ROWS . ' طالب في الملف الواحد.'],
             ['7', 'في الشاشة: «فحص الملف» يعرض أخطاء كل سطر دون حفظ شيء. صحّح الأخطاء في الملف ثم افحصه مرة أخرى، ثم «استيراد».'],
-            ['8', 'يُحسب العمر عند دخول الطالب السنة الأولى: لطالب السنة الثانية قبل عام، ولطالب السنة الثالثة قبل عامين.'],
+            ['8', 'يُحسب العمر عند دخول الطالب السنة الأولى: لطالب السنة الثانية قبل عام، ولطالب السنة الثالثة قبل عامين، ويُزاد عام للمعيد.'],
             ['', ''],
             ['<b>العمود</b>', '<b>الشرح</b>'],
         ];
@@ -843,7 +860,7 @@ class ContinuingStudentImportService
         }
 
         $xlsx = \Shuchkin\SimpleXLSXGen::fromArray($data, 'الطلاب')
-            ->setColWidth('A:X', 18)
+            ->setColWidth('A:Y', 18)
             ->freezePanes('A2')
             ->addSheet($instructions, 'التعليمات')
             ->setColWidth(1, 26)
