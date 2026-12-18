@@ -200,7 +200,7 @@ class ContinuingStudentImportTest extends TestCase
         $this->actingAs($this->gm);
         $rows = [
             $this->validRow(['national_id' => '120090011111', 'study_year' => 'السنة الأولى', 'entry_status' => 'معيد', 'notes' => '']), // 2: good
-            $this->validRow(['national_id' => '120090022222', 'study_year' => 'السنة الأولى', 'entry_status' => 'مقيد']),                 // 3: a new first-year student
+            $this->validRow(['national_id' => '120090022222', 'study_year' => 'السنة الأولى', 'entry_status' => 'مستجد']),                 // 3: a new first-year student
             $this->validRow(['national_id' => '120090033333', 'entry_status' => '6']),                                                     // 4: closed file
             $this->validRow(['national_id' => '120090044444', 'entry_status' => 'خريج']),                                                  // 5: graduate
             $this->validRow(['national_id' => '120090055555', 'entry_status' => '٢']),                                                     // 6: good, second-year repeater
@@ -212,7 +212,7 @@ class ContinuingStudentImportTest extends TestCase
         $this->assertSame([2, 6], array_column($response->json('imported'), 'line'));
         $errors = collect($response->json('rejected'))->mapWithKeys(fn ($r) => [$r['line'] => implode(' ', $r['errors'])]);
         $this->assertStringContainsString('استمارة التسجيل', $errors[3]);
-        $this->assertStringContainsString('لا تُستورد', $errors[4]);
+        $this->assertStringContainsString('«موقوف» لا تُستورد', $errors[4]);
         $this->assertStringContainsString('لا تُستورد', $errors[5]);
 
         $student = Student::withoutGlobalScopes()->where('national_id', '120090011111')->firstOrFail();

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Validator;
 
 /**
  * Temporary bulk entry of second- and third-year students and first-year repeaters (general manager only) from one Excel or
- * CSV file. New first-year students stay on the registration form, and a closed file (withdrawn, graduate) is refused.
+ * CSV file. New first-year students stay on the registration form, and an exhausted, suspended or graduate one is refused.
  *
  * Each row goes through the checks of the registration form: the field formats, the mandatory fields set in the registration
  * requirements, the national ID (gender from its first digit), one file per identity, and the admission age rule. The age is
@@ -43,6 +43,9 @@ class ContinuingStudentImportService
     public const MAX_ROWS = 2000;
 
     public const LEVELS = [1, 2, 3];
+
+    /** Codes of the old system that are not imported (1 = new, 2 = repeater are). An exceptional year needs its own request. */
+    private const OLD_STATUS_CODES = ['3' => 'استثنائي', '4' => 'استنفذ', '6' => 'موقوف', '7' => 'خريج'];
 
     public const DEFAULT_HEALTH = 'سليم ومعافى';
 
@@ -66,7 +69,7 @@ class ContinuingStudentImportService
         'department' => ['label' => 'الشعبة', 'required' => true, 'note' => 'اسم الشعبة كما في ورقة «القوائم».'],
         'study_year' => ['label' => 'السنة الدراسية', 'required' => true, 'note' => 'السنة الثانية أو السنة الثالثة، أو السنة الأولى للمعيد فقط.'],
         'study_type' => ['label' => 'صفة القيد', 'required' => true, 'note' => 'نظامي أو انتساب.'],
-        'entry_status' => ['label' => 'حالة القيد', 'required' => false, 'note' => 'مقيد أو معيد. إن تُرك فارغاً يُعد الطالب مقيداً. المعيد في السنة الأولى تُكتب حالته «معيد». المنسحب والخريج لا يُستوردان.'],
+        'entry_status' => ['label' => 'حالة القيد', 'required' => false, 'note' => 'مستجد أو معيد، أو رمزهما 1 و2. إن تُرك فارغاً يُعد الطالب مستجداً. المعيد في السنة الأولى تُكتب حالته «معيد». الاستثنائي والمستنفذ والموقوف والخريج لا يُستوردون.'],
         'legacy_number' => ['label' => 'رقم القيد السابق', 'required' => false, 'note' => 'رقم الطالب في السجلات الورقية أو المنظومة السابقة، إن وُجد. يُحفظ مع ملفه ويُبحث به.'],
         'ministry_student_id' => ['label' => 'رقم قيد وزارة التعليم', 'required' => false, 'note' => ''],
         'email' => ['label' => 'البريد الإلكتروني', 'required' => false, 'note' => ''],
@@ -344,7 +347,8 @@ class ContinuingStudentImportService
 
         $repeater = self::isRepeater($v('entry_status'));
         if ($repeater === null) {
-            $errors[] = "حالة القيد «{$v('entry_status')}» لا تُستورد. يُستورد المقيد والمعيد فقط.";
+            $code = self::latinDigits($v('entry_status'));
+            $errors[] = 'حالة القيد «' . (self::OLD_STATUS_CODES[$code] ?? $v('entry_status')) . '» لا تُستورد. يُستورد المستجد والمعيد فقط.';
         } elseif (! $repeater && $studyYear && (int) $studyYear->level_order === 1) {
             $errors[] = 'طالب السنة الأولى المستجد يُسجَّل من استمارة التسجيل. إن كان معيداً فاكتب «معيد» في «حالة القيد».';
         }
@@ -732,11 +736,11 @@ class ContinuingStudentImportService
         };
     }
 
-    /** False for an enrolled student, true for a repeater, null for anything else (closed files: codes 4, 6, 7 of the old system). */
+    /** False for a new student, true for a repeater, null for anything else (see OLD_STATUS_CODES). */
     private static function isRepeater(string $raw): ?bool
     {
         return match (self::normalize(self::latinDigits($raw))) {
-            '', '1', 'مقيد', 'مقيده' => false,
+            '', '1', 'مستجد', 'مستجده', 'مقيد', 'مقيده' => false,
             '2', 'معيد', 'معيده' => true,
             default => null,
         };
