@@ -1068,6 +1068,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-18 12:00:00',
             ],
+            [
+                'version' => '2.23.11',
+                'title' => 'تحديث أمني لحزم البرنامج',
+                'description' => 'حُدّثت الحزم التي تعمل بها المنظومة إلى إصدارات تسد ثغرات أمنية معلنة. لا تغيير في الشاشات ولا في طريقة العمل.',
+                'type' => 'security',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard'],
+                'tags' => ['الأمان'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-20 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
