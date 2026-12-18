@@ -1081,6 +1081,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-19 12:00:00',
             ],
+            [
+                'version' => '2.23.12',
+                'title' => 'تحميل الوثائق على الاتصال البطيء',
+                'description' => 'وثائق الطلاب تُحمَّل على أجزاء صغيرة، ملفاً بعد ملف، ويُعاد الجزء الذي ينقطع وحده. تظهر نسبة التحميل في نافذة المعاينة، وإغلاق النافذة يوقف التحميل.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['الوثائق', 'الأداء'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-21 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

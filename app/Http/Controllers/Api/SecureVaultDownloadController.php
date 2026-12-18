@@ -9,6 +9,7 @@ use App\Services\SecureFileVaultService;
 use App\Support\SecureVaultPaths;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class SecureVaultDownloadController extends Controller
@@ -74,16 +75,26 @@ class SecureVaultDownloadController extends Controller
 
         $mime = $this->vault->detectMagicMime($content) ?? 'application/octet-stream';
 
-        // Audit sensitive document read (best-effort: a ledger hiccup must not block an authorised read).
-        $this->recordLedger(
-            'SECURE_FILE_ACCESSED',
-            "تمت قراءة وتحميل وثيقة من الخزنة الرقمية: [{$vaultPath}] بواسطة [{$user->name}].",
-            $user,
-            $vaultPath,
-            $request
-        );
+        // The dashboard reads a file in parts (Range), so a slow line never holds one long request.
+        $size = strlen($content);
+        $part = preg_match('/^bytes=(\d{1,12})-(\d{1,12})$/', (string) $request->header('Range'), $r) === 1 && (int) $r[1] <= (int) $r[2] && (int) $r[1] < $size
+            ? [(int) $r[1], min((int) $r[2], $size - 1)] : null;
 
-        return response($content, 200, [
+        // Audit sensitive document read (best-effort: a ledger hiccup must not block an authorised read).
+        // The later parts of a read already recorded add no row; a read that starts in the middle is recorded like any other.
+        $readKey = 'vault-read:' . $user->id . ':' . hash('sha256', $vaultPath);
+        if ($part === null || $part[0] === 0 || !Cache::has($readKey)) {
+            $this->recordLedger(
+                'SECURE_FILE_ACCESSED',
+                "تمت قراءة وتحميل وثيقة من الخزنة الرقمية: [{$vaultPath}] بواسطة [{$user->name}].",
+                $user,
+                $vaultPath,
+                $request
+            );
+            Cache::put($readKey, true, now()->addHour());
+        }
+
+        return response($part ? substr($content, $part[0], $part[1] - $part[0] + 1) : $content, $part ? 206 : 200, ($part ? ['Content-Range' => "bytes {$part[0]}-{$part[1]}/{$size}"] : []) + [
             'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="' . basename($vaultPath, '.enc') . '"',
             'X-Content-Type-Options' => 'nosniff',

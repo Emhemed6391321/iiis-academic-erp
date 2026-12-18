@@ -190,6 +190,29 @@ class SensitiveFileStorageTest extends TestCase
         $this->actingAs($this->central)->get($url)->assertOk();
     }
 
+    public function test_a_file_is_read_in_parts_and_audited_once(): void
+    {
+        $url = $this->signed($this->storeFor($this->studentA));
+        $this->actingAs($this->managerA);
+        $reads = fn () => DB::table('system_audit_trails')->where('event_type', 'SECURE_FILE_ACCESSED')->count();
+
+        // A read that starts in the middle is recorded too, so the audit cannot be skipped.
+        $this->get($url, ['Range' => 'bytes=1-3'])->assertStatus(206);
+        $this->assertSame(1, $reads());
+
+        $whole = $this->get($url)->assertOk()->getContent();
+        $size = strlen($whole);
+        $first = $this->get($url, ['Range' => 'bytes=0-9'])->assertStatus(206)->assertHeader('Content-Range', "bytes 0-9/{$size}")->getContent();
+        $rest = $this->get($url, ['Range' => 'bytes=10-999999'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 10-' . ($size - 1) . "/{$size}")->getContent();
+        $this->assertSame($whole, $first . $rest);
+        $this->assertSame(3, $reads());
+
+        // Parts have their own limit, apart from the dashboard's 60 a minute.
+        $this->get($url, ['Range' => 'bytes=10-19'])->assertHeader('X-RateLimit-Limit', 600);
+
+        $this->actingAs($this->managerB)->get($url, ['Range' => 'bytes=0-9'])->assertStatus(403);
+    }
+
     public function test_download_raises_a_finite_time_limit_and_leaves_an_unlimited_one(): void
     {
         $url = $this->signed($this->storeFor($this->studentA));
