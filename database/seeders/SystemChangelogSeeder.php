@@ -1068,6 +1068,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-18 12:00:00',
             ],
+            [
+                'version' => '2.23.10',
+                'title' => 'إعادة الكشف المعتمد لإضافة طلاب',
+                'description' => 'إن قُيّد طالب بعد اعتماد الفرع لكشف الدرجات، تستطيع الإدارة العامة إعادة الكشف إلى الفرع من شاشة الكشف نفسها. يحدّث الفرع قائمة الطلاب ويرصد درجات الجدد ثم يعتمده من جديد، وتبقى الدرجات السابقة كما هي. تعديل درجة مرصودة ما زال بطلب فك اعتماد.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['grades'],
+                'tags' => ['رصد الدرجات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-19 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

@@ -222,6 +222,7 @@
                 {{-- US5 BEGIN --}}
                 <a class="btn" href="/marks/unlock-requests" target="_blank" rel="noopener">طلبات فك الاعتماد</a>
                 <button type="button" class="btn approve" x-show="canReapprove" @click="askReapprove()" :disabled="saving || approving">إعادة الاعتماد</button>
+                <button type="button" class="btn sec" x-show="canReturnLate" @click="errorMessage = ''; dialog = 'return-late'" :disabled="approving">إعادة إلى الفرع لإضافة طلاب</button>
                 {{-- US5 END --}}
                 {{-- US8 BEGIN --}}
                 @if($canAuditView ?? false)
@@ -410,6 +411,18 @@
         </div>
     </div>
 
+    <div class="overlay" id="return-late-dialog" x-cloak x-show="dialog === 'return-late'">
+        <div class="dialog">
+            <h2>إعادة إلى الفرع لإضافة طلاب</h2>
+            <p>قُيّد طلاب بعد اعتماد هذا الكشف وليست لهم خانات فيه. عند الإعادة يُلغى اعتماد الفرع وتبقى الدرجات كما هي. بعدها يحدّث الفرع قائمة الطلاب ويرصد درجات الجدد ويعتمد الكشف من جديد قبل إغلاق فترة الرصد.</p>
+            <div class="msg err" x-show="errorMessage" x-text="errorMessage"></div>
+            <div class="actions">
+                <button type="button" class="btn sec" @click="closeDialog()" :disabled="approving">إلغاء</button>
+                <button type="button" class="btn" @click="returnLate()" :disabled="approving" x-text="approving ? 'جارٍ الإعادة...' : 'تأكيد الإعادة'"></button>
+            </div>
+        </div>
+    </div>
+
     <div class="overlay" id="reapprove-dialog" x-cloak x-show="dialog === 'reapprove'">
         <div class="dialog">
             <h2>إعادة الاعتماد</h2>
@@ -556,6 +569,7 @@ function marksSheetPage(sheetId) {
         rosterDrift: { added: [], left: [] },
         // US5 BEGIN
         canReapprove: false,
+        canReturnLate: false,
         unlockCell: {},
         unlockForm: { status: 'VALUE', value: '', reason: '' },
         unlockError: '',
@@ -838,6 +852,7 @@ function marksSheetPage(sheetId) {
                 this.progress = body.data.progress;
                 this.canEnter = !!body.data.can_enter;
                 this.canReapprove = !!body.data.can_reapprove; // US5
+                this.canReturnLate = !!body.data.can_return_late;
                 this.canBlind = !!body.data.can_blind;         // E8
                 this.sectionRestricted = !!body.data.section_restricted;
                 // cells still holding unsaved typing keep it when the server copy did not change meanwhile
@@ -1272,6 +1287,25 @@ function marksSheetPage(sheetId) {
             this.confirmedMarks = [];
             this.reapproveError = '';
             this.dialog = 'reapprove';
+        },
+        async returnLate() {
+            this.approving = true;
+            this.errorMessage = '';
+            try {
+                const res = await fetch(`/api/v1/marks/central/sheets/${this.id}/return`, {
+                    method: 'POST', headers: HEADERS, credentials: 'same-origin',
+                    body: JSON.stringify({ version: this.sheet.version, reason: 'قُيّد طلاب بعد الاعتماد. حدّثوا قائمة الطلاب وارصدوا درجات الجدد ثم أعيدوا الاعتماد.' })
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) { this.errorMessage = this.explain(res.status, body); return; }
+                this.dialog = '';
+                this.notice = body.message;
+                await this.load();
+            } catch (e) {
+                this.errorMessage = 'تعذّر الاتصال بالخادم. لم يُعَد الكشف، أعد المحاولة.';
+            } finally {
+                this.approving = false;
+            }
         },
         async reapprove() {
             this.approving = true;

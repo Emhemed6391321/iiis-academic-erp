@@ -137,6 +137,8 @@ class SheetViewBuilder
             ],
             'can_enter' => $canEnter,
             'can_reapprove' => ! $hasForeign && $actor->hasPermission('marks.approve_branch') && $marks->whereNotNull('unlock_request_id')->isNotEmpty(), // US5
+            'can_return_late' => ! $sheet->requires_central && CentralQueueBuilder::canSee($actor) && $actor->hasPermission('marks.approve_central')
+                && app(SheetStateMachine::class)->hasLateStudents($sheet),
             'groups' => $groups,
             'section_restricted' => $restricted,
             'can_approve' => ! $hasForeign && $actor->hasPermission('marks.approve_branch') && in_array($sheet->status, [MarkSheet::STATUS_DRAFT, MarkSheet::STATUS_RETURNED], true) && $sheet->source === MarkSheet::SOURCE_ENTRY,

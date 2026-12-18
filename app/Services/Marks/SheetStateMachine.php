@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  * all in one short IMMEDIATE transaction wrapped by BusyRetry, so a failing audit rolls the move back.
  *
  *   draft | returned --approveBranch--> branch_approved --approveCentral--> central_approved   (central only if requires_central)
- *   branch_approved --returnToBranch--> returned                                              (central only if requires_central)
+ *   branch_approved --returnToBranch--> returned                                              (requires_central, or a student was enrolled after the approval)
  *   branch_approved | central_approved --reapprove (after an unlock cycle)--> branch_approved (reapproval = true)
  */
 class SheetStateMachine
@@ -131,7 +131,8 @@ class SheetStateMachine
             if ((int) $current->version !== $expectedVersion) {
                 throw new VersionConflictException([$this->staleSheet($current)], 'تغيّرت حالة الكشف بعد تحميلك له. حدّث الصفحة ثم أعد المحاولة.');
             }
-            if (! in_array($current->status, $from, true) || ($needsCentral && ! $current->requires_central)) {
+            if (! in_array($current->status, $from, true)
+                || ($needsCentral && ! $current->requires_central && ! ($action === 'RETURN' && $this->hasLateStudents($current)))) {
                 throw new IllegalSheetTransition;
             }
             if ($requireUnlocked && ! Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id')->exists()) {
@@ -199,6 +200,16 @@ class SheetStateMachine
         }
 
         return $fresh;
+    }
+
+    /**
+     * Students enrolled after the branch approval have no cell here, so no unlock request can reach them: the sheet goes back
+     * to the branch even when it needs no central approval. A correction of an existing mark still needs an unlock request.
+     */
+    public function hasLateStudents(MarkSheet $sheet): bool
+    {
+        return $sheet->source === MarkSheet::SOURCE_ENTRY && $sheet->status === MarkSheet::STATUS_BRANCH_APPROVED
+            && app(SheetFactory::class)->rosterDrift($sheet)['added'] !== [];
     }
 
     /** @return array<int, array{enrollment_id: int, name: ?string}> active required cells that are still empty */

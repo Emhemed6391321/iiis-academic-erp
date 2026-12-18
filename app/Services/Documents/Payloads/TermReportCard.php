@@ -159,7 +159,7 @@ class TermReportCard
 
     /**
      * True when a sheet of one of these periods is approved (so readable) but holds no active row for the student: the student
-     * was enrolled after the approval. Unlocking the sheet adds the student (SheetFactory::syncRoster).
+     * was enrolled after the approval. Headquarters returns the sheet (SheetStateMachine::returnToBranch), then the branch adds the student (SheetFactory::syncRoster).
      *
      * @param  string[]  $periods
      */

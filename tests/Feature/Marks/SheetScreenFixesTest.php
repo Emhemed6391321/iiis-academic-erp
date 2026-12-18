@@ -26,6 +26,32 @@ class SheetScreenFixesTest extends MarksTestCase
             ->assertOk()->assertJsonPath('data.sheet.return_reason', null);
     }
 
+    public function test_an_approved_sheet_goes_back_only_when_a_student_was_enrolled_after_the_approval(): void
+    {
+        $sheet = $this->approvedSheet('S1_EXAM');
+        $this->assertFalse((bool) $sheet->requires_central);
+        $url = "/api/v1/marks/sheets/{$sheet->id}";
+        $send = fn () => $this->actingAs($this->hq())->postJson("/api/v1/marks/central/sheets/{$sheet->id}/return", ['version' => $this->sheetNow($sheet)->version, 'reason' => 'قُيّد طالب بعد الاعتماد']);
+
+        $this->actingAs($this->hq())->getJson($url)->assertOk()->assertJsonPath('data.can_return_late', false);
+        $this->assertSame('illegal_transition', $send()->json('code'));
+
+        $late = $this->enrollmentFor($this->branchA);
+        $branch = $this->branchUser('branch_manager');
+        $this->actingAs($branch)->getJson($url)->assertOk()->assertJsonPath('data.can_return_late', false);
+        $this->actingAs($this->hq())->getJson($url)->assertOk()->assertJsonPath('data.can_return_late', true);
+        $marks = fn () => \App\Models\Marks\Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('enrollment_id', '!=', $late->id)->orderBy('id')->get(['id', 'raw_value', 'entry_status', 'version'])->toArray();
+        $before = $marks();
+        $send()->assertOk();
+
+        $this->actingAs($branch)->postJson("{$url}/sync-roster")->assertOk()->assertJsonPath('data.added', 1);
+        $this->assertSame($before, $marks());
+        $cell = \App\Models\Marks\Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $late->id)->sole();
+        $this->postJson("{$url}/marks", ['batch_uuid' => (string) \Illuminate\Support\Str::uuid(), 'cells' => [['mark_id' => $cell->id, 'value' => 20, 'expected_version' => $cell->version]]])->assertOk();
+        $this->postJson("{$url}/approve-branch", ['version' => $this->sheetNow($sheet)->version])->assertOk();
+        $this->assertSame('branch_approved', $this->sheetNow($sheet)->status);
+    }
+
     public function test_sheet_only_history_has_no_cell_events(): void
     {
         $sheet = $this->approvedSheet('S2_EXAM');
