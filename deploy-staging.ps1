@@ -5,6 +5,7 @@
   - code comes from a local git ref (scp), so nothing is pushed to GitHub;
   - .env is built from a whitelist, so no live path or secret other than APP_KEY reaches the test site;
   - no cron, mail goes to the log, backups go to the test site's own folder.
+  - it listens on the server only. Open it from this computer:  ssh -N -L 8081:127.0.0.1:8081 root@102.203.201.67  then http://localhost:8081
 
   .\deploy-staging.ps1 -Preflight                 read-only report, changes nothing
   .\deploy-staging.ps1 -Ref gate-003 -RefreshDb   first run: code + fresh copy of the live data
@@ -94,14 +95,13 @@ PHP_EOF
   HASH=$($PHP "$S/shared/hash.php" "$PASS")
   rm -f "$S/shared/hash.php"
   case "$HASH" in '$2y$'*) ;; *) echo "password hash failed"; exit 3 ;; esac
-  IP=$(echo "$SSH_CONNECTION" | awk '{print $3}')
   umask 077
   cat > "$ENVF" <<EOF
 APP_NAME="IIIS Test Site"
 APP_ENV=staging
 APP_KEY=$KEY
 APP_DEBUG=false
-APP_URL=http://$IP:__PORT__
+APP_URL=http://localhost:__PORT__
 LOG_CHANNEL=single
 DB_CONNECTION=sqlite
 DB_DATABASE=$S/shared/database.sqlite
@@ -170,7 +170,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=$S/app
-ExecStart=/usr/local/bin/frankenphp php-server --root $S/app/public --listen :__PORT__
+ExecStart=/usr/local/bin/frankenphp php-server --root $S/app/public --listen 127.0.0.1:__PORT__
 Restart=on-failure
 MemoryMax=768M
 CPUQuota=100%
