@@ -3,7 +3,6 @@
 namespace App\Services\Registration;
 
 use App\Models\AcademicYear;
-use App\Models\AdministrativeRequest;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Import\LegacyStudyNumber;
@@ -11,7 +10,6 @@ use App\Models\Student;
 use App\Models\StudyYear;
 use App\Models\User;
 use App\Services\AcademicNumberGeneratorService;
-use App\Services\AdministrativeRequestService;
 use App\Services\AdmissionRulesService;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
@@ -29,10 +27,9 @@ use Illuminate\Support\Facades\Validator;
  * CSV file. New first-year students stay on the registration form, and an exhausted, suspended or graduate one is refused.
  *
  * Each row goes through the checks of the registration form: the field formats, the mandatory fields set in the registration
- * requirements, the national ID (gender from its first digit), one file per identity, and the admission age rule. The age is
- * judged on the date the student entered the first year (reference date minus one year per level above the first, and one more
- * for a repeater), because the student was admitted then. An approved age exception for the same identity waives the age rule, as in
- * the form. The grade-level reason (entry above the first year) is waived: that is the purpose of this screen.
+ * requirements, the national ID (gender from its first digit) and one file per identity. The admission age rule does not apply:
+ * these students were admitted before (decision of 2026-12-18); only a birth date that must be a typing error is refused.
+ * The grade-level reason (entry above the first year) is waived: that is the purpose of this screen.
  *
  * A valid row is enrolled like a direct registration: academic number, audit row, computer exemption and the yearly enrollment
  * row (student_enrollments) of the current academic year, so the marks screens list the student. Non-Libyan students and files
@@ -43,6 +40,9 @@ class ContinuingStudentImportService
     public const MAX_ROWS = 2000;
 
     public const LEVELS = [1, 2, 3];
+
+    /** Not an admission rule: a younger student means a mistyped birth date. */
+    private const MIN_PLAUSIBLE_AGE = 10;
 
     /** Codes of the old system that are not imported (1 = new, 2 = repeater are). An exceptional year needs its own request. */
     private const OLD_STATUS_CODES = ['3' => 'استثنائي', '4' => 'استنفذ', '6' => 'موقوف', '7' => 'خريج'];
@@ -103,7 +103,6 @@ class ContinuingStudentImportService
     public function __construct(
         private readonly AdmissionRulesService $admission,
         private readonly RegistrationSubmissionService $submission,
-        private readonly AdministrativeRequestService $requests,
         private readonly AcademicNumberGeneratorService $numbers,
     ) {}
 
@@ -303,7 +302,7 @@ class ContinuingStudentImportService
         return ['rows' => $results, 'total' => count($results), 'valid' => $valid, 'invalid' => count($results) - $valid];
     }
 
-    /** @return array{line: int, name: string, national_id: string, errors: string[], data: array, age_exception: ?AdministrativeRequest, legacy_number: ?string, summary: array} */
+    /** @return array{line: int, name: string, national_id: string, errors: string[], data: array, legacy_number: ?string, summary: array} */
     private function checkRow(array $row): array
     {
         $errors = [];
@@ -356,6 +355,8 @@ class ContinuingStudentImportService
         $birthDate = self::dateOf($v('birth_date'));
         if ($v('birth_date') !== '' && $birthDate === null) {
             $errors[] = "تاريخ الميلاد «{$v('birth_date')}» غير مفهوم. اكتبه سنة-شهر-يوم مثل 2007-03-15.";
+        } elseif ($birthDate && Carbon::parse($birthDate)->gt(now()->subYears(self::MIN_PLAUSIBLE_AGE))) {
+            $errors[] = "تاريخ الميلاد «{$v('birth_date')}» يجعل عمر الطالب أقل من " . self::MIN_PLAUSIBLE_AGE . ' سنوات. راجعه.';
         }
 
         $data = [
@@ -434,22 +435,6 @@ class ContinuingStudentImportService
             }
         }
 
-        // The admission age rule, judged on the date the student entered the first year.
-        $ageException = null;
-        if ($birthDate && $gender && $studyType && $studyYear && $branch && $errors === []) {
-            $yearsAgo = max(0, (int) $studyYear->level_order - 1) + ($repeater ? 1 : 0);
-            $reference = $this->admission->referenceDate()->copy()->subYears($yearsAgo);
-            $age = $this->admission->evaluate($studyType, $gender, $branch->city, Carbon::parse($birthDate)->startOfDay(), $reference, $this->currentYear()?->id);
-            if ($age['reason'] === 'NO_RULE') {
-                $errors[] = $age['message'];
-            } elseif (! $age['allowed']) {
-                $ageException = $this->approvedAgeException($nationalId);
-                if (! $ageException) {
-                    $errors[] = $age['message'] . ' (العمر محسوب عند دخوله السنة الأولى، في ' . $reference->format('d-m-Y') . '.) إن قُبل باستثناء عمر فسجّله من استمارة التسجيل.';
-                }
-            }
-        }
-
         $legacy = preg_replace('/\s+/', '', self::latinDigits($v('legacy_number')));
         if (mb_strlen($legacy) > 30) {
             $errors[] = 'رقم القيد السابق أطول من 30 خانة.';
@@ -461,7 +446,6 @@ class ContinuingStudentImportService
             'national_id' => $nationalId,
             'errors' => array_values(array_unique($errors)),
             'data' => $data,
-            'age_exception' => $ageException,
             'legacy_number' => $legacy !== '' ? $legacy : null,
             'summary' => [
                 'branch' => $branch?->name,
@@ -471,15 +455,6 @@ class ContinuingStudentImportService
                 'gender' => $gender === 'FEMALE' ? 'أنثى' : ($gender === 'MALE' ? 'ذكر' : null),
             ],
         ];
-    }
-
-    private function approvedAgeException(string $nationalId): ?AdministrativeRequest
-    {
-        if ((string) \App\Services\AdminSettingsService::getSetting('registration.legacy_request_number_enabled', '1') !== '1') {
-            return null;
-        }
-
-        return $this->requests->findApproved(AdministrativeRequest::TYPE_AGE_EXCEPTION, ['national_id' => $nationalId]);
     }
 
     // ------------------------------------------------------------------ importing
@@ -515,9 +490,6 @@ class ContinuingStudentImportService
                 $result['errors'] = [$this->isUniqueViolation($e) ? 'الطالب مسجل من قبل في النظام.' : 'تعذر حفظ هذا الصف. أعد المحاولة.'];
                 Log::warning('Continuing student import row failed: ' . $e->getMessage(), ['line' => $result['line']]);
                 $rejected[] = $this->publicRow($result);
-            } catch (ContinuingImportException $e) {
-                $result['errors'] = [$e->getMessage()];
-                $rejected[] = $this->publicRow($result);
             }
         }
 
@@ -536,10 +508,6 @@ class ContinuingStudentImportService
         $data['notes'] = $data['notes'] ?: 'أُضيف من استيراد طلاب السنوات السابقة.';
 
         return DB::transaction(function () use ($data, $result, $actor, $year): Student {
-            if ($result['age_exception'] && ! $this->requests->consume($result['age_exception'])) {
-                throw new ContinuingImportException('طلب استثناء العمر المعتمد مستهلك أو لم يعد صالحاً.');
-            }
-
             $temp = new Student($data);
             if ($year) {
                 $temp->setRelation('enrolledAcademicYear', $year);
@@ -793,7 +761,6 @@ class ContinuingStudentImportService
         $year2 = $this->studyYears->firstWhere('level_order', 2)?->name ?? 'السنة الثانية';
         $year3 = $this->studyYears->firstWhere('level_order', 3)?->name ?? 'السنة الثالثة';
 
-        // Birth dates fit the default age rule on the date each student entered the first year.
         // The national ID follows the Libyan layout: gender digit, birth year, then seven digits.
         $ref = $this->admission->referenceDate();
         $birth1 = $ref->copy()->subYears(1 + 16)->month(3)->day(15);
@@ -840,7 +807,7 @@ class ContinuingStudentImportService
             ['5', 'إن كتبت الرقم الوطني أو الهاتف رقماً فقد يحذف Excel الصفر الأول أو يحوّله؛ اجعل خلايا هذه الأعمدة «نص».'],
             ['6', 'يُحفظ الملف بصيغة xlsx أو CSV UTF-8. الحد ' . self::MAX_ROWS . ' طالب في الملف الواحد.'],
             ['7', 'في الشاشة: «فحص الملف» يعرض أخطاء كل سطر دون حفظ شيء. صحّح الأخطاء في الملف ثم افحصه مرة أخرى، ثم «استيراد».'],
-            ['8', 'يُحسب العمر عند دخول الطالب السنة الأولى: لطالب السنة الثانية قبل عام، ولطالب السنة الثالثة قبل عامين، ويُزاد عام للمعيد.'],
+            ['8', 'لا يُطبَّق شرط العمر على طلاب هذا الملف لأنهم مقبولون من قبل. راجع تاريخ الميلاد قبل الاستيراد.'],
             ['', ''],
             ['<b>العمود</b>', '<b>الشرح</b>'],
         ];

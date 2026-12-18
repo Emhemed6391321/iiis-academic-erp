@@ -583,7 +583,7 @@ class StudentController extends Controller
         // If birth date is updated, validate the admission age rules.
         // Study-type and gender changes are governed by the HQ approval workflow, not by this check.
         if ($request->filled('birth_date') && $request->birth_date !== ($student->birth_date ? $student->birth_date->format('Y-m-d') : null)
-            && !$this->admittedByAgeException($student)) {
+            && !$this->isPreviousStudent($student) && !$this->admittedByAgeException($student)) {
             $rules['birth_date'][] = new AdmissionAgeRule(
                 $request->input('study_type', $student->study_type),
                 $request->input('gender', $student->gender),
@@ -2172,6 +2172,12 @@ class StudentController extends Controller
         }
 
         return $found;
+    }
+
+    /** A student past the first year, or one brought over with an old study number, was admitted before: no age rule (decision of 2026-12-18). */
+    private function isPreviousStudent(Student $student): bool
+    {
+        return (int) $student->currentStudyYear?->level_order > 1 || $student->legacyNumbers()->exists();
     }
 
     /**

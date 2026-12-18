@@ -156,7 +156,7 @@ class ContinuingStudentImportTest extends TestCase
     {
         $this->actingAs($this->gm);
         $ref = app(AdmissionRulesService::class)->referenceDate();
-        $tooOld = $ref->copy()->subYears(1 + 25)->format('Y-m-d');
+        $typo = $ref->copy()->subYears(2)->format('Y-m-d');
 
         $rows = [
             $this->validRow(['national_id' => '120090011111']),                                  // 2: good
@@ -164,7 +164,7 @@ class ContinuingStudentImportTest extends TestCase
             $this->validRow(['national_id' => '12345']),                                         // 4: bad national ID
             $this->validRow(['national_id' => '120090033333', 'gender' => 'أنثى']),              // 5: gender against the ID
             $this->validRow(['national_id' => '120090044444', 'branch' => 'فرع غير موجود']),     // 6: unknown branch
-            $this->validRow(['national_id' => '120090055555', 'birth_date' => $tooOld]),         // 7: age rule
+            $this->validRow(['national_id' => '120090055555', 'birth_date' => $typo]),           // 7: mistyped birth date
             $this->validRow(['national_id' => '120090011111']),                                  // 8: repeated in the file
             $this->validRow(['national_id' => '120090066666', 'mother_name' => '']),             // 9: mandatory field
             $this->validRow(['national_id' => '120090077777', 'study_type' => 'مسائي']),         // 10: unknown study type
@@ -181,7 +181,7 @@ class ContinuingStudentImportTest extends TestCase
         $this->assertStringContainsString('12 رقماً', $errors[4]);
         $this->assertStringContainsString('لا يوافق الرقم الوطني', $errors[5]);
         $this->assertStringContainsString('غير موجود', $errors[6]);
-        $this->assertStringContainsString('السنة الأولى، في', $errors[7]);
+        $this->assertStringContainsString('أقل من 10 سنوات', $errors[7]);
         $this->assertStringContainsString('مكرر في الملف', $errors[8]);
         $this->assertStringContainsString('اسم الأم', $errors[9]);
         $this->assertStringContainsString('صفة القيد', $errors[10]);
@@ -221,28 +221,36 @@ class ContinuingStudentImportTest extends TestCase
         $this->assertSame((int) $student->current_study_year_id, (int) StudentEnrollment::query()->where('student_id', $student->id)->value('study_year_id'));
     }
 
-    public function test_a_repeater_age_is_judged_one_year_earlier(): void
-    {
-        $this->actingAs($this->gm);
-        // 19 on the current reference date (above the regular maximum of 18), 18 when he entered the first year last year.
-        $birth = app(AdmissionRulesService::class)->referenceDate()->copy()->subYears(19)->subDay()->format('Y-m-d');
-        $row = $this->validRow(['birth_date' => $birth, 'study_year' => 'السنة الأولى', 'entry_status' => 'معيد']);
-
-        $this->post('/api/v1/continuing-students/check', ['file' => $this->csvUpload([$row])], ['Accept' => 'application/json'])
-            ->assertOk()->assertJsonPath('valid', 1);
-    }
-
-    public function test_the_age_is_judged_on_the_first_year_entry_date(): void
+    public function test_previous_students_are_exempt_from_the_age_rule(): void
     {
         $this->actingAs($this->gm);
         $ref = app(AdmissionRulesService::class)->referenceDate();
-        // 19 on the current reference date (above the regular maximum of 18), 17 when he entered the first year two years ago.
-        $birth = $ref->copy()->subYears(19)->subDay()->format('Y-m-d');
+        $old = $ref->copy()->subYears(30)->format('Y-m-d');
+        $young = $ref->copy()->subYears(13)->format('Y-m-d');
+        $rows = [
+            $this->validRow(['national_id' => '120090011111', 'birth_date' => $old, 'study_year' => 'السنة الأولى', 'entry_status' => 'معيد']),
+            $this->validRow(['national_id' => '120090022222', 'birth_date' => $old]),
+            $this->validRow(['national_id' => '120090033333', 'birth_date' => $young, 'study_year' => 'السنة الثالثة']),
+        ];
 
-        $third = $this->validRow(['national_id' => '1' . substr($birth, 0, 4) . '1234567', 'birth_date' => $birth, 'study_year' => 'السنة الثالثة']);
-        $response = $this->post('/api/v1/continuing-students/check', ['file' => $this->csvUpload([$third])], ['Accept' => 'application/json']);
+        $this->post('/api/v1/continuing-students/import', ['file' => $this->csvUpload($rows)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonCount(3, 'imported');
+    }
 
-        $response->assertOk()->assertJsonPath('valid', 1);
+    public function test_correcting_the_birth_date_of_a_previous_student_skips_the_age_rule(): void
+    {
+        $this->actingAs($this->gm);
+        $this->post('/api/v1/continuing-students/import', ['file' => $this->csvUpload([$this->validRow(['legacy_number' => ''])])], ['Accept' => 'application/json'])->assertOk();
+        $student = Student::withoutGlobalScopes()->where('national_id', $this->validRow()['national_id'])->firstOrFail();
+        $old = app(AdmissionRulesService::class)->referenceDate()->copy()->subYears(30)->format('Y-m-d');
+        $first = StudyYear::where('level_order', 1)->value('id');
+        $send = fn () => $this->putJson("/api/v1/students/{$student->id}", ['birth_date' => $old, 'reason' => 'تصحيح تاريخ الميلاد من شهادة الميلاد'])->json('errors.birth_date');
+
+        $this->assertNull($send());
+
+        // A first-year student without an old number is still checked.
+        Student::withoutGlobalScopes()->whereKey($student->id)->update(['current_study_year_id' => $first, 'birth_date' => '2010-01-01']);
+        $this->assertNotNull($send());
     }
 
     public function test_a_missing_mandatory_column_refuses_the_file_by_name(): void

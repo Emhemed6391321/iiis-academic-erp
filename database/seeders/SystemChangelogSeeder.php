@@ -1055,6 +1055,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-17 12:00:00',
             ],
+            [
+                'version' => '2.23.9',
+                'title' => 'إعفاء الطلاب السابقين من شرط العمر',
+                'description' => 'طلاب السنتين الثانية والثالثة ومعيدو السنة الأولى لا يُطبَّق عليهم شرط العمر عند الاستيراد من ملف، لأنهم مقبولون من قبل. ولا يُطبَّق كذلك عند تصحيح تاريخ ميلاد طالب في السنة الثانية أو الثالثة أو طالب له رقم قيد سابق. ويُرفض تاريخ الميلاد الذي يجعل العمر أقل من 10 سنوات. شرط العمر للطلاب الجدد كما هو.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['الاستيراد', 'القبول'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-18 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
