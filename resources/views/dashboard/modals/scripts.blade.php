@@ -38,6 +38,77 @@
             };
         })();
 
+        // ─── وثائق الخزنة: تُحمَّل على أجزاء مع إعادة محاولة الجزء المنقطع، فلا يقطعها بطء الاتصال ───
+        window.vaultDoc = (() => {
+            const PART = 512 * 1024, TRIES = 5;
+            const isVault = url => typeof url === 'string' && url.includes('/secure-vault/download');
+
+            async function part(url, from, signal) {
+                for (let n = 1; ; n++) {
+                    try {
+                        const res = await fetch(url, { credentials: 'same-origin', signal, headers: { Range: `bytes=${from}-${from + PART - 1}` } });
+                        if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+                            const denied = new Error(res.status === 403 ? 'انتهت صلاحية الرابط أو ليست لديك صلاحية. أعد فتح ملف الطالب ثم حاول مرة أخرى.' : 'تعذر تحميل الوثيقة (' + res.status + ').');
+                            denied.final = true;
+                            throw denied;
+                        }
+                        if (!res.ok) { throw new Error('HTTP ' + res.status); }
+                        return { res, bytes: await res.arrayBuffer() };
+                    } catch (e) {
+                        if (e.final || e.name === 'AbortError') { throw e; }
+                        if (n >= TRIES) { throw new Error('انقطع الاتصال أثناء تحميل الوثيقة. أعد المحاولة.'); }
+                        await new Promise(r => setTimeout(r, 1000 * n));
+                    }
+                }
+            }
+
+            async function load(url, onProgress, signal) {
+                const parts = [];
+                let got = 0, total = Infinity, type = '', name = 'document';
+                while (got < total) {
+                    const { res, bytes } = await part(url, got, signal);
+                    total = res.status === 206 ? Number(res.headers.get('Content-Range').split('/')[1]) : got + bytes.byteLength;
+                    type = res.headers.get('Content-Type') || type;
+                    name = ((res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || name;
+                    parts.push(bytes);
+                    got += bytes.byteLength;
+                    if (onProgress) { onProgress(Math.round(got * 100 / total)); }
+                }
+                return { url: URL.createObjectURL(new Blob(parts, { type })), name };
+            }
+
+            // روابط «تنزيل» و«معاينة»: ملف بعد ملف
+            let queue = Promise.resolve();
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a || !isVault(a.href) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+                e.preventDefault();
+                const href = a.href, tab = a.target === '_blank' ? window.open('', '_blank') : null;
+                const toast = msg => { const app = window.Alpine && window.Alpine.$data(document.documentElement); if (app && app.showToast) { app.showToast(msg); } };
+                if (tab) { tab.document.title = 'جارٍ تحميل الوثيقة...'; }
+                toast('جارٍ تحميل الوثيقة...');
+                queue = queue.then(async () => {
+                    try {
+                        const doc = await load(href, p => { if (tab && !tab.closed) { tab.document.title = 'جارٍ تحميل الوثيقة ' + p + '%'; } });
+                        if (tab) {
+                            tab.location = doc.url;
+                        } else {
+                            const link = document.createElement('a');
+                            link.href = doc.url;
+                            link.download = doc.name;
+                            link.click();
+                        }
+                        setTimeout(() => URL.revokeObjectURL(doc.url), 600000);
+                    } catch (err) {
+                        if (tab) { tab.close(); }
+                        toast(err.message);
+                    }
+                });
+            });
+
+            return { isVault, load };
+        })();
+
         // ─── مسجّل تشخيص المتصفح: يلتقط أخطاء وحدة التحكم وأخطاء JavaScript والطلبات الفاشلة ───
         // يعمل منذ بداية تحميل الصفحة حتى تُرفق سجلاته تلقائياً مع البلاغ عن الخطأ
         (function installDiagnosticsRecorder() {
@@ -1363,7 +1434,9 @@
                         url: '',
                         type: '',
                         isPdf: false,
-                        isImage: false
+                        isImage: false,
+                        progress: 0,
+                        error: ''
                     },
                     tabs: [
                         { id: 'personal',   icon: '👤', label: 'البيانات الشخصية',   count: 0 },
@@ -7429,7 +7502,8 @@ async loadBranchOperations() {
                 },
 
                 // المعاينة تقبل كائن المستند (يحمل file_url الموقّع) أو رابطاً مباشراً، من أي مكان في النظام
-                openDocPreview(target, title) {
+                async openDocPreview(target, title) {
+                    this.closeDocPreview();
                     const doc = (target && typeof target === 'object') ? target : null;
                     const url = doc ? (doc.file_url || this.storageUrl(doc.file_path)) : target;
                     if (!url) {
@@ -7442,7 +7516,9 @@ async loadBranchOperations() {
                     this.studentFile.docPreviewModal = {
                         open: true,
                         title: title || (doc && doc.type_label) || 'معاينة المستند',
-                        url: url,
+                        url: window.vaultDoc.isVault(url) ? '' : url,
+                        progress: 0,
+                        error: '',
                         type: (doc && doc.document_type) || '',
                         isPdf: !isImage,
                         isImage: isImage,
@@ -7450,11 +7526,26 @@ async loadBranchOperations() {
                         formattedSize: (doc && doc.formatted_size) || '—',
                         uploadDate: (doc && doc.created_at) ? String(doc.created_at).slice(0, 10) : '—'
                     };
+                    if (!window.vaultDoc.isVault(url)) { return; }
+                    const modal = this.studentFile.docPreviewModal;
+                    const abort = this.docPreviewAbort = new AbortController();
+                    try {
+                        const file = await window.vaultDoc.load(url, p => { modal.progress = p; }, abort.signal);
+                        if (abort.signal.aborted) { URL.revokeObjectURL(file.url); return; }
+                        modal.fileName = file.name;
+                        modal.url = file.url;
+                    } catch (e) {
+                        if (!abort.signal.aborted) { modal.error = e.message; }
+                    }
                 },
 
                 closeDocPreview() {
-                    if (this.studentFile.docPreviewModal) {
-                        this.studentFile.docPreviewModal.open = false;
+                    if (this.docPreviewAbort) { this.docPreviewAbort.abort(); this.docPreviewAbort = null; } // يوقف تحميل وثيقة أُغلقت نافذتها
+                    const modal = this.studentFile.docPreviewModal;
+                    if (modal) {
+                        if (String(modal.url).startsWith('blob:')) { URL.revokeObjectURL(modal.url); }
+                        modal.url = '';
+                        modal.open = false;
                     }
                 },
 

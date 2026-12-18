@@ -57,8 +57,9 @@ class AppServiceProvider extends ServiceProvider
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('account-admin|' . ($request->user()?->id ?? $request->ip()));
         });
 
-        // Heavy result/rollover/report actions: one bucket each per user.
-        foreach (['results-compute' => 6, 'rollover-advance' => 60, 'reports-export' => 30, 'intisab-confirm' => 20] as $name => $perMinute) {
+        // Heavy result/rollover/report actions: one bucket each per user. vault-download: a file is read in 512 KB parts,
+        // which must not use up the 60 a minute the dashboard has.
+        foreach (['vault-download' => 600, 'results-compute' => 6, 'rollover-advance' => 60, 'reports-export' => 30, 'intisab-confirm' => 20] as $name => $perMinute) {
             \Illuminate\Support\Facades\RateLimiter::for($name, function (\Illuminate\Http\Request $request) use ($name, $perMinute) {
                 return \Illuminate\Cache\RateLimiting\Limit::perMinute($perMinute)->by($name . '|' . ($request->user()?->id ?? $request->ip()))
                     ->response(fn () => response()->json(['message' => 'تجاوزت عدد الطلبات المسموح. أعد المحاولة بعد دقيقة.'], 429));

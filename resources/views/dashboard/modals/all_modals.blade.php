@@ -2423,7 +2423,7 @@
             </div>
 
             <div class="flex items-center gap-2 flex-shrink-0">
-                <a :href="studentFile.docPreviewModal.url" download
+                <a x-show="studentFile.docPreviewModal.url" :href="studentFile.docPreviewModal.url" :download="studentFile.docPreviewModal.fileName || ''"
                     class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1 transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -2431,7 +2431,7 @@
                     </svg>
                     <span>تنزيل</span>
                 </a>
-                <button @click="window.open(studentFile.docPreviewModal.url, '_blank')"
+                <button x-show="studentFile.docPreviewModal.url" @click="window.open(studentFile.docPreviewModal.url, '_blank')"
                     class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white flex items-center gap-1 transition shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -2450,12 +2450,15 @@
         <div class="flex-1 p-4 md:p-6 overflow-y-auto max-h-[70vh] flex items-center justify-center"
             :class="darkMode ? 'bg-slate-950/60' : 'bg-slate-100/40'">
 
-            <template x-if="studentFile.docPreviewModal.isPdf">
+            <div x-show="!studentFile.docPreviewModal.url" role="status" class="text-sm font-bold"
+                x-text="studentFile.docPreviewModal.error || ('جارٍ تحميل الوثيقة ' + (studentFile.docPreviewModal.progress || 0) + '%')"></div>
+
+            <template x-if="studentFile.docPreviewModal.url && studentFile.docPreviewModal.isPdf">
                 <iframe :src="studentFile.docPreviewModal.url"
                     class="w-full h-[65vh] rounded-[16px] border border-slate-300 dark:border-slate-800 shadow-inner bg-white"></iframe>
             </template>
 
-            <template x-if="!studentFile.docPreviewModal.isPdf">
+            <template x-if="studentFile.docPreviewModal.url && !studentFile.docPreviewModal.isPdf">
                 <div class="max-w-full max-h-[65vh] flex items-center justify-center">
                     <img :src="studentFile.docPreviewModal.url" :alt="studentFile.docPreviewModal.title"
                         class="max-w-full max-h-[65vh] object-contain rounded-[16px] shadow-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1">
