@@ -6,9 +6,8 @@
 <head>
 <meta charset="UTF-8">
 <title>{{ $p['doc']['title'] }} {{ $p['doc']['serial'] }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+{{-- absolute: an issued document is opened from a blob: address, where a relative link does not resolve --}}
+<link href="{{ asset('css/fonts.css') }}" rel="stylesheet">
 <style>
     @page { size: A4; margin: 0; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }

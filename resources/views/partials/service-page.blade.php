@@ -1,8 +1,7 @@
 {{-- Shared look of the studies-and-exams service pages (client request 2026-11-10): the system's colours and font, a modern
      card/table style, and an "inside the dashboard" mode when the page is shown in the dashboard frame. Included last in <head>,
      so it refines each page's own styles; plain selectors keep a page's specific classes (cell states, badges) in charge. --}}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="/css/fonts.css" rel="stylesheet">
 @include('partials.page-state')
 <style data-service-page>
     body { font-family: 'IBM Plex Sans Arabic', Cairo, Tahoma, Arial, sans-serif; background: #f6f7fb; color: #0f172a; }

@@ -877,7 +877,7 @@ class RowValidator
         return $out;
     }
 
-    /** W_MISSING_SUBJECTS: the subjects the year's pack expects for the level versus those the person has marks for. */
+    /** W_MISSING_SUBJECTS / W_EXTRA_SUBJECTS (FR-007): the subjects the year's pack expects for the level versus those the person has marks for. */
     private function missingSubjects(array &$items): void
     {
         $groups = [];
@@ -901,7 +901,7 @@ class RowValidator
             $groups[$y . '|' . $l]['level'] = (int) $l;
             $groups[$y . '|' . $l]['first'] = $groups[$y . '|' . $l]['first'] ?? $i;
             if ($subject !== null) {
-                $groups[$y . '|' . $l]['have'][(int) $subject] = true;
+                $groups[$y . '|' . $l]['have'][(int) $subject] = $code !== '' ? $code : $name;
             }
             $groups[$y . '|' . $l]['rows'][] = $i;
         }
@@ -922,9 +922,13 @@ class RowValidator
                     $expected[$rule->subjectId] = $rule->name;
                 }
             }
+            [$y, $l] = explode('|', $label);
+            $extra = array_diff_key($g['have'] ?? [], $expected);
+            if ($expected !== [] && $extra !== []) {
+                $this->add($items[$g['first']], 'W_EXTRA_SUBJECTS', 'subject_code', null, count($extra) . " مقرراً ليس في حزمة قواعد المستوى {$l} في العام {$y}-" . ($y + 1) . ' (لا يُفحص سقف درجته): ' . implode('، ', array_slice(array_values($extra), 0, 5)) . (count($extra) > 5 ? ' ...' : ''));
+            }
             $missing = array_diff_key($expected, $g['have'] ?? []);
             if ($expected !== [] && $missing !== []) {
-                [$y, $l] = explode('|', $label);
                 $this->add($items[$g['first']], 'W_MISSING_SUBJECTS', 'subject_code', null, 'ينقص ' . count($missing) . ' من ' . count($expected) . " مقرراً متوقعاً للمستوى {$l} في العام {$y}-" . ($y + 1) . ': ' . implode('، ', array_slice(array_values($missing), 0, 5)) . (count($missing) > 5 ? ' ...' : ''));
             }
         }

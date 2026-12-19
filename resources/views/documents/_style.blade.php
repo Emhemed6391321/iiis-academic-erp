@@ -1,8 +1,7 @@
 {{-- Shared look of the official documents and the operational sheets: IBM Plex Sans Arabic, sky-blue accents, numbers left to right.
      Tables only (no flex/grid) so mPDF and the browser print the same page. --}}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+{{-- absolute: an issued document is opened from a blob: address, where a relative link does not resolve --}}
+<link href="{{ asset('css/fonts.css') }}" rel="stylesheet">
 <style>
     @page { size: A4; margin: 12mm 15mm; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

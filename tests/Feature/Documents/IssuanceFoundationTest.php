@@ -50,6 +50,7 @@ class IssuanceFoundationTest extends DocumentsTestCase
         $snapshot = DB::table('issued_document_snapshots')->where('issued_document_id', $doc->id)->first();
         $this->assertNotNull($snapshot);
         $this->assertSame('html', $snapshot->renderer);
+        $this->assertNull($snapshot->rule_set_version_id, 'a document that prints no marks archives no rule version');
         $this->assertSame(hash('sha256', $snapshot->payload), $snapshot->payload_sha256);
         $this->assertStringContainsString($doc->serial_label, $snapshot->payload);
 

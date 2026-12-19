@@ -67,6 +67,23 @@ class RolloverGateMovementTest extends RolloverTestCase
         $this->assertSame($this->branchA->id, (int) DB::table('students')->where('id', $id)->value('branch_id'), 'nothing moved');
     }
 
+    public function test_a_transfer_opened_before_the_year_turned_is_not_completed_before_the_rollover(): void
+    {
+        ['promoted' => $promoted] = $this->cohortWorld();
+        $workflow = app(\App\Services\StudentTransferWorkflow::class);
+        $transfer = $workflow->initiateTransfer($this->student($promoted->student_id), $this->branchB->id, 'انتقال الطالب', $this->mover());
+        DB::table('student_transfers')->where('id', $transfer->id)->update(['transfer_stage' => $workflow::STAGE_DESTINATION_ACCEPTED]);
+        $this->newYearBegins();
+
+        try {
+            $workflow->approveHQFinal($transfer->fresh(), 'اعتماد نهائي', $this->userWithPermissions(['students.transfer'], null, 'GLOBAL_SCOPE'));
+            $this->fail('the final approval moved a student whose record is not rolled over');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertSame('لا يمكن إجراء حركة على الطالب قبل اكتمال ترحيل قيده من العام السابق.', $e->getMessage());
+        }
+        $this->assertSame($this->branchA->id, (int) DB::table('students')->where('id', $promoted->student_id)->value('branch_id'), 'nothing moved');
+    }
+
     public function test_editing_other_data_is_not_a_movement(): void
     {
         ['promoted' => $promoted] = $this->cohortWorld();

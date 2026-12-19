@@ -7,6 +7,7 @@ use App\Models\Import\ImportBatch;
 use App\Services\Import\BatchPresenter;
 use App\Services\Import\BatchRollbackService;
 use App\Services\Import\ErrorReportBuilder;
+use App\Services\Import\ImportAuditor;
 use App\Services\Import\ImportException;
 use App\Services\Import\ImportExecutor;
 use App\Services\Import\ImportLockTakenException;
@@ -16,6 +17,7 @@ use App\Services\Import\ValidationCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -201,6 +203,19 @@ class BatchController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $report->fileName($batch, 'xlsx') . '"',
             'Cache-Control' => 'no-store',
         ]);
+    }
+
+    /** FR-038: the file exactly as it was uploaded. It holds personal data, so every download is audited. */
+    public function original(ImportAuditor $auditor, int $id): Response
+    {
+        $batch = $this->find($id);
+        $path = (string) $batch->original_file_path;
+        if ($path === '' || ! Storage::disk('local')->exists($path)) {
+            throw new ImportException('ORIGINAL_MISSING', 'الملف الأصلي لهذه الدفعة غير موجود في التخزين.', 404);
+        }
+        $auditor->batchEvent('IMPORT_ORIGINAL_DOWNLOADED', $batch, ['file_name' => $batch->original_file_name, 'sha256' => $batch->file_sha256]);
+
+        return Storage::disk('local')->download($path, $batch->public_no . '.' . pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'no-store']);
     }
 
     private function find(int $id): ImportBatch

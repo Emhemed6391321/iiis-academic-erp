@@ -27,6 +27,7 @@ class PassFormVariantsTest extends PassFormTestCase
         $this->assertCount(12, $p['rows']);
         $this->assertContains('coursework', $p['columns']);
         $this->assertSame('TPF-2026-00001', $doc->serial_label);
+        $this->assertSame(1, (int) \Illuminate\Support\Facades\DB::table('issued_document_snapshots')->where('issued_document_id', $doc->id)->value('rule_set_version_id'), 'FR-019: the rule version of the result is archived');
         $this->assertSame('71.25', $p['totals']['percentage']);
         $this->assertSame('847.30', $p['totals']['mark']);
         $this->assertSame('1200.00', $p['totals']['max']);

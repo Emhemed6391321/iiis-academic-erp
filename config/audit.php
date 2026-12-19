@@ -199,6 +199,7 @@ return [
         'ACADEMIC_YEAR_GRADE_SYSTEM_SET',
         // feature 007 (historical import), tasks T004. Granularity: one entry per import CHUNK (client decision C-1).
         'IMPORT_UPLOADED',
+        'IMPORT_ORIGINAL_DOWNLOADED',
         'IMPORT_VALIDATED',
         'IMPORT_CODE_CHANGED',
         'IMPORT_APPROVED',

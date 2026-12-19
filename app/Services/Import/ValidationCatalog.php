@@ -37,6 +37,7 @@ final class ValidationCatalog
         'W_LEGACY_FORMAT' => ['warning', 'صيغة الرقم القديم'],
         'W_NO_RULESET' => ['warning', 'لا قواعد منشورة للعام'],
         'W_MISSING_SUBJECTS' => ['warning', 'مقررات ناقصة'],
+        'W_EXTRA_SUBJECTS' => ['warning', 'مقررات خارج حزمة القواعد'],
         'W_NAME_DATE_MATCH' => ['warning', 'تطابق مقارب بالاسم والميلاد'],
         'W_DUP_FILE' => ['warning', 'ملف مكرر'],
         'W_ABSENCE_FLAG' => ['warning', 'رمز غياب للمراجعة'],

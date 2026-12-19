@@ -255,6 +255,26 @@ class ValidationCodesTest extends AcademicTestCase
         $this->assertStringContainsString('من ' . count($expected), $missing, 'the expected subject count comes from the year pack, not from code');
     }
 
+    public function test_a_mark_for_a_subject_outside_the_level_pack_raises_one_notice(): void
+    {
+        $y2018 = $this->importYearId('2018-2019');
+        $this->actingAs($this->superAdmin());
+        $this->publishRulesFor($y2018);
+        $snap = app(RuleSetResolver::class)->effectiveFor($y2018);
+        $own = array_column($snap->subjectRules(1, 'REGULAR'), 'officialCode', 'subjectId') + array_column($snap->subjectRules(1, 'INTISAB'), 'officialCode', 'subjectId');
+        $foreign = array_values(array_diff_key(array_column($snap->subjectRules(2, 'REGULAR'), 'officialCode', 'subjectId'), $own));
+        $this->assertNotEmpty($foreign, 'level 2 has a subject that level 1 does not');
+        $this->liveEnrollment($this->s1, '2018-2019');
+
+        $m = fn (string $code) => ['student_key' => '219800000001', 'academic_year' => '2018-2019', 'study_level' => '1', 'subject_code' => $code, 'term' => 'S1', 'round' => '1',
+            'coursework_mark' => '1', 'exam_mark' => '1', 'absence_flag' => '0'];
+        $id = $this->uploadRows('marks', [$m((string) reset($own)), $m((string) $foreign[0])])->assertStatus(201)->json('data.id');
+        $this->validateBatch($id);
+
+        $this->assertSame(1, $this->issueCodes($id)['W_EXTRA_SUBJECTS'] ?? 0, 'FR-007: one notice for the person/year/level group');
+        $this->assertStringContainsString((string) $foreign[0], DB::table('import_issues')->where('import_batch_id', $id)->where('code', 'W_EXTRA_SUBJECTS')->value('message_ar'));
+    }
+
     public function test_a_mark_above_the_maximum_is_not_judged_when_the_year_has_no_published_pack(): void
     {
         $this->liveEnrollment($this->s1, '2019-2020');

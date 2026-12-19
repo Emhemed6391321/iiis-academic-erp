@@ -15,7 +15,7 @@ window.reportsScreen = function (boot) {
         'lists.exceptional-year': ['year', 'branch', 'level', 'type'],
         'lists.failed-subjects': ['year', 'branch', 'level', 'round', 'type', 'student'],
         'lists.exhausted-years': ['year', 'branch', 'level', 'type'],
-        'grade-bands': ['year', 'branch', 'type', 'prelim'],
+        'grade-bands': ['year', 'branch', 'level', 'round', 'type', 'prelim'],
         'top-students': ['year', 'branch', 'type'],
         'admin.absence': ['year', 'branch', 'level', 'round', 'subject', 'names'],
         'admin.zeros': ['year', 'branch', 'level', 'round', 'subject'],

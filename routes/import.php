@@ -41,6 +41,7 @@ Route::prefix('import')
         Route::get('/batches/{id}/rows', [BatchController::class, 'rows'])->whereNumber('id')->middleware('permission:import.view');
         Route::post('/batches/{id}/run-slice', [BatchController::class, 'runSlice'])->whereNumber('id')->middleware('permission:import.execute');
         Route::get('/batches/{id}/issues/report', [BatchController::class, 'issuesReport'])->whereNumber('id')->middleware('permission:import.view');
+        Route::get('/batches/{id}/original', [BatchController::class, 'original'])->whereNumber('id')->middleware('permission:import.view');
         Route::post('/batches/{id}/resubmit', [BatchController::class, 'resubmit'])->whereNumber('id')->middleware('permission:import.upload');
         Route::get('/batches/{id}/matches', [ReviewController::class, 'matchesList'])->whereNumber('id')->middleware('permission:import.matches.resolve');
         Route::post('/batches/{id}/matches/{row}/resolve', [ReviewController::class, 'resolve'])->whereNumber('id')->whereNumber('row')->middleware('permission:import.matches.resolve');

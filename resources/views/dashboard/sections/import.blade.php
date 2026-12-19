@@ -104,6 +104,8 @@
                             <div class="p-3 rounded-xl border"><div class="text-slate-500 font-bold">الدفعة الأم</div><div class="text-lg font-black" x-text="batchDetail.parent_public_no || '—'"></div></div>
                         </div>
 
+                        <div><a :href="originalUrl()" data-import-original class="inline-block px-4 py-2 rounded-xl border text-xs font-bold">تنزيل الملف الأصلي</a></div>
+
                         <div x-show="batchDetail.awaiting_run && !batchDetail.too_large_for_http" class="flex flex-wrap items-center gap-3">
                             <button type="button" @click="runSlices()" :disabled="runningSlices || !hasPermission('import.execute')" data-import-run class="px-5 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">متابعة التحقق من الدفعة</button>
                             <span x-show="runningSlices" class="text-xs font-bold text-slate-500">جارٍ التحقق، لا تغلق الصفحة...</span>
@@ -179,7 +181,7 @@
                             <div x-show="summary && summary.years && summary.years.length" data-import-result-modes class="space-y-1">
                                 <p class="font-black">نتيجة كل عام</p>
                                 <p class="text-slate-500 font-bold">الرسمية: النتيجة المسجلة في الملف، مع نتيجة محسوبة للمقارنة. المحسوبة: يحسبها النظام بقواعد العام المنشورة.</p>
-                                <template x-for="y in summary.years" :key="y">
+                                <template x-for="y in ((summary && summary.years) || [])" :key="y">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="font-bold" x-text="y"></span>
                                         <select x-model="resultModes[y]" class="px-2 py-1 rounded-lg border text-[11px]"><option value="official_with_parallel">رسمية مع مقارنة</option><option value="computed">محسوبة</option></select>

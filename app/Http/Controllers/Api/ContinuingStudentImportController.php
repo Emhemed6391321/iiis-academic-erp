@@ -55,7 +55,7 @@ class ContinuingStudentImportController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
-        set_time_limit(300); // a 2,000-row file takes several seconds; the default 30 s could cut it
+        $this->allowLongRun(); // a 2,000-row file takes several seconds; the default 30 s could cut it
         $result = $this->service->check($rows);
 
         return response()->json([
@@ -82,7 +82,7 @@ class ContinuingStudentImportController extends Controller
         }
 
         $user = Auth::user();
-        set_time_limit(300); // 1,837 rows took 18 s locally; each row is its own transaction, so a cut-off loses no row
+        $this->allowLongRun(); // 1,837 rows took 18 s locally; each row is its own transaction, so a cut-off loses no row
         $result = $this->service->import($rows, $user);
         $count = count($result['imported']);
 
@@ -108,6 +108,15 @@ class ContinuingStudentImportController extends Controller
             'imported' => $result['imported'],
             'rejected' => $result['rejected'],
         ], $count > 0 ? 200 : 422);
+    }
+
+    /** Only raises a finite limit: on an unlimited one (CLI, tests) set_time_limit() would start a clock for the whole process. */
+    private function allowLongRun(): void
+    {
+        $limit = (int) ini_get('max_execution_time');
+        if ($limit !== 0 && $limit < 300) {
+            set_time_limit(300);
+        }
     }
 
     private function file(Request $request): \Illuminate\Http\UploadedFile

@@ -82,7 +82,7 @@ description: "Task list for 003-academic-structure-rules (v2.8.0)"
 ### Implementation
 - [x] T037 [US1] Migration `2026_11_20_000002_extend_academic_years_with_lifecycle_and_labels.php` (`lifecycle`, `label_gregorian` unique nullable, `label_hijri`, `label_hijri_is_proposed`, `is_historical`; backfill per conversion table via UPDATE on NEW columns only; review items).
 - [x] T038 [US1] Data files `database/data/academic/years.php`, `hijri_labels.php` + migration `2026_11_20_000003_seed_historical_academic_years.php` (insert-if-missing by `label_gregorian`/`code`).
-- [ ] T039 [US1] `app/Models/AcademicYear.php`: `lifecycle` constants, `scopeSelectable()` (excludes `is_historical` CLOSED from pickers), label validation (two consecutive years), `current()` reads unified state.
+- [x] T039 [US1] `app/Models/AcademicYear.php`: `lifecycle` constants, `scopeSelectable()` (excludes `is_historical` CLOSED from pickers), label validation (two consecutive years), `current()` reads unified state.
 - [x] T040 [US1] `app/Services/Academic/AcademicYearLifecycleService.php` (sole writer of year state + mirror, IMMEDIATE short tx, consults `app/Contracts/Academic/YearCloseGuard.php` with `NullYearCloseGuard` default binding in a service provider).
 - [x] T041 [US1] Refactor `app/Http/Controllers/Api/SettingsController.php` year methods (create/activate/lock/update) to call the service; remove swallowed audit `catch`.
 - [x] T042 [US1] Inventory pass (risk R-7): grep every query that fills year pickers (`AcademicYear::all()` etc.), switch to `selectable()`; record the list in `specs/003-academic-structure-rules/checklists/year-selector-inventory.md`; add a regression assertion in `AcademicYearEndpointsTest`.

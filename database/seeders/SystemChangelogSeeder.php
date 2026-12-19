@@ -1107,6 +1107,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-21 12:00:00',
             ],
+            [
+                'version' => '2.24.0',
+                'title' => 'إكمال قسم الدراسة والامتحانات: الخط المحلي للوثائق وتنزيل ملف الاستيراد الأصلي',
+                'description' => 'الوثائق الرسمية وكشوف الرصد المطبوعة وصفحات التحقق والاستعلام تحمّل خطها من المنظومة نفسها، فتُطبع بالخط الصحيح بلا اتصال بموقع خارجي. تُحفظ مع كل وثيقة تطبع درجات نسخة القواعد التي حُسبت بها. في استيراد السجلات التاريخية: زر «تنزيل الملف الأصلي» في تفاصيل الدفعة مع تسجيل كل تنزيل في التدقيق، وتحذير جديد لدرجة مقرر ليس في قواعد مرحلة الطالب. تقرير توزيع التقديرات يُرشَّح بالمرحلة والدور. طلب النقل الذي بدأ قبل العام الجديد لا يُعتمد نهائياً قبل ترحيل قيد الطالب.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents', 'historical_import', 'reports', 'students'],
+                'tags' => ['الوثائق الرسمية', 'استيراد السجلات', 'التقارير', 'النقل'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-22 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

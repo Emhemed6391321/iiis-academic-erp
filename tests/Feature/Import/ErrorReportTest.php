@@ -110,6 +110,17 @@ class ErrorReportTest extends AcademicTestCase
         $this->assertCount(121, array_filter(explode("\n", trim($body))), 'header + 120 findings');
     }
 
+    public function test_the_original_file_downloads_unchanged_and_the_download_is_audited(): void
+    {
+        [$id] = $this->validatedBatch();
+        $batch = ImportBatch::findOrFail($id);
+
+        $r = $this->actingAs($this->itUser())->get("/api/v1/import/batches/{$id}/original")->assertOk();
+        $this->assertSame($batch->file_sha256, hash('sha256', $r->streamedContent()), 'FR-038: the bytes that were uploaded');
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('system_audit_trails')->where('event_type', 'IMPORT_ORIGINAL_DOWNLOADED')->count());
+        $this->actingAs($this->userWithRole('branch_manager', $this->branchA))->get("/api/v1/import/batches/{$id}/original")->assertStatus(403);
+    }
+
     public function test_the_report_needs_the_view_permission(): void
     {
         [$id] = $this->validatedBatch();

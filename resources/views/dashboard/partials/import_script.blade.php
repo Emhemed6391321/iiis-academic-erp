@@ -276,6 +276,7 @@
                 await this.loadBatches();
             },
             reportUrl() { return this.batchDetail ? BASE + '/batches/' + this.batchDetail.id + '/issues/report' : '#'; },
+            originalUrl() { return this.batchDetail ? BASE + '/batches/' + this.batchDetail.id + '/original' : '#'; },
             async copyCommand() {
                 try { await navigator.clipboard.writeText(this.batchDetail.artisan_command); this.importOk('نُسخ الأمر.'); } catch (e) { this.importError = 'تعذّر النسخ، انسخ الأمر يدوياً.'; }
             },

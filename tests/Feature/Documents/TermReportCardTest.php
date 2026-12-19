@@ -146,6 +146,7 @@ class TermReportCardTest extends MarksTestCase
         [$doc, $bytes, $payload] = $this->issue($e);
 
         $this->assertStringStartsWith('SRC-', (string) $doc->serial_label);
+        $this->assertSame(app(\App\Services\Academic\RuleSetResolver::class)->effectiveVersion((int) $e->academic_year_id)->id, (int) \Illuminate\Support\Facades\DB::table('issued_document_snapshots')->where('issued_document_id', $doc->id)->value('rule_set_version_id'), 'FR-019: a term card archives the pack it was computed with');
         $this->assertNull($doc->term);
         $this->assertNull($doc->round);
         $this->assertNull($doc->result_label);

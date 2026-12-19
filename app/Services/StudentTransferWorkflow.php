@@ -214,6 +214,16 @@ class StudentTransferWorkflow
             throw new \Illuminate\Auth\Access\AuthorizationException('غير مصرح: الاعتماد النهائي وتحديث تبعية الطالب محصور في الإدارة المركزية العامة.');
         }
 
+        // FR-036: the request may have been opened before the year turned; the move itself waits for the rollover like a new transfer does
+        $pending = Student::withoutGlobalScope(BranchScope::class)->find($transfer->student_id);
+        if ($pending) {
+            try {
+                app(\App\Services\Rollover\RolloverGate::class)->assertStudentMovable($pending, $hqAdmin);
+            } catch (\App\Exceptions\Results\ResultsException $e) {
+                throw ValidationException::withMessages(['student' => $e->getMessage()]);
+            }
+        }
+
         return DB::transaction(function () use ($transfer, $hqNotes, $hqAdmin) {
             $now = Carbon::now();
 

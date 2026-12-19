@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Contracts\Results\ResultsReadModel;
 use App\Models\AcademicYear;
 use App\Models\DocumentType;
 use App\Models\IssuedDocument;
@@ -10,9 +11,11 @@ use App\Models\IssuedDocumentSnapshot;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\User;
+use App\Services\Academic\RuleSetResolver;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
+use App\Services\Documents\Payloads\TermReportCard;
 use App\Services\Documents\Renderers\DocumentRendererResolver;
 use App\Services\Qr\LocalQrService;
 use Carbon\Carbon;
@@ -38,6 +41,8 @@ class DocumentIssuanceService
         private readonly LocalQrService $qr,
         private readonly AuditLedger $audit,
         private readonly VerificationService $verification,
+        private readonly ResultsReadModel $results,
+        private readonly RuleSetResolver $rules,
     ) {}
 
     /**
@@ -104,6 +109,7 @@ class DocumentIssuanceService
             $rendered = $this->renderers->resolve()->render($type->template_view, $payload, (array) $gate->template->config);
             $path = $this->archive->write($serialYear, $type->code, $document->serial_label, $rendered->ext, $rendered->bytes);
             $fileSha = $rendered->sha256();
+            $ruleVersionId = $this->ruleVersionId($type, $enrollment, $gate->round);
 
             $stored = $payload;
             unset($stored['doc']['qr_svg']); // derivable from the uuid; the archive file carries the rendered QR
@@ -111,7 +117,7 @@ class DocumentIssuanceService
             $snapshotSha = hash('sha256', $snapshotJson);
             $signature = hash_hmac('sha256', implode('|', [$document->document_uuid, $type->code, $document->serial_label, $fileSha, $snapshotSha]), $key);
 
-            DB::transaction(function () use ($document, $type, $gate, $payload, $actor, $student, $snapshotJson, $snapshotSha, $rendered, $path, $fileSha, $signature, $supersedes, $reason): void {
+            DB::transaction(function () use ($document, $type, $gate, $payload, $actor, $student, $snapshotJson, $snapshotSha, $rendered, $path, $fileSha, $signature, $supersedes, $reason, $ruleVersionId): void {
                 IssuedDocumentSnapshot::create([
                     'issued_document_id' => $document->id,
                     'payload' => $snapshotJson,
@@ -119,6 +125,7 @@ class DocumentIssuanceService
                     'template_id' => $gate->template->id,
                     'template_version' => $gate->template->version,
                     'template_config' => $gate->template->config,
+                    'rule_set_version_id' => $ruleVersionId,
                     'renderer' => $rendered->renderer,
                     'renderer_version' => $rendered->version,
                     'payload_sha256' => $snapshotSha,
@@ -308,6 +315,24 @@ class DocumentIssuanceService
     }
 
     /** What the public verification page shows as the result: the general result and the grade band, as printed on the form. */
+    /**
+     * FR-019: the rule pack that produced the printed figures. A result document carries the version stored with its result;
+     * a term card is computed at issue time by the year's effective pack; a document that prints no marks has none.
+     */
+    private function ruleVersionId(DocumentType $type, ?StudentEnrollment $enrollment, ?string $round): ?int
+    {
+        if ($enrollment === null) {
+            return null;
+        }
+        if (isset(TermReportCard::TERMS[$type->code])) {
+            return $this->rules->effectiveVersion((int) $enrollment->academic_year_id)?->id;
+        }
+
+        return $type->requires_results_approval
+            ? $this->results->forDocument((int) $enrollment->id, (string) $round)->ruleSetVersionId
+            : null;
+    }
+
     private function resultLabel(array $payload): ?string
     {
         $result = (string) ($payload['totals']['result'] ?? '');

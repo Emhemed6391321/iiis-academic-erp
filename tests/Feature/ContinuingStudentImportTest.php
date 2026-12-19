@@ -113,6 +113,7 @@ class ContinuingStudentImportTest extends TestCase
 
         $response->assertOk()->assertJsonPath('total', 2)->assertJsonPath('valid', 2)->assertJsonPath('invalid', 0);
         $this->assertSame($before, Student::withoutGlobalScopes()->count());
+        $this->assertSame('0', ini_get('max_execution_time'), 'an unlimited run (CLI, tests) must not get a 300 s clock');
     }
 
     public function test_import_enrolls_the_students_with_number_yearly_row_and_old_number(): void
