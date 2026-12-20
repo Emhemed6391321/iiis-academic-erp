@@ -82,7 +82,7 @@ class ImportPerfSeed extends Command
             } elseif ($i % $fuzzyEvery === 2 && $firstExisting !== null) {
                 $kind = 'fuzzy';
                 // same person on paper (name + birth date of an existing student) under a different identity
-                $twin = $existingRows[array_rand($existingRows)];
+                $twin = $existingRows === [] ? $firstExisting : $existingRows[array_rand($existingRows)]; // empty right after a flush
                 foreach (['first_name', 'father_name', 'grandfather_name', 'family_name', 'birth_date'] as $k) {
                     $row[$k] = $twin[$k];
                 }

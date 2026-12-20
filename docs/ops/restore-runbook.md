@@ -16,7 +16,9 @@ When to use: `deploy.ps1` printed "DEPLOY FAILED ... Service NOT restarted" at s
 9. Clear caches and start: `artisan view:clear route:clear cache:clear config:clear`, `systemctl start iiis-erp.service`.
 10. Smoke test: log in, open a student file, `artisan migrate:status`. Fix the failing migration locally, then deploy again.
 
-Expected time: under 15 minutes. Drill (T039) not yet executed - record the measured time here after the first drill.
+Expected time: under 15 minutes.
+
+Local drill, 2026-12-19, on a copy of the live database (20 MB): a snapshot was taken with `iiis:predeploy-backup --db-only`, the copy was damaged on purpose (half the marks deleted, a table dropped, a stray column added), then steps 2 to 5, 9 (caches) and 10 (migration status, row counts, `audit:verify-chain`) were followed. All rows came back, the audit chain was intact, 17 seconds in total. Not covered: stopping and starting the service, returning the code, composer, file ownership, vault files and logging in. The drill on a server (T039) is still open.
 
 ## Rollback of the 2.6.0 safety foundation itself
 
