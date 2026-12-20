@@ -114,7 +114,8 @@ class StagingPipeline
             $q = DB::table('import_rows')->where('import_batch_id', $batch->id)->where('status', 'valid')->whereNotNull('identity_key');
             if ($cursor > 0) {
                 $last = DB::table('import_rows')->where('id', $cursor)->first(['id', 'identity_key']);
-                $q->where(fn ($w) => $w->where('identity_key', '>', $last->identity_key)->orWhere(fn ($x) => $x->where('identity_key', $last->identity_key)->where('id', '>', $last->id)));
+                $q->where('identity_key', '>=', $last->identity_key) // lets the index start at the cursor
+                    ->where(fn ($w) => $w->where('identity_key', '>', $last->identity_key)->orWhere(fn ($x) => $x->where('identity_key', $last->identity_key)->where('id', '>', $last->id)));
             }
             $rows = $q->orderBy('identity_key')->orderBy('id')->limit($chunk)->get()->all();
             if (count($rows) === $chunk) { // never cut a person's rows in half

@@ -295,14 +295,19 @@ class RowValidator
             }
         }
         $other = ['validated', 'needs_review', 'approved', 'executing', 'executed'];
+        // batches are filtered here, not by a join: with a join SQLite walks every row of the other batches instead of the identity index
+        $otherIds = DB::table('import_batches')->where('id', '!=', $batch->id)->whereIn('status', $other)->pluck('id', 'id')->all();
         foreach (array_chunk(array_keys($keys), $batchSize) as $part) {
-            foreach (DB::table('import_rows as r')->join('import_batches as b', 'b.id', '=', 'r.import_batch_id')->where('b.id', '!=', $batch->id)
-                ->whereIn('b.status', $other)->where('r.row_type', 'student')->whereIn('r.identity_key', $part)->pluck('r.identity_key') as $k) {
-                $this->stagedPeople[$k] = true;
+            foreach (DB::table('import_rows')->where('row_type', 'student')->whereIn('identity_key', $part)->get(['identity_key', 'import_batch_id']) as $r) {
+                if (isset($otherIds[$r->import_batch_id])) {
+                    $this->stagedPeople[$r->identity_key] = true;
+                }
             }
             if ($type === 'marks') {
-                foreach (DB::table('import_rows as r')->join('import_batches as b', 'b.id', '=', 'r.import_batch_id')->where('b.id', '!=', $batch->id)
-                    ->whereIn('b.status', $other)->where('r.row_type', 'enrollment')->whereIn('r.identity_key', $part)->get(['r.identity_key', 'r.raw_json']) as $r) {
+                foreach (DB::table('import_rows')->where('row_type', 'enrollment')->whereIn('identity_key', $part)->get(['identity_key', 'import_batch_id', 'raw_json']) as $r) {
+                    if (! isset($otherIds[$r->import_batch_id])) {
+                        continue;
+                    }
                     $year = $this->parseYear((string) (json_decode($r->raw_json, true)['academic_year'] ?? ''));
                     if ($year !== null) {
                         $this->stagedEnrollments[$r->identity_key . '|' . $year] = true;

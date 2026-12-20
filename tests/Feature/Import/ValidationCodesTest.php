@@ -133,6 +133,31 @@ class ValidationCodesTest extends AcademicTestCase
         $this->assertStringContainsString('12', $issue->message_ar, 'the reason names the expected length');
     }
 
+    /** A person (or an enrollment) that exists only in ANOTHER batch counts while that batch may still be executed, and stops counting once it is rejected. */
+    public function test_people_and_enrollments_staged_in_another_batch(): void
+    {
+        $key = '219800000077';
+        $codes = function (string $type, array $row): array {
+            $id = $this->uploadRows($type, [$row])->assertStatus(201)->json('data.id');
+            $this->validateBatch($id);
+
+            return [$id, $this->codesByRow($id)[2] ?? []];
+        };
+        $enrollment = ['student_key' => $key, 'academic_year' => '2018-2019', 'study_level' => '1', 'branch_code' => '201', 'enrollment_type_code' => '1', 'annual_status' => 'ENROLLED'];
+        $mark = ['student_key' => $key, 'academic_year' => '2018-2019', 'study_level' => '1', 'subject_code' => '9999', 'term' => 'S1', 'round' => '1', 'coursework_mark' => '1', 'exam_mark' => '1', 'absence_flag' => '0'];
+
+        $this->assertContains('E_ENROLLMENT_MISSING', $codes('enrollments', ['academic_year' => '2019-2020'] + $enrollment)[1]);
+        [$students] = $codes('students', $this->student(['identity_national_id' => $key]));
+        [$enrollments, $found] = $codes('enrollments', $enrollment);
+        $this->assertNotContains('E_ENROLLMENT_MISSING', $found);
+        $this->assertNotContains('E_ENROLLMENT_MISSING', $codes('marks', $mark)[1]);
+
+        DB::table('import_batches')->where('id', $enrollments)->update(['status' => 'rejected']);
+        $this->assertContains('E_ENROLLMENT_MISSING', $codes('marks', ['exam_mark' => '2'] + $mark)[1]);
+        DB::table('import_batches')->where('id', $students)->update(['status' => 'rejected']);
+        $this->assertContains('E_ENROLLMENT_MISSING', $codes('enrollments', ['study_level' => '2'] + $enrollment)[1]);
+    }
+
     public function test_enrollment_file_codes(): void
     {
         foreach (['219800000009' => '300000009', '219800000010' => '300000010'] as $national => $legacy) {

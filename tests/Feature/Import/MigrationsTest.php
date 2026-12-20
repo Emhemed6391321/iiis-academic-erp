@@ -57,6 +57,14 @@ class MigrationsTest extends AcademicTestCase
         }
     }
 
+    public function test_lookup_indexes_exist_and_the_migration_repeats_safely(): void
+    {
+        (require database_path('migrations/2027_03_22_000001_add_import_lookup_indexes.php'))->up();
+        $this->assertTrue(Schema::hasIndex('import_issues', 'idx_import_issues_row'));
+        $this->assertTrue(Schema::hasIndex('import_rows', 'idx_import_rows_person'));
+        $this->assertTrue(Schema::hasIndex('students', 'idx_students_ministry_student_id'));
+    }
+
     public function test_provenance_columns_exist_on_the_six_tables_with_a_unique_row_index(): void
     {
         foreach (self::PROVENANCE_TABLES as $table) {
