@@ -9,5 +9,5 @@
 | `import:status {batch}` | المرحلة، المؤشر، معدل الصفوف/ث، ETA، حجم WAL |
 
 تشغيل موصى به على الخادم:
-`systemd-run --unit=import-<id> --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan import:run <id> --until-done`
+`systemd-run --unit=import-<id> --collect --uid=iiis --working-directory=/var/www/iiis_erp --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan import:run <id> --until-done`
 (المتابعة: `journalctl -u import-<id> -f` أو شاشة التقدم).

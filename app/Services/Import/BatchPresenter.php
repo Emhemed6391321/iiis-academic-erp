@@ -46,7 +46,13 @@ class BatchPresenter
 
     public static function command(ImportBatch $batch): string
     {
-        return "systemd-run --unit=import-{$batch->id} --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan import:run {$batch->id} --until-done";
+        return self::onServer($batch, "import:run {$batch->id} --until-done");
+    }
+
+    /** Runs as the site's own account, from the site folder; --collect frees the unit name after a failure so the same command resumes. */
+    public static function onServer(ImportBatch $batch, string $artisan): string
+    {
+        return "systemd-run --unit=import-{$batch->id} --collect --uid=iiis --working-directory=" . base_path() . " --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan {$artisan}";
     }
 
     /** @return array{0: int, 1: ?int} percent 0-100 and estimated seconds left */

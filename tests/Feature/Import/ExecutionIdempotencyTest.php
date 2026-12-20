@@ -64,6 +64,7 @@ class ExecutionIdempotencyTest extends AcademicTestCase
         $once = $this->counts();
         $this->assertSame(12, $once['students']);
         $this->assertSame('executed', DB::table('import_batches')->where('id', $id)->value('status'));
+        $this->assertSame(12, (int) DB::table('import_batches')->where('id', $id)->value('committed_count'), 'the legacy number phase does not count the same rows again');
         $snapshot = $this->rowSnapshot('students');
 
         $this->execute($id)->expectsOutputToContain('نُفّذت هذه الدفعة سابقاً')->assertExitCode(0);

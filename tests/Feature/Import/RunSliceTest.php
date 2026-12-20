@@ -56,6 +56,7 @@ class RunSliceTest extends AcademicTestCase
         $r = $this->actingAs($this->itUser())->postJson("/api/v1/import/batches/{$id}/run-slice")->assertStatus(409);
         $r->assertJsonPath('code', 'TOO_LARGE_FOR_HTTP');
         $this->assertStringContainsString("import:run {$id}", $r->json('message'));
+        $this->assertStringContainsString('--collect --uid=iiis --working-directory=' . base_path() . ' ', $r->json('message'));
         $this->assertStringContainsString("import:run {$id}", $r->json('data.artisan_command'));
         $this->assertSame('uploaded', DB::table('import_batches')->where('id', $id)->value('status'));
     }

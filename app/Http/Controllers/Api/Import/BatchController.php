@@ -176,7 +176,7 @@ class BatchController extends Controller
             return $this->ok('تم التراجع عن هذه الدفعة سابقاً؛ لا شيء يتغير.', BatchPresenter::describe($batch));
         }
         if ((int) $batch->rows_total > (int) config('import.http_max_rows', 5000)) {
-            $command = "php artisan import:rollback {$batch->id} --reason=\"...\"";
+            $command = BatchPresenter::onServer($batch, "import:rollback {$batch->id} --reason=\"...\"");
             throw new ImportException('TOO_LARGE_FOR_HTTP', 'الدفعة أكبر من أن يُتراجع عنها من المتصفح؛ شغّل الأمر على الخادم: ' . $command, 409, [], ['artisan_command' => $command]);
         }
         $rollback->begin($batch, $request->user(), (string) $request->input('reason', ''));

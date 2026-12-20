@@ -3216,7 +3216,7 @@
                             ],
                             steps: [
                                 'تأكد من حالة «معتمدة» ومن نسخة احتياطية حديثة.',
-                                'شغّل: systemd-run --unit=import-<رقم> --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan import:run <رقم> --execute --until-done',
+                                'شغّل: systemd-run --unit=import-<رقم> --collect --uid=iiis --working-directory=/var/www/iiis_erp --property=Nice=10 --property=IOSchedulingClass=idle /usr/local/bin/frankenphp php-cli artisan import:run <رقم> --execute --until-done',
                                 'تابع التقدم من شاشة الدفعة أو بالأمر import:status <رقم> أو journalctl -u import-<رقم> -f.',
                                 'بعد الاكتمال شغّل import:verify <رقم> وتأكد من نتيجة «متسقة».'
                             ],
@@ -3250,7 +3250,7 @@
                             steps: [
                                 'افتح الدفعة واقرأ سبب التوقف (مثل تعارض مع سجل قائم أو نفاد تسلسل الرقم الأكاديمي).',
                                 'عالج السبب (تصحيح رمز أو سجل متعارض) دون حذف شيء.',
-                                'أعد الأمر import:run <رقم> --execute --until-done.',
+                                'أعد أمر التشغيل نفسه الظاهر في شاشة الدفعة. إن ظهر «تشغيل آخر يمسك قفل الاستيراد» فانتظر دقيقتين ثم أعده (منذ 2.24.0).',
                                 'تحقق بـ import:verify <رقم>.'
                             ],
                             outputs: [

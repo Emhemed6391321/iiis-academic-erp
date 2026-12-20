@@ -244,7 +244,7 @@ class ImportExecutor
         $processed = count(array_filter($result['live'], fn ($v, $k) => $v !== null && ! isset($result['failed'][$k]), ARRAY_FILTER_USE_BOTH));
 
         return [
-            'processed' => $processed, 'done' => false, 'cursor' => (int) end($rows)->id,
+            'processed' => $processed, 'main' => in_array($phase, self::MAIN, true), 'done' => false, 'cursor' => (int) end($rows)->id,
             'first_row_no' => (int) $rows[0]->file_row_no, 'last_row_no' => (int) end($rows)->file_row_no, 'ids' => $result['created'],
         ];
     }

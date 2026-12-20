@@ -86,7 +86,9 @@ class ImportRunner
                     // batch-level events (uploaded, validated) are written by the phase itself.
                     if ($count > 0 && ($r['audit'] ?? true)) {
                         $this->auditor->chunkCommitted($batch, $phase, (int) ($r['first_row_no'] ?? 0), (int) ($r['last_row_no'] ?? 0), array_values($r['ids'] ?? []));
-                        $batch->committed_count = (int) $batch->committed_count + $count;
+                        if ($r['main'] ?? true) { // later phases revisit the same rows
+                            $batch->committed_count = (int) $batch->committed_count + $count;
+                        }
                     }
                     $batch->cursor_row_id = $r['cursor'] ?? $batch->cursor_row_id;
                     $batch->save();
