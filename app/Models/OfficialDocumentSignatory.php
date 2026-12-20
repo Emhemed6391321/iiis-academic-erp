@@ -30,7 +30,7 @@ class OfficialDocumentSignatory extends Model
         'transfer_general_transcript' => 'الكشف العام لسنوات النقل',
         'transfer_pass_form' => 'استمارة نجاح سنوات النقل',
         'transfer_transcript' => 'كشف درجات سنوات النقل',
-        'term_report_card' => 'بطاقة الفصل الدراسي الأول وبطاقة الفترة الأولى',
+        'term_report_card' => 'بطاقة الفصل الدراسي الأول وبطاقتا الفترتين الأولى والثانية',
         'student_id_letter' => 'تعريف بطالب',
         'seat_numbers_list' => 'قائمة أرقام الجلوس',
         'mark_sheet' => 'كشف رصد الدرجات',

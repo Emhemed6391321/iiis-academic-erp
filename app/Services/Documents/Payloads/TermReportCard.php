@@ -15,14 +15,14 @@ use App\Services\Academic\RuleSetResolver;
 use App\Services\Marks\MarkReader;
 
 /**
- * The report card of one term: the first semester (years 1-2) or the first period (year 3). It reads the APPROVED first-round cells
+ * The report card of one term: the first semester (years 1-2) or a period (year 3). It reads the APPROVED first-round cells
  * through MarkReader and grades every subject by the bands of the effective rule set. It never says pass or fail: a subject under
  * half of its mark reads «يحتاج إلى متابعة», and the year result is decided at the end of the year only.
  */
 class TermReportCard
 {
     /** document type code => the term it prints */
-    public const TERMS = ['S1_REPORT_CARD' => 'S1', 'P1_REPORT_CARD' => 'P1'];
+    public const TERMS = ['S1_REPORT_CARD' => 'S1', 'P1_REPORT_CARD' => 'P1', 'P2_REPORT_CARD' => 'P2'];
 
     public const FOLLOW_UP = 'يحتاج إلى متابعة';
 
@@ -30,6 +30,7 @@ class TermReportCard
     private const SHAPE = [
         'S1' => ['S1_COURSEWORK', 'S1_EXAM', 'الفصل الدراسي الأول', 'أعمال الفصل', 'امتحان الفصل'],
         'P1' => ['P1_COURSEWORK', 'P1_EXAM', 'الفترة الأولى', 'أعمال الفترة', 'امتحان الفترة'],
+        'P2' => ['P2_COURSEWORK', 'P2_EXAM', 'الفترة الثانية', 'أعمال الفترة', 'امتحان الفترة'],
     ];
 
     private const LABELS = [Mark::ABSENT_EXCUSED => 'غائب بعذر', Mark::ABSENT_UNEXCUSED => 'غائب', Mark::CHEATING => 'غش'];

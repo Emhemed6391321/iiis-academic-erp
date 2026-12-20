@@ -35,7 +35,7 @@ class IssuanceGate
         'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2], 'TRANSFER_TRANSCRIPT' => [1, 2],
         'DIPLOMA_GENERAL_TRANSCRIPT' => [3], 'DIPLOMA_PASS_STATEMENT' => [3], 'DIPLOMA_PASS_FORM' => [3],
         'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
-        'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3],
+        'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3], 'P2_REPORT_CARD' => [3],
     ];
 
     /** Documents that state the student passed; the transcripts print any approved result and stay open to everyone. */

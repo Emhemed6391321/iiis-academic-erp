@@ -230,7 +230,7 @@
                 const r = await call('POST', '/api/v1/documents/batch', { document_type: b.type, round: b.round, student_ids: b.selected.slice() });
                 b.busy = false;
                 if (!r.ok) { b.message = r.data.message || 'تعذّر إرسال الدفعة.'; return; }
-                b.roundName = ({ FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'الامتحان الخاص', SUPPLEMENTARY: 'امتحان الملحق' })[b.round] || '';
+                b.roundName = this.isReportCard(b.type) ? '' : ({ FIRST: 'الدور الأول', SECOND: 'الدور الثاني', SPECIAL: 'الامتحان الخاص', SUPPLEMENTARY: 'امتحان الملحق' })[b.round] || '';
                 b.id = r.data.data.batch_id;
                 await this.batchRefresh();
             },
@@ -413,7 +413,7 @@
                 await this.loadArchive();
             },
             // the report cards of a term: no round, only the approved sheets of that term
-            isReportCard(code) { return code === 'S1_REPORT_CARD' || code === 'P1_REPORT_CARD'; },
+            isReportCard(code) { return ['S1_REPORT_CARD', 'P1_REPORT_CARD', 'P2_REPORT_CARD'].indexOf(code) !== -1; },
             body() { const b = { document_type: this.documentType, student_id: this.student.id, round: this.round }; if (this.enrollmentId) b.enrollment_id = Number(this.enrollmentId); return b; },
             async preflight() {
                 this.issued = null; this.checked = false; this.reasons = [];
