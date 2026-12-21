@@ -303,6 +303,105 @@ class OperationalSheetService
         return $payload;
     }
 
+    /** sheet => [terms it prints, levels it applies to, title] */
+    public const TERM_SHEETS = [
+        'S1' => [['S1'], [1, 2], 'كشف درجات الفصل الدراسي الأول'],
+        'P1' => [['P1'], [3], 'كشف درجات الفترة الأولى'],
+        'P1P2' => [['P1', 'P2'], [3], 'كشف درجات الفترة الأولى والثانية'],
+    ];
+
+    /**
+     * Owner request 2026-12-21: the term marks of a whole branch level, one row per student in alphabetical order, one column per
+     * subject (and per period for P1P2). Same numbers as the term report card (TermReportCard: approved first-round cells only).
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentActionRefused
+     */
+    public function termMarks(User $user, int $yearId, int $levelId, ?int $branchId, string $sheet): array
+    {
+        $type = DocumentType::query()->where('code', 'SEAT_NUMBERS_LIST')->firstOrFail();
+        if (! $user->hasPermission($type->issuePermission()) && ! $user->hasPermission('documents.issue_central')) {
+            throw new DocumentActionRefused('SCOPE_FORBIDDEN', 'لا تملك صلاحية طباعة كشوف الدرجات.', 403);
+        }
+        [$terms, $levels, $title] = self::TERM_SHEETS[$sheet];
+        $level = StudyYear::find($levelId);
+        if (! in_array((int) $level?->level_order, $levels, true)) {
+            throw new DocumentActionRefused('WRONG_LEVEL', $sheet === 'S1' ? 'كشف الفصل الأول للسنتين الأولى والثانية فقط.' : 'كشف الفترات للسنة الثالثة فقط.', 422);
+        }
+        $branchId = $this->resolveBranch($user, $branchId);
+
+        $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->where('academic_year_id', $yearId)->where('study_year_id', $levelId)
+            ->where('branch_id', $branchId)->active()->get(), $user);
+        $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+        $cards = app(\App\Services\Documents\Payloads\TermReportCard::class);
+
+        $subjects = []; // subject name => term => max, in rule order
+        $rows = [];
+        foreach ($enrollments as $e) {
+            $student = $students[$e->student_id] ?? null;
+            if ($student === null) {
+                continue;
+            }
+            $row = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'cells' => [], 'mark' => 0.0, 'max' => 0.0];
+            foreach ($terms as $term) {
+                $part = $cards->compute($e, $term);
+                foreach ($part['rows'] as $r) {
+                    $subjects[$r['subject']][$term] ??= $r['max'];
+                    $row['cells'][$r['subject']][$term] = ['value' => $r['total'], 'follow_up' => $r['follow_up']];
+                }
+                foreach ($part['missing'] as $name) {
+                    $subjects[$name][$term] ??= '';
+                }
+                $row['mark'] += (float) ($part['totals']['mark'] ?? 0);
+                $row['max'] += (float) ($part['totals']['max'] ?? 0);
+            }
+            $rows[] = $row;
+        }
+        usort($rows, fn ($a, $b) => \App\Services\Marks\SeatNumberGenerator::compareNames($a['name'], $b['name']));
+        $fmt = fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+        $labels = ['S1' => 'الفصل', 'P1' => 'ف1', 'P2' => 'ف2'];
+        $split = count($terms) > 1;
+        foreach ($rows as $i => &$row) {
+            $cells = [];
+            foreach ($subjects as $subject => $maxes) {
+                foreach ($terms as $term) {
+                    $cells[] = $row['cells'][$subject][$term] ?? ['value' => '—', 'follow_up' => false]; // no approved cell yet
+                }
+            }
+            $row = [
+                'index' => $i + 1, 'name' => $row['name'], 'cells' => $cells, 'mark' => $fmt($row['mark']),
+                'percentage' => $row['max'] > 0 ? (int) round($row['mark'] * 100 / $row['max']) . '%' : '',
+            ];
+        }
+        unset($row);
+        $max = fn ($v) => (string) $v === '' ? '' : '(' . $v . ')';
+        $heads = []; // the first header row: one cell per subject
+        $subHeads = []; // the second header row of P1P2: one cell per period under each subject
+        foreach ($subjects as $subject => $maxes) {
+            $heads[] = ['name' => $subject, 'span' => count($terms), 'max' => $split ? '' : $max($maxes[$terms[0]] ?? '')];
+            foreach ($split ? $terms : [] as $term) {
+                $subHeads[] = ['label' => $labels[$term], 'max' => $max($maxes[$term] ?? '')];
+            }
+        }
+
+        $branch = Branch::withoutGlobalScopes()->find($branchId);
+        $payload = [
+            'title' => $title,
+            'header' => $this->header($type, $branch?->name),
+            'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
+            'heads' => $heads, 'sub_heads' => $subHeads, 'head_rows' => $split ? 2 : 1, 'columns' => 4 + count($subHeads ?: $heads),
+            'rows' => $rows, 'total' => count($rows),
+            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+        $this->audit($user, $branchId, "term_marks:{$sheet}:{$yearId}:{$levelId}:{$branchId}", 'طباعة ' . $title, [
+            'sheet' => 'TERM_MARKS_' . $sheet, 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'rows' => count($rows),
+        ]);
+
+        return $payload;
+    }
+
     /**
      * The roll-call sheet of one exam sheet: its students with a signature column, no marks. A second-round sheet holds only the
      * students sent to that round in that subject (its roster), so the same print serves as the second-round failure list.

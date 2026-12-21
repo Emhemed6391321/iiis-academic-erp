@@ -561,6 +561,24 @@
 
                 <div class="rounded-xl border p-4 flex flex-col justify-between gap-3" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'">
                     <div>
+                        <div class="text-sm font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">كشوف الدرجات</div>
+                        <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">درجات طلبة الفرع في المرحلة، مرتبون أبجدياً، من الكشوف المعتمدة.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select x-model="sheets.termSheet" data-od-term-sheet class="px-3 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'">
+                            <option value="S1">الفصل الأول (السنة 1 و2)</option>
+                            <option value="P1">الفترة الأولى (السنة 3)</option>
+                            <option value="P1P2">الفترة الأولى والثانية (السنة 3)</option>
+                        </select>
+                        <button type="button" data-od-action="print-term-marks" @click="printTermMarks()" :disabled="!sheets.year || !sheets.level || (sheets.branchRequired && !sheets.branch)"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-xs font-black shadow-sm hover:opacity-95 disabled:opacity-45">
+                            <span>طباعة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border p-4 flex flex-col justify-between gap-3" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'">
+                    <div>
                         <div class="text-sm font-black" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">قائمة أرقام الجلوس</div>
                         <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">طباعة قائمة أرقام الجلوس المسجلة للعام والمرحلة المحددين دون إعادة توليد.</p>
                     </div>

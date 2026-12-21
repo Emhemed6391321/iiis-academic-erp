@@ -49,7 +49,7 @@
                 }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
             },
 
-            sheets: { year: '', level: '', branch: '', scope: 'BRANCH', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
+            sheets: { year: '', level: '', branch: '', scope: 'BRANCH', termSheet: 'S1', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
             batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null, printed: [] },
             archive: [], archivePage: 1, archiveLast: 1, archiveTotal: 0, archiveMore: false, staleCount: 0, filters: { q: '', status: '', type: '', year: '', branch: '', stale: false }, action: null, archiveBusy: false, archiveMessage: '',
 
@@ -198,6 +198,11 @@
             printStudentNames() {
                 this.sheets.message = '';
                 let url = '/api/v1/documents/sheets/student-names?year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level);
+                if (this.sheets.branch) url += '&branch_id=' + encodeURIComponent(this.sheets.branch);
+                window.open(url, '_blank');
+            },
+            printTermMarks() {
+                let url = '/api/v1/documents/sheets/term-marks?sheet=' + encodeURIComponent(this.sheets.termSheet) + '&year=' + encodeURIComponent(this.sheets.year) + '&level=' + encodeURIComponent(this.sheets.level);
                 if (this.sheets.branch) url += '&branch_id=' + encodeURIComponent(this.sheets.branch);
                 window.open(url, '_blank');
             },

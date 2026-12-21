@@ -55,6 +55,18 @@ class OperationalSheetController extends Controller
         return $this->render('documents.student_names_list', fn () => $this->sheets->studentNames($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null));
     }
 
+    public function termMarks(Request $request): Response|JsonResponse
+    {
+        $data = $request->validate([
+            'year' => 'required|integer|exists:academic_years,id',
+            'level' => 'required|integer|exists:study_years,id',
+            'branch_id' => 'nullable|integer',
+            'sheet' => 'required|string|in:' . implode(',', array_keys(OperationalSheetService::TERM_SHEETS)),
+        ]);
+
+        return $this->render('documents.term_marks_list', fn () => $this->sheets->termMarks($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null, $data['sheet']));
+    }
+
     public function rollCall(Request $request, int $id): Response|JsonResponse
     {
         return $this->render('documents.roll_call', fn () => $this->sheets->rollCall($request->user(), $id));
