@@ -93,7 +93,17 @@ SITE_DOWN=0
 REH_DIR=""
 OUT=$(mktemp)
 # The service runs as its own account (docs/ops/live-service-account.sh): hand back what the root steps below wrote.
-own_data() { if id -u iiis >/dev/null 2>&1; then chown -R iiis:iiis "$APP_DIR/storage"; fi; }
+own_data() {
+  if id -u iiis >/dev/null 2>&1; then
+    chown -R iiis:iiis "$APP_DIR/storage"
+    # migrate runs as root: a WAL or SHM file it leaves behind must stay writable for the service (as in live-service-account.sh)
+    for f in "$LIVE_DBF" "$LIVE_DBF-wal" "$LIVE_DBF-shm"; do
+      if [ -n "$LIVE_DBF" ] && [ -e "$f" ]; then chown iiis:iiis "$f"; fi
+    done
+  fi
+}
+LIVE_DBF=$(grep -E '^DB_DATABASE=' "$APP_DIR/.env" | tail -n1 | cut -d= -f2- | tr -d "\"'[:cntrl:]") || LIVE_DBF=""
+case "$LIVE_DBF" in "") ;; /*) ;; *) LIVE_DBF="$APP_DIR/$LIVE_DBF" ;; esac
 on_exit() {
   rc=$?
   rm -f "$OUT"
