@@ -34,9 +34,12 @@ class SheetIdentityOverlay
             foreach ($cells as &$cell) {
                 $cell['student_name'] = null;
                 $cell['academic_number'] = null;
+                $cell['gender'] = null;
                 $cell['confidential_code'] = $codes[$cell['enrollment_id']] ?? null;
             }
             unset($cell);
+            // the name order would give the identities away: blind mode lists by confidential number
+            usort($cells, fn ($a, $b) => strnatcmp((string) $a['confidential_code'], (string) $b['confidential_code']));
             $payload['blind'] = true;
             $payload['cells'] = $cells;
 

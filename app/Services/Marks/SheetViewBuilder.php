@@ -90,6 +90,7 @@ class SheetViewBuilder
                 'enrollment_id' => $m->enrollment_id,
                 'student_name' => $student?->full_name,
                 'academic_number' => $student?->academic_number,
+                'gender' => $student?->gender,
                 'enrollment_type' => $enrollment?->enrollment_type,
                 'department_id' => $enrollment?->department_id,
                 'value' => $m->raw_value !== null ? (float) $m->raw_value : null,
@@ -107,7 +108,7 @@ class SheetViewBuilder
                 'can_request_unlock' => $canRequestUnlock && $m->roster_state === Mark::ROSTER_ACTIVE && ! isset($unlocks[$m->id]),
                 // US5 END
             ];
-        })->values();
+        })->sort(fn (array $a, array $b) => SeatNumberGenerator::compareNames($a['student_name'], $b['student_name']) ?: $a['mark_id'] <=> $b['mark_id'])->values();
         // US2 group mode: the roster slice of one section/department; progress and totals still describe the whole sheet
         $groups = $this->groups($cells);
         $cells = ($group === null ? $cells : $cells->where('department_id', $group))->values()->all();

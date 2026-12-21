@@ -289,15 +289,22 @@ class SeatNumberGenerator
     /** @param array<int, object> $rows */
     private function sortByArabicName(array $rows): array
     {
-        $collator = class_exists(\Collator::class) ? new \Collator('ar') : null;
-        $keyed = array_map(fn ($r) => [self::normaliseName(implode(' ', array_filter([$r->first_name, $r->father_name, $r->grandfather_name, $r->family_name]))), $r], $rows);
-        usort($keyed, function (array $a, array $b) use ($collator): int {
-            $c = $collator ? $collator->compare($a[0], $b[0]) : strcmp($a[0], $b[0]);
-
-            return $c !== 0 ? $c : $a[1]->id <=> $b[1]->id;
-        });
+        $keyed = array_map(fn ($r) => [implode(' ', array_filter([$r->first_name, $r->father_name, $r->grandfather_name, $r->family_name])), $r], $rows);
+        usort($keyed, fn (array $a, array $b): int => self::compareNames($a[0], $b[0]) ?: $a[1]->id <=> $b[1]->id);
 
         return array_map(fn ($k) => $k[1], $keyed);
+    }
+
+    /** Arabic alphabetical order of two full names with the spelling variants folded; the mark sheets use it too. */
+    public static function compareNames(?string $a, ?string $b): int
+    {
+        static $collator = false;
+        if ($collator === false) {
+            $collator = class_exists(\Collator::class) ? new \Collator('ar') : null;
+        }
+        [$a, $b] = [self::normaliseName((string) $a), self::normaliseName((string) $b)];
+
+        return $collator ? $collator->compare($a, $b) : strcmp($a, $b);
     }
 
     /** Folds diacritics, tatweel and the hamza / ta marbuta / alef maqsura variants so that spelling does not change the order. */

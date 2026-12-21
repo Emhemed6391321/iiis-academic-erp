@@ -203,6 +203,13 @@
                         </template>
                     </select>
                 </label>
+                <label x-show="cells.some(c => c.gender === 'MALE') && cells.some(c => c.gender === 'FEMALE')">
+                    <select x-model="gender" aria-label="الطلبة أو الطالبات">
+                        <option value="">الطلبة والطالبات</option>
+                        <option value="MALE">الطلبة فقط</option>
+                        <option value="FEMALE">الطالبات فقط</option>
+                    </select>
+                </label>
                 <label x-show="!blind">
                     <select x-model="studentJump" @change="openStudent()">
                         <option value="">رصد طالب واحد بكل مقرراته</option>
@@ -558,6 +565,7 @@ function marksSheetPage(sheetId) {
         prevGroup: '',       // E4: the group that is on screen, restored when a switch is refused
         search: '',          // U11
         onlyEmpty: false,    // U8
+        gender: '',          // boys / girls filter, shown only when the sheet has both
         firstFocused: false, // U1
         lastDerivedAt: 0,    // E5
         derivedTimer: null,  // E5
@@ -660,6 +668,7 @@ function marksSheetPage(sheetId) {
         visibleCells() {
             const q = this.digits(this.search).trim().toLowerCase();
             return this.tabCells().filter(c => {
+                if (this.gender && c.gender !== this.gender) { return false; }
                 if (this.onlyEmpty && !(c.dirty || (c.wasEmpty && c.editable))) { return false; }
                 if (q) {
                     const hay = this.digits([this.who(c), this.blind ? '' : c.academic_number, this.blind ? '' : c.seat_number].join(' ')).toLowerCase();

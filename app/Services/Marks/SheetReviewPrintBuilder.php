@@ -53,7 +53,9 @@ class SheetReviewPrintBuilder
 
         // regular students first, then انتساب students in a section of their own, each numbered from 1
         $typeOf = fn (Mark $m): string => (string) ($enrollments[$m->enrollment_id]->enrollment_type ?? 'REGULAR') === 'INTISAB' ? 'INTISAB' : 'REGULAR';
-        $marks = $marks->sortBy(fn (Mark $m) => [$typeOf($m) === 'INTISAB' ? 1 : 0, $m->id])->values();
+        $nameOf = fn (Mark $m): ?string => $students[$enrollments[$m->enrollment_id]->student_id ?? 0]->full_name ?? null;
+        $marks = $marks->sort(fn (Mark $a, Mark $b) => ($typeOf($a) === 'INTISAB') <=> ($typeOf($b) === 'INTISAB')
+            ?: SeatNumberGenerator::compareNames($nameOf($a), $nameOf($b)) ?: $a->id <=> $b->id)->values();
         $rows = [];
         $seq = ['REGULAR' => 0, 'INTISAB' => 0];
         foreach ($marks as $m) {

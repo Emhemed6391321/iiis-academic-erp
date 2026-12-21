@@ -55,8 +55,13 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertNotEmpty($data['sheet']['academic_year_name']);
         $this->assertNotEmpty($data['sheet']['level_name']);
         $this->assertCount(4, $data['students']);
-        $this->assertSame(['27.5', 'غ', 'غش', ''], array_column($data['students'], 'mark'));
-        $this->assertSame(['VALUE', 'ABSENT_EXCUSED', 'CHEATING', 'EMPTY'], array_column($data['students'], 'status'));
+        // rows come in alphabetical order, not enrollment order
+        $pairs = array_map(fn ($s) => $s['mark'] . '|' . $s['status'], $data['students']);
+        $this->assertEqualsCanonicalizing(['27.5|VALUE', 'غ|ABSENT_EXCUSED', 'غش|CHEATING', '|EMPTY'], $pairs);
+        $names = array_column($data['students'], 'name');
+        $sorted = $names;
+        usort($sorted, [\App\Services\Marks\SeatNumberGenerator::class, 'compareNames']);
+        $this->assertSame($sorted, $names);
         $this->assertSame([1, 2, 3, 4], array_column($data['students'], 'index'));
         $json = json_encode($data);
         foreach (['subject_total', 'derived', 'percentage', 'result', 'band'] as $derivedKey) {
