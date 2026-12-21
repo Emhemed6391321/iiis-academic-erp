@@ -456,4 +456,30 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringContainsString('مسميات التوقيعات والاعتمادات', $message);
         $this->assertStringNotContainsString('approved_by', $message);
     }
+    public function test_the_branch_term_marks_sheet_lists_students_by_name_with_their_subject_totals(): void
+    {
+        $this->ready(true);
+        $zaid = $this->enrollmentFor($this->branchA, 'REGULAR', 3, ['first_name' => 'زيد']);
+        $ahmad = $this->enrollmentFor($this->branchA, 'REGULAR', 3, ['first_name' => 'أحمد']);
+        $this->termSheets($zaid, 'P1', 3);
+        $this->termSheets($zaid, 'P2', 3, 0.5);
+        $this->enrollmentFor($this->branchB, 'REGULAR', 3, ['first_name' => 'ياسر']);
+        $url = fn (string $sheet, int $level = 3) => '/api/v1/documents/sheets/term-marks?' . http_build_query(['sheet' => $sheet, 'year' => $this->yearId, 'level' => $this->level($level)->id]);
+        $manager = $this->branchUser('branch_manager');
+
+        $html = $this->actingAs($manager)->get($url('P1P2'))->assertOk()->getContent();
+        $this->assertStringContainsString('كشف درجات الفترة الأولى والثانية', $html);
+        $this->assertLessThan(strpos($html, 'زيد'), strpos($html, 'أحمد'), 'alphabetical order');
+        $this->assertStringNotContainsString('ياسر', $html, 'own branch only');
+        $this->assertStringContainsString('ف1', $html);
+        $this->assertStringContainsString('ف2', $html);
+        $this->assertStringContainsString('">—</td>', $html, 'Ahmad has no approved row');
+
+        $p1 = $this->actingAs($manager)->get($url('P1'))->assertOk()->getContent();
+        $this->assertStringContainsString('كشف درجات الفترة الأولى', $p1);
+        $this->assertStringContainsString('100%', $p1);
+        $this->actingAs($manager)->getJson($url('S1'))->assertStatus(422)->assertJson(['code' => 'WRONG_LEVEL']);
+        $this->actingAs($manager)->getJson($url('P1', 1))->assertStatus(422);
+        $this->actingAs($manager)->get($url('S1', 1))->assertOk();
+    }
 }

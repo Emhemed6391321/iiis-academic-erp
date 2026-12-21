@@ -669,6 +669,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/sheets/seat-numbers', [$sheets, 'seatNumbers'])->middleware($issuer);
         Route::get('/sheets/mark-sheet/{id}', [$sheets, 'markSheet'])->whereNumber('id')->middleware($issuer);
         Route::get('/sheets/student-names', [$sheets, 'studentNames'])->middleware($issuer);
+        Route::get('/sheets/term-marks', [$sheets, 'termMarks'])->middleware($issuer);
         Route::get('/sheets/roll-call/{id}', [$sheets, 'rollCall'])->whereNumber('id')->middleware($issuer);
         Route::get('/sheets/coursework-detail/{id}', [$sheets, 'courseworkDetail'])->whereNumber('id')->middleware($issuer);
         Route::get('/stale', [$docs, 'stale'])->middleware('permission:documents.archive.view');
