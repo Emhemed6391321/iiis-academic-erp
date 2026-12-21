@@ -65,6 +65,20 @@ class MigrationsTest extends AcademicTestCase
         $this->assertTrue(Schema::hasIndex('students', 'idx_students_ministry_student_id'));
     }
 
+    /** 2.24.0: SQLite must reach the rows of one sheet (or one student) through their own index, not through import_voided_at. */
+    public function test_the_voided_indexes_hold_voided_rows_only_and_are_not_chosen_for_live_rows(): void
+    {
+        (require database_path('migrations/2027_03_22_000003_narrow_import_voided_indexes.php'))->up();
+        $this->migration('provenance')->up(); // repeating the old migration does not bring the wide index back
+        foreach (self::PROVENANCE_TABLES as $table) {
+            $sql = DB::table('sqlite_master')->where('name', "idx_{$table}_import_voided")->value('sql');
+            $this->assertStringContainsString('is not null', (string) $sql, $table);
+        }
+        $plan = implode(' ', array_column(DB::select('explain query plan select * from marks where import_voided_at is null and mark_sheet_id = 1 order by id'), 'detail'));
+        $this->assertStringContainsString('uk_mark', $plan);
+        $this->assertTrue(Schema::hasIndex('mark_sheets', 'idx_sheet_year_subject'));
+    }
+
     public function test_provenance_columns_exist_on_the_six_tables_with_a_unique_row_index(): void
     {
         foreach (self::PROVENANCE_TABLES as $table) {
