@@ -14,6 +14,7 @@ use App\Models\Results\Appeal;
 use App\Models\Results\AppealSubject;
 use App\Models\Results\EnrollmentResult;
 use App\Models\Results\ResultRelease;
+use App\Models\Results\RoundAssignment;
 use App\Models\Results\SubjectResult;
 use App\Models\RuleSetVersion;
 use App\Models\StudentEnrollment;
@@ -27,6 +28,7 @@ use App\Services\Safety\SerialNumberAllocator;
 use App\Support\Database\BusyRetry;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -382,8 +384,9 @@ class AppealService
         if (! $this->recomputeRound($enrollment, $round, $appeal, $event)) {
             return false; // other cells of the enrollment are still open: it stays STALE until they are approved
         }
-        // a first-round correction also made the FINAL row stale; only a later round rewrites it, so recompute the rounds the student sat
-        if ($round === EnrollmentResult::ROUND_FIRST) {
+        // a first-round correction also made the FINAL row stale; only a later round rewrites it, so recompute the rounds the student sat,
+        // unless the corrected first round no longer sends the student on: then those referrals are cancelled
+        if ($round === EnrollmentResult::ROUND_FIRST && $this->dropLaterRounds($enrollment, $appeal) === 0) {
             $later = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollment->id)
                 ->whereNotIn('round', [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_FINAL])->pluck('round');
             foreach ($later as $laterRound) {
@@ -404,6 +407,45 @@ class AppealService
         }
 
         return true;
+    }
+
+    /**
+     * The corrected first-round result no longer leads to a later round (owner decision 2026-12-22): the student's later-round
+     * referrals are cancelled (never deleted) and the FINAL row, which the rollover reads first, is recomputed from the first round.
+     * Result rows are never deleted: the later-round result stays as the record of what the student sat, and its marks stay.
+     *
+     * @return int referrals cancelled + FINAL rows rewritten (0 = nothing to do)
+     */
+    public function dropLaterRounds(StudentEnrollment $enrollment, ?Appeal $appeal = null): int
+    {
+        $first = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollment->id)->where('round', EnrollmentResult::ROUND_FIRST)->first();
+        if ($first === null || $first->state === EnrollmentResult::STATE_STALE
+            || in_array($first->outcome, [EnrollmentResult::OUTCOME_SECOND_ROUND, EnrollmentResult::OUTCOME_SPECIAL_EXAM], true)) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($enrollment, $appeal, $first): int {
+            $why = $appeal === null ? 'تصحيح درجة في الدور الأول' : "تصحيح الطعن {$appeal->appeal_number}";
+            $audits = [];
+            $assignments = RoundAssignment::withoutGlobalScopes()->where('enrollment_id', $enrollment->id)
+                ->where('status', '!=', RoundAssignment::STATUS_CANCELLED)->get();
+            foreach ($assignments as $row) {
+                $old = ['status' => $row->status, 'reason' => $row->reason];
+                $row->forceFill(['status' => RoundAssignment::STATUS_CANCELLED, 'cancelled_reason' => "لم يعد الطالب محالاً إلى هذا الدور بعد {$why}."])->save();
+                $audits[] = new AuditRecord(
+                    eventType: 'ROUND_ASSIGNMENT_CANCELLED', entityType: 'round_assignment', entityId: $row->id,
+                    old: $old, new: ['status' => RoundAssignment::STATUS_CANCELLED], reason: $why, requestNo: $appeal?->appeal_number,
+                    branchId: (int) $enrollment->branch_id, description: "إلغاء إحالة القيد {$enrollment->id} إلى الدور {$row->round} بعد {$why}",
+                    payload: ['enrollment_id' => (int) $enrollment->id, 'round' => $row->round, 'academic_year_id' => (int) $row->academic_year_id],
+                );
+            }
+            if ($audits !== []) {
+                $this->audit->recordMany($audits, allowSystemActor: Auth::guest());
+            }
+            $final = $this->computation->finalFromFirst((int) $enrollment->id, keepApproval: $first->state === EnrollmentResult::STATE_APPROVED);
+
+            return count($audits) + ($final ? 1 : 0);
+        });
     }
 
     /** One round of one enrollment; keeps it (and, for a later round, its FINAL row) approved when that round's release is centrally approved. */

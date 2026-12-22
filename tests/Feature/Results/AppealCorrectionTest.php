@@ -8,6 +8,7 @@ use App\Models\Marks\MarkSheet;
 use App\Models\Marks\UnlockRequest;
 use App\Models\Results\AppealSubject;
 use App\Models\Results\EnrollmentResult;
+use App\Models\Results\RoundAssignment;
 use App\Models\Results\SubjectResult;
 use App\Models\StudentEnrollment;
 use Illuminate\Support\Facades\DB;
@@ -179,6 +180,71 @@ class AppealCorrectionTest extends ResultsTestCase
         $hash = $this->enrollmentResult()->inputs_hash;
         $this->artisan('results:recompute-corrections', ['--by' => $this->superAdmin()->id])->expectsOutputToContain('0 قيداً')->assertExitCode(0);
         $this->assertSame($hash, $this->enrollmentResult()->inputs_hash);
+    }
+
+    /**
+     * fail1 sent to the second round, with a FINAL row from that round; the appeal correction lifts the failed subject to a pass.
+     * The other cells of the subject are raised directly (they are not under appeal) so the corrected exam alone decides.
+     */
+    private function passingCorrectionAfterSecondRound(): int
+    {
+        Storage::fake('local');
+        $s = $this->announcedWorld();
+        $this->openMarksModule();
+        $this->student = $s['fail1'];
+        $this->subjectId = $this->failedSubjects($this->student)[0];
+        $sheets = MarkSheet::withoutGlobalScopes()->where('subject_id', $this->subjectId)->where('round', 'FIRST')->pluck('id');
+        $passValue = fn (int $sheetId) => (float) Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheetId)->where('enrollment_id', $s['pass']->id)->value('raw_value');
+        $this->mark = Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)
+            ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('subject_id', $this->subjectId)->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
+        foreach (Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->whereIn('mark_sheet_id', $sheets)->where('id', '!=', $this->mark->id)->get() as $m) {
+            DB::table('marks')->where('id', $m->id)->update(['raw_value' => $passValue((int) $m->mark_sheet_id)]);
+        }
+        $rounds = app(\App\Services\Results\RoundAssignmentService::class);
+        $rounds->propose($this->branchA->id, $this->yearId);
+        $rounds->confirm($this->branchA->id, $this->yearId);
+        EnrollmentResult::factory()->round('FINAL')->outcome('REPEAT')->create([
+            'branch_id' => $this->branchA->id, 'academic_year_id' => $this->yearId, 'enrollment_id' => $this->student->id, 'state' => EnrollmentResult::STATE_APPROVED,
+        ]);
+        $newValue = $passValue((int) $this->mark->mark_sheet_id);
+        [$this->appealId] = $this->escalatedAppeal($this->student, 'CORRECTION', $this->mark->id, (string) $newValue);
+        $this->decide($this->appealId, 'CORRECTION')->assertOk();
+        $this->runUnlockCycle((int) AppealSubject::where('appeal_id', $this->appealId)->value('unlock_request_id'), $newValue);
+
+        return (int) RoundAssignment::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->where('round', 'SECOND')->value('id');
+    }
+
+    private function finalRow(): EnrollmentResult
+    {
+        return EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->where('round', 'FINAL')->firstOrFail();
+    }
+
+    public function test_a_correction_that_makes_the_first_round_pass_cancels_the_second_round_referral_and_the_final_row_follows_the_first_round(): void
+    {
+        $assignment = $this->passingCorrectionAfterSecondRound();
+
+        $first = $this->enrollmentResult();
+        $this->assertSame(EnrollmentResult::OUTCOME_PROMOTED, $first->outcome);
+        $this->assertSame(RoundAssignment::STATUS_CANCELLED, RoundAssignment::withoutGlobalScopes()->find($assignment)->status, 'cancelled, never deleted');
+        $this->assertTrue(DB::table('system_audit_trails')->where('event_type', 'ROUND_ASSIGNMENT_CANCELLED')->where('entity_id', $assignment)->exists());
+        $final = $this->finalRow();
+        $this->assertSame($first->outcome, $final->outcome, 'the rollover reads FINAL first: it now says what the first round says');
+        $this->assertSame($first->inputs_hash, $final->inputs_hash);
+        $this->assertSame(EnrollmentResult::STATE_APPROVED, $final->state);
+    }
+
+    public function test_the_repair_command_cancels_a_referral_left_standing_after_a_passing_correction_once(): void
+    {
+        $assignment = $this->passingCorrectionAfterSecondRound();
+        // the state left before the fix: the referral still confirmed and FINAL still from the second round
+        RoundAssignment::withoutGlobalScopes()->whereKey($assignment)->update(['status' => RoundAssignment::STATUS_CONFIRMED, 'cancelled_reason' => null]);
+        EnrollmentResult::withoutGlobalScopes()->whereKey($this->finalRow()->id)->update(['outcome' => 'REPEAT', 'inputs_hash' => 'old']);
+
+        $this->artisan('results:recompute-corrections', ['--dry-run' => true])->expectsOutputToContain('ما زالت إحالتهم قائمة: 1')->assertExitCode(0);
+        $this->artisan('results:recompute-corrections', ['--by' => $this->superAdmin()->id])->expectsOutputToContain('أُلغيت إحالة 1 طالباً')->assertExitCode(0);
+        $this->assertSame(RoundAssignment::STATUS_CANCELLED, RoundAssignment::withoutGlobalScopes()->find($assignment)->status);
+        $this->assertSame(EnrollmentResult::OUTCOME_PROMOTED, $this->finalRow()->outcome);
+        $this->artisan('results:recompute-corrections', ['--by' => $this->superAdmin()->id])->expectsOutputToContain('أُلغيت إحالة 0 طالباً')->assertExitCode(0);
     }
 
     public function test_a_plain_unlock_cycle_without_an_appeal_recomputes_with_the_unlock_cause(): void

@@ -620,12 +620,57 @@ class ResultComputationService
             return;
         }
 
-        $final = new Evaluation(
+        $this->write($this->asFinal($e), EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->enrollmentId)->where('round', EnrollmentResult::ROUND_FINAL)->first(), $keepApproval, $audits);
+    }
+
+    private function asFinal(Evaluation $e): Evaluation
+    {
+        return new Evaluation(
             enrollmentId: $e->enrollmentId, branchId: $e->branchId, academicYearId: $e->academicYearId, round: EnrollmentResult::ROUND_FINAL,
             ruleSetVersionId: $e->ruleSetVersionId, inputsHash: $e->inputsHash, outcome: $e->outcome, enrollment: $e->enrollment,
             subjects: $e->subjects, consecutiveFails: $e->consecutiveFails, suggestions: $e->suggestions,
         );
-        $this->write($final, EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->enrollmentId)->where('round', EnrollmentResult::ROUND_FINAL)->first(), $keepApproval, $audits);
+    }
+
+    /**
+     * The first round is the enrollment's last round again (its later-round referrals were cancelled after a correction): an existing
+     * FINAL row becomes the first round's verdict. Idempotent: a FINAL row already matching the first round is not written.
+     *
+     * @return bool whether the FINAL row changed
+     */
+    public function finalFromFirst(int $enrollmentId, bool $keepApproval = false): bool
+    {
+        return BusyRetry::run(fn () => DB::transaction(function () use ($enrollmentId, $keepApproval): bool {
+            $final = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', EnrollmentResult::ROUND_FINAL)->first();
+            $enrollment = StudentEnrollment::withoutGlobalScopes()->find($enrollmentId);
+            if ($final === null || $enrollment === null) {
+                return false;
+            }
+            $this->snapshotCache = [];
+            $first = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', EnrollmentResult::ROUND_FIRST)->first();
+            $evaluation = $this->evaluate($enrollment, EnrollmentResult::ROUND_FIRST, $this->snapshotFor($enrollment, $first));
+            if ($evaluation instanceof Incomplete) {
+                return false;
+            }
+            $audits = [];
+            $changed = $this->write($this->asFinal($evaluation), $final, $keepApproval, $audits);
+            if ($changed && $keepApproval && $final->refresh()->state === EnrollmentResult::STATE_COMPUTED) { // a row the correction flagged STALE follows the approved first round
+                $final->forceFill(['state' => EnrollmentResult::STATE_APPROVED])->save();
+                $audits[] = new AuditRecord(
+                    eventType: 'RESULT_RECOMPUTED', entityType: 'enrollment_result', entityId: $final->id,
+                    old: ['state' => EnrollmentResult::STATE_COMPUTED], new: ['state' => EnrollmentResult::STATE_APPROVED], branchId: (int) $final->branch_id,
+                    description: "النتيجة النهائية للقيد {$enrollmentId} تتبع نتيجة الدور الأول المعتمدة",
+                    payload: ['enrollment_id' => $enrollmentId, 'round' => EnrollmentResult::ROUND_FINAL],
+                );
+                SubjectResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', EnrollmentResult::ROUND_FINAL)
+                    ->update(['state' => SubjectResult::STATE_APPROVED]);
+            }
+            if ($audits !== []) {
+                $this->audit->recordMany($audits, allowSystemActor: Auth::guest());
+            }
+
+            return $changed;
+        }));
     }
 
     /** @param  AuditRecord[]  $audits  @return bool whether anything was written */
