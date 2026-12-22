@@ -1146,6 +1146,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-24 12:00:00',
             ],
+            [
+                'version' => '2.25.2',
+                'title' => 'التظلمات: إلغاء إحالة الطالب إلى الدور الثاني إذا نجح في الدور الأول بعد التصحيح',
+                'description' => 'إذا صحّح قرار تظلم درجة في الدور الأول فنجح الطالب، كانت إحالته إلى الدور الثاني تبقى قائمة وتبقى نتيجته النهائية من الدور الثاني. الآن تُلغى الإحالة (تبقى مسجلة بحالة «ملغاة» مع السبب)، وتصبح النتيجة النهائية التي يُبنى عليها الترحيل هي نتيجة الدور الأول. لا تُحذف أي نتيجة: نتيجة الدور الثاني ودرجاته تبقى سجلاً لما جلس له الطالب. أمر results:recompute-corrections يعالج من صُحّحت نتيجته قبل هذا الإصدار.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results_rollover'],
+                'tags' => ['التظلمات', 'النتائج', 'الدور الثاني'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-25 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
