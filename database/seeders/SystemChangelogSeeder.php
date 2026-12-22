@@ -1159,6 +1159,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-25 12:00:00',
             ],
+            [
+                'version' => '2.25.3',
+                'title' => 'كشف درجات نهاية العام الدراسي، ورقم القيد في كشوف الدرجات',
+                'description' => 'في «الوثائق والكشوف» ← «كشوف للطباعة» ← «كشوف الدرجات» خيار جديد «نهاية العام الدراسي» لكل السنوات: كل طلبة الفرع في المرحلة مرتبين أبجدياً، ودرجة كل مقرر من نتيجة الدور الأول المعتمدة مركزياً، ثم المجموع والنسبة والتقدير والنتيجة. وأُضيف رقم القيد إلى كل كشوف الدرجات (الفصل الأول والفترتين ونهاية العام).',
+                'type' => 'feature',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents'],
+                'tags' => ['الوثائق', 'كشوف الدرجات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-26 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
