@@ -1133,6 +1133,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-23 12:00:00',
             ],
+            [
+                'version' => '2.25.1',
+                'title' => 'التظلمات: نتيجة الطالب تُحسب وتبقى معتمدة بعد تصحيح درجة امتحان يحتاج اعتماداً مركزياً',
+                'description' => 'عند تصحيح درجة بقرار تظلم في كشف يحتاج اعتماداً مركزياً (امتحانات آخر العام والدور الثاني) كانت نتيجة الطالب تبقى «تحتاج إعادة احتساب» بعد الاعتماد المركزي ولا تعود معتمدة. الآن تُحسب عند الاعتماد المركزي للكشف وتبقى معتمدة إن كانت النتائج قد اعتُمدت أو أُعلنت، ولو كانت وحدة النتائج مغلقة. وتصحيح الدور الأول يعيد حساب الدور الثاني والنتيجة النهائية لمن دخله. للنتائج التي صُحّحت قبل هذا الإصدار أمر للإدارة: results:recompute-corrections.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results_rollover', 'marks_entry'],
+                'tags' => ['التظلمات', 'النتائج', 'فك الاعتماد'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-24 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

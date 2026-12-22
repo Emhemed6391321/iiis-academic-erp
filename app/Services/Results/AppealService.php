@@ -379,9 +379,39 @@ class AppealService
 
     private function recomputeOne(StudentEnrollment $enrollment, string $round, ?Appeal $appeal, UnlockCycleCompleted $event): bool
     {
+        if (! $this->recomputeRound($enrollment, $round, $appeal, $event)) {
+            return false; // other cells of the enrollment are still open: it stays STALE until they are approved
+        }
+        // a first-round correction also made the FINAL row stale; only a later round rewrites it, so recompute the rounds the student sat
+        if ($round === EnrollmentResult::ROUND_FIRST) {
+            $later = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollment->id)
+                ->whereNotIn('round', [EnrollmentResult::ROUND_FIRST, EnrollmentResult::ROUND_FINAL])->pluck('round');
+            foreach ($later as $laterRound) {
+                if (ResultComputationService::supports((string) $laterRound)) {
+                    $this->recomputeRound($enrollment, (string) $laterRound, $appeal, $event);
+                }
+            }
+        }
+
+        if ($appeal !== null) {
+            $this->audit->record(new AuditRecord(
+                eventType: 'APPEAL_REVIEWED', entityType: 'appeal', entityId: $appeal->id,
+                new: ['unlock_request_id' => $event->unlockRequestId, 'recomputed' => true],
+                reason: 'اكتمال دورة تصحيح الدرجة المطعون فيها', requestNo: $appeal->appeal_number, branchId: (int) $appeal->branch_id,
+                description: "اكتمال تصحيح الطعن {$appeal->appeal_number} وإعادة احتساب نتيجة القيد {$enrollment->id} (إعادة احتساب)",
+                payload: ['enrollment_id' => (int) $enrollment->id, 'round' => $round],
+            ));
+        }
+
+        return true;
+    }
+
+    /** One round of one enrollment; keeps it (and, for a later round, its FINAL row) approved when that round's release is centrally approved. */
+    private function recomputeRound(StudentEnrollment $enrollment, string $round, ?Appeal $appeal, UnlockCycleCompleted $event): bool
+    {
         $report = $this->computation->computeMany([(int) $enrollment->id], $round); // snapshot null: the stored row keeps its rule-set version
         if (! isset($report->computed[(int) $enrollment->id])) {
-            return false; // other cells of the enrollment are still open: it stays STALE until they are approved
+            return false;
         }
 
         $approved = $this->gate->stateOf((int) $enrollment->branch_id, (int) $enrollment->academic_year_id, $round);
@@ -408,17 +438,35 @@ class AppealService
                 ->update(['state' => SubjectResult::STATE_APPROVED, 'updated_at' => $now]);
         }
 
-        if ($appeal !== null) {
-            $this->audit->record(new AuditRecord(
-                eventType: 'APPEAL_REVIEWED', entityType: 'appeal', entityId: $appeal->id,
-                new: ['unlock_request_id' => $event->unlockRequestId, 'recomputed' => true],
-                reason: 'اكتمال دورة تصحيح الدرجة المطعون فيها', requestNo: $appeal->appeal_number, branchId: (int) $appeal->branch_id,
-                description: "اكتمال تصحيح الطعن {$appeal->appeal_number} وإعادة احتساب نتيجة القيد {$enrollment->id} (إعادة احتساب)",
-                payload: ['enrollment_id' => (int) $enrollment->id, 'round' => $round],
-            ));
+        return true;
+    }
+
+    /**
+     * Central (re-)approval of a sheet. On a sheet whose period needs central approval, the re-approval that ends an unlock cycle
+     * leaves it branch-approved, so onUnlockCycleCompleted found the cell not final and left the result STALE. Finish those cycles
+     * now. Idempotent: only enrollments whose result for the sheet's round (or its FINAL row) is still STALE are touched.
+     *
+     * @return int enrollments no longer stale afterwards
+     */
+    public function onSheetCentralApproved(int $sheetId): int
+    {
+        $sheet = MarkSheet::withoutGlobalScopes()->find($sheetId);
+        if ($sheet === null || ! ResultComputationService::supports((string) $sheet->round)) {
+            return 0;
+        }
+        $stale = fn (int $enrollmentId): bool => EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)
+            ->whereIn('round', [(string) $sheet->round, EnrollmentResult::ROUND_FINAL])->where('state', EnrollmentResult::STATE_STALE)->exists();
+        $done = 0;
+        $cycles = UnlockRequest::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('status', UnlockRequest::CONSUMED)
+            ->orderByDesc('id')->get()->unique('enrollment_id'); // the latest cycle of each student decides the appeal it belongs to
+        foreach ($cycles as $unlock) {
+            if ($stale((int) $unlock->enrollment_id)) {
+                $this->onUnlockCycleCompleted(new UnlockCycleCompleted((int) $unlock->id, (int) $unlock->mark_id, (int) $unlock->enrollment_id));
+                $done += $stale((int) $unlock->enrollment_id) ? 0 : 1;
+            }
         }
 
-        return true;
+        return $done;
     }
 
     // ------------------------------------------------------------------ helpers

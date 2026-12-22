@@ -133,6 +133,54 @@ class AppealCorrectionTest extends ResultsTestCase
         $this->assertTrue(DB::table('system_audit_trails')->where('event_type', 'APPEAL_REVIEWED')->where('entity_id', $this->appealId)->where('description', 'like', '%إعادة احتساب%')->exists());
     }
 
+    /** Final exams need central approval: re-approval leaves the sheet branch-approved, so the cycle ends only at central approval. */
+    private function centralCorrection(): int
+    {
+        MarkSheet::withoutGlobalScopes()->whereKey($this->mark->mark_sheet_id)->update(['requires_central' => true, 'status' => MarkSheet::STATUS_CENTRAL_APPROVED]);
+        $this->decide($this->appealId, 'CORRECTION')->assertOk();
+        $unlockId = (int) AppealSubject::where('appeal_id', $this->appealId)->value('unlock_request_id');
+        $this->runUnlockCycle($unlockId, (float) $this->mark->raw_value + 1);
+
+        return $unlockId;
+    }
+
+    public function test_a_correction_on_a_sheet_needing_central_approval_is_recomputed_and_approved_at_central_approval_even_with_the_module_closed(): void
+    {
+        $this->world();
+        $before = $this->enrollmentResult();
+        $this->centralCorrection();
+        $this->assertSame(EnrollmentResult::STATE_STALE, $this->enrollmentResult()->state, 'the corrected cell is not final before central approval');
+
+        // the automatic computation after central approval is off while the module is closed; the correction must still finish
+        $this->actingAs($this->superAdmin())->putJson('/api/v1/system/feature-switches/results_rollover', ['open' => false, 'reason' => 'اختبار الوحدة مغلقة'])->assertOk();
+        $sheet = MarkSheet::withoutGlobalScopes()->findOrFail($this->mark->mark_sheet_id);
+        $this->assertSame(MarkSheet::STATUS_BRANCH_APPROVED, $sheet->status);
+        $this->actingAs($this->superAdmin())->postJson("/api/v1/marks/central/sheets/{$sheet->id}/approve", ['version' => $sheet->version])->assertOk();
+
+        $after = $this->enrollmentResult();
+        $this->assertSame(EnrollmentResult::STATE_APPROVED, $after->state, 'a corrected announced result is approved again');
+        $this->assertNotSame($before->inputs_hash, $after->inputs_hash, 'the result follows the corrected mark');
+        $this->assertSame(SubjectResult::STATE_APPROVED, SubjectResult::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->where('subject_id', $this->subjectId)->where('round', 'FIRST')->value('state'));
+    }
+
+    public function test_the_repair_command_finishes_corrections_left_stale_and_changes_nothing_twice(): void
+    {
+        $this->world();
+        $this->centralCorrection();
+        $sheet = MarkSheet::withoutGlobalScopes()->findOrFail($this->mark->mark_sheet_id);
+        // the state left before the fix: central approval happened but the result was not recomputed
+        MarkSheet::withoutGlobalScopes()->whereKey($sheet->id)->update(['status' => MarkSheet::STATUS_CENTRAL_APPROVED]);
+        $this->assertSame(EnrollmentResult::STATE_STALE, $this->enrollmentResult()->state);
+
+        $this->artisan('results:recompute-corrections')->assertExitCode(1); // no --by: nothing written
+        $this->assertSame(EnrollmentResult::STATE_STALE, $this->enrollmentResult()->state);
+        $this->artisan('results:recompute-corrections', ['--by' => $this->superAdmin()->id])->assertExitCode(0);
+        $this->assertSame(EnrollmentResult::STATE_APPROVED, $this->enrollmentResult()->state);
+        $hash = $this->enrollmentResult()->inputs_hash;
+        $this->artisan('results:recompute-corrections', ['--by' => $this->superAdmin()->id])->expectsOutputToContain('0 قيداً')->assertExitCode(0);
+        $this->assertSame($hash, $this->enrollmentResult()->inputs_hash);
+    }
+
     public function test_a_plain_unlock_cycle_without_an_appeal_recomputes_with_the_unlock_cause(): void
     {
         $this->world();
