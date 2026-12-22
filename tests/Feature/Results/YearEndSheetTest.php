@@ -3,38 +3,75 @@
 namespace Tests\Feature\Results;
 
 use App\Models\Student;
-use App\Services\Academic\RuleSetResolver;
-use App\Services\Results\ResultLabels;
+use App\Services\Results\ResultComputationService;
 use App\Support\Modules\FeatureSwitch;
+use Illuminate\Support\Facades\DB;
 
 /**
- * The end-of-year marks sheet (term-marks sheet=YEAR): every student of the branch level with the centrally approved first-round
- * result, the registration number, the grade band and the result.
+ * The year-end results sheets (term-marks sheet=YEAR and YEAR2): the students of the branch level grouped by the centrally approved
+ * result of the round, each subject split into its columns, the round statistics and the four signatures.
  */
 class YearEndSheetTest extends ResultsTestCase
 {
     use BuildsAppeals;
+    use BuildsRounds;
 
-    public function test_the_year_end_sheet_prints_the_approved_result_with_the_registration_number_and_the_grade(): void
+    private function sheet(string $sheet, int $levelId): string
     {
-        $s = $this->announcedWorld();
         FeatureSwitch::set('official_documents', true);
         $url = '/api/v1/documents/sheets/term-marks?' . http_build_query([
-            'sheet' => 'YEAR', 'year' => $this->yearId, 'level' => $s['pass']->study_year_id, 'branch_id' => $this->branchA->id,
+            'sheet' => $sheet, 'year' => $this->yearId, 'level' => $levelId, 'branch_id' => $this->branchA->id,
         ]);
 
-        $html = $this->actingAs($this->superAdmin())->get($url)->assertOk()->getContent();
+        return $this->actingAs($this->superAdmin())->get($url)->assertOk()->getContent();
+    }
 
-        $this->assertStringContainsString('كشف درجات نهاية العام الدراسي', $html);
-        $this->assertStringContainsString('رقم القيد', $html);
-        $this->assertStringContainsString('التقدير', $html);
+    private function number($enrollment): string
+    {
+        return (string) Student::withoutGlobalScopes()->find($enrollment->student_id)->academic_number;
+    }
+
+    public function test_the_first_round_sheet_groups_the_students_by_result_with_the_statistics_and_the_signatures(): void
+    {
+        $s = $this->announcedWorld();
+
+        $html = $this->sheet('YEAR', $s['pass']->study_year_id);
+
+        $this->assertStringContainsString('الكشف النهائي للعام الدراسي - الدور الأول', $html);
+        $this->assertStringContainsString('أولاً: الناجحون', $html);
+        $this->assertStringContainsString('طلاب الدور الثاني', $html);
+        $this->assertStringContainsString('مقررات الدور الثاني:', $html);
         foreach (['pass', 'fail1'] as $key) {
-            $this->assertStringContainsString((string) Student::withoutGlobalScopes()->find($s[$key]->student_id)->academic_number, $html);
+            $this->assertStringContainsString('(' . $this->number($s[$key]) . ')', $html);
         }
-        $this->assertStringContainsString(ResultLabels::outcome('PROMOTED'), $html);
-        $this->assertStringContainsString(ResultLabels::outcome('SECOND_ROUND'), $html);
-        $bands = array_map(fn ($b) => $b->label, app(RuleSetResolver::class)->effectiveFor($this->yearId)->policy->gradeBands);
-        $this->assertTrue(collect($bands)->contains(fn ($label) => str_contains($html, '<td>' . $label . '</td>')), 'a grade band is printed');
-        $this->assertStringNotContainsString('">—</td>', $html, 'every student has an approved result');
+        $this->assertStringContainsString('>ناجح<', $html);
+        $this->assertStringContainsString('sub-total fail', $html, 'a failed subject is marked');
+        $this->assertStringContainsString('الإحصائية العامة للدور الأول', $html);
+        foreach (['مدير مكتب الدراسة والامتحانات', 'المدير العام'] as $title) {
+            $this->assertStringContainsString($title, $html);
+        }
+        $this->assertStringNotContainsString('لم تُعتمد نتيجتهم بعد', $html, 'every student has an approved result');
+        $this->assertSame(1, DB::table('system_audit_trails')->where('entity_id', 'like', 'term_marks:YEAR:%')->count());
+    }
+
+    public function test_the_second_round_sheet_lists_only_the_students_sent_to_it_with_their_second_round_result(): void
+    {
+        $this->publishBothYears();
+        $this->openResultsModule();
+        $s = $this->firstRound($this->branchA, ['fail' => 'fail1', 'pass' => 'pass']);
+        $this->announce($this->branchA, $this->yearId);
+        $this->confirmAll($this->branchA);
+        $this->roundMark($this->branchA, $s['fail'], 1101, $this->examMax(1101, $this->yearId) * 0.8);
+        app(ResultComputationService::class)->computeBranch($this->branchA->id, $this->yearId, 'SECOND');
+        $this->announce($this->branchA, $this->yearId, 'SECOND');
+
+        $html = $this->sheet('YEAR2', $s['fail']->study_year_id);
+
+        $this->assertStringContainsString('الكشف النهائي للعام الدراسي - الدور الثاني', $html);
+        $this->assertStringContainsString('(' . $this->number($s['fail']) . ')', $html);
+        $this->assertStringNotContainsString('(' . $this->number($s['pass']) . ')', $html, 'a student who passed the first round is not on it');
+        $this->assertStringContainsString('أولاً: الناجحون', $html);
+        $this->assertStringContainsString('resit', $html, 'the second-round exam is marked');
+        $this->assertStringContainsString('الإحصائية العامة للدور الثاني', $html);
     }
 }

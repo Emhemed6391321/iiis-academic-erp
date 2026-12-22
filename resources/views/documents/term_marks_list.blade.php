@@ -27,10 +27,6 @@
             @endforeach
             <th rowspan="{{ $p['head_rows'] }}">المجموع</th>
             <th rowspan="{{ $p['head_rows'] }}">النسبة</th>
-            @if ($p['year_end'] ?? false)
-                <th rowspan="{{ $p['head_rows'] }}">التقدير</th>
-                <th rowspan="{{ $p['head_rows'] }}">النتيجة</th>
-            @endif
         </tr>
         @if ($p['sub_heads'])
             <tr>
@@ -51,19 +47,11 @@
                 @endforeach
                 <td class="num"><b>{{ $row['mark'] }}</b></td>
                 <td class="num">{{ $row['percentage'] }}</td>
-                @if ($p['year_end'] ?? false)
-                    <td>{{ $row['grade'] }}</td>
-                    <td>{{ $row['result'] }}</td>
-                @endif
             </tr>
         @empty
             <tr><td colspan="{{ $p['columns'] }}" class="center">لا يوجد طلبة مقيدون لهذه المرحلة.</td></tr>
         @endforelse
     </tbody>
 </table>
-@if ($p['year_end'] ?? false)
-<p style="margin-top: 6px;">عدد الطلبة: {{ $p['total'] }}. نتيجة الدور الأول كما اعتُمدت مركزياً، و«—» تعني أن نتيجة الطالب لم تُعتمد بعد.</p>
-@else
 <p style="margin-top: 6px;">عدد الطلبة: {{ $p['total'] }}. تظهر الدرجات المعتمدة فقط، و«—» تعني أن كشف المقرر لم يُعتمد بعد. الدرجة باللون البرتقالي: يحتاج إلى متابعة.</p>
-@endif
 @endsection

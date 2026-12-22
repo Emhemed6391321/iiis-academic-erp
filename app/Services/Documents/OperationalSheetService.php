@@ -308,8 +308,12 @@ class OperationalSheetService
         'S1' => [['S1'], [1, 2], 'كشف درجات الفصل الدراسي الأول'],
         'P1' => [['P1'], [3], 'كشف درجات الفترة الأولى'],
         'P1P2' => [['P1', 'P2'], [3], 'كشف درجات الفترة الأولى والثانية'],
-        'YEAR' => [[], [1, 2, 3], 'كشف درجات نهاية العام الدراسي'], // from the stored first-round results (yearMarks)
+        // from the stored results of the round (YearResultsSheet)
+        'YEAR' => [[], [1, 2, 3], 'الكشف النهائي للعام الدراسي - الدور الأول'],
+        'YEAR2' => [[], [1, 2, 3], 'الكشف النهائي للعام الدراسي - الدور الثاني'],
     ];
+
+    public const YEAR_SHEETS = ['YEAR' => 'FIRST', 'YEAR2' => 'SECOND'];
 
     /**
      * Owner request 2026-12-21: the term marks of a whole branch level, one row per student in alphabetical order, one column per
@@ -331,13 +335,13 @@ class OperationalSheetService
             throw new DocumentActionRefused('WRONG_LEVEL', $sheet === 'S1' ? 'كشف الفصل الأول للسنتين الأولى والثانية فقط.' : 'كشف الفترات للسنة الثالثة فقط.', 422);
         }
         $branchId = $this->resolveBranch($user, $branchId);
+        if (isset(self::YEAR_SHEETS[$sheet])) {
+            return $this->yearResults($user, $type, $yearId, $level, $branchId, $sheet, $title);
+        }
 
         $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->where('academic_year_id', $yearId)->where('study_year_id', $levelId)
             ->where('branch_id', $branchId)->active()->get(), $user);
         $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
-        if ($sheet === 'YEAR') {
-            return $this->yearMarks($user, $type, $yearId, $levelId, $level, $branchId, $enrollments, $students, $title);
-        }
         $cards = app(\App\Services\Documents\Payloads\TermReportCard::class);
 
         $subjects = []; // subject name => term => max, in rule order
@@ -394,7 +398,7 @@ class OperationalSheetService
             'title' => $title,
             'header' => $this->header($type, $branch?->name),
             'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
-            'heads' => $heads, 'sub_heads' => $subHeads, 'head_rows' => $split ? 2 : 1, 'columns' => 5 + count($subHeads ?: $heads), 'year_end' => false,
+            'heads' => $heads, 'sub_heads' => $subHeads, 'head_rows' => $split ? 2 : 1, 'columns' => 5 + count($subHeads ?: $heads),
             'rows' => $rows, 'total' => count($rows),
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
@@ -407,74 +411,33 @@ class OperationalSheetService
     }
 
     /**
-     * The end-of-year sheet: every student of the branch level with the first-round result as the results engine stored it (each
-     * subject's final mark, total, percentage, grade band and result). Read through the results read model, so only centrally
-     * approved results print; a student without one prints dashes.
+     * The year-end results sheet of a round (owner sample 2026-12-22), built by YearResultsSheet. Every enrollment of the year that
+     * still carries a result, not only the ENROLLED ones: after the year closes the students are PROMOTED, FAILED or GRADUATED.
      *
      * @return array<string, mixed>
      */
-    private function yearMarks(User $user, DocumentType $type, int $yearId, int $levelId, ?StudyYear $level, int $branchId, $enrollments, $students, string $title): array
+    private function yearResults(User $user, DocumentType $type, int $yearId, ?StudyYear $level, int $branchId, string $sheet, string $title): array
     {
-        $read = app(\App\Contracts\Results\ResultsReadModel::class);
-        $fmt = fn ($hundredths): string => $hundredths === null ? '' : \App\Domain\Rules\Support\Decimal::format((int) $hundredths);
-        $bands = [];
-        try {
-            foreach (app(\App\Services\Academic\RuleSetResolver::class)->effectiveFor($yearId)->policy->gradeBands as $band) {
-                $bands[$band->key] = $band->label;
-            }
-        } catch (\App\Services\Academic\NoEffectiveRuleSet) {
-        }
-
-        $subjects = []; // subject name => max, in rule order
-        $rows = [];
-        foreach ($enrollments as $e) {
-            $student = $students[$e->student_id] ?? null;
-            if ($student === null) {
-                continue;
-            }
-            $row = ['name' => $student->full_name, 'number' => $student->academic_number, 'cells' => [], 'mark' => '—', 'percentage' => '', 'grade' => '', 'result' => ''];
-            try {
-                $view = $read->forDocument((int) $e->id, 'FIRST');
-            } catch (\App\Exceptions\Results\ResultsException) {
-                $rows[] = $row; // no centrally approved result yet
-
-                continue;
-            }
-            foreach ($view->subjects as $line) {
-                $d = (array) ($line['detail'] ?? []);
-                $name = (string) ($d['name'] ?? '');
-                $subjects[$name] ??= $fmt($d['max'] ?? null);
-                $row['cells'][$name] = isset($d['mark']) ? $fmt($d['mark']) : \App\Services\Results\ResultLabels::subjectOutcome($line['outcome'] ?? null);
-            }
-            $row['mark'] = $fmt($view->totals['total_mark'] ?? null);
-            $row['percentage'] = $view->row->percentage === null ? '' : rtrim(rtrim(number_format($view->row->percentage, 2, '.', ''), '0'), '.') . '%';
-            $row['grade'] = $bands[$view->row->band_code ?? ''] ?? '';
-            $row['result'] = \App\Services\Results\ResultLabels::outcome($view->outcome);
-            $rows[] = $row;
-        }
-        usort($rows, fn ($a, $b) => \App\Services\Marks\SeatNumberGenerator::compareNames($a['name'], $b['name']));
-        foreach ($rows as $i => &$row) {
-            $cells = [];
-            foreach ($subjects as $subject => $max) {
-                $cells[] = ['value' => $row['cells'][$subject] ?? '—', 'follow_up' => false];
-            }
-            $row = ['index' => $i + 1, 'cells' => $cells] + $row;
-        }
-        unset($row);
+        $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->where('academic_year_id', $yearId)->where('study_year_id', $level->id)
+            ->where('branch_id', $branchId)->whereNull('voided_at')->whereIn('annual_status', \App\Services\Results\ResultComputationService::COMPUTABLE_STATUSES)
+            ->orderBy('id')->get(), $user);
+        $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
+        $parts = app(\App\Services\Documents\Payloads\YearResultsSheet::class)
+            ->parts($enrollments, $students, $yearId, (int) $level->level_order, self::YEAR_SHEETS[$sheet]);
 
         $branch = Branch::withoutGlobalScopes()->find($branchId);
         $payload = [
             'title' => $title,
             'header' => $this->header($type, $branch?->name),
-            'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
-            'heads' => array_map(fn ($name, $max) => ['name' => $name, 'span' => 1, 'max' => $max === '' ? '' : '(' . $max . ')'], array_keys($subjects), $subjects),
-            'sub_heads' => [], 'head_rows' => 1, 'columns' => 7 + count($subjects), 'year_end' => true,
-            'rows' => $rows, 'total' => count($rows),
-            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'context' => ['level' => $level->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
+            'round' => self::YEAR_SHEETS[$sheet],
+            'parts' => $parts,
+            'total' => array_sum(array_map(fn ($p) => array_sum(array_map(fn ($g) => count($g['rows']), $p['groups'])), $parts)),
+            'signatories' => $this->signatories('year_results_sheet', $branchId, ['prepared_by', 'approved_by', 'central_approved_by', 'general_manager']),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
         ];
-        $this->audit($user, $branchId, "term_marks:YEAR:{$yearId}:{$levelId}:{$branchId}", 'طباعة ' . $title, [
-            'sheet' => 'TERM_MARKS_YEAR', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'rows' => count($rows),
+        $this->audit($user, $branchId, "term_marks:{$sheet}:{$yearId}:{$level->id}:{$branchId}", 'طباعة ' . $title, [
+            'sheet' => 'TERM_MARKS_' . $sheet, 'academic_year_id' => $yearId, 'study_level_id' => $level->id, 'rows' => $payload['total'],
         ]);
 
         return $payload;
@@ -621,13 +584,15 @@ class OperationalSheetService
     }
 
     /** @return array<int, array{title:string,name:string}> titles and names come from the server directory; an unset slot prints as a blank line */
-    private function signatories(string $documentCode, ?int $branchId): array
+    private function signatories(string $documentCode, ?int $branchId, array $slots = ['approved_by']): array
     {
         $directory = AdminSettingsService::getSignatoriesFor($documentCode, $branchId);
         $out = [];
-        // the institute director is the only signature of these sheets
-        if (isset($directory['approved_by'])) {
-            $out[] = ['title' => (string) $directory['approved_by']['title'], 'name' => (string) $directory['approved_by']['name']];
+        // by default the institute director is the only signature of these sheets
+        foreach ($slots as $slot) {
+            if (isset($directory[$slot])) {
+                $out[] = ['title' => (string) $directory[$slot]['title'], 'name' => (string) $directory[$slot]['name']];
+            }
         }
 
         return $out;

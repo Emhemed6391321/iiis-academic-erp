@@ -64,7 +64,9 @@ class OperationalSheetController extends Controller
             'sheet' => 'required|string|in:' . implode(',', array_keys(OperationalSheetService::TERM_SHEETS)),
         ]);
 
-        return $this->render('documents.term_marks_list', fn () => $this->sheets->termMarks($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null, $data['sheet']));
+        $view = isset(OperationalSheetService::YEAR_SHEETS[$data['sheet']]) ? 'documents.year_results_sheet' : 'documents.term_marks_list';
+
+        return $this->render($view, fn () => $this->sheets->termMarks($request->user(), (int) $data['year'], (int) $data['level'], isset($data['branch_id']) ? (int) $data['branch_id'] : null, $data['sheet']));
     }
 
     public function rollCall(Request $request, int $id): Response|JsonResponse
