@@ -1,12 +1,13 @@
 {{-- Client request 2026-11-10: the service pages (mark sheets, results...) open inside the dashboard, next to the system sidebar.
      The page itself stays a normal address; public/js/nav-tools.js puts it in this frame and keeps the title in step. --}}
-<div x-show="currentSection === 'service_frame'" x-cloak data-service-frame-section class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-black" :class="darkMode ? 'text-slate-100' : 'text-[#14268d]'" x-text="$store.frame ? $store.frame.title : ''"></h2>
-        <a :href="$store.frame ? $store.frame.url : '/'" target="_blank" rel="noopener" class="text-xs font-bold text-[#2b78a5] hover:underline">فتح في نافذة مستقلة</a>
+<div x-show="currentSection === 'service_frame'" x-cloak data-service-frame-section>
+    {{-- 2.25.0: the page inside the frame shows its own title on the double rule, so the title here is for screen readers only --}}
+    <div class="flex items-center justify-between gap-3 mb-2">
+        <h2 class="sr-only" x-text="$store.frame ? $store.frame.title : ''"></h2>
+        <a :href="$store.frame ? $store.frame.url : '/'" target="_blank" rel="noopener" class="ms-auto text-xs font-medium hover:underline" :class="darkMode ? 'text-sky-300' : 'text-[#14268d]'">فتح في نافذة مستقلة</a>
     </div>
     <iframe data-service-frame title="خدمة قسم الدراسة والامتحانات"
             :src="$store.frame && $store.frame.url ? $store.frame.url : 'about:blank'"
-            class="w-full rounded-2xl border" :class="darkMode ? 'border-slate-800 bg-slate-900' : 'border-[#e8ebf2] bg-[#f6f7fb]'"
-            style="height: calc(100vh - 190px); min-height: 520px;"></iframe>
+            class="w-full" :class="darkMode ? 'rounded-xl p-4 bg-[#f5f7fa]' : ''" style="height: calc(100vh - 150px); min-height: 520px; border: 0;"></iframe>
+    {{-- the service pages are light only: in dark mode they sit on a light sheet so their text stays readable --}}
 </div>

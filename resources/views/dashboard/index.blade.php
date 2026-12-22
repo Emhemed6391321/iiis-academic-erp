@@ -25,6 +25,7 @@
 
             {{-- 1. الرئيسية --}}
             @include('dashboard.sections.dashboard')
+            @include('dashboard.partials.studies_style')
             @include('dashboard.sections.studies_hub')
             @include('dashboard.sections.studies_guide')
             @include('dashboard.sections.service_frame')

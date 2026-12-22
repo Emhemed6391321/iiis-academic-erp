@@ -1120,6 +1120,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-03-22 12:00:00',
             ],
+            [
+                'version' => '2.25.0',
+                'title' => 'قسم الدراسة والامتحانات: فهرس الوثائق والكشوف وقائمة التقارير وشكل الشاشات',
+                'description' => 'صفحة الوثائق صار اسمها «الوثائق والكشوف»، وأولها «الفهرس»: كل ما يُستخرج من القسم في مكان واحد (وثائق الطالب لطالب أو بالجملة، والكشوف الجماعية، وقوائم النتائج) وبجانب كلٍّ زر يوصل إليه. شاشة التقارير تعرض التقارير في قائمة جانبية من خمس مجموعات مع بحث وسطر يشرح كل تقرير، و«أرقام العام» في أعلاها والإعدادات في أسفلها. شاشات القسم كلها بشكل واحد: لون واحد للزر الرئيسي، وخطوط رفيعة بدل الظلال، وعنوان على خط مزدوج. لا تغيير في البيانات ولا في الصلاحيات.',
+                'type' => 'ui',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['official_documents', 'reports', 'marks_entry', 'results_rollover'],
+                'tags' => ['الوثائق والكشوف', 'التقارير', 'الواجهة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-03-23 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

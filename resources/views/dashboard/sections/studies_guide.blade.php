@@ -1,21 +1,21 @@
 {{-- The full guide of the studies-and-exams department (owner request 2026-11-26). Opened from the department page («الدليل الكامل»).
      Read-only text; a search box hides the parts that do not contain the words typed. Each screen also has its own short guide. --}}
-<div x-show="currentSection === 'studies_guide'" x-cloak data-studies-guide class="space-y-5"
+<div x-show="currentSection === 'studies_guide'" x-cloak data-studies-guide class="se space-y-4"
      x-data="{ q: '', match(el) { const t = this.q.trim(); return !t || el.textContent.includes(t); } }">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <header class="se-head">
         <div>
-            <h2 class="text-xl font-black text-slate-900 dark:text-white">دليل قسم الدراسة والامتحانات</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">كيف يسير العام الدراسي في المنظومة، ومن يفعل ماذا، وما معنى كل رسالة. في أعلى كل شاشة دليل مختصر خاص بها.</p>
+            <h2>دليل قسم الدراسة والامتحانات</h2>
+            <p>كيف يسير العام الدراسي في المنظومة، ومن يفعل ماذا، وما معنى كل رسالة. في أعلى كل شاشة دليل مختصر خاص بها</p>
         </div>
-        <div class="flex items-center gap-2">
-            <input type="search" x-model="q" placeholder="ابحث في الدليل" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm w-56">
-            <button type="button" @click="currentSection = 'studies_hub'" class="px-4 py-2 rounded-xl text-xs font-black text-[#0369a1] border border-sky-200 bg-sky-50">&#8594; العودة إلى القسم</button>
+        <div class="se-head-actions">
+            <input type="search" x-model="q" placeholder="بحث في الدليل" aria-label="بحث في الدليل" class="se-input w-56">
+            <button type="button" @click="currentSection = 'studies_hub'" class="se-btn">العودة إلى القسم</button>
         </div>
-    </div>
+    </header>
 
     <div class="sg-flow">
         <span>إعداد العام</span><span>أرقام الجلوس</span><span>رصد الدرجات</span><span>اعتماد الفرع</span><span>الاعتماد المركزي</span>
-        <span>احتساب النتائج</span><span>الدور الثاني</span><span>الإعلان والتظلمات</span><span>الوثائق</span><span>الترحيل</span>
+        <span>احتساب النتائج</span><span>الدور الثاني</span><span>الإعلان والتظلمات</span><span>الوثائق والكشوف</span><span>الترحيل</span>
     </div>
 
     <details class="sg" open x-show="match($el)">
@@ -108,8 +108,9 @@
     </details>
 
     <details class="sg" x-show="match($el)">
-        <summary>8. الوثائق الرسمية</summary>
+        <summary>8. الوثائق والكشوف</summary>
         <ol>
+            <li>«الفهرس» يعرض كل ما يُستخرج من القسم: وثائق الطالب، والكشوف الجماعية، وقوائم النتائج. اضغط «لطالب» أو «بالجملة» أو «فتح» بجانب ما تريد.</li>
             <li>ابحث عن الطالب ثم «اختيار»، واختر نوع الوثيقة والدور. الفحص يبيّن إن كانت جاهزة أو سبب المنع.</li>
             <li>«إصدار الوثيقة» ثم «عرض الوثيقة للطباعة». لكل وثيقة رقم تسلسلي ورمز للتحقق من صحتها.</li>
             <li>للإصدار لعدة طلاب: «إصدار بالجملة» ثم «عرض الطلاب» ثم «إصدار للمحددين».</li>
@@ -130,7 +131,9 @@
 
     <details class="sg" x-show="match($el)">
         <summary>9. التقارير والإحصائيات</summary>
-        <p>تبدأ الشاشة بنظرة عامة: مرحلة العام والفترات المفتوحة، وتقدم الرصد، والكشوف المنتظرة، وطلبات فك الاعتماد، وحال النتائج والإعلان والترحيل. «فتح» في البطاقة يوصلك إلى الشاشة أو التقرير المفصل. الأرقام من النتائج المعتمدة مركزياً فقط، وكل مستخدم يرى فرعه وشعبته.</p>
+        <p>أعلى الشاشة «أرقام العام»: الفترات المفتوحة، وتقدم الرصد، والكشوف المنتظرة، وطلبات فك الاعتماد، وحال النتائج والإعلان والترحيل. «فتح» تحت الرقم يوصلك إلى شاشته أو تقريره.</p>
+        <p>التقارير في قائمة جانبية من خمس مجموعات: نسب النجاح، كشوف النتائج، قوائم الطلبة، متابعة الرصد، الأعداد والمطابقة. اختر التقرير، ثم فلاتره، ثم «عرض التقرير»، ومنه التصدير أو الطباعة.</p>
+        <p class="sg-note">الأرقام من النتائج المعتمدة مركزياً فقط، وكل مستخدم يرى فرعه وشعبته.</p>
     </details>
 
     <details class="sg" x-show="match($el)">
@@ -154,7 +157,7 @@
             <tr><td>تغيّرت قائمة طلاب الكشف</td><td>أُضيف طالب أو خرج بعد فتح الكشف. اضغط «مزامنة قائمة الطلبة» ثم أكمل واعتمد.</td></tr>
             <tr><td>درجات الفصل الدراسي الأول (أو الفترة الأولى أو الثانية) لم تُعتمد بعد في: ...</td><td>البطاقة تحتاج اعتماد كشوف الأعمال والامتحان للمقررات المذكورة.</td></tr>
             <tr><td>هذه الوثيقة لطلاب السنة الثالثة فقط</td><td>اخترت وثيقة دبلوم أو صف ثالث لطالب في سنة أخرى.</td></tr>
-            <tr><td>خانة التوقيع «...» في «...» غير مفعّلة، أو ناقصة (لا اسم لصاحب الصفة / لا مسمى وظيفي)</td><td>الرسالة تذكر اسم الخانة واسم الوثيقة كما في «الإعدادات الإدارية» ← «مسميات التوقيعات والاعتمادات». افتحها وابحث عن الوثيقة: فعّل الخانة، أو أكمل الاسم أو المسمى، أو أوقف إظهار الاسم إن كانت الخانة تُطبع بالمسمى فقط. بطاقتا الفصل الأول والفترة الأولى لهما خانة باسمهما. وبطاقة «نواقص الإصدار» أعلى شاشة الوثائق الرسمية تعرض كل الخانات الناقصة.</td></tr>
+            <tr><td>خانة التوقيع «...» في «...» غير مفعّلة، أو ناقصة (لا اسم لصاحب الصفة / لا مسمى وظيفي)</td><td>الرسالة تذكر اسم الخانة واسم الوثيقة كما في «الإعدادات الإدارية» ← «مسميات التوقيعات والاعتمادات». افتحها وابحث عن الوثيقة: فعّل الخانة، أو أكمل الاسم أو المسمى، أو أوقف إظهار الاسم إن كانت الخانة تُطبع بالمسمى فقط. بطاقتا الفصل الأول والفترة الأولى لهما خانة باسمهما. وبطاقة «نواقص الإصدار» أعلى شاشة «الوثائق والكشوف» تعرض كل الخانات الناقصة.</td></tr>
             <tr><td>لا يمكن إصدار هذه الوثيقة قبل الاعتماد المركزي لنتائج الطالب</td><td>النتيجة لم تُعتمد مركزياً بعد.</td></tr>
             <tr><td>قواعد العام الجديد غير منشورة بعد</td><td>انشر قواعد العام الجديد قبل الترحيل.</td></tr>
         </table>
@@ -171,19 +174,16 @@
     </details>
 </div>
 <style>
-    [data-studies-guide] .sg-flow { display: flex; flex-wrap: wrap; gap: 6px; }
-    [data-studies-guide] .sg-flow span { background: #e0f2fe; color: #075985; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; }
-    [data-studies-guide] .sg-flow span:not(:last-child)::after { content: '←'; margin-inline-start: 8px; color: #0ea5e9; }
-    [data-studies-guide] details.sg { background: #fff; border: 1px solid #e2e8f0; border-right: 4px solid #0ea5e9; border-radius: 16px; padding: 12px 16px; }
-    .dark [data-studies-guide] details.sg { background: #0f172a; border-color: #1e293b; border-right-color: #0ea5e9; color: #e2e8f0; }
-    [data-studies-guide] details.sg summary { cursor: pointer; font-weight: 800; color: #0369a1; font-size: 15px; }
-    [data-studies-guide] details.sg ol, [data-studies-guide] details.sg ul { margin: 10px 0 4px; padding-inline-start: 22px; line-height: 2; font-size: 14px; }
+    [data-studies-guide] .sg-flow { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--se-ink2); }
+    [data-studies-guide] .sg-flow span:not(:last-child)::after { content: '←'; margin-inline-start: 8px; color: var(--se-ink3); }
+    [data-studies-guide] details.sg { background: var(--se-surface); border: 1px solid var(--se-line); border-radius: 12px; padding: 12px 16px; }
+    [data-studies-guide] details.sg summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--se-ink); }
+    [data-studies-guide] details.sg ol, [data-studies-guide] details.sg ul { margin: 8px 0 4px; padding-inline-start: 24px; line-height: 1.9; font-size: 14px; }
     [data-studies-guide] details.sg ol { list-style: decimal; }
     [data-studies-guide] details.sg ul { list-style: disc; }
-    [data-studies-guide] details.sg p { margin: 8px 0 0; font-size: 14px; line-height: 1.9; }
-    [data-studies-guide] details.sg .sg-note { background: #f0f9ff; border-radius: 10px; padding: 8px 12px; color: #0c4a6e; font-size: 13px; }
-    .dark [data-studies-guide] details.sg .sg-note { background: #082f49; color: #bae6fd; }
-    [data-studies-guide] details.sg table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
-    [data-studies-guide] details.sg th { background: #0284c7; color: #fff; text-align: right; padding: 6px 10px; }
-    [data-studies-guide] details.sg td { border-bottom: 1px solid #e2e8f0; padding: 6px 10px; vertical-align: top; }
+    [data-studies-guide] details.sg p { margin: 8px 0 0; font-size: 14px; line-height: 1.8; }
+    [data-studies-guide] details.sg .sg-note { background: var(--se-raised); border-radius: 8px; padding: 8px 12px; color: var(--se-ink2); font-size: 13px; }
+    [data-studies-guide] details.sg table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+    [data-studies-guide] details.sg th { background: var(--se-raised); color: var(--se-ink2); font-weight: 600; text-align: start; padding: 8px 12px; }
+    [data-studies-guide] details.sg td { border-top: 1px solid var(--se-line); padding: 8px 12px; vertical-align: top; }
 </style>

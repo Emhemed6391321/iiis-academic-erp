@@ -1,5 +1,39 @@
 {{-- 008 T022: the reports screen's logic, a self-contained Alpine component (not part of scripts.blade.php). Nothing is loaded from outside. --}}
 <script>
+(function () {
+    // how the side list groups the catalog; a report the server adds later shows under «أخرى» until it is placed here
+    var GROUPS = [
+        { title: 'نسب النجاح', codes: ['comparison.branches', 'comparison.years', 'comparison.subjects', 'gender', 'subjects', 'grade-bands'] },
+        { title: 'كشوف النتائج', codes: ['lists.general-result', 'lists.branch-marks'] },
+        { title: 'قوائم الطلبة', codes: ['lists.passed', 'lists.failed', 'top-students', 'lists.failed-subjects', 'admin.struggling', 'lists.exhausted-years', 'lists.suspended', 'lists.exceptional-year'] },
+        { title: 'متابعة الرصد', codes: ['admin.completion', 'admin.zeros', 'admin.outliers', 'admin.absence'] },
+        { title: 'الأعداد والمطابقة', codes: ['admin.student-counts', 'reconciliation.post-promotion', 'periodic'] }
+    ];
+    var ABOUT = {
+        'comparison.branches': 'أعداد الناجحين والراسبين ونسبة النجاح في كل فرع لعام واحد',
+        'comparison.years': 'أعداد الناجحين والراسبين ونسبة النجاح عاماً بعد عام',
+        'comparison.subjects': 'نسبة النجاح في كل مقرر على مستوى الفروع كلها',
+        'gender': 'نسبة النجاح للطلبة والطالبات في كل فرع',
+        'subjects': 'نسبة النجاح في كل مقرر، مع التفصيل حسب الفرع عند الطلب',
+        'grade-bands': 'توزيع الطلبة على التقديرات في كل فرع',
+        'lists.general-result': 'كل طلبة الفرع ونتيجة كل منهم، بعد أن يعتمد الفرع نتائجه',
+        'lists.branch-marks': 'درجة كل طالب في كل مقرر، مع المجموع والنسبة والنتيجة',
+        'lists.passed': 'أسماء الناجحين في فرع ودور، بعد الاعتماد المركزي',
+        'lists.failed': 'أسماء الراسبين في فرع ودور، بعد الاعتماد المركزي',
+        'top-students': 'أوائل كل مرحلة في الفرع من ناجحي الدور الأول',
+        'lists.failed-subjects': 'المقررات التي رسب فيها كل طالب',
+        'admin.struggling': 'الطلبة الراسبون في مقررين فأكثر في الدور',
+        'lists.exhausted-years': 'من بلغ حد سنوات الرسوب المتتالية في قواعد العام',
+        'lists.suspended': 'الموقوف قيدهم في العام، مع سبب آخر إيقاف',
+        'lists.exceptional-year': 'المقيدون بسنة استثنائية، مع رقم القرار',
+        'admin.completion': 'كشوف كل فترة: ما زال يُرصد، واعتمده الفرع، واعتُمد مركزياً',
+        'admin.zeros': 'كل درجة صفر في كشوف الفرع، مميّزة عن الغياب',
+        'admin.outliers': 'درجات تبتعد كثيراً عن معدل الطالب في بقية مقرراته',
+        'admin.absence': 'أعداد الغائبين في كل مقرر، ومع الأسماء عند الطلب',
+        'admin.student-counts': 'أعداد الطلبة في كل فرع ومرحلة حسب الجنس',
+        'reconciliation.post-promotion': 'عدد الناجحين في العام مقابل من قُيّدوا في العام التالي، لكل فرع',
+        'periodic': 'ما سجّله كل فرع عن عامه: بدء الدراسة، والامتحانات، وعدد الفصول'
+    };
 window.reportsScreen = function (boot) {
     var USES = {
         'comparison.branches': ['year', 'level', 'round', 'type', 'prelim'],
@@ -38,7 +72,7 @@ window.reportsScreen = function (boot) {
     return {
         years: boot.years, levels: boot.levels, branches: boot.branches, central: boot.central, canPreliminary: boot.canPreliminary, canSubmit: boot.canSubmit, canSettings: boot.canSettings, subjects: boot.subjects, settings: { outlier_threshold: '', export_row_cap: '', periodic_due_days: '' }, settingsMsg: '', periodicMsg: '',
         pf: { actual_start_date: '', partial_held: false, semester_held: false, final_exam_entrants: '', classes: {} },
-        catalog: [], code: '', busy: false, error: '', result: null,
+        catalog: [], code: '', q: '', busy: false, error: '', result: null,
         ov: { year: '', data: null, busy: false, error: '', open: {} },
         f: { academic_year_id: '', year_from: '', year_to: '', branch_id: '', study_level_id: '', subject_id: '', enrollment_type: '', gender: 'ALL', round: 'FIRST', include_preliminary: false, byBranch: false, names: false, student: '' },
 
@@ -73,6 +107,12 @@ window.reportsScreen = function (boot) {
             this.$watch('ov.year', function () { self.rpRemember(); });
             this.$watch('currentSection', function (v) { if (v === 'reports') { self.loadCatalog(); self.ovLoad(); } });
             if (this.currentSection === 'reports') { this.loadCatalog(); this.ovLoad(); }
+            // «الوثائق والكشوف» opens one of the lists here
+            window.addEventListener('reports-open', function (e) {
+                self.loadCatalog().then(function () {
+                    if (self.catalog.some(function (x) { return x.code === e.detail; })) { self.code = e.detail; self.reportsPick(); }
+                });
+            });
         },
         ovLoad: async function () {
             this.ov.busy = true; this.ov.error = '';
@@ -94,6 +134,20 @@ window.reportsScreen = function (boot) {
             if (this.canSettings) this.loadSettings();
         },
         reportsPick: function () { this.result = null; this.error = ''; },
+        about: function () { return ABOUT[this.code] || ''; },
+        groups: function () {
+            var q = this.q, placed = {}, out = [];
+            var shown = this.catalog.filter(function (r) { return !q || r.title.indexOf(q) !== -1; });
+            GROUPS.forEach(function (g) {
+                var items = shown.filter(function (r) { return g.codes.indexOf(r.code) !== -1; })
+                    .sort(function (a, b) { return g.codes.indexOf(a.code) - g.codes.indexOf(b.code); });
+                items.forEach(function (r) { placed[r.code] = true; });
+                if (items.length) out.push({ title: g.title, items: items });
+            });
+            var rest = shown.filter(function (r) { return !placed[r.code]; });
+            if (rest.length) out.push({ title: 'أخرى', items: rest });
+            return out;
+        },
         uses: function (what) { return (USES[this.code] || []).indexOf(what) !== -1; },
 
         api: async function (path, params) {
@@ -207,4 +261,8 @@ window.reportsScreen = function (boot) {
         }
     };
 };
+// «الوثائق والكشوف» lists the result sheets and student lists in its index
+window.reportsScreen.LISTS = GROUPS[1].codes.concat(GROUPS[2].codes);
+window.reportsScreen.ABOUT = ABOUT;
+})();
 </script>

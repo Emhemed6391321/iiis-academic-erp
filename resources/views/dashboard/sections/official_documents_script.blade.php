@@ -1,7 +1,7 @@
 {{-- 006 T037: logic of the official-documents issue screen. An independent partial (scripts.blade.php is not grown). --}}
 <script>
     window.officialDocumentsScreen = function (initialTab, availableTabs) {
-        const tabs = Array.isArray(availableTabs) && availableTabs.length ? availableTabs : ['issue', 'batch', 'sheets', 'archive', 'templates'];
+        const tabs = Array.isArray(availableTabs) && availableTabs.length ? availableTabs : ['index', 'issue', 'batch', 'sheets', 'archive', 'templates'];
         const defaultTab = (initialTab && tabs.includes(initialTab)) ? initialTab : tabs[0];
         const token = () => (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
         const call = async (method, url, body) => {
@@ -17,7 +17,7 @@
             activeTab: defaultTab,
             query: '', students: [], student: null, types: [], documentType: '', round: 'FIRST', enrollments: [], enrollmentId: '',
             reasons: [], checked: false, issued: null, issuedPrinted: false, busy: false, message: '', loadedTypes: false,
-            readiness: { branch: '', list: [], loaded: false, blocked() { return this.list.filter((t) => !t.ready); } },
+            readiness: { branch: '', list: [], loaded: false, open: false, blocked() { return this.list.filter((t) => !t.ready); } },
 
             setTab(tab) {
                 if (!tabs.includes(tab)) return;
@@ -32,22 +32,35 @@
                 this.filters = { q: '', status: '', type: '', year: '', branch: '', stale: false };
                 this.loadArchive(1);
             },
-            statusBadgeClass(s) {
-                return {
-                    VALID: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-                    PENDING_CENTRAL: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-                    REVOKED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-                    REISSUED: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                    VOID: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
-                }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+            statusBadgeClass(s) { return { VALID: 'se-tag--ok', PENDING_CENTRAL: 'se-tag--warn', REVOKED: 'se-tag--bad' }[s] || ''; },
+            tplStatusBadgeClass(s) { return { PUBLISHED: 'se-tag--ok', DRAFT: 'se-tag--warn' }[s] || ''; },
+
+            // «الفهرس»: every row leads to the tab or screen that produces it
+            wantType: '', reportRows: [],
+            typeNote(t) {
+                if (this.isReportCard(t.code)) return 'بعد اعتماد كشوف الفرع، وفيها تقدير كل مقرر دون ناجح أو راسب';
+                if (t.requires_results_approval) return 'بعد الاعتماد المركزي للنتائج';
+                return t.requires_central_approval ? 'تسري بعد اعتمادها مركزياً' : '';
             },
-            tplStatusBadgeClass(s) {
-                return {
-                    PUBLISHED: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-                    DRAFT: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-                    RETIRED: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
-                }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+            issueFor(code) {
+                this.wantType = code; this.setTab('issue');
+                if (this.student) { this.documentType = code; this.preflight(); }
             },
+            batchFor(code) { this.batch.type = code; this.setTab('batch'); },
+            openSheets(term) { if (term) this.sheets.termSheet = term; this.setTab('sheets'); },
+            // a screen the user holds has its link in the sidebar or on the department page; no link, no row
+            svcLink(href) { return document.querySelector('aside a[href="' + href + '"], [data-studies-hub-body] a[href="' + href + '"]'); },
+            openSvc(href) { const a = this.svcLink(href); if (a) a.click(); },
+            async loadReportRows() {
+                const R = window.reportsScreen;
+                if (!R || !R.LISTS || this.reportRows.length || !document.querySelector('[data-reports-nav]')) return;
+                const r = await call('GET', '/api/v1/reports/catalog');
+                if (!r.ok) return; // the group stays hidden; the reports screen itself reports the reason
+                const all = (r.data.data && r.data.data.reports) || [];
+                this.reportRows = R.LISTS.map((c) => all.find((x) => x.code === c)).filter(Boolean)
+                    .map((x) => ({ code: x.code, title: x.title, about: R.ABOUT[x.code] || '' }));
+            },
+            openReport(code) { this.currentSection = 'reports'; window.dispatchEvent(new CustomEvent('reports-open', { detail: code })); },
 
             sheets: { year: '', level: '', branch: '', scope: 'BRANCH', termSheet: 'S1', branchRequired: {{ auth()->user()->hasGlobalAccessScope() ? 'true' : 'false' }}, list: [], message: '' },
             batch: { type: '', round: 'FIRST', roundName: '', year: '', level: '', branch: '', list: [], total: 0, selected: [], loaded: false, busy: false, message: '', id: null, status: null, printed: [] },
@@ -106,12 +119,14 @@
                     this.loadReadiness();
                     this.loadArchive();
                     this.loadTemplateTypes();
+                    this.loadReportRows();
                 });
                 if (this.currentSection === 'official_documents') {
                     if (!this.loadedTypes) this.loadTypes();
                     this.loadReadiness();
                     this.loadArchive();
                     this.loadTemplateTypes();
+                    this.loadReportRows();
                 }
             },
             tplStatus(s) { return { DRAFT: 'مسودة', PUBLISHED: 'منشور', RETIRED: 'مسحوب' }[s] || s; },
@@ -399,7 +414,12 @@
                 if (active) this.enrollmentId = String(active.id);
                 @endif
             },
-            pick(s) { this.student = s; this.students = []; this.issued = null; this.issuedPrinted = false; this.reasons = []; this.checked = false; this.documentType = ''; this.loadEnrollments(); },
+            pick(s) {
+                this.student = s; this.students = []; this.issued = null; this.issuedPrinted = false; this.reasons = []; this.checked = false;
+                // a type chosen in «الفهرس» is kept for the student picked next
+                this.documentType = this.types.some((t) => t.code === this.wantType) ? this.wantType : '';
+                this.loadEnrollments().then(() => { if (this.documentType) this.preflight(); });
+            },
             async printIssued() {
                 if (!this.issued) return;
                 this.message = ''; this.busy = true;
