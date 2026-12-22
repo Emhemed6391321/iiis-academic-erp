@@ -40,6 +40,7 @@ class OfficialDocumentSignatory extends Model
         'grade3_pass_statement' => 'إفادة نجاح الصف الثالث',
         'grade3_transcript' => 'كشف درجات الصف الثالث',
         'grade_review_sheet' => 'كشف مراجعة الدرجات',
+        'year_results_sheet' => 'الكشف النهائي للعام الدراسي (الدور الأول والثاني)',
     ];
 
     protected $appends = ['document_label'];

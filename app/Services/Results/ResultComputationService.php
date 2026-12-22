@@ -71,7 +71,7 @@ class ResultComputationService
     private const RESIT_PERIODS = ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'];
 
     /** period_key => [rule term key, field]; the same mapping the 004 sheet preview uses. */
-    private const TERM_OF_PERIOD = [
+    public const TERM_OF_PERIOD = [
         'S1_COURSEWORK' => ['S1', 'coursework'], 'S1_EXAM' => ['S1', 'exam'],
         'S2_COURSEWORK' => ['S2', 'coursework'], 'S2_EXAM' => ['S2', 'exam'],
         'P1_COURSEWORK' => ['P1', 'coursework'], 'P2_COURSEWORK' => ['P2', 'coursework'],
@@ -83,7 +83,7 @@ class ResultComputationService
     private const PERIOD_EXAM_KEYS = ['P1_EXAM', 'P2_EXAM'];
 
     /** Annual statuses whose enrollment still has a result to compute (a transferred / suspended / dropped row does not). */
-    private const COMPUTABLE_STATUSES = ['ENROLLED', 'PROMOTED', 'HELD_BACK', 'FAILED', 'GRADUATED'];
+    public const COMPUTABLE_STATUSES = ['ENROLLED', 'PROMOTED', 'HELD_BACK', 'FAILED', 'GRADUATED'];
 
     public function __construct(
         private readonly RuleSetResolver $rules,
