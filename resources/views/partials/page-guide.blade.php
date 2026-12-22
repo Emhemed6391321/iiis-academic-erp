@@ -19,14 +19,18 @@
 </details>
 @once
 <style>
-    .page-guide { background: #f0f9ff; border: 1px solid #bae6fd; border-right: 4px solid #0ea5e9; border-radius: 12px; padding: 8px 14px; margin: 0 0 12px; font-size: 13.5px; color: #0c4a6e; }
-    .page-guide summary { cursor: pointer; font-weight: 700; color: #0369a1; list-style: none; display: flex; align-items: center; gap: 6px; }
+    .page-guide { background: #f1f4f8; border: 1px solid #e3e8ef; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 13.5px; color: #111827; }
+    .page-guide summary { cursor: pointer; font-weight: 500; color: #4b5565; list-style: none; display: flex; align-items: center; gap: 8px; }
     .page-guide summary::-webkit-details-marker { display: none; }
-    .page-guide summary::before { content: '؟'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #0ea5e9; color: #fff; font-size: 13px; }
-    .page-guide summary::after { content: 'إخفاء'; margin-inline-start: auto; font-size: 12px; font-weight: 600; color: #0284c7; }
+    .page-guide summary::before { content: '؟'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #9aa5b5; color: #4b5565; font-size: 12px; }
+    .page-guide summary::after { content: 'إخفاء'; margin-inline-start: auto; font-size: 13px; font-weight: 400; color: #14268d; }
     .page-guide:not([open]) summary::after { content: 'عرض'; }
-    .page-guide ol { margin: 8px 0 2px; padding-inline-start: 22px; line-height: 1.9; }
-    .page-guide-tips { margin: 6px 0 2px; padding-inline-start: 18px; color: #334155; font-size: 12.5px; line-height: 1.8; }
+    .page-guide ol { margin: 8px 0 4px; padding-inline-start: 24px; line-height: 1.8; }
+    .page-guide-tips { margin: 4px 0; padding-inline-start: 20px; color: #4b5565; font-size: 13px; line-height: 1.8; }
+    .dark .page-guide { background: #1a1e28; border-color: #2a3040; color: #eef0f5; }
+    .dark .page-guide summary, .dark .page-guide-tips { color: #a3a9b8; }
+    .dark .page-guide summary::before { border-color: #7a8296; color: #a3a9b8; }
+    .dark .page-guide summary::after { color: #9db4ff; }
     @media print { .page-guide { display: none; } }
 </style>
 <script>
