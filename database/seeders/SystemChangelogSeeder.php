@@ -1263,6 +1263,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-02 12:00:00',
             ],
+            [
+                'version' => '2.29.4',
+                'title' => 'إيقاف الترحيل السنوي القديم',
+                'description' => 'أُلغي تبويب «ترحيل بيانات الطلاب وترفيع الطلاب» من صفحة «التقويم والسنة الدراسية»، ويرفض الخادم أي محاولة لتنفيذه. كان يقرأ جدول الدرجات القديم وهو فارغ، فيعدّ كل طالب ناجحاً ويرفّعه أو يخرّجه. الترحيل الآن من شاشة «الترفيع السنوي وتجديد الانتساب» وحدها بعد فتح وحدتها.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['settings', 'results_rollover'],
+                'tags' => ['الترحيل السنوي', 'سلامة البيانات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-03 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

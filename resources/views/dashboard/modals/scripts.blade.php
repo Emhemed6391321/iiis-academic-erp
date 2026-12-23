@@ -7103,7 +7103,6 @@ async loadBranchOperations() {
                 // 1. CENTRAL SETTINGS, UNIFIED ACADEMIC CALENDAR & PROGRESSION ENGINE
                 // =========================================================================
                 operationalWindowsList: [],
-                rolloverLogsList: [],
                 openLockYearModal: false,
                 openBranchExceptionModal: false,
                 openDuplicateCoursesModal: false,
@@ -7111,23 +7110,6 @@ async loadBranchOperations() {
                 targetExceptionWindow: null,
                 lockReason: '',
                 branchExceptionForm: { window_id: null, branch_id: '', extended_until: '', reason: '' },
-                isSimulating: false,
-                isExecutingRollover: false,
-                progressionSimulationData: {
-                    summary: {
-                        promoted_count: 0,
-                        graduated_count: 0,
-                        second_round_count: 0,
-                        held_back_count: 0
-                    },
-                    preview: {
-                        promoted: [],
-                        graduated: [],
-                        second_round: [],
-                        held_back: []
-                    },
-                    isLoaded: false
-                },
 
                 saveStudentServicesConfig() {
                     return this.saveStudentServices();
@@ -7262,78 +7244,6 @@ async loadBranchOperations() {
                         await this.loadOperationalWindows();
                     } catch (e) {
                         this.showToast('تعذر إلغاء الاستثناء');
-                    }
-                },
-
-                async runProgressionSimulation() {
-                    this.isSimulating = true;
-                    try {
-                        const activeYearId = this.settingsData && this.settingsData.active_year ? this.settingsData.active_year.id : 1;
-                        const targetYear = (this.settingsData.academic_years || []).find(y => y.id != activeYearId) || { id: activeYearId + 1 };
-
-                        const res = await fetch('/api/v1/settings/progression/simulate', {
-                            method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                from_academic_year_id: activeYearId,
-                                to_academic_year_id: targetYear.id || 2,
-                                max_second_round: 2
-                            })
-                        });
-                        const resJson = await res.json();
-                        if (resJson.status === 'success') {
-                            this.progressionSimulationData = { ...resJson.data, isLoaded: true };
-                            this.showToast('تمت المحاكاة وفحص نتائج الطلاب بنجاح 📊');
-                        } else {
-                            this.showToast(resJson.message || 'تعذر تشغيل المحاكاة');
-                        }
-                    } catch (e) {
-                        this.showToast('خطأ في تشغيل محاكاة ترحيل بيانات الطلاب');
-                    } finally {
-                        this.isSimulating = false;
-                    }
-                },
-
-                async executeProgressionRollover() {
-                    if (!confirm('تنبيه هام: هل أنت متأكد من تنفيذ الترحيل السنوي للطلاب وتحديث سجلات الطلاب؟')) return;
-                    this.isExecutingRollover = true;
-                    try {
-                        const activeYearId = this.settingsData && this.settingsData.active_year ? this.settingsData.active_year.id : 1;
-                        const targetYear = (this.settingsData.academic_years || []).find(y => y.id != activeYearId) || { id: activeYearId + 1 };
-
-                        const res = await fetch('/api/v1/settings/progression/execute', {
-                            method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                from_academic_year_id: activeYearId,
-                                to_academic_year_id: targetYear.id || 2,
-                                max_second_round: 2,
-                                copy_courses: true,
-                                confirm_rollover: true
-                            })
-                        });
-                        const resJson = await res.json();
-                        this.showToast(resJson.message || 'تم تنفيذ ترحيل بيانات الطلاب بنجاح ✅');
-                        await this.loadProgressionLogs();
-                        await this.loadSettingsData();
-                    } catch (e) {
-                        this.showToast('تعذر تنفيذ ترحيل بيانات الطلاب');
-                    } finally {
-                        this.isExecutingRollover = false;
-                    }
-                },
-
-                async loadProgressionLogs() {
-                    try {
-                        const res = await fetch('/api/v1/settings/progression/logs', {
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        const resJson = await res.json();
-                        if (resJson.status === 'success') {
-                            this.rolloverLogsList = resJson.data || [];
-                        }
-                    } catch (e) {
-                        console.error('Error loading rollover logs:', e);
                     }
                 },
 

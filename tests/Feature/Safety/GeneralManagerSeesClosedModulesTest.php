@@ -37,16 +37,14 @@ class GeneralManagerSeesClosedModulesTest extends AcademicTestCase
         $this->assertStringNotContainsString('data-od-sidebar-group', $branch);
     }
 
-    public function test_the_legacy_rollover_keeps_working_for_the_general_manager_while_the_module_is_closed(): void
+    public function test_the_legacy_rollover_is_stopped_even_while_the_new_module_is_closed(): void
     {
         config(['test_gate.enabled' => false]);
         DB::table('system_central_settings')->updateOrInsert(['setting_key' => LegacyRolloverGuard::SETTING], ['setting_value' => '1']);
 
         $this->actingAs($this->superAdmin());
         $this->assertTrue(FeatureSwitch::isOpen('results_rollover'), 'the general manager sees the new screens');
-        $this->assertFalse(LegacyRolloverGuard::active(), 'the old yearly progression is not retired while the module is closed');
-
-        FeatureSwitch::set('results_rollover', true);
+        $this->assertFalse(FeatureSwitch::isOpenForEveryone('results_rollover'));
         $this->assertTrue(LegacyRolloverGuard::active());
     }
 }
