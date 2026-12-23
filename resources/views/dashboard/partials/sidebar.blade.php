@@ -13,22 +13,22 @@
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0"
      @click="closeMobileSidebar()"
-     class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+     class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden"
      aria-hidden="true">
 </div>
 
 <!-- 2. الشريط الجانبي المصنف (In-Flow على الديسكتوب + Drawer منزلق للموبايل) -->
-<aside class="sidebar-container transition-sidebar flex flex-col border-l select-none overflow-hidden z-50 lg:z-30 shrink-0"
+<aside class="sidebar-container transition-sidebar flex flex-col border-l select-none overflow-hidden z-50 md:z-30 shrink-0"
        :class="[
-           sidebarCollapsed ? 'lg:w-20' : 'lg:w-72',
-           mobileSidebarOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full lg:translate-x-0',
+           sidebarCollapsed ? 'md:w-20' : 'md:w-72',
+           mobileSidebarOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full md:translate-x-0',
            darkMode ? 'bg-[#151f32] border-slate-800 text-slate-300' : 'bg-white border-[#e8ebf2] text-slate-600'
        ]"
        @keydown.window.escape="closeMobileSidebar()"
        aria-label="القائمة الجانبية للنظام">
     
     <!-- رأس القائمة للهواتف (Mobile Header with Close Button) -->
-    <div class="lg:hidden flex items-center justify-between p-3.5 border-b flex-shrink-0"
+    <div class="md:hidden flex items-center justify-between p-3.5 border-b flex-shrink-0"
          :class="darkMode ? 'border-slate-800 bg-slate-900/80 text-white' : 'border-[#e8ebf2] bg-slate-50 text-slate-800'">
         <div class="flex items-center gap-2 min-w-0">
             <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-0.5 overflow-hidden flex-shrink-0 shadow-sm">
@@ -38,7 +38,7 @@
             </div>
             <div class="min-w-0">
                 <span class="text-xs font-black truncate block">القائمة الرئيسية</span>
-                <span class="text-[10px] text-slate-400 font-mono">ERP v2.0</span>
+                <span class="text-[0.625rem] text-slate-400 font-mono">ERP v2.0</span>
             </div>
         </div>
         <button @click.stop="closeMobileSidebar()" 
@@ -50,7 +50,7 @@
     </div>
 
     <!-- رأس القائمة لسطح المكتب (Desktop Collapse Header) -->
-    <div class="hidden lg:flex items-center justify-between p-3 border-b flex-shrink-0"
+    <div class="hidden md:flex items-center justify-between p-3 border-b flex-shrink-0"
          :class="darkMode ? 'border-slate-800/80 bg-slate-900/40' : 'border-slate-100 bg-slate-50/50'">
         <div x-show="!sidebarCollapsed" x-transition.opacity class="flex items-center gap-2 min-w-0">
             <span class="text-xs font-black text-slate-400 uppercase tracking-wider">لوحة التنقل السريع</span>
@@ -68,29 +68,29 @@
 
     <!-- محتوى الأقسام الـ 10 مع شريط تمرير ناعم ومخصص -->
     <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4"
-         @click="if (window.innerWidth < 1024 && $event.target.closest('button')) closeMobileSidebar()">
+         @click="if (!isDesktopView() && $event.target.closest('button, a')) closeMobileSidebar()">
         
         {{-- Recently visited screens of this user (public/js/nav-tools.js). --}}
         <div data-nav-recent data-user="{{ auth()->id() }}" x-show="!sidebarCollapsed && $store.nav && $store.nav.visible().length" x-cloak>
-            <div class="px-3 text-[11px] font-extrabold mb-2"><span>زرتها مؤخراً</span></div>
+            <div class="px-3 text-[0.6875rem] font-extrabold mb-2"><span>زرتها مؤخراً</span></div>
             <div class="grid grid-cols-2 gap-1.5">
                 <template x-for="r in ($store.nav ? $store.nav.visible() : [])" :key="r.key">
-                    <button type="button" @click="$store.nav.open(r)" :title="r.label" class="px-2.5 py-2 text-[11px] font-bold text-right leading-tight"><span class="block truncate" x-text="r.label"></span></button>
+                    <button type="button" @click="$store.nav.open(r)" :title="r.label" class="px-2.5 py-2 text-[0.6875rem] font-bold text-right leading-tight"><span class="block truncate" x-text="r.label"></span></button>
                 </template>
             </div>
         </div>
 
         <!-- 1. الرئيسية -->
         <div>
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2">
                 <span>الرئيسية</span>
             </div>
             <div class="space-y-1">
                 <button @click="currentSection = 'dashboard'; if (!kpis || Object.keys(kpis).length === 0) loadDashboard();"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'dashboard' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'dashboard' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="لوحة المؤشرات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
@@ -101,7 +101,7 @@
 
         <!-- 2. شؤون الطلاب -->
         <div>
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>شؤون الطلاب</span>
             </div>
             <div class="space-y-1">
@@ -110,8 +110,8 @@
                         x-show="hasPermission('students.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'students' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'students' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="سجل الطلاب">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
@@ -123,8 +123,8 @@
                         x-show="hasPermission('attendance.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'attendance' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'attendance' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="الحضور والغياب">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -137,8 +137,8 @@
                         data-continuing-import-nav
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'continuing_import' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'continuing_import' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="إضافة طلاب السنتين الثانية والثالثة">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
@@ -151,14 +151,14 @@
                         x-show="studentFile.student !== null && hasPermission('students.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all relative"
                         :class="[
-                            currentSection === 'student_file' ? (darkMode ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30' : 'bg-amber-600 text-white shadow-md') : (darkMode ? 'hover:bg-amber-900/30 text-amber-300 border border-amber-700/40' : 'hover:bg-amber-50 text-amber-700 border border-amber-200'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'student_file' ? (darkMode ? 'bg-primary-dark text-white shadow-lg shadow-primary/30' : 'bg-primary-dark text-white shadow-md') : (darkMode ? 'hover:bg-primary-dark/30 text-blue-300 border border-primary-dark/40' : 'hover:bg-blue-50 text-primary-dark border border-blue-200'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="ملف الطالب النشط">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" /></svg>
                     <div x-show="!sidebarCollapsed" class="flex flex-col items-start min-w-0">
                         <span class="truncate max-w-[170px]" x-text="studentFile.student ? studentFile.student.full_name : ''"></span>
-                        <span class="text-[10px] opacity-70">ملف الطالب النشط</span>
+                        <span class="text-[0.625rem] opacity-70">ملف الطالب النشط</span>
                     </div>
                 </button>
 
@@ -168,7 +168,7 @@
                 {{-- 2.18.4: curriculum and structure are set by the general administration; a branch user does not see them. --}}
                 @if(auth()->user() && auth()->user()->hasPermission('curriculum.view') && auth()->user()->hasGlobalAccessScope())
                 <div data-curriculum-sidebar-group="curriculum">
-                    <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                    <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                         <span>المناهج والمراحل</span>
                     </div>
                     <div class="space-y-1">
@@ -176,8 +176,8 @@
                         x-show="hasPermission('curriculum.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'curriculum' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'curriculum' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="المناهج والمقررات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
@@ -187,8 +187,8 @@
                         x-show="hasPermission('curriculum.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'academic_structure' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'academic_structure' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="المراحل والشُعب والأقسام">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
@@ -203,8 +203,8 @@
                         x-show="hasPermission('students.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'data_quality' ? (darkMode ? 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-lg shadow-teal-950/40' : 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-md shadow-teal-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'data_quality' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-primary-dark/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="نواقص البيانات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -219,7 +219,7 @@
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
                             currentSection === 'student_workflow' ? (darkMode ? 'bg-gradient-to-r from-indigo-600 to-violet-700 text-white shadow-lg shadow-indigo-950/40' : 'bg-gradient-to-r from-indigo-600 to-violet-700 text-white shadow-md shadow-indigo-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="طلبات الطلاب">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,7 +227,7 @@
                     </svg>
                     <span x-show="!sidebarCollapsed" class="truncate flex-1 text-right">طلبات الطلاب</span>
                     <span x-show="!sidebarCollapsed && workflowCounters.total_pending_workflow > 0"
-                          class="px-1.5 py-0.5 text-[10px] font-black rounded-full bg-rose-500 text-white"
+                          class="px-1.5 py-0.5 text-[0.625rem] font-black rounded-full bg-rose-500 text-white"
                           x-text="workflowCounters.total_pending_workflow"></span>
                 </button>
             </div>
@@ -240,8 +240,8 @@
             <button type="button" @click="currentSection = 'studies_hub'"
                     class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
                     :class="[
-                        currentSection === 'studies_hub' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md') : (darkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'),
-                        sidebarCollapsed ? 'justify-center px-0' : ''
+                        currentSection === 'studies_hub' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md') : (darkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'),
+                        sidebarCollapsed ? '!justify-center px-0' : ''
                     ]"
                     title="قسم الدراسة والامتحانات">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
@@ -249,10 +249,27 @@
             </button>
         </div>
 
+        {{-- 010: the teachers department. One link; its pages carry their own tabs and open inside the dashboard frame (public/js/nav-tools.js). --}}
+        @php($teachersOpen = \App\Support\Modules\FeatureSwitch::isOpen('teachers_affairs'))
+        @if(auth()->user() && ($teachersOpen || \App\Support\Modules\ModuleCode::mayEnter('teachers_affairs')) && auth()->user()->hasPermission('teachers.view|teachers.timetable.view|teachers.attendance|teachers.transfers.request|teachers.transfers.decide|teachers.reports|teachers.settings'))
+        <div>
+            <a href="{{ $teachersOpen ? '/teachers' : '/teachers-code' }}" data-teachers-nav
+               class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+               :class="[
+                   currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/teachers') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                   sidebarCollapsed ? '!justify-center px-0' : ''
+               ]"
+               title="قسم شؤون المعلمين">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M4 4v11a1 1 0 001 1h7M20 4v5M8 8h6M8 12h3M17 15a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM12.5 21a4.5 4.5 0 019 0" /></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">قسم شؤون المعلمين</span>
+            </a>
+        </div>
+        @endif
+
         @php($acSidebarUser = auth()->user())
         @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الأعوام والقواعد</span>
             </div>
             <div class="space-y-1">
@@ -272,8 +289,8 @@
                         x-show="hasPermission('{{ $acItem['perm'] }}')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === '{{ $acItem['section'] }}' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === '{{ $acItem['section'] }}' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="{{ $acItem['label'] }}">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $acItem['icon'] }}" /></svg>
@@ -288,15 +305,15 @@
         {{-- 006: الوثائق الرسمية. Rendered only for an issuer while the module is open. --}}
         @if(auth()->user() && auth()->user()->hasPermission('documents.issue_branch|documents.issue_central|documents.archive.view|documents.templates.manage') && \App\Support\Modules\FeatureSwitch::isOpen('official_documents'))
         <div data-od-sidebar-group="official-documents">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الوثائق والكشوف</span>
             </div>
             <div class="space-y-1">
                 <button type="button" @click="currentSection = 'official_documents'" data-od-nav="official_documents"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'official_documents' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'official_documents' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="الوثائق والكشوف">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -308,7 +325,7 @@
 
         <!-- 3. الدراسة والامتحانات والكنترول -->
         <div x-show="hasPermission('grades.view|reports.print_official')">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الدراسة والامتحانات والكنترول</span>
             </div>
             <div class="space-y-1">
@@ -320,17 +337,17 @@
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all group"
                         :class="[
                             darkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="قسم الدراسة والامتحانات">
                     <div class="flex items-center space-x-3 space-x-reverse min-w-0">
-                        <svg class="w-5 h-5 flex-shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                         </svg>
                         <span x-show="!sidebarCollapsed" class="truncate">قسم الدراسة والامتحانات</span>
                     </div>
                     
-                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
+                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[0.5625rem] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
                 </button>
 
                 <!-- الشهادات والوثائق والتحقق -->
@@ -341,7 +358,7 @@
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
                             darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700',
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="الشهادات والوثائق">
                     <div class="flex items-center space-x-3 space-x-reverse min-w-0">
@@ -349,7 +366,7 @@
                         <span x-show="!sidebarCollapsed" class="truncate">الشهادات والوثائق</span>
                     </div>
                     
-                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
+                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[0.5625rem] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
                 </button>
 
                 <!-- الطباعة الرسمية والتصدير -->
@@ -360,7 +377,7 @@
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
                             darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700',
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="الطباعة والتصدير">
                     <div class="flex items-center space-x-3 space-x-reverse min-w-0">
@@ -368,7 +385,7 @@
                         <span x-show="!sidebarCollapsed" class="truncate">الطباعة الرسمية والتصدير</span>
                     </div>
                     
-                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
+                <span x-show="!sidebarCollapsed" class="ml-2 flex-shrink-0 text-[0.5625rem] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">قريباً</span>
                 </button>
             </div>
         </div>
@@ -397,7 +414,7 @@
         ?>
         @if(count($mkLinks) > 0)
         <div data-marks-sidebar-group="marks-entry">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>رصد الدرجات والاعتماد</span>
             </div>
             <div class="space-y-1">
@@ -407,7 +424,7 @@
                    class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                    :class="[
                        darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700',
-                       sidebarCollapsed ? 'justify-center px-0' : ''
+                       sidebarCollapsed ? '!justify-center px-0' : ''
                    ]"
                    title="{{ $mkItem['label'] }}">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $mkItem['icon'] }}" /></svg>
@@ -443,7 +460,7 @@
         ?>
         @if(count($rsLinks) > 0)
         <div data-results-sidebar-group="results-rollover">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>النتائج والترفيع</span>
             </div>
             <div class="space-y-1">
@@ -453,7 +470,7 @@
                    class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                    :class="[
                        darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700',
-                       sidebarCollapsed ? 'justify-center px-0' : ''
+                       sidebarCollapsed ? '!justify-center px-0' : ''
                    ]"
                    title="{{ $rsItem['label'] }}">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $rsItem['icon'] }}" /></svg>
@@ -468,7 +485,7 @@
              the module stays closed by default, so nothing is rendered until the client opens it. --}}
         @if(auth()->user() && auth()->user()->hasGlobalAccessScope() && auth()->user()->hasPermission('import.view') && \App\Support\Modules\FeatureSwitch::isOpen('historical_import'))
         <div data-import-sidebar-group="historical-import">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>استيراد السجلات التاريخية</span>
             </div>
             <div class="space-y-1">
@@ -476,8 +493,8 @@
                         data-import-nav="import_hub"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'import_hub' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'import_hub' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="استيراد السجلات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
@@ -490,15 +507,15 @@
         {{-- 008: «التقارير والإحصائيات». Server-side only while reports_statistics is open (closed = nothing at all) and for holders of a report permission. --}}
         @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('reports_statistics') && auth()->user()->hasPermission(\App\Services\Reports\ReportRegistry::VIEW_PERMISSIONS))
         <div data-reports-sidebar-group="reports">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>التقارير والإحصائيات</span>
             </div>
             <div class="space-y-1">
                 <button type="button" @click="currentSection = 'reports'" data-reports-nav="reports"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'reports' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'reports' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="التقارير والإحصائيات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
@@ -510,7 +527,7 @@
 
         <!-- 4. الفروع -->
         <div x-show="hasPermission('branches.view')">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الفروع</span>
             </div>
             <div class="space-y-1">
@@ -518,8 +535,8 @@
                         x-show="hasPermission('branches.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'branches_directory' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'branches_directory' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="دليل الفروع">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -530,7 +547,7 @@
                 <button @click="openNewBranchModal()"
                         x-show="hasPermission('branches.manage')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/25 bg-emerald-500/5"
-                        :class="sidebarCollapsed ? 'justify-center px-0' : ''"
+                        :class="sidebarCollapsed ? '!justify-center px-0' : ''"
                         title="إضافة فرع">
                     <svg class="w-5 h-5 flex-shrink-0 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                     <span x-show="!sidebarCollapsed" class="truncate font-black">إضافة فرع</span>
@@ -541,8 +558,8 @@
                         x-show="hasPermission('branches.view')"
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'branch_requests' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'branch_requests' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="طلبات الصيانة">
                     <div class="flex items-center space-x-3 space-x-reverse min-w-0">
@@ -550,7 +567,7 @@
                         <span x-show="!sidebarCollapsed" class="truncate">طلبات الصيانة</span>
                     </div>
                     <span x-show="!sidebarCollapsed && branchOverview.pending_requests > 0" 
-                          class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300"
+                          class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/20 text-amber-300"
                           x-text="branchOverview.pending_requests"></span>
                 </button>
 
@@ -558,8 +575,8 @@
                         x-show="hasPermission('branches.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'branch_contracts' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'branch_contracts' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="عقود المقرات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -571,7 +588,7 @@
         <!-- 5. الإدارة والنظام (حصري للإدارة المركزية والعامة) -->
         @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
         <div x-show="hasPermission('users.view|MANAGE_ROLES|audit.view|admin_settings.view|windows.view')">
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الإدارة والنظام</span>
             </div>
             <div class="space-y-1">
@@ -579,8 +596,8 @@
                         x-show="hasPermission('users.view|users.manage')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'users' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'users' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="إدارة المستخدمين">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
@@ -591,8 +608,8 @@
                         x-show="hasPermission('MANAGE_ROLES')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'matrix' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'matrix' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="مصفوفة الصلاحيات">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
@@ -603,8 +620,8 @@
                         x-show="hasPermission('audit.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'audit' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'audit' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="سجل التدقيق">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
@@ -614,8 +631,8 @@
                 <button @click="currentSection = 'themes'"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'themes' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'themes' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="المظهر والخطوط">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>
@@ -627,17 +644,17 @@
                         x-show="hasPermission('admin_settings.view|admin_settings.manage')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-bold transition-all relative group"
                         :class="[
-                            currentSection === 'admin_settings' ? (darkMode ? 'bg-gradient-to-r from-amber-600 via-amber-700 to-amber-900 text-white shadow-lg shadow-amber-950/40' : 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-md shadow-amber-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'admin_settings' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-primary-dark/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="الإعدادات الإدارية">
-                    <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'admin_settings' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-amber-400' : 'bg-amber-50 text-amber-600')">
+                    <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'admin_settings' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-blue-400' : 'bg-blue-50 text-primary')">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                         </svg>
                     </span>
                     <span x-show="!sidebarCollapsed" class="truncate font-black">الإعدادات الإدارية</span>
-                    <span x-show="!sidebarCollapsed" class="mr-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-400/20 text-amber-300 border border-amber-400/30">مركزي</span>
+                    <span x-show="!sidebarCollapsed" :class="currentSection === 'admin_settings' && '!bg-white/20 !text-white !border-white/30'" class="mr-auto px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/30">مركزي</span>
                 </button>
 
                 <!-- الإعدادات والتقويم الدراسي -->
@@ -645,8 +662,8 @@
                         x-show="hasPermission('windows.view|windows.manage')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
-                            currentSection === 'settings' ? (darkMode ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'settings' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="التقويم والسنة الدراسية">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -658,7 +675,7 @@
 
         <!-- 6. التوثيق والدليل وسجل التحديثات -->
         <div>
-            <div x-show="!sidebarCollapsed" class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+            <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>المساعدة</span>
             </div>
             <div class="space-y-1">
@@ -666,17 +683,17 @@
                 <button @click="currentSection = 'procedures'"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all relative group"
                         :class="[
-                            currentSection === 'procedures' ? (darkMode ? 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-lg shadow-teal-950/40' : 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-md shadow-teal-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            currentSection === 'procedures' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-primary-dark/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="دليل الإجراءات">
-                    <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'procedures' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-teal-400' : 'bg-teal-50 text-teal-600')">
+                    <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'procedures' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-blue-400' : 'bg-blue-50 text-primary')">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                         </svg>
                     </span>
                     <span x-show="!sidebarCollapsed" class="truncate font-black">دليل الإجراءات</span>
-                    <span x-show="!sidebarCollapsed" class="mr-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-teal-500/20 text-teal-300 border border-teal-500/30">دليل</span>
+                    <span x-show="!sidebarCollapsed" :class="currentSection === 'procedures' && '!bg-white/20 !text-white !border-white/30'" class="mr-auto px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-primary/20 text-primary-dark dark:text-blue-300 border border-primary/30">دليل</span>
                 </button>
 
                 <!-- التحديثات -->
@@ -684,7 +701,7 @@
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all relative group"
                         :class="[
                             currentSection === 'updates' ? (darkMode ? 'bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-lg shadow-sky-950/40' : 'bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-md shadow-sky-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="سجل التحديثات">
                     <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'updates' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-sky-400' : 'bg-sky-50 text-sky-600')">
@@ -693,7 +710,7 @@
                         </svg>
                     </span>
                     <span x-show="!sidebarCollapsed" class="truncate font-black">سجل التحديثات</span>
-                    <span x-show="!sidebarCollapsed" class="mr-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30" title="آخر إصدار منشور">v{{ \App\Models\SystemChangelog::latestPublishedVersion() }}</span>
+                    <span x-show="!sidebarCollapsed" :class="currentSection === 'updates' && '!bg-white/20 !text-white !border-white/30'" class="mr-auto px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30" title="آخر إصدار منشور">v{{ \App\Models\SystemChangelog::latestPublishedVersion() }}</span>
                 </button>
 
                 <!-- بلاغات الأخطاء (حصري للإدارة المركزية والعامة) -->
@@ -702,7 +719,7 @@
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all relative group"
                         :class="[
                             currentSection === 'bug-reports' ? (darkMode ? 'bg-gradient-to-r from-rose-600 to-pink-700 text-white shadow-lg shadow-rose-950/40' : 'bg-gradient-to-r from-rose-600 to-pink-700 text-white shadow-md shadow-rose-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
-                            sidebarCollapsed ? 'justify-center px-0' : ''
+                            sidebarCollapsed ? '!justify-center px-0' : ''
                         ]"
                         title="بلاغات الأخطاء">
                     <span class="p-1 rounded-lg transition-colors flex-shrink-0" :class="currentSection === 'bug-reports' ? 'bg-white/20 text-white' : (darkMode ? 'bg-slate-800 text-rose-400' : 'bg-rose-50 text-rose-600')">
@@ -713,7 +730,7 @@
                     <span x-show="!sidebarCollapsed" class="truncate font-black">بلاغات الأخطاء</span>
                     <template x-if="bugReportsNavBadge > 0">
                         <span x-show="!sidebarCollapsed"
-                              class="mr-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30 animate-pulse"
+                              :class="currentSection === 'bug-reports' && '!bg-white/20 !text-white !border-white/30'" class="mr-auto px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 animate-pulse"
                               x-text="bugReportsNavBadge">
                         </span>
                     </template>
@@ -727,12 +744,12 @@
     <!-- 3. تذييل القائمة (Sidebar Footer: User Card & Profile Link) -->
     <div class="p-3 border-t flex-shrink-0"
          :class="darkMode ? 'border-slate-800 bg-slate-900/80' : 'border-slate-100 bg-slate-50/70'">
-        <div class="flex items-center" :class="sidebarCollapsed ? 'justify-center' : 'justify-between'">
+        <div class="flex items-center" :class="sidebarCollapsed ? 'flex-col gap-2' : 'justify-between'">
             <button @click="currentSection = 'profile'" 
                     class="flex items-center space-x-3 space-x-reverse min-w-0 text-right hover:opacity-80 transition-opacity"
                     :title="authUserName">
                 <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-white text-sm shadow flex-shrink-0"
-                     :class="darkMode ? 'bg-blue-600' : 'bg-[#2b78a5]'">
+                     :class="darkMode ? 'bg-blue-600' : 'bg-primary'">
                     {{ mb_substr(auth()->user()->name ?? 'م', 0, 1) }}
                 </div>
                 <div x-show="!sidebarCollapsed" class="min-w-0">
@@ -744,7 +761,7 @@
                             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                         </span>
-                        <span class="text-[10px] text-slate-400 font-medium">متصل الآن</span>
+                        <span class="text-[0.625rem] text-slate-400 font-medium">متصل الآن</span>
                     </div>
                 </div>
             </button>

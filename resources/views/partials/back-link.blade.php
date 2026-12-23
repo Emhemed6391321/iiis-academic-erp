@@ -4,7 +4,7 @@
 <a href="{{ $href }}" class="back-link" data-back-to="{{ $href }}">&#8594; {{ $label }}</a>
 @once
 <style>
-    .back-link { display: inline-flex; align-items: center; gap: 4px; color: #14268d; font-weight: 500; font-size: 13.5px; text-decoration: none; padding: 4px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .back-link { display: inline-flex; align-items: center; gap: 4px; color: var(--primary-dark); font-weight: 500; font-size: 13.5px; text-decoration: none; padding: 4px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
     .back-link:hover { background: #f1f4f8; }
     @media print { .back-link { display: none; } }
 </style>

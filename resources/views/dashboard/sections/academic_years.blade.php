@@ -16,7 +16,7 @@
                 <button type="button" @click="acLoadYears()" class="px-3 py-2 rounded-lg border text-xs font-medium" :class="darkMode ? 'border-slate-700 bg-slate-800 text-slate-300' : 'border-[#e8ebf2] bg-[#f6f7fb] text-slate-600'">تحديث</button>
                 @if($canManageYears)
                 <button type="button" data-ac-write="year-create" @click="ac.newYear.open = !ac.newYear.open"
-                        class="px-4 py-2.5 rounded-lg bg-[#14268d] text-white text-xs font-medium hover:bg-[#0f1d6b]">إضافة عام (مسودة)</button>
+                        class="px-4 py-2.5 rounded-lg bg-primary-dark text-white text-xs font-medium hover:bg-primary-hover">إضافة عام (مسودة)</button>
                 @endif
             </div>
         </div>
@@ -54,7 +54,7 @@
 
         {{-- overview: the active year first, then how many years are in each state --}}
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3" data-ac-years-overview>
-            <div class="md:col-span-2 p-4 rounded-xl text-white bg-[#14268d]">
+            <div class="md:col-span-2 p-4 rounded-xl text-white bg-primary-dark">
                 <div class="text-xs font-medium opacity-80">العام الدراسي الفعال</div>
                 <template x-if="acActiveYear()">
                     <div>
@@ -108,7 +108,7 @@
                             <td class="px-3 py-2.5">
                                 @if($canManageYears)
                                 <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" data-ac-write="year-edit" x-show="!y.is_locked" @click="acStartEditYear(y)" class="px-2.5 py-1 rounded-lg bg-[#2b78a5] text-white text-xs font-medium">تعديل البيانات</button>
+                                    <button type="button" data-ac-write="year-edit" x-show="!y.is_locked" @click="acStartEditYear(y)" class="px-2.5 py-1 rounded-lg bg-primary text-white text-xs font-medium">تعديل البيانات</button>
                                     <button type="button" data-ac-write="year-relabel" @click="ac.editYear.id = null; acStartRelabel(y)" class="px-2.5 py-1 rounded-lg border text-xs font-medium">تعديل التسميات</button>
                                     <button type="button" data-ac-write="year-activate" x-show="y.lifecycle === 'DRAFT'" @click="ac.activating.id = y.id" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium">تفعيل</button>
                                     <button type="button" data-ac-write="year-close" x-show="y.lifecycle !== 'CLOSED'" @click="ac.closing = { id: y.id, reason: '' }" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium">إغلاق</button>
@@ -141,7 +141,7 @@
             <label class="text-xs font-medium space-y-1 block"><span>ملاحظات</span><input type="text" x-model="ac.editYear.notes" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <label class="text-xs font-medium space-y-1 block"><span>سبب التعديل * (يُسجَّل في سجل التدقيق)</span><input type="text" x-model="ac.editYear.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
             <div class="flex gap-2">
-                <button type="button" @click="acSaveEditYear()" :disabled="ac.busy.years" class="px-4 py-2 rounded-lg bg-[#2b78a5] text-white text-xs font-medium">حفظ التعديل</button>
+                <button type="button" @click="acSaveEditYear()" :disabled="ac.busy.years" class="px-4 py-2 rounded-lg bg-primary text-white text-xs font-medium">حفظ التعديل</button>
                 <button type="button" @click="ac.editYear.id = null" class="px-4 py-2 rounded-lg border text-xs font-medium">إلغاء</button>
             </div>
         </div>

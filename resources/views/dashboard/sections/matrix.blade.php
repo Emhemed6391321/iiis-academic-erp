@@ -25,7 +25,7 @@
 
                     {{-- 2.19.1: the studies-department roles box (password, removed in 2.18.4) and the four old locked screens are gone;
                          modules open and close in admin settings only. --}}
-                    <div x-show="isSuperAdmin" data-matrix-modules-note class="p-3 rounded-[12px] border text-[11px] font-bold"
+                    <div x-show="isSuperAdmin" data-matrix-modules-note class="p-3 rounded-[12px] border text-[0.6875rem] font-bold"
                          :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                         فتح الوحدات وإغلاقها من «الإعدادات الإدارية» ← «وحدات النظام». قسم الدراسة والامتحانات يظهر لكل من له صلاحية في إحدى شاشاته.
                     </div>
@@ -39,9 +39,9 @@
                                 <template x-if="roleTitleEdit.id !== role.id">
                                     <div class="space-y-1">
                                         <div class="font-bold text-xs" x-text="role.display_name || role.name"></div>
-                                        <div class="text-[10px] text-slate-400" x-text="(role.permissions ? role.permissions.length : 0) + ' صلاحية'"></div>
+                                        <div class="text-[0.625rem] text-slate-400" x-text="(role.permissions ? role.permissions.length : 0) + ' صلاحية'"></div>
                                         <button type="button" @click="startRoleTitleEdit(role)"
-                                                class="text-[10px] font-bold text-[#2b78a5] hover:underline">✏️ تعديل المسمى</button>
+                                                class="text-[0.625rem] font-bold text-primary hover:underline">✏️ تعديل المسمى</button>
                                     </div>
                                 </template>
                                 <template x-if="roleTitleEdit.id === role.id">
@@ -49,13 +49,13 @@
                                         <input type="text" x-model="roleTitleEdit.value" maxlength="100"
                                                @keydown.enter.prevent="saveRoleTitle(role)"
                                                @keydown.escape="cancelRoleTitleEdit()"
-                                               class="w-full p-1.5 rounded-[8px] text-xs font-bold border outline-none focus:border-[#2b78a5] text-center"
+                                               class="w-full p-1.5 rounded-[8px] text-xs font-bold border outline-none focus:border-primary text-center"
                                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-800'">
                                         <div class="flex items-center justify-center gap-1.5">
                                             <button type="button" @click="saveRoleTitle(role)" :disabled="roleTitleEdit.saving"
-                                                    class="px-2.5 py-1 rounded-[8px] text-[10px] font-bold bg-[#2b78a5] text-white disabled:opacity-60">حفظ</button>
+                                                    class="px-2.5 py-1 rounded-[8px] text-[0.625rem] font-bold bg-primary text-white disabled:opacity-60">حفظ</button>
                                             <button type="button" @click="cancelRoleTitleEdit()"
-                                                    class="px-2.5 py-1 rounded-[8px] text-[10px] font-bold border">إلغاء</button>
+                                                    class="px-2.5 py-1 rounded-[8px] text-[0.625rem] font-bold border">إلغاء</button>
                                         </div>
                                     </div>
                                 </template>
@@ -68,9 +68,9 @@
                         <template x-for="(perms, moduleName) in matrixData" :key="moduleName">
                             <div class="border rounded-[16px] overflow-hidden" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                                 <div class="px-4 py-2.5 font-bold text-xs flex items-center justify-between"
-                                     :class="darkMode ? 'bg-slate-800/80 text-[#2b78a5]' : 'bg-slate-100 text-[#2b78a5]'">
+                                     :class="darkMode ? 'bg-slate-800/80 text-primary' : 'bg-slate-100 text-primary'">
                                     <span x-text="'وحدة: ' + matrixModuleLabel(moduleName)"></span>
-                                    <span class="text-[10px] text-slate-400 font-mono" x-text="perms.length + ' وظيفة'"></span>
+                                    <span class="text-[0.625rem] text-slate-400 font-mono" x-text="perms.length + ' وظيفة'"></span>
                                 </div>
                                 <div class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
                                     <template x-for="perm in perms" :key="perm.id">
@@ -79,7 +79,7 @@
                                             <!-- The name keeps its width; only the role columns scroll horizontally -->
                                             <div class="md:w-72 md:shrink-0">
                                                 <div class="font-bold" x-text="perm.display_name || perm.code"></div>
-                                                <div class="text-[10px] text-slate-400 font-mono" x-text="perm.code"></div>
+                                                <div class="text-[0.625rem] text-slate-400 font-mono" x-text="perm.code"></div>
                                             </div>
                                             <div class="flex items-center gap-3 md:flex-1 min-w-0 max-w-full overflow-x-auto pb-1">
                                                 <template x-for="role in rolesList" :key="role.id">
@@ -89,8 +89,8 @@
                                                                :checked="role.permissions && role.permissions.some(p => p.id === perm.id)"
                                                                :disabled="role.name === 'super_admin'"
                                                                @change="toggleMatrixPermission(role.id, perm.id, $event.target.checked, $event.target)"
-                                                               class="rounded text-[#2b78a5] focus:ring-[#2b78a5] w-4 h-4">
-                                                        <span class="text-[10px] text-slate-400" x-text="role.display_name || role.name"></span>
+                                                               class="rounded text-primary focus:ring-primary w-4 h-4">
+                                                        <span class="text-[0.625rem] text-slate-400" x-text="role.display_name || role.name"></span>
                                                     </label>
                                                 </template>
                                             </div>

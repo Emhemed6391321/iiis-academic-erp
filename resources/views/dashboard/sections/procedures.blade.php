@@ -4,12 +4,12 @@
 
                 <!-- Header Banner -->
                 <div class="p-6 md:p-8 rounded-[24px] border relative overflow-hidden transition-all duration-300"
-                     :class="darkMode ? 'bg-gradient-to-br from-slate-900 via-teal-950/20 to-slate-900 border-slate-800 shadow-[0_16px_36px_rgba(0,0,0,0.3)]' : 'bg-gradient-to-br from-white via-teal-50/20 to-emerald-50/30 border-[#e8ebf2] shadow-[0_16px_36px_rgba(15,23,42,0.05)]'">
+                     :class="darkMode ? 'bg-gradient-to-br from-slate-900 via-blue-950/20 to-slate-900 border-slate-800 shadow-[0_16px_36px_rgba(0,0,0,0.3)]' : 'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/30 border-[#e8ebf2] shadow-[0_16px_36px_rgba(15,23,42,0.05)]'">
                     
                     <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b"
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <div class="flex items-center space-x-4 space-x-reverse">
-                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-600 via-emerald-600 to-[#14268d] flex items-center justify-center text-white shadow-lg shadow-teal-900/30 flex-shrink-0">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary to-primary-dark flex items-center justify-center text-white shadow-lg shadow-primary-dark/30 flex-shrink-0">
                                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                                 </svg>
@@ -19,7 +19,7 @@
                                     <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                                         دليل الإجراءات التشغيلية الموحد (SOP Directory)
                                     </h2>
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-teal-500/20 text-teal-400 border border-teal-500/30">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-primary/20 text-primary-dark dark:text-blue-300 border border-primary/30">
                                         v2.5 Interactive Edition
                                     </span>
                                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 flex items-center gap-1">
@@ -37,11 +37,11 @@
                         <div class="flex items-center gap-3 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0">
                             <div class="px-4 py-2.5 rounded-2xl border flex items-center gap-3"
                                  :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800 shadow-sm'">
-                                <div class="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center font-black text-sm">
+                                <div class="w-8 h-8 rounded-xl bg-primary/20 text-primary dark:text-blue-400 flex items-center justify-center font-black text-sm">
                                     9
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-[10px] text-slate-400 font-bold">أنظمة مركزية</div>
+                                    <div class="text-[0.625rem] text-slate-400 font-bold">أنظمة مركزية</div>
                                     <div class="text-xs font-black">حوكمة متكاملة</div>
                                 </div>
                             </div>
@@ -52,7 +52,7 @@
                                      x-text="procedures.length">
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-[10px] text-slate-400 font-bold">إجراءات موثقة</div>
+                                    <div class="text-[0.625rem] text-slate-400 font-bold">إجراءات موثقة</div>
                                     <div class="text-xs font-black">مع محاكاة تفاعلية</div>
                                 </div>
                             </div>
@@ -71,7 +71,7 @@
                                        x-model="sopSearch"
                                        placeholder="ابحث برمز الإجراء، العنوان، المسؤول، أو النظام..."
                                        class="w-full pr-10 pl-4 py-2.5 rounded-xl border text-xs font-medium transition-all outline-none"
-                                       :class="darkMode ? 'bg-slate-800/90 border-slate-700 text-slate-200 placeholder-slate-500 focus:border-teal-500' : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-teal-600 shadow-sm'">
+                                       :class="darkMode ? 'bg-slate-800/90 border-slate-700 text-slate-200 placeholder-slate-500 focus:border-primary' : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-primary shadow-sm'">
                                 <button x-show="sopSearch" 
                                         @click="sopSearch = ''" 
                                         class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 hover:text-slate-600">
@@ -82,7 +82,7 @@
                             <!-- Expand / Results Count -->
                             <div class="flex items-center gap-2 self-end md:self-auto text-xs">
                                 <span class="text-slate-400">عدد الإجراءات المعروضة:</span>
-                                <span class="font-bold text-teal-600 dark:text-teal-400 font-mono" x-text="filteredProcedures.length"></span>
+                                <span class="font-bold text-primary dark:text-blue-400 font-mono" x-text="filteredProcedures.length"></span>
                             </div>
                         </div>
 
@@ -92,7 +92,7 @@
                                 <button @click="activeSopSystem = sys.id"
                                         class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 border flex-shrink-0"
                                         :class="activeSopSystem === sys.id 
-                                            ? 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white border-teal-600 shadow-md shadow-teal-900/20' 
+                                            ? 'bg-gradient-to-r from-primary to-primary-dark text-white border-primary shadow-md shadow-primary-dark/20' 
                                             : (darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50')">
                                     <span x-text="sys.icon"></span>
                                     <span x-text="sys.name"></span>
@@ -107,7 +107,7 @@
                     <template x-for="proc in filteredProcedures" :key="proc.code">
                         <div class="rounded-2xl border transition-all duration-200 overflow-hidden"
                              :class="expandedSop === proc.code 
-                                 ? (darkMode ? 'bg-slate-900 border-teal-500/50 shadow-xl shadow-teal-950/20' : 'bg-white border-teal-500/60 shadow-lg shadow-teal-900/5')
+                                 ? (darkMode ? 'bg-slate-900 border-primary/50 shadow-xl shadow-blue-950/20' : 'bg-white border-primary/60 shadow-lg shadow-primary-dark/5')
                                  : (darkMode ? 'bg-slate-900/80 border-slate-800 hover:border-slate-700' : 'bg-white border-[#e8ebf2] hover:border-slate-300 shadow-sm')">
                             
                             <!-- Card Header (Click to toggle accordion) -->
@@ -117,16 +117,16 @@
                                 <div class="flex items-start gap-4">
                                     <!-- SOP Code Badge -->
                                     <div class="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-mono font-black text-xs flex-shrink-0 shadow-sm"
-                                         :class="darkMode ? 'bg-teal-950/60 text-teal-400 border border-teal-800/50' : 'bg-teal-50 text-teal-700 border border-teal-200'">
-                                        <span class="text-[9px] text-slate-400">كود</span>
+                                         :class="darkMode ? 'bg-blue-950/60 text-blue-400 border border-primary-dark/50' : 'bg-blue-50 text-primary-dark border border-blue-200'">
+                                        <span class="text-[0.5625rem] text-slate-400">كود</span>
                                         <span x-text="proc.code.replace('SOP-', '')"></span>
                                     </div>
 
                                     <div>
                                         <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                                            <span class="text-[11px] font-bold text-slate-400" x-text="proc.systemName"></span>
+                                            <span class="text-[0.6875rem] font-bold text-slate-400" x-text="proc.systemName"></span>
                                             <span class="text-slate-300 dark:text-slate-700">•</span>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                                                   :class="proc.badgeColor === 'emerald' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' :
                                                           proc.badgeColor === 'rose' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20' :
                                                           proc.badgeColor === 'amber' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20' :
@@ -136,7 +136,7 @@
                                                   x-text="proc.badge">
                                             </span>
                                             <!-- Interactive Tour Badge -->
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center gap-1">
+                                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center gap-1">
                                                 <span>🚀</span>
                                                 <span>رحلة تفاعلية</span>
                                             </span>
@@ -154,12 +154,12 @@
 
                                 <div class="flex items-center gap-3 self-end md:self-auto flex-shrink-0">
                                     <div class="text-right hidden sm:block">
-                                        <div class="text-[10px] text-slate-400 font-bold">المسؤولية الإدارية:</div>
+                                        <div class="text-[0.625rem] text-slate-400 font-bold">المسؤولية الإدارية:</div>
                                         <div class="text-xs font-bold text-slate-700 dark:text-slate-300" x-text="proc.role"></div>
                                     </div>
 
                                     <div class="w-8 h-8 rounded-full flex items-center justify-center transition-transform duration-200"
-                                         :class="expandedSop === proc.code ? 'rotate-180 bg-teal-500 text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')">
+                                         :class="expandedSop === proc.code ? 'rotate-180 bg-primary text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                                     </div>
                                 </div>
@@ -175,7 +175,7 @@
                                 <div class="p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                                      :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-white border-slate-200 shadow-sm'">
                                     <div class="space-y-1">
-                                        <div class="text-[11px] font-black text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
+                                        <div class="text-[0.6875rem] font-black text-primary dark:text-blue-400 flex items-center gap-1.5">
                                             <span>🎯 الهدف من الإجراء:</span>
                                         </div>
                                         <p class="text-xs font-medium text-slate-700 dark:text-slate-300" x-text="proc.objective"></p>
@@ -184,14 +184,14 @@
                                     <div class="flex items-center gap-2.5 flex-wrap self-end sm:self-auto flex-shrink-0">
                                         <!-- Interactive Tour Launch Button -->
                                         <button @click.stop="startTour(proc)"
-                                                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-900/20 hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap">
+                                                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-blue-900/20 hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap">
                                             <span>🚀</span>
                                             <span>بدء الرحلة الافتراضية (Walkthrough)</span>
                                         </button>
 
                                         <!-- Quick Launch Execution Button -->
                                         <button @click.stop="currentSection = proc.targetSection; if(proc.targetAction) runAction(proc.targetAction);"
-                                                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-md shadow-teal-900/20 hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap">
+                                                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-primary-dark/20 hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap">
                                             <span x-text="proc.targetLabel"></span>
                                         </button>
                                     </div>
@@ -200,18 +200,18 @@
                                 <!-- Visual Workflow Pipeline (Infographic Bar) -->
                                 <div class="p-4 rounded-xl border space-y-2.5"
                                      :class="darkMode ? 'bg-slate-800/30 border-slate-800' : 'bg-white border-slate-200/70 shadow-sm'">
-                                    <div class="text-[11px] font-black text-slate-400 flex items-center gap-1.5">
+                                    <div class="text-[0.6875rem] font-black text-slate-400 flex items-center gap-1.5">
                                         <span>🗺️ مخطط مسار وسير العمل البصري (Workflow Stages Pipeline):</span>
                                     </div>
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                                         <template x-for="(stage, sIdx) in (proc.visualFlow || [])" :key="sIdx">
                                             <div class="p-2.5 rounded-xl border flex items-center gap-2.5 transition-all"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'">
-                                                <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold flex items-center justify-center text-sm flex-shrink-0"
+                                                <div class="w-7 h-7 rounded-lg bg-primary/10 text-primary dark:text-blue-400 font-bold flex items-center justify-center text-sm flex-shrink-0"
                                                      x-text="stage.icon">
                                                 </div>
                                                 <div class="overflow-hidden">
-                                                    <div class="text-[9px] text-slate-400 font-bold font-mono" x-text="'مرحلة 0' + (sIdx + 1)"></div>
+                                                    <div class="text-[0.5625rem] text-slate-400 font-bold font-mono" x-text="'مرحلة 0' + (sIdx + 1)"></div>
                                                     <div class="text-xs font-black truncate" x-text="stage.name"></div>
                                                 </div>
                                             </div>
@@ -227,7 +227,7 @@
                                          :class="darkMode ? 'bg-amber-950/20 border-amber-800/40 text-amber-300' : 'bg-amber-50/80 border-amber-200 text-amber-900'">
                                         <span class="text-lg flex-shrink-0">💡</span>
                                         <div>
-                                            <div class="text-[11px] font-black mb-0.5">تلميح تشغيلي ذكي (Pro-Tip):</div>
+                                            <div class="text-[0.6875rem] font-black mb-0.5">تلميح تشغيلي ذكي (Pro-Tip):</div>
                                             <p class="text-xs leading-relaxed" x-text="proc.hint"></p>
                                         </div>
                                     </div>
@@ -238,7 +238,7 @@
                                          :class="darkMode ? 'bg-rose-950/20 border-rose-800/40 text-rose-300' : 'bg-rose-50/80 border-rose-200 text-rose-900'">
                                         <span class="text-lg flex-shrink-0">⚠️</span>
                                         <div>
-                                            <div class="text-[11px] font-black mb-0.5">ضابط أمني ولائحي حاسم:</div>
+                                            <div class="text-[0.6875rem] font-black mb-0.5">ضابط أمني ولائحي حاسم:</div>
                                             <p class="text-xs leading-relaxed" x-text="proc.warning"></p>
                                         </div>
                                     </div>
@@ -249,17 +249,17 @@
                                     <div class="lg:col-span-2 space-y-4">
                                         <div class="text-xs font-black text-slate-900 dark:text-white flex items-center justify-between">
                                             <div class="flex items-center gap-2">
-                                                <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                                                <span class="w-2 h-2 rounded-full bg-primary"></span>
                                                 <span>خطوات التنفيذ المتسلسلة (Standard Workflow):</span>
                                             </div>
-                                            <span class="text-[10px] text-slate-400 font-mono" x-text="proc.steps.length + ' خطوات'"></span>
+                                            <span class="text-[0.625rem] text-slate-400 font-mono" x-text="proc.steps.length + ' خطوات'"></span>
                                         </div>
 
                                         <div class="space-y-2.5 pr-2">
                                             <template x-for="(step, idx) in proc.steps" :key="idx">
-                                                <div class="flex items-start gap-3 p-3 rounded-xl border text-xs group hover:border-teal-500/40 transition-all"
+                                                <div class="flex items-start gap-3 p-3 rounded-xl border text-xs group hover:border-primary/40 transition-all"
                                                      :class="darkMode ? 'bg-slate-800/40 border-slate-800 text-slate-300' : 'bg-white border-slate-100 text-slate-700 shadow-sm'">
-                                                    <span class="w-6 h-6 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold flex items-center justify-center text-xs flex-shrink-0 font-mono group-hover:bg-teal-500 group-hover:text-white transition-all"
+                                                    <span class="w-6 h-6 rounded-lg bg-primary/10 text-primary dark:text-blue-400 font-bold flex items-center justify-center text-xs flex-shrink-0 font-mono group-hover:bg-primary-hover group-hover:text-white transition-all"
                                                           x-text="idx + 1">
                                                     </span>
                                                     <span class="leading-relaxed font-medium" x-text="step"></span>
@@ -308,7 +308,7 @@
                                             <div class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                                                 <span>🛡️ ضوابط الأمان والتدقيق:</span>
                                             </div>
-                                            <p class="text-[11px] leading-relaxed" x-text="proc.governance"></p>
+                                            <p class="text-[0.6875rem] leading-relaxed" x-text="proc.governance"></p>
                                         </div>
                                     </div>
                                 </div>
@@ -356,7 +356,7 @@
                                         </div>
                                         <div>
                                             <div class="flex items-center gap-2">
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-500"
+                                                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-bold bg-amber-500/20 text-amber-500"
                                                       x-text="activeTourProcedure.code"></span>
                                                 <span class="text-xs font-bold text-slate-400"
                                                       x-text="activeTourProcedure.systemName"></span>
@@ -377,12 +377,12 @@
                                         <span>
                                             الخطوة <span class="text-amber-500 font-mono font-black" x-text="currentTourStep + 1"></span> من <span class="font-mono" x-text="activeTourProcedure.steps.length"></span>
                                         </span>
-                                        <span class="font-mono text-teal-500" 
+                                        <span class="font-mono text-primary" 
                                               x-text="Math.round(((currentTourStep + 1) / activeTourProcedure.steps.length) * 100) + '% مكتمل'"></span>
                                     </div>
                                     <div class="w-full h-2 rounded-full overflow-hidden"
                                          :class="darkMode ? 'bg-slate-800' : 'bg-slate-100'">
-                                        <div class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-teal-500 transition-all duration-300 rounded-full"
+                                        <div class="h-full bg-gradient-to-r from-primary to-primary-dark transition-all duration-300 rounded-full"
                                              :style="'width: ' + (((currentTourStep + 1) / activeTourProcedure.steps.length) * 100) + '%'"></div>
                                     </div>
                                 </div>
@@ -391,12 +391,12 @@
                                 <div class="p-6 space-y-5">
                                     <!-- Current Step Card -->
                                     <div class="p-5 rounded-2xl border flex items-start gap-4 transition-all"
-                                         :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-teal-50/40 border-teal-100 shadow-sm'">
-                                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-600 text-white font-mono font-black text-lg flex items-center justify-center flex-shrink-0 shadow-md">
+                                         :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-blue-50/40 border-blue-100 shadow-sm'">
+                                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary to-primary-dark text-white font-mono font-black text-lg flex items-center justify-center flex-shrink-0 shadow-md">
                                             <span x-text="currentTourStep + 1"></span>
                                         </div>
                                         <div class="space-y-1">
-                                            <div class="text-[11px] font-black text-teal-600 dark:text-teal-400">إجراء الخطوة الحالية:</div>
+                                            <div class="text-[0.6875rem] font-black text-primary dark:text-blue-400">إجراء الخطوة الحالية:</div>
                                             <p class="text-sm font-bold leading-relaxed text-slate-800 dark:text-slate-100"
                                                x-text="activeTourProcedure.steps[currentTourStep]"></p>
                                         </div>
@@ -418,7 +418,7 @@
                                          :class="darkMode ? 'bg-slate-800/40 border-slate-800 text-slate-300' : 'bg-slate-100/70 border-slate-200 text-slate-700'">
                                         <span class="text-xl flex-shrink-0">🛡️</span>
                                         <div class="space-y-0.5">
-                                            <div class="text-[11px] font-black text-slate-400">ضابط الحوكمة والأمان في المنظومة:</div>
+                                            <div class="text-[0.6875rem] font-black text-slate-400">ضابط الحوكمة والأمان في المنظومة:</div>
                                             <p class="text-xs leading-relaxed" 
                                                x-text="activeTourProcedure.governance"></p>
                                         </div>
@@ -431,7 +431,7 @@
                                     
                                     <!-- Execute Action in System Directly -->
                                     <button @click="executeStepAction(activeTourProcedure)"
-                                            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-teal-500/15 hover:bg-teal-500/25 text-teal-600 dark:text-teal-400 border border-teal-500/30 transition-all flex items-center gap-2 w-full sm:w-auto justify-center">
+                                            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-primary/15 hover:bg-primary/25 text-primary dark:text-blue-400 border border-primary/30 transition-all flex items-center gap-2 w-full sm:w-auto justify-center">
                                         <span>الانتقال للتطبيق العملي بالمنظومة ↗</span>
                                     </button>
 
@@ -446,7 +446,7 @@
 
                                         <!-- Next Step / Finish Button -->
                                         <button @click="nextTourStep()"
-                                                class="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 via-orange-500 to-teal-600 text-white shadow-md shadow-amber-900/20 hover:scale-105 transition-all flex items-center gap-2">
+                                                class="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20 hover:scale-105 transition-all flex items-center gap-2">
                                             <span x-text="currentTourStep < activeTourProcedure.steps.length - 1 ? 'الخطوة التالية ➡️' : '✅ إتمام الجولة التفاعلية'"></span>
                                         </button>
                                     </div>
@@ -532,7 +532,8 @@
                         { id: 'results', name: 'النتائج والترفيع', icon: '🎓' },
                         { id: 'import', name: 'استيراد السجلات التاريخية', icon: '📥' },
                         { id: 'documents', name: 'الوثائق الرسمية', icon: '📜' },
-                        { id: 'reports', name: 'التقارير والإحصائيات', icon: '📈' }
+                        { id: 'reports', name: 'التقارير والإحصائيات', icon: '📈' },
+                        { id: 'teachers', name: 'شؤون المعلمين', icon: '📋' }
                     ],
                     procedures: [
                         {
@@ -4447,6 +4448,220 @@
                             ],
                             outputs: ['ملف لكل طالب برقم قيد وحالة مقيد', 'قيد في العام الحالي يظهر به الطالب في كشوف الرصد', 'رقم القيد السابق محفوظ مع الطالب إن كُتب'],
                             governance: 'تُطبَّق شروط التسجيل نفسها: الرقم الوطني، والحقول الإلزامية، ومنع تكرار الطالب. ولا يُطبَّق شرط العمر لأن الطلاب مقبولون من قبل، ويُرفض تاريخ الميلاد الذي يجعل العمر أقل من 10 سنوات (منذ 2.23.9). كل طالب يُسجَّل في التدقيق، والملف كله في سجل العمليات.'
+                        },
+                        {
+                            code: 'SOP-TCH-01',
+                            system: 'teachers',
+                            systemName: 'شؤون المعلمين',
+                            title: 'تسجيل معلم وإكمال ملفه',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'موظف شؤون المعلمين بالفرع',
+                            targetSection: 'dashboard',
+                            targetAction: '',
+                            targetLabel: 'لوحة التحكم ↗',
+                            objective: 'إنشاء ملف واحد لكل معلم فيه بياناته ومؤهلاته ومستنداته.',
+                            hint: 'القسم في القائمة الجانبية باسم «قسم شؤون المعلمين»، ثم «المعلمون». لتسجيل عدد كبير استعمل «استيراد من Excel».',
+                            warning: 'رقم الهوية لا يتكرر في كل المعاهد. إذا كان للمعلم ملف في فرع آخر فاطلب نقله أو تكليفه إضافياً، ولا تسجله من جديد.',
+                            visualFlow: [
+                                { name: 'رقم الهوية', icon: '1️⃣' },
+                                { name: 'البيانات', icon: '2️⃣' },
+                                { name: 'المستندات', icon: '3️⃣' },
+                                { name: 'التوثيق', icon: '4️⃣' }
+                            ],
+                            prerequisites: [
+                                'صلاحية «إضافة المعلمين وتعديل ملفاتهم ومستنداتهم»',
+                                'إثبات هوية المعلم ومؤهله وقرار تعيينه أو عقده'
+                            ],
+                            steps: [
+                                'افتح «المعلمون» ثم «إضافة معلم».',
+                                'اكتب الجنسية ورقم الهوية، ويخبرك النظام إن كان له ملف.',
+                                'أكمل البيانات واحفظ، فيأخذ المعلم رقم ملف.',
+                                'من ملف المعلم أضف المؤهلات والدورات، وارفع المستندات.',
+                                'تراجع الإدارة العامة الملف وتوثقه. تعديل الاسم أو الهوية أو تاريخ الميلاد أو الجنسية بعد ذلك يلغي التوثيق حتى يُراجع من جديد.'
+                            ],
+                            outputs: [
+                                'ملف للمعلم برقم ثابت',
+                                'ملف قابل للطباعة'
+                            ],
+                            governance: 'كل تعديل على البيانات يُطلب له سبب ويُسجل في سجل التدقيق. لا يُحذف ملف معلم، بل تُنهى خدمته ويبقى ملفه.'
+                        },
+                        {
+                            code: 'SOP-TCH-02',
+                            system: 'teachers',
+                            systemName: 'شؤون المعلمين',
+                            title: 'نقل معلم أو تكليفه في فرع إضافي',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'الفرع المرسل، الإدارة العامة، الفرع المستقبل',
+                            targetSection: 'dashboard',
+                            targetAction: '',
+                            targetLabel: 'لوحة التحكم ↗',
+                            objective: 'نقل المعلم بين الفروع أو تكليفه في أكثر من فرع بقرار من الإدارة العامة.',
+                            hint: 'تجد ما ينتظر قرارك في «النقل والتكليف» ← «بانتظار قرارك».',
+                            warning: 'عند تنفيذ النقل تتوقف حصص المعلم وإسناده في الفرع القديم، ويعرض النظام عددها قبل التأكيد.',
+                            visualFlow: [
+                                { name: 'الطلب', icon: '1️⃣' },
+                                { name: 'الإدارة العامة', icon: '2️⃣' },
+                                { name: 'الفرع المستقبل', icon: '3️⃣' }
+                            ],
+                            prerequisites: [
+                                'المعلم على رأس العمل، وليس له طلب مفتوح',
+                                'للنقل فقط: استقبال طلبات النقل من الفروع مفعل'
+                            ],
+                            steps: [
+                                'النقل: يقدم الفرع الأساسي الطلب ويكتب السبب، ثم توافق الإدارة العامة، ثم يقبل الفرع المستقبل المعلم («قبول المعلم»).',
+                                'التكليف الإضافي: يقدم الفرع الذي يحتاج المعلم الطلب برقم هويته، وينفذ بموافقة الإدارة العامة.',
+                                'إنهاء التكليف: يطلبه أحد الفرعين، وينفذ بموافقة الإدارة العامة.',
+                                'تستطيع الإدارة العامة تنفيذ أي منها مباشرة دون طلب.',
+                                'اطبع قرار النقل من سطر الطلب.'
+                            ],
+                            outputs: [
+                                'تغيير فرع المعلم وحفظ تاريخ عمله في كل فرع',
+                                'وثيقة نقل للطباعة'
+                            ],
+                            governance: 'رفض الطلب وإلغاؤه بسبب مكتوب، وكل خطوة في سجل التدقيق.'
+                        },
+                        {
+                            code: 'SOP-TCH-03',
+                            system: 'teachers',
+                            systemName: 'شؤون المعلمين',
+                            title: 'إعداد جدول الحصص',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'موظف شؤون المعلمين بالفرع أو مدير الفرع',
+                            targetSection: 'dashboard',
+                            targetAction: '',
+                            targetLabel: 'لوحة التحكم ↗',
+                            objective: 'بناء جدول أسبوعي لكل فصل دون تعارض.',
+                            hint: 'رتب العمل هكذا: أوقات الحصص، ثم الفصول، ثم الإسناد، ثم الجدول.',
+                            warning: 'تعديل الجدول يسري من اليوم، ولا يغير الأيام الماضية.',
+                            visualFlow: [
+                                { name: 'أوقات الحصص', icon: '1️⃣' },
+                                { name: 'الفصول', icon: '2️⃣' },
+                                { name: 'الإسناد', icon: '3️⃣' },
+                                { name: 'الجدول', icon: '4️⃣' }
+                            ],
+                            prerequisites: [
+                                'مقررات العام الدراسي مضافة في الخطة الدراسية',
+                                'المعلمون مسجلون في الفرع'
+                            ],
+                            steps: [
+                                'من «الإعدادات» اضبط أوقات الحصص في الفرع.',
+                                'من «الفصول والإسناد» أضف الفصول، ثم أسند كل مقرر إلى معلم مع عدد حصصه في الأسبوع.',
+                                'من «جداول الحصص» اختر الفصل، واضغط الخانة الفارغة لاختيار المقرر والمعلم.',
+                                'إذا كان المعلم مشغولاً يذكر النظام السبب، ولو كانت حصته في فرع آخر.',
+                                'اطبع جدول الفصل أو المعلم أو جداول الفرع كلها.'
+                            ],
+                            outputs: [
+                                'جدول لكل فصل ولكل معلم',
+                                'تقرير نصاب المعلمين والمقررات بلا معلم'
+                            ],
+                            governance: 'لا يقبل النظام حصتين لمعلم واحد أو لفصل واحد في الوقت نفسه.'
+                        },
+                        {
+                            code: 'SOP-TCH-04',
+                            system: 'teachers',
+                            systemName: 'شؤون المعلمين',
+                            title: 'تسجيل حضور المعلمين وتكليف معلم الاحتياط',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'موظف شؤون المعلمين بالفرع',
+                            targetSection: 'dashboard',
+                            targetAction: '',
+                            targetLabel: 'لوحة التحكم ↗',
+                            objective: 'تسجيل حضور اليوم وتغطية حصص الغائبين.',
+                            hint: 'جهز «جدول الاحتياط» مسبقاً ليظهر معلمو الاحتياط أول القائمة.',
+                            warning: 'لا يُسجل الحضور في العطل ولا لتاريخ قادم.',
+                            visualFlow: [
+                                { name: 'الحضور', icon: '1️⃣' },
+                                { name: 'حصص الغائبين', icon: '2️⃣' },
+                                { name: 'البديل', icon: '3️⃣' }
+                            ],
+                            prerequisites: [
+                                'جدول الحصص معد'
+                            ],
+                            steps: [
+                                'افتح «الحضور» واختر حالة كل معلم ثم احفظ.',
+                                'افتح «حصص الاحتياط»: تظهر حصص المعلمين الغائبين في ذلك اليوم.',
+                                'اختر البديل لكل حصة. تظهر أسماء المعلمين غير المشغولين فقط.',
+                                'في آخر اليوم سجل هل نُفذت الحصة أم لم تُنفذ.',
+                                'اطبع كشف حصص الاحتياط وكشف الحضور الشهري عند الحاجة.'
+                            ],
+                            outputs: [
+                                'كشف حضور شهري',
+                                'كشف حصص الاحتياط'
+                            ],
+                            governance: 'كل حفظ وتكليف مسجل باسم من قام به.'
+                        },
+                        {
+                            code: 'SOP-TCH-05',
+                            system: 'teachers',
+                            systemName: 'شؤون المعلمين',
+                            title: 'تقارير شؤون المعلمين وإعدادات القسم',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'الإدارة العامة، مدير الفرع',
+                            targetSection: 'dashboard',
+                            targetAction: '',
+                            targetLabel: 'لوحة التحكم ↗',
+                            objective: 'استخراج تقارير المعلمين وضبط النصاب وباب النقل.',
+                            hint: 'كل تقرير يُعرض على الشاشة ويُصدر إلى Excel ويُطبع.',
+                            warning: 'تقارير الفرع تخص معلميه فقط.',
+                            visualFlow: [
+                                { name: 'التقرير', icon: '1️⃣' },
+                                { name: 'التصفية', icon: '2️⃣' },
+                                { name: 'الطباعة أو Excel', icon: '3️⃣' }
+                            ],
+                            prerequisites: [
+                                'صلاحية «تقارير المعلمين»'
+                            ],
+                            steps: [
+                                'افتح «التقارير» واختر التقرير.',
+                                'حدد الفرع أو العام أو الشهر حسب التقرير.',
+                                'اطبع التقرير أو صدره إلى Excel.',
+                                'من «الإعدادات» تحدد الإدارة العامة النصاب الأسبوعي العام، وتفتح باب طلبات النقل أو تغلقه.',
+                                'يفتح المدير العام القسم للفروع من شاشة وحدات النظام؛ وقبل ذلك يراه وحده.'
+                            ],
+                            outputs: [
+                                'تقارير المعلمين والنصاب والحضور والنقل'
+                            ],
+                            governance: 'تغيير الإعدادات وتصدير القوائم مسجلان في سجل التدقيق.'
+                        },
+                        {
+                            code: 'SOP-UI-01',
+                            system: 'settings',
+                            systemName: 'الإعدادات',
+                            title: 'تغيير ألوان النظام وخطه',
+                            badge: 'أساسي',
+                            badgeColor: 'blue',
+                            role: 'من يملك صلاحية تعديل الإعدادات الإدارية',
+                            targetSection: 'themes',
+                            targetAction: '',
+                            targetLabel: 'المظهر والخطوط ↗',
+                            objective: 'تغيير ألوان النظام وخطه وحجم نصه لكل المستخدمين.',
+                            hint: 'الاختيار يظهر لك وحدك حتى تضغط «حفظ للجميع».',
+                            warning: 'المطبوعات الرسمية لا تتغير ألوانها ولا خطها.',
+                            visualFlow: [
+                                { name: 'الاختيار', icon: '1️⃣' },
+                                { name: 'المعاينة', icon: '2️⃣' },
+                                { name: 'الحفظ للجميع', icon: '3️⃣' }
+                            ],
+                            prerequisites: [
+                                'صلاحية تعديل الإعدادات الإدارية'
+                            ],
+                            steps: [
+                                'افتح «المظهر والخطوط» من القائمة الجانبية.',
+                                'اختر لونين جاهزين، أو حدد لون الروابط والأيقونات ولون الأزرار والعناوين.',
+                                'اختر الخط وحجم النص.',
+                                'تنقّل بنظرك في الشاشة لترى النتيجة، ثم اضغط «حفظ للجميع»، أو «تراجع» للعودة إلى المحفوظ.',
+                                'يظهر الاختيار لبقية المستخدمين عند فتح الصفحة التالية.',
+                                'للعودة إلى الشكل الأول اضغط «الألوان والخط الأصليان» ثم احفظ.'
+                            ],
+                            outputs: [
+                                'ألوان وخط واحد في كل شاشات النظام'
+                            ],
+                            governance: 'كل حفظ مسجل في سجل التدقيق بالقيمة السابقة والجديدة.'
                         }
                     ],
                     get filteredProcedures() {

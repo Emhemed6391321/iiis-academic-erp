@@ -9,7 +9,7 @@
                     <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="flex items-center gap-3">
-                                <span class="p-2.5 rounded-[14px] bg-gradient-to-br from-[#2b78a5] to-[#14268d] text-white shadow-md">
+                                <span class="p-2.5 rounded-[14px] bg-gradient-to-br from-primary to-primary-dark text-white shadow-md">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                                 </span>
                                 <div>
@@ -41,7 +41,7 @@
 
                             <button @click="loadDashboard(true)" 
                                     :disabled="isRefreshingDashboard"
-                                    class="px-3.5 py-1.5 rounded-[12px] text-xs font-bold bg-[#14268d] hover:bg-[#0e1b65] text-white shadow-sm transition-all flex items-center gap-2 disabled:opacity-50">
+                                    class="px-3.5 py-1.5 rounded-[12px] text-xs font-bold bg-primary-dark hover:bg-primary-hover text-white shadow-sm transition-all flex items-center gap-2 disabled:opacity-50">
                                 <svg class="w-4 h-4" :class="isRefreshingDashboard ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                 <span x-text="isRefreshingDashboard ? 'جارٍ التحديث...' : 'تحديث المؤشرات'">تحديث المؤشرات</span>
                             </button>
@@ -60,19 +60,19 @@
                             </span>
                             <div class="text-xs">
                                 <span class="font-bold block" x-text="(kpis.expiring_contracts || 0) + ' عقود إيجار توشك على الانتهاء'">0 عقود توشك على الانتهاء</span>
-                                <span class="text-[10px] opacity-80">تنبيهات مؤتمتة قبل 30 يوماً للتجديد</span>
+                                <span class="text-[0.625rem] opacity-80">تنبيهات مؤتمتة قبل 30 يوماً للتجديد</span>
                             </div>
                         </div>
 
                         <!-- تنبيه الكنترول والاعتماد -->
                         <div class="p-3 rounded-[14px] border flex items-center gap-3 transition-colors"
-                             :class="(kpis.pending_grade_batches || 0) > 0 ? (darkMode ? 'bg-blue-950/40 border-blue-800/60 text-blue-300' : 'bg-blue-50 border-blue-200 text-[#14268d]') : (darkMode ? 'bg-slate-800/30 border-slate-700/40 text-slate-400' : 'bg-white/60 border-slate-200 text-slate-600')">
-                            <span class="p-2 rounded-[10px] bg-blue-500/20 text-[#2b78a5] dark:text-blue-300">
+                             :class="(kpis.pending_grade_batches || 0) > 0 ? (darkMode ? 'bg-blue-950/40 border-blue-800/60 text-blue-300' : 'bg-blue-50 border-blue-200 text-primary-dark') : (darkMode ? 'bg-slate-800/30 border-slate-700/40 text-slate-400' : 'bg-white/60 border-slate-200 text-slate-600')">
+                            <span class="p-2 rounded-[10px] bg-blue-500/20 text-primary dark:text-blue-300">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             </span>
                             <div class="text-xs">
                                 <span class="font-bold block" x-text="(kpis.pending_grade_batches || 0) + ' دفاتر درجات بانتظار الاعتماد'">0 دفاتر درجات معلقة</span>
-                                <span class="text-[10px] opacity-80">مدققة وفق معيار الـ 40% للامتحان</span>
+                                <span class="text-[0.625rem] opacity-80">مدققة وفق معيار الـ 40% للامتحان</span>
                             </div>
                         </div>
 
@@ -84,7 +84,7 @@
                             </span>
                             <div class="text-xs">
                                 <span class="font-bold block" x-text="(kpis.deprivation_alerts || 0) + ' إنذارات حرمان غياب ذكية'">0 إنذارات حرمان</span>
-                                <span class="text-[10px] opacity-80">تطبيق عتبات 5% و 10% و 15%</span>
+                                <span class="text-[0.625rem] opacity-80">تطبيق عتبات 5% و 10% و 15%</span>
                             </div>
                         </div>
 
@@ -97,11 +97,11 @@
                     <button @click="openCreateStudentModal()" 
                             class="p-4 rounded-[18px] border text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-md group flex flex-col items-center justify-center gap-2 cursor-pointer"
                             :class="darkMode ? 'bg-slate-900/90 border-slate-800 hover:border-blue-700' : 'bg-white border-[#e8ebf2] hover:border-blue-300 shadow-sm'">
-                        <span class="w-10 h-10 rounded-[12px] bg-blue-50 text-[#2b78a5] dark:bg-blue-950/70 dark:text-blue-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <span class="w-10 h-10 rounded-[12px] bg-blue-50 text-primary dark:bg-blue-950/70 dark:text-blue-300 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">تسجيل طالب</span>
-                        <span class="text-[10px] text-slate-400">إضافة فورية</span>
+                        <span class="text-[0.625rem] text-slate-400">إضافة فورية</span>
                     </button>
 
                     @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
@@ -112,18 +112,18 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">مقر فرع جديد</span>
-                        <span class="text-[10px] text-slate-400">توسع ميداني</span>
+                        <span class="text-[0.625rem] text-slate-400">توسع ميداني</span>
                     </button>
                     @endif
 
                     <button @click="currentSection = 'attendance'" 
                             class="p-4 rounded-[18px] border text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-md group flex flex-col items-center justify-center gap-2"
                             :class="darkMode ? 'bg-slate-900/90 border-slate-800 hover:border-indigo-700' : 'bg-white border-[#e8ebf2] hover:border-indigo-300 shadow-sm'">
-                        <span class="w-10 h-10 rounded-[12px] bg-indigo-50 text-[#14268d] dark:bg-indigo-950/70 dark:text-indigo-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <span class="w-10 h-10 rounded-[12px] bg-indigo-50 text-primary-dark dark:bg-indigo-950/70 dark:text-indigo-300 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">رصد الحضور</span>
-                        <span class="text-[10px] text-slate-400">Offline-First</span>
+                        <span class="text-[0.625rem] text-slate-400">Offline-First</span>
                     </button>
 
                     <button @click="currentSection = 'approvals'" 
@@ -133,7 +133,7 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">اعتماد الكنترول</span>
-                        <span class="text-[10px] text-slate-400">دفاتر الدرجات</span>
+                        <span class="text-[0.625rem] text-slate-400">دفاتر الدرجات</span>
                     </button>
 
                     <button @click="currentSection = 'branches_directory'" 
@@ -143,7 +143,7 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">البيان المالي</span>
-                        <span class="text-[10px] text-slate-400">عقود وإيجارات</span>
+                        <span class="text-[0.625rem] text-slate-400">عقود وإيجارات</span>
                     </button>
 
                     <a href="/verify/check" target="_blank"
@@ -153,7 +153,7 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                         </span>
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200">التحقق العام</span>
-                        <span class="text-[10px] text-slate-400">سجل SHA-256</span>
+                        <span class="text-[0.625rem] text-slate-400">سجل SHA-256</span>
                     </a>
 
                 </div>
@@ -167,10 +167,10 @@
                          :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-bold mb-3">
                             <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
-                                <span class="w-2 h-2 rounded-full bg-[#2b78a5]"></span>
+                                <span class="w-2 h-2 rounded-full bg-primary"></span>
                                 <span>شؤون الطلاب والقبول المركزي</span>
                             </span>
-                            <span class="p-2.5 rounded-[12px] bg-blue-50 text-[#2b78a5] dark:bg-blue-950/60 dark:text-blue-300">
+                            <span class="p-2.5 rounded-[12px] bg-blue-50 text-primary dark:bg-blue-950/60 dark:text-blue-300">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                             </span>
                         </div>
@@ -179,7 +179,7 @@
                             <span class="text-xs text-slate-400 font-semibold">طالباً مسجلاً</span>
                         </div>
                         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
-                            <div class="flex items-center justify-between text-[11px]">
+                            <div class="flex items-center justify-between text-[0.6875rem]">
                                 <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                     <span x-text="(kpis.enrolled_students ?? 0) + ' معتمد نهائياً'">0 معتمد</span>
@@ -213,7 +213,7 @@
                         </div>
                         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
                             <span class="text-slate-600 dark:text-slate-300 font-semibold" x-text="(kpis.total_properties ?? 0) + ' مقرات مسجلة'">0 مقراً مسجلاً</span>
-                            <span class="text-[#2b78a5] dark:text-blue-400 font-bold hover:underline">دليل الفروع والمقرات ←</span>
+                            <span class="text-primary dark:text-blue-400 font-bold hover:underline">دليل الفروع والمقرات ←</span>
                         </div>
                     </div>
 
@@ -272,7 +272,7 @@
                                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
                                 <span>الحضور والانضباط الميداني الذكي</span>
                             </span>
-                            <span class="p-2.5 rounded-[12px] bg-indigo-50 text-[#14268d] dark:bg-indigo-950/60 dark:text-indigo-300">
+                            <span class="p-2.5 rounded-[12px] bg-indigo-50 text-primary-dark dark:bg-indigo-950/60 dark:text-indigo-300">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             </span>
                         </div>
@@ -307,7 +307,7 @@
                             <span class="text-xs text-slate-400 font-semibold">وثيقة وشهادة معتمدة رقمياً</span>
                         </div>
                         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-                            <span class="text-slate-500 dark:text-slate-400 font-mono text-[11px]">بصمة SHA-256 موثقة</span>
+                            <span class="text-slate-500 dark:text-slate-400 font-mono text-[0.6875rem]">بصمة SHA-256 موثقة</span>
                             <span class="text-teal-600 dark:text-teal-400 font-bold hover:underline">بوابة التحقق ←</span>
                         </div>
                     </div>
@@ -323,25 +323,25 @@
                         <div class="flex items-center gap-2">
                             <button @click="dashboardActiveTab = 'radar'"
                                     class="px-4 py-2 rounded-[12px] text-xs font-bold transition-all flex items-center gap-2"
-                                    :class="dashboardActiveTab === 'radar' ? 'bg-[#14268d] text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
+                                    :class="dashboardActiveTab === 'radar' ? 'bg-primary-dark text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
                                 <span>📡 الرادار التشغيلي لشبكة الفروع</span>
-                                <span class="px-2 py-0.5 rounded-[8px] text-[10px] font-mono"
+                                <span class="px-2 py-0.5 rounded-[8px] text-[0.625rem] font-mono"
                                       :class="dashboardActiveTab === 'radar' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
                                       x-text="branches.length ?? 0">0</span>
                             </button>
 
                             <button @click="dashboardActiveTab = 'windows'"
                                     class="px-4 py-2 rounded-[12px] text-xs font-bold transition-all flex items-center gap-2"
-                                    :class="dashboardActiveTab === 'windows' ? 'bg-[#14268d] text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
+                                    :class="dashboardActiveTab === 'windows' ? 'bg-primary-dark text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
                                 <span>⏱️ النوافذ الزمنية والكنترول</span>
-                                <span class="px-2 py-0.5 rounded-[8px] text-[10px] font-mono"
+                                <span class="px-2 py-0.5 rounded-[8px] text-[0.625rem] font-mono"
                                       :class="dashboardActiveTab === 'windows' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
                                       x-text="operationalWindows.length || 0">0</span>
                             </button>
 
                             <button @click="dashboardActiveTab = 'automation'"
                                     class="px-4 py-2 rounded-[12px] text-xs font-bold transition-all flex items-center gap-2"
-                                    :class="dashboardActiveTab === 'automation' ? 'bg-[#14268d] text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
+                                    :class="dashboardActiveTab === 'automation' ? 'bg-primary-dark text-white shadow-sm' : (darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100')">
                                 <span>🚨 الأتمتة والتدقيق الاستباقي</span>
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                             </button>
@@ -357,29 +357,29 @@
                     <div x-show="dashboardActiveTab === 'radar'" class="space-y-4">
                         <div class="flex items-center justify-between text-xs text-slate-500">
                             <span>عرض حي لمؤشرات الأداء الميداني عبر فروع المعهد التخصصي</span>
-                            <button @click="currentSection = 'branches_directory'" class="text-[#2b78a5] dark:text-blue-400 font-bold hover:underline">
+                            <button @click="currentSection = 'branches_directory'" class="text-primary dark:text-blue-400 font-bold hover:underline">
                                 فتح الدليل الجغرافي الشامل ←
                             </button>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                             <template x-for="b in branchesList.slice(0, 9)" :key="b.id">
-                                <div class="p-4 rounded-[16px] border flex items-center justify-between transition-all hover:border-[#2b78a5]/50 group"
+                                <div class="p-4 rounded-[16px] border flex items-center justify-between transition-all hover:border-primary/50 group"
                                      :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800/70' : 'bg-[#f6f7fb]/70 border-[#e8ebf2] hover:bg-blue-50/30'">
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-2">
-                                            <span class="font-bold text-xs text-slate-800 dark:text-slate-200 group-hover:text-[#2b78a5] transition-colors" x-text="b.name"></span>
-                                            <span class="text-[10px] px-2 py-0.5 rounded-[6px] font-mono bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold" x-text="b.code"></span>
+                                            <span class="font-bold text-xs text-slate-800 dark:text-slate-200 group-hover:text-primary transition-colors" x-text="b.name"></span>
+                                            <span class="text-[0.625rem] px-2 py-0.5 rounded-[6px] font-mono bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold" x-text="b.code"></span>
                                         </div>
-                                        <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+                                        <div class="text-[0.6875rem] text-slate-400 flex items-center gap-1.5">
                                             <span x-text="b.city || 'ليبيا'"></span>
                                             <span>•</span>
                                             <span x-text="b.manager_name || 'مدير الفرع'"></span>
                                         </div>
                                     </div>
                                     <div class="text-left space-y-1">
-                                        <div class="font-mono font-bold text-xs text-[#14268d] dark:text-blue-400" x-text="(b.total_students_count ?? 0) + ' طالب'"></div>
-                                        <span class="inline-block text-[10px] px-2 py-0.5 rounded-[6px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                        <div class="font-mono font-bold text-xs text-primary-dark dark:text-blue-400" x-text="(b.total_students_count ?? 0) + ' طالب'"></div>
+                                        <span class="inline-block text-[0.625rem] px-2 py-0.5 rounded-[6px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                             جاهز ميدانياً
                                         </span>
                                     </div>
@@ -397,7 +397,7 @@
                                     <div class="flex items-center justify-between mb-3">
                                         <div class="flex items-center gap-2">
                                             <span class="font-bold text-sm text-slate-900 dark:text-white" x-text="win.title"></span>
-                                            <span class="text-[10px] px-2.5 py-0.5 rounded-[8px] font-mono font-bold"
+                                            <span class="text-[0.625rem] px-2.5 py-0.5 rounded-[8px] font-mono font-bold"
                                                   :class="win.is_open || win.is_active ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-500/20 text-slate-500'"
                                                   x-text="win.is_open || win.is_active ? 'مفتوحة للرصد' : 'مغلقة ومؤرشفة'"></span>
                                         </div>
@@ -410,10 +410,10 @@
                                         <span>النهاية: <strong class="text-slate-700 dark:text-slate-200" x-text="win.end_at ? new Date(win.end_at).toLocaleDateString('ar-LY') : win.end_date"></strong></span>
                                     </div>
                                     <div class="flex items-center justify-between pt-3 border-t" :class="darkMode ? 'border-slate-700/60' : 'border-emerald-100'">
-                                        <span class="text-[11px] text-slate-400">إغلاق أوتوماتيكي محكم فور انتهاء المدة</span>
+                                        <span class="text-[0.6875rem] text-slate-400">إغلاق أوتوماتيكي محكم فور انتهاء المدة</span>
                                         <button x-show="win.is_open || win.is_active"
                                                 @click="currentSection = 'grading'"
-                                                class="px-4 py-1.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-sm transition-all">
+                                                class="px-4 py-1.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white shadow-sm transition-all">
                                             الرصد الآن ←
                                         </button>
                                     </div>
@@ -479,13 +479,13 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">أبرز الفروع والمقرات</h3>
-                                <p class="text-[11px] text-slate-400">إدارة ومتابعة الفروع بليبيا</p>
+                                <p class="text-[0.6875rem] text-slate-400">إدارة ومتابعة الفروع بليبيا</p>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button @click="openNewBranchModal()" class="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition-all" title="إضافة فرع جديد">
                                     <span>➕ إضافة فرع</span>
                                 </button>
-                                <button @click="currentSection = 'branches_directory'" class="text-xs font-bold text-[#2b78a5] dark:text-blue-400 hover:underline" x-text="'عرض كافة الفروع (' + (branchesList.length || 0) + ')'">عرض كافة الفروع</button>
+                                <button @click="currentSection = 'branches_directory'" class="text-xs font-bold text-primary dark:text-blue-400 hover:underline" x-text="'عرض كافة الفروع (' + (branchesList.length || 0) + ')'">عرض كافة الفروع</button>
                             </div>
                         </div>
 
@@ -495,11 +495,11 @@
                                      :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-[#f6f7fb]/70 border-[#e8ebf2]'">
                                     <div>
                                         <div class="font-bold text-xs" x-text="b.name"></div>
-                                        <div class="text-[11px] text-slate-400" x-text="(b.city || 'ليبيا') + ' • كود: ' + b.code"></div>
+                                        <div class="text-[0.6875rem] text-slate-400" x-text="(b.city || 'ليبيا') + ' • كود: ' + b.code"></div>
                                     </div>
                                     <div class="text-left">
-                                        <div class="font-mono font-bold text-xs text-[#2b78a5] dark:text-blue-400" x-text="(b.total_students_count ?? b.students_count ?? 0) + ' طالب'"></div>
-                                        <div class="text-[10px] font-semibold" :class="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'" x-text="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'غير نشط' : 'نشط'"></div>
+                                        <div class="font-mono font-bold text-xs text-primary dark:text-blue-400" x-text="(b.total_students_count ?? b.students_count ?? 0) + ' طالب'"></div>
+                                        <div class="text-[0.625rem] font-semibold" :class="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'" x-text="(b.is_active === false || b.is_active === 0 || (b.branch_status && b.branch_status !== 'ACTIVE')) ? 'غير نشط' : 'نشط'"></div>
                                     </div>
                                 </div>
                             </template>
@@ -509,7 +509,7 @@
                             <button @click="currentSection = 'branch_requests'; if (branchRequestsList.length === 0) loadBranchOperations();" class="w-full py-2.5 rounded-[12px] text-xs font-bold border flex items-center justify-center gap-2 hover:bg-[#f6f7fb] dark:hover:bg-slate-800/60 transition-colors"
                                     :class="darkMode ? 'border-slate-700 text-slate-300' : 'border-[#e8ebf2] text-slate-700'">
                                 <span>صندوق تذاكر الدعم والصيانة المركزية</span>
-                                <span class="px-2 py-0.5 rounded-[8px] bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold" x-show="branchOverview.pending_requests !== undefined" x-text="(branchOverview.pending_requests ?? 0) + ' طلب'"></span>
+                                <span class="px-2 py-0.5 rounded-[8px] bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[0.625rem] font-bold" x-show="branchOverview.pending_requests !== undefined" x-text="(branchOverview.pending_requests ?? 0) + ' طلب'"></span>
                             </button>
                         </div>
                 </div>

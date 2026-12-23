@@ -44,8 +44,8 @@
                 <span x-show="!acEditable()" data-ac-readonly class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700"
                       x-text="ac.ed.summary && ac.ed.summary.status !== 'DRAFT' ? 'للعرض فقط: الإصدار غير مسودة' : 'للعرض فقط: لا تملك صلاحية التحرير'"></span>
                 <div class="flex gap-2 mr-auto">
-                    <button type="button" data-ac-tab="rules" @click="ac.ed.tab = 'rules'" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.ed.tab === 'rules' ? 'bg-[#14268d] text-white' : 'border'">قواعد المقررات</button>
-                    <button type="button" data-ac-tab="policy" @click="ac.ed.tab = 'policy'" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.ed.tab === 'policy' ? 'bg-[#14268d] text-white' : 'border'">سياسة العام</button>
+                    <button type="button" data-ac-tab="rules" @click="ac.ed.tab = 'rules'" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.ed.tab === 'rules' ? 'bg-primary-dark text-white' : 'border'">قواعد المقررات</button>
+                    <button type="button" data-ac-tab="policy" @click="ac.ed.tab = 'policy'" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.ed.tab === 'policy' ? 'bg-primary-dark text-white' : 'border'">سياسة العام</button>
                     <button type="button" data-ac-action="validate" @click="acRefreshValidation()" class="px-4 py-2 rounded-lg border text-xs font-semibold">تشغيل التحقق</button>
                 </div>
             </div>
@@ -60,11 +60,11 @@
             <div x-show="ac.ed.tab === 'rules'" class="space-y-4" data-ac-grid>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex gap-1.5" role="tablist" aria-label="المستوى">
-                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv; acSaveEditorFilter()" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="Number(ac.ed.level) === lv ? 'bg-[#2b78a5] text-white' : 'border'" ><span x-text="'المستوى ' + lv"></span><span x-show="acLevelEmpty(lv)" data-ac-level-empty class="mr-1.5 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-xs font-medium">لم تُدخل قواعد</span></button></template>
+                        <template x-for="lv in acLevelKeys()" :key="lv"><button type="button" role="tab" @click="ac.ed.level = lv; acSaveEditorFilter()" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="Number(ac.ed.level) === lv ? 'bg-primary text-white' : 'border'" ><span x-text="'المستوى ' + lv"></span><span x-show="acLevelEmpty(lv)" data-ac-level-empty class="mr-1.5 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-xs font-medium">لم تُدخل قواعد</span></button></template>
                     </div>
                     <div class="flex gap-1.5" role="tablist" aria-label="صفة القيد">
-                        <button type="button" role="tab" @click="ac.ed.type = 'REGULAR'; acSaveEditorFilter()" data-ac-type="REGULAR" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="ac.ed.type === 'REGULAR' ? 'bg-[#14268d] text-white' : 'border'">نظامي</button>
-                        <button type="button" role="tab" @click="ac.ed.type = 'INTISAB'; acSaveEditorFilter()" data-ac-type="INTISAB" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="ac.ed.type === 'INTISAB' ? 'bg-[#14268d] text-white' : 'border'">انتساب</button>
+                        <button type="button" role="tab" @click="ac.ed.type = 'REGULAR'; acSaveEditorFilter()" data-ac-type="REGULAR" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="ac.ed.type === 'REGULAR' ? 'bg-primary-dark text-white' : 'border'">نظامي</button>
+                        <button type="button" role="tab" @click="ac.ed.type = 'INTISAB'; acSaveEditorFilter()" data-ac-type="INTISAB" class="px-3 py-1.5 rounded-lg text-xs font-semibold" :class="ac.ed.type === 'INTISAB' ? 'bg-primary-dark text-white' : 'border'">انتساب</button>
                     </div>
                     <input type="search" x-model="ac.ed.search" @input="acSaveEditorFilter()" data-ac-rule-search placeholder="بحث باسم المقرر أو رمزه" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                     <span class="text-xs text-slate-500" x-text="acDirtyCount() ? ('تغييرات غير محفوظة: ' + acDirtyCount() + ' قاعدة') : ''"></span>
@@ -78,7 +78,7 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <a :href="acImportTemplateUrl(ac.ed.versionId)" data-ac-action="import-template" class="px-4 py-2 rounded-lg border text-xs font-medium">تنزيل نموذج المقررات</a>
                         <input type="file" accept=".xlsx" data-ac-import-file @change="ac.ed.importFile = $event.target.files[0] || null" class="text-xs">
-                        <button type="button" data-ac-write="rules-import" @click="acUploadRulesForm()" :disabled="ac.busy.editor || !ac.ed.importFile" class="px-4 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">رفع النموذج</button>
+                        <button type="button" data-ac-write="rules-import" @click="acUploadRulesForm()" :disabled="ac.busy.editor || !ac.ed.importFile" class="px-4 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">رفع النموذج</button>
                     </div>
                     <p class="text-xs text-slate-500 font-medium">نزّل النموذج واملأه ثم ارفعه. تُضاف مقررات العام الناقصة وتُكتب القواعد في هذه المسودة، ولا يُنشر شيء تلقائياً.</p>
                     <div x-show="ac.ed.importErrors.length" x-cloak data-ac-import-errors class="overflow-x-auto rounded-lg border border-rose-200 bg-rose-50">

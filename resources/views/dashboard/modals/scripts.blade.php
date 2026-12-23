@@ -176,37 +176,13 @@
                 ...window.registrationWizardMixin(), // 002: sequential registration wizard (public/js/registration-wizard.js)
                 ...window.centralRequestsMixin(), // 002 US6: central approval queue (public/js/central-requests.js)
                 ...window.academicStructureMixin(), // 003: years, catalogue, periods, rule sets, rule editor (public/js/academic-structure.js)
-                // =========================================================================
-                // THEMES, FONTS & VISUAL IDENTITY STATE
-                // =========================================================================
+                // Light or dark: this user's choice in this browser. Colours, font and size: the system's (partials/appearance).
                 themeMode: localStorage.getItem('institute_theme_mode') || 'light',
-                darkMode: false,
-                selectedFont: localStorage.getItem('institute_font') || 'ibm_plex',
-                currentFontFamily: "'IBM Plex Sans Arabic', sans-serif",
-                selectedThemeColor: localStorage.getItem('institute_theme_color') || 'ocean',
-                currentTheme: localStorage.getItem('institute_theme_color') || 'ocean',
-                uiDensity: localStorage.getItem('institute_ui_density') || 'standard',
-                fontScale: 1.0,
+                darkMode: document.documentElement.classList.contains('dark'),
+                appearance: { saved: { ...dashBoot.appearance.current }, form: { ...dashBoot.appearance.current }, options: dashBoot.appearance.options, savedCss: '', error: '', busy: false, asked: 0 },
 
-                fontOptions: [
-                    { key: 'ibm_plex', name: 'آي بي إم بلكس (IBM Plex Arabic)', family: "'IBM Plex Sans Arabic', sans-serif", desc: 'خط تقني رصين من كبرى شركات التقنية، دقيق جداً في الأرقام والمعدلات' },
-                    { key: 'cairo', name: 'خط القاهرة (Cairo)', family: "'Cairo', sans-serif", desc: 'متزن ومثالي للشاشات والمعاملات الإدارية' },
-                    { key: 'readex', name: 'ريدكس برو (Readex Pro)', family: "'Readex Pro', sans-serif", desc: 'خط عصري وهندسي انسيابي فائق الوضوح مخصص للتطبيقات الإدارية الحديثة' },
-                    { key: 'almarai', name: 'المراعي (Almarai)', family: "'Almarai', sans-serif", desc: 'خط رسمي متوازن يجمع بين الاحترافية الإدارية والراحة البصرية العالية' },
-                    { key: 'tajawal', name: 'تجوال (Tajawal)', family: "'Tajawal', sans-serif", desc: 'خط حديث ذو مساحات مفتوحة يسهل قراءة الجداول والتقارير الأكاديمية الطويلة' },
-                    { key: 'amiri', name: 'الخط الأميري (Amiri)', family: "'Amiri', serif", desc: 'خط نسخي كلاسيكي أصيل، فخم جداً ومثالي للشهادات والإفادات القرآنية والشرعية' },
-                ],
-
-                colorThemes: [
-                    { key: 'ocean', name: 'الأزرق الأندلسي (الرسمي)', primary: '#2b78a5', dark: '#14268d', desc: 'الهوية المؤسسية الكلاسيكية المعتمدة للمعهد' },
-                    { key: 'navy', name: 'الكحلي الإداري (الملكي)', primary: '#14268d', dark: '#0b164f', desc: 'طابع قيادي مهيب يناسب مجالس الإدارة والعمادة' },
-                    { key: 'emerald', name: 'الزمردي الإسلامي (الوقور)', primary: '#059669', dark: '#064e3b', desc: 'طابع إسلامي راقٍ يرمز للأصالة والنماء العلمي' },
-                    { key: 'burgundy', name: 'العنابي الأندلسي (الأصيل)', primary: '#9d174d', dark: '#500724', desc: 'تدرج فخم ودافئ يعكس التراث التاريخي الإسلامي' },
-                    { key: 'amber', name: 'الذهبي النخبوي (المشرق)', primary: '#d97706', dark: '#78350f', desc: 'توهج ذهبي متميز لأقسام التميز والشهادات العليا' },
-                    { key: 'slate', name: 'الرمادي المؤسسي (المحايد)', primary: '#475569', dark: '#0f172a', desc: 'هادئ ومحايد بدون تشتيت بصري لعمليات الكنترول الدقيقة' }
-                ],
-
-                sidebarCollapsed: localStorage.getItem('institute_sidebar_collapsed') === '1',
+                // narrow screens (tablet, zoomed laptop) start with the icons only, so the sidebar shows without taking the page's room
+                sidebarCollapsed: window.innerWidth >= 768 && (localStorage.getItem('institute_sidebar_collapsed') === '1' || window.innerWidth < 1024),
                 // إشعارات الفرع: نتائج القرارات على ملفات الفرع، تُقرأ من الخادم حسب فرع المستخدم
                 branchNotices: { list: [], unread: 0, loaded: false },
                 // أقسام الدراسة والامتحانات والكنترول: مقفلة لبقية المستخدمين (قريباً) — يفعّلها المدير العام من مصفوفة الصلاحيات
@@ -233,13 +209,14 @@
                 mobileSidebarOpen: false,
                 sidebarOpen: false,
                 isDesktopView() {
-                    return typeof window !== 'undefined' && window.innerWidth >= 1024;
+                    return typeof window !== 'undefined' && window.innerWidth >= 768;
                 },
                 toggleSidebar() {
                     if (this.isDesktopView()) {
                         this.sidebarCollapsed = !this.sidebarCollapsed;
                         localStorage.setItem('institute_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
                     } else {
+                        this.sidebarCollapsed = false; // the phone drawer always shows the names
                         this.mobileSidebarOpen = !this.mobileSidebarOpen;
                         this.sidebarOpen = this.mobileSidebarOpen;
                     }
@@ -253,6 +230,7 @@
                         this.sidebarCollapsed = false;
                         localStorage.setItem('institute_sidebar_collapsed', '0');
                     } else {
+                        this.sidebarCollapsed = false;
                         this.mobileSidebarOpen = true;
                         this.sidebarOpen = true;
                     }
@@ -3289,8 +3267,9 @@
                         <head>
                             <meta charset="UTF-8">
                             <title>${docTitle || 'طباعة وثيقة رسمية'}</title>
-                            <script src="https://cdn.tailwindcss.com"><\/script>
-                            <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+                            <script src="/js/tailwind.min.js"><\/script>
+                            <script src="/js/tailwind-theme.js"><\/script>
+                            <link href="/css/fonts.css" rel="stylesheet">
                             <style>
                                 body { 
                                     font-family: 'Cairo', 'IBM Plex Sans Arabic', sans-serif; 
@@ -4011,14 +3990,14 @@ async initApp() {
                                 <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">📍 ${b.city || 'ليبيا'} • كود: ${b.code || 'BR'}</div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 6px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #e2e8f0;">
                                     <span style="font-size: 11px; color: #475569;">مؤشر التقييم:</span>
-                                    <strong style="font-size: 12px; color: ${pinColor}; font-family: monospace;">${score}% (${b.latest_rating || 'A'})</strong>
+                                    <strong style="font-size: 12px; color: ${pinColor}; font-variant-numeric: tabular-nums;">${score}% (${b.latest_rating || 'A'})</strong>
                                 </div>
                                 <div style="font-size: 10px; color: #64748b; margin-bottom: 8px;">
                                     👤 المدير: <strong>${b.manager_name || 'معين ومكلف'}</strong><br>
                                     🏢 الحيازة: <strong>${b.building_type === 'owned' ? 'مبنى مملوك' : 'مبنى مستأجر'}</strong>
                                 </div>
                                 <div style="display: flex; gap: 4px;">
-                                    <button onclick="window._academicApp.openBranchDetailsById(${b.id})" style="flex:1; background: #2b78a5; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer;">عرض الملف</button>
+                                    <button onclick="window._academicApp.openBranchDetailsById(${b.id})" style="flex:1; background: var(--primary); color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer;">عرض الملف</button>
                                     <button onclick="window._academicApp.openNewAssessmentModal(${b.id})" style="background: #10b981; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer;">تقييم ميداني</button>
                                 </div>
                             </div>
@@ -4875,7 +4854,7 @@ async loadBranchOperations() {
                         import: 'الدراسة والامتحانات: استيراد السجلات التاريخية',
                         students: 'شؤون الطلاب', requests: 'الطلبات', grades: 'الدرجات (النظام القديم)', attendance: 'الحضور والغياب',
                         curriculum: 'المناهج والمقررات', branches: 'الفروع', security: 'الأمان والمستخدمون', settings: 'الإعدادات',
-                        system: 'النظام', audit: 'سجل التدقيق',
+                        system: 'النظام', audit: 'سجل التدقيق', teachers: 'شؤون المعلمين',
                     };
                     return labels[key] || key;
                 },
@@ -7957,127 +7936,102 @@ async loadBranchOperations() {
                 },
 
                 // =========================================================================
-                // 4. THEMES, FONTS & APPEARANCE SYSTEM (DYNAMIC ENGINE)
+                // 4. APPEARANCE («المظهر والخطوط»)
                 // =========================================================================
                 initAppearance() {
-                    // 1. Display Mode
-                    const savedMode = localStorage.getItem('institute_theme_mode') || 'light';
-                    this.themeMode = savedMode;
-                    this.evalThemeMode(savedMode);
-
-                    // Listen to OS theme changes if mode is auto
+                    this.appearance.savedCss = document.querySelector('style[data-appearance]').textContent;
+                    this.evalThemeMode(this.themeMode);
                     if (window.matchMedia) {
-                        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-                            if (this.themeMode === 'auto') {
-                                this.darkMode = e.matches;
-                                if (this.darkMode) {
-                                    document.documentElement.classList.add('dark');
-                                } else {
-                                    document.documentElement.classList.remove('dark');
-                                }
-                            }
+                        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+                            if (this.themeMode === 'auto') { this.evalThemeMode('auto'); }
                         });
                     }
-
-                    // 2. Font Family
-                    const savedFont = localStorage.getItem('institute_font') || 'ibm_plex';
-                    this.selectedFont = savedFont;
-                    const fontObj = this.fontOptions.find(f => f.key === savedFont) || this.fontOptions[0];
-                    this.currentFontFamily = fontObj.family;
-                    document.documentElement.style.setProperty('--app-font-family', fontObj.family);
-
-                    // 3. Theme Color Palette
-                    const savedColor = localStorage.getItem('institute_theme_color') || 'ocean';
-                    this.selectedThemeColor = savedColor;
-                    this.currentTheme = savedColor;
-                    const colorObj = this.colorThemes.find(c => c.key === savedColor) || this.colorThemes[0];
-                    document.documentElement.style.setProperty('--primary', colorObj.primary);
-                    document.documentElement.style.setProperty('--primary-dark', colorObj.dark);
-
-                    // 4. UI Density
-                    const savedDensity = localStorage.getItem('institute_ui_density') || 'standard';
-                    this.uiDensity = savedDensity;
-                    this.applyUiDensity(savedDensity, false);
+                    // a choice that was not saved ends when the user leaves the screen
+                    this.$watch('currentSection', (section, before) => {
+                        if (before === 'themes' && section !== 'themes' && this.appearanceChanged()) { this.undoAppearance(); }
+                    });
                 },
 
                 evalThemeMode(mode) {
-                    if (mode === 'dark') {
-                        this.darkMode = true;
-                        document.documentElement.classList.add('dark');
-                    } else if (mode === 'light') {
-                        this.darkMode = false;
-                        document.documentElement.classList.remove('dark');
-                    } else if (mode === 'auto') {
-                        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                        this.darkMode = !!prefersDark;
-                        if (this.darkMode) {
-                            document.documentElement.classList.add('dark');
-                        } else {
-                            document.documentElement.classList.remove('dark');
-                        }
-                    }
+                    this.darkMode = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    document.documentElement.classList.toggle('dark', this.darkMode);
                 },
 
                 applyThemeMode(mode) {
                     this.themeMode = mode;
                     localStorage.setItem('institute_theme_mode', mode);
                     this.evalThemeMode(mode);
-                    const modeLabels = { light: 'الوضع النهاري الفاتح', dark: 'الوضع الليلي الداكن', auto: 'التلقائي حسب إعدادات الجهاز' };
-                    this.showToast('تم تفعيل ' + (modeLabels[mode] || mode));
+                    this.showToast({ light: 'تم تفعيل الوضع الفاتح', dark: 'تم تفعيل الوضع الداكن', auto: 'الوضع حسب إعداد الجهاز' }[mode]);
                 },
 
-                applyFont(fontKey) {
-                    this.selectedFont = fontKey;
-                    const fontObj = this.fontOptions.find(f => f.key === fontKey) || this.fontOptions[0];
-                    this.currentFontFamily = fontObj.family;
-                    localStorage.setItem('institute_font', fontKey);
-                    document.documentElement.style.setProperty('--app-font-family', fontObj.family);
-                    if (document.body) {
-                        document.body.style.fontFamily = fontObj.family;
-                    }
-                    this.showToast('تم تطبيق الخط: ' + fontObj.name);
+                appearanceChanged() {
+                    const a = this.appearance;
+                    return Object.keys(a.saved).some((k) => a.form[k] !== a.saved[k]);
                 },
 
-                applyThemeColor(colorKey) {
-                    if (colorKey === 'andalusian') colorKey = 'ocean';
-                    this.selectedThemeColor = colorKey;
-                    this.currentTheme = colorKey;
-                    localStorage.setItem('institute_theme_color', colorKey);
-                    const colorObj = this.colorThemes.find(c => c.key === colorKey) || this.colorThemes[0];
-                    document.documentElement.style.setProperty('--primary', colorObj.primary);
-                    document.documentElement.style.setProperty('--primary-dark', colorObj.dark);
-                    this.showToast('تم تفعيل هوية: ' + colorObj.name);
-                },
-
-                applyUiDensity(density, notify = true) {
-                    this.uiDensity = density;
-                    localStorage.setItem('institute_ui_density', density);
-                    const densityMap = {
-                        compact: { size: '14.5px', scale: 0.92, label: 'مدمج وعالي الكثافة (92%)' },
-                        standard: { size: '16px', scale: 1.0, label: 'قياسي متوازن (100%)' },
-                        comfortable: { size: '17.5px', scale: 1.08, label: 'مكبر ومريح للقراءة (108%)' }
-                    };
-                    const cfg = densityMap[density] || densityMap['standard'];
-                    this.fontScale = cfg.scale;
-                    document.documentElement.style.fontSize = cfg.size;
-                    if (notify) {
-                        this.showToast('تم ضبط كثافة العرض: ' + cfg.label);
+                /** Shows a look on this screen only; the server checks it and writes its style sheet, so there is one source for the tints. */
+                async setAppearance(change) {
+                    const a = this.appearance;
+                    if (a.busy) { return; } // the look being saved stays on the screen until the answer
+                    const turn = ++a.asked;
+                    a.form = { ...a.form, ...change };
+                    try {
+                        const res = await fetch('/api/v1/admin/settings/appearance/preview?' + new URLSearchParams(a.form), { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        if (turn !== a.asked) { return; } // a later choice was made meanwhile
+                        a.error = res.ok ? '' : (Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر عرض الاختيار.');
+                        if (res.ok) { this.showAppearanceCss(data.css); }
+                    } catch (e) {
+                        if (turn === a.asked) { a.error = 'تعذر الاتصال بالخادم.'; }
                     }
                 },
 
-                resetAppearance() {
-                    localStorage.removeItem('institute_font');
-                    localStorage.removeItem('institute_theme_color');
-                    localStorage.removeItem('institute_theme_mode');
-                    localStorage.removeItem('institute_ui_density');
-                    this.applyThemeMode('light');
-                    this.applyFont('cairo');
-                    this.applyThemeColor('ocean');
-                    this.applyUiDensity('standard', false);
-                    this.showToast('تمت استعادة إعدادات المظهر الافتراضية بنجاح');
+                /** Back to the saved look, from what is already here, so it works without a connection too. */
+                undoAppearance() {
+                    const a = this.appearance;
+                    a.asked++;
+                    a.form = { ...a.saved };
+                    a.error = '';
+                    this.showAppearanceCss(a.savedCss);
                 },
 
-                
+                showAppearanceCss(css) {
+                    // the page kept open in the service frame changes too, without a reload that would lose what is typed in it
+                    const frame = document.querySelector('[data-service-frame]');
+                    [document, frame && frame.contentDocument].forEach((doc) => {
+                        const style = doc && doc.querySelector('style[data-appearance]');
+                        if (style) { style.textContent = css; }
+                    });
+                },
+
+                async saveAppearance() {
+                    const a = this.appearance;
+                    a.busy = true;
+                    a.error = '';
+                    a.asked++; // a preview still on its way must not come after the saved look
+                    try {
+                        const res = await fetch('/api/v1/admin/settings/appearance', {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                            body: JSON.stringify(a.form),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            a.error = Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر الحفظ.';
+                            return;
+                        }
+                        a.saved = { ...data.appearance };
+                        a.form = { ...data.appearance };
+                        a.savedCss = data.css;
+                        this.showAppearanceCss(data.css);
+                        this.showToast(data.message);
+                    } catch (e) {
+                        a.error = 'تعذر الاتصال بالخادم، لم يُحفظ الاختيار.';
+                    } finally {
+                        a.busy = false;
+                    }
+                },
+
                 // =========================================================================
                 // 5. SYSTEM ERROR MONITORING CONTROLLER (SYSTEM_ERROR_MONITORING.md)
                 // =========================================================================
@@ -10069,7 +10023,7 @@ async loadBranchOperations() {
                     <!-- Step 2: Details Form -->
                     <div x-show="fabStep === 2" class="space-y-4">
                         <!-- ملخص ما التُقط تلقائياً من المتصفح وسيُرسل مع البلاغ -->
-                        <div class="p-3 rounded-xl border text-[11px] font-bold leading-relaxed"
+                        <div class="p-3 rounded-xl border text-[0.6875rem] font-bold leading-relaxed"
                              :class="(fabCapturedSummary().errors + fabCapturedSummary().failed) > 0 ? 'border-rose-300 bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-300' : 'border-slate-200 bg-slate-50 text-slate-600 dark:bg-slate-800/50 dark:border-slate-700 dark:text-slate-300'">
                             <div>📡 يتم إرسال تفاصيل الصفحة تلقائياً مع البلاغ:</div>
                             <div class="font-mono mt-1" x-text="'أخطاء برمجية: ' + fabCapturedSummary().errors + ' — طلبات فاشلة: ' + fabCapturedSummary().failed + ' — رسائل المتصفح: ' + fabCapturedSummary().logs"></div>

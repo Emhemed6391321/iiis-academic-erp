@@ -1,5 +1,5 @@
 {{-- 002 US2 (FR-008): "my drafts" strip of the registration wizard. Drafts keep what was typed; nothing is ever deleted. --}}
-<div class="px-6 py-2 border-b border-slate-100 dark:border-slate-800 text-[11px] flex flex-wrap items-center gap-3" data-reg-drafts>
+<div class="px-6 py-2 border-b border-slate-100 dark:border-slate-800 text-[0.6875rem] flex flex-wrap items-center gap-3" data-reg-drafts>
     <button type="button" @click="regWizard.draftsOpen = !regWizard.draftsOpen; if (regWizard.draftsOpen) regLoadDrafts()"
             class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-bold text-slate-600 dark:text-slate-300">
         مسوداتي (<span x-text="regWizard.drafts.length"></span>)
@@ -17,7 +17,7 @@
                     <span class="text-slate-400"> — الخطوة <span x-text="d.current_step"></span> — <span x-text="d.files_count"></span> ملف</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button type="button" @click="regResume(d.id)" class="px-2.5 py-1 rounded-lg bg-[#2b78a5] text-white font-bold">استئناف</button>
+                    <button type="button" @click="regResume(d.id)" class="px-2.5 py-1 rounded-lg bg-primary text-white font-bold">استئناف</button>
                     <button type="button" @click="regDiscardDraft(d.id)" class="px-2.5 py-1 rounded-lg text-rose-600 font-bold">إلغاء</button>
                 </div>
             </div>

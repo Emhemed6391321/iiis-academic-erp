@@ -63,7 +63,7 @@
                               class="w-full px-3 py-2 rounded-lg border text-xs font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
                 <p class="text-xs text-slate-500">المفتاح هو الرمز الرسمي للمقرر أو رقمه؛ القيمة كائن درجاته (مثل <span dir="ltr" class="font-mono">total_only</span> أو <span dir="ltr" class="font-mono">terms</span>) أو رقم واحد يُعدّ مجموعاً فقط. يمكن لصق ملف اختبار يحوي <span dir="ltr" class="font-mono">subjects</span>.</p>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" data-ac-action="simulate" @click="acSimulate()" :disabled="ac.busy.simulator" class="px-4 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">تشغيل المحاكاة</button>
+                    <button type="button" data-ac-action="simulate" @click="acSimulate()" :disabled="ac.busy.simulator" class="px-4 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">تشغيل المحاكاة</button>
                     <button type="button" @click="acApplyMarksMeta()" class="px-4 py-2 rounded-lg border text-xs font-medium">فحص الصيغة وقراءة المستوى من النص</button>
                 </div>
             </div>

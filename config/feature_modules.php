@@ -16,5 +16,12 @@ return [
         'reports_statistics' => ['label' => 'التقارير والإحصاءات', 'owner' => '008'],
         'results_lookup' => ['label' => 'الاستعلام العام عن النتائج', 'owner' => '005'],
         'term_cards_lookup' => ['label' => 'الاستعلام العام عن بطاقة الفصل الأول والفترة الأولى', 'owner' => '006'],
+        'teachers_affairs' => ['label' => 'شؤون المعلمين', 'owner' => '010'],
+    ],
+
+    // While a module is closed, its code is asked of the general manager too (App\Support\Modules\ModuleCode). Empty: no code.
+    // php artisan error-portal:hash makes the hash; put it in .env in single quotes.
+    'code_hashes' => [
+        'teachers_affairs' => (string) env('TEACHERS_ACCESS_CODE_HASH', ''),
     ],
 ];

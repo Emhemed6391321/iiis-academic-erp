@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Support\Modules\FeatureSwitch;
+use App\Support\Modules\ModuleCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +50,9 @@ class FeatureSwitchController extends Controller
             'reason.min' => "سبب التغيير يجب ألا يقل عن {$min} أحرف.",
         ]);
         $open = (bool) $validated['open'];
+        if ($open && ModuleCode::required($key) && ! ModuleCode::entered($key)) {
+            return response()->json(['success' => false, 'status' => 'error', 'code' => 'code_required', 'message' => 'هذه الوحدة مغلقة برمز. ادخل القسم بالرمز أولاً ثم افتحه.'], 423);
+        }
 
         DB::transaction(function () use ($key, $open, $user, $validated): void {
             $was = FeatureSwitch::state()[$key] ?? false;

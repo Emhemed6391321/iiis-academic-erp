@@ -323,6 +323,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::prefix('admin/settings')->group(function () {
         Route::get('/all', [\App\Http\Controllers\Api\AdminSettingsController::class, 'getMasterSettings'])->middleware('permission:admin_settings.view|admin_settings.manage');
         Route::post('/institute-profile', [\App\Http\Controllers\Api\AdminSettingsController::class, 'updateInstituteProfile'])->middleware('permission:admin_settings.manage');
+        Route::get('/appearance/preview', [\App\Http\Controllers\Api\AdminSettingsController::class, 'previewAppearance'])->middleware('permission:admin_settings.manage');
+        Route::post('/appearance', [\App\Http\Controllers\Api\AdminSettingsController::class, 'saveAppearance'])->middleware('permission:admin_settings.manage');
         Route::post('/org-unit/save', [\App\Http\Controllers\Api\AdminSettingsController::class, 'saveOrgUnit'])->middleware('permission:admin_settings.manage');
         Route::delete('/org-unit/{id}', [\App\Http\Controllers\Api\AdminSettingsController::class, 'deleteOrgUnit'])->middleware('permission:admin_settings.manage');
         Route::post('/job-position/save', [\App\Http\Controllers\Api\AdminSettingsController::class, 'saveJobPosition'])->middleware('permission:admin_settings.manage');
@@ -553,6 +555,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
 
     // Historical import (feature 007, module historical_import; central roles only): /api/v1/import/* lives in routes/import.php.
     require __DIR__ . '/import.php';
+
+    // Teachers affairs (feature 010, module teachers_affairs): /api/v1/teachers/* lives in routes/teachers.php.
+    require __DIR__ . '/teachers.php';
 
     // =========================================================================
     // 26. Results, rounds, appeals, enrollment changes and yearly rollover (feature 005, module results_rollover; closed

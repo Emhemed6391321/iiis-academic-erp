@@ -8,7 +8,7 @@
     var MAX_HISTORY = 30;
     var SECTION_IN_CLICK = /currentSection\s*=\s*'([a-z_]+)'/;
     // service pages that open inside the dashboard frame instead of replacing the dashboard
-    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|rollover)(\/|\?|$)/;
+    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers)(\/|\?|$)/;
 
     function app() { return window.Alpine.$data(document.documentElement); }
     function navButtons() { return document.querySelectorAll('aside button, [data-studies-hub-body] button'); }
@@ -51,8 +51,19 @@
         app().currentSection = 'service_frame';
     }
 
+    /** The service page named in the address bar (/?section=service_frame&open=/teachers/list): a direct link or a reload lands on it. */
+    function framedPageInAddress() {
+        var q = new URLSearchParams(window.location.search);
+        if (q.get('section') !== 'service_frame') { return ''; }
+        var path = q.get('open') || '';
+        if (FRAMED.test(path)) { return path; }
+        window.history.replaceState(null, '', '/'); // nothing to show: open the dashboard instead of an empty frame
+        window.dashBoot.initialSection = 'dashboard';
+        return '';
+    }
+
     document.addEventListener('alpine:init', function () {
-        window.Alpine.store('frame', { url: '', title: '' });
+        window.Alpine.store('frame', { url: framedPageInAddress(), title: '' });
         window.Alpine.store('nav', {
             history: [],
             recent: [],
@@ -67,6 +78,14 @@
                 this.history = read(window.sessionStorage, 'iiis_nav_history');
                 var self = this;
                 window.Alpine.effect(function () { self.onSection(app().currentSection); });
+                window.Alpine.effect(function () {
+                    var url = window.Alpine.store('frame').url;
+                    if (app().currentSection === 'service_frame' && url) {
+                        window.history.replaceState(null, '', '/?section=service_frame&open=' + encodeURIComponent(url));
+                    } else if (/[?&]section=service_frame/.test(window.location.search)) {
+                        window.history.replaceState(null, '', '/');
+                    }
+                });
                 document.addEventListener('click', function (event) {
                     var link = event.target.closest && event.target.closest('aside a[href^="/"], [data-studies-hub-body] a[href^="/"]');
                     if (!link) { return; }

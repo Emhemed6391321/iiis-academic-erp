@@ -12,9 +12,11 @@ use App\Models\SystemAuditTrail;
 use App\Models\User;
 use App\Models\Branch;
 use App\Services\AdminSettingsService;
+use App\Services\AppearanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AdminSettingsController extends Controller
 {
@@ -139,6 +141,41 @@ class AdminSettingsController extends Controller
             'message' => 'تم حفظ وتحديث بيانات وشعار المعهد المركزية بنجاح.',
             'profile' => AdminSettingsService::getInstituteProfile(),
         ]);
+    }
+
+    /** The style sheet of a look that is not saved yet, for the preview in «المظهر والخطوط». */
+    public function previewAppearance(Request $request)
+    {
+        return response()->json(['css' => AppearanceService::css($this->appearanceInput($request))]);
+    }
+
+    /** Colours, font and text size of the whole system. */
+    public function saveAppearance(Request $request)
+    {
+        $look = $this->appearanceInput($request);
+        AppearanceService::save($look, (int) $request->user()->id);
+
+        return response()->json([
+            'message'    => 'تم حفظ المظهر. يظهر لبقية المستخدمين عند فتح الصفحة التالية.',
+            'appearance' => $look,
+            'css'        => AppearanceService::css($look),
+        ]);
+    }
+
+    private function appearanceInput(Request $request): array
+    {
+        $readable = function ($attribute, $value, $fail) {
+            if (is_string($value) && preg_match('/^#[0-9a-f]{6}$/iD', $value) && AppearanceService::contrastWithWhite($value) < config('appearance.min_contrast')) {
+                $fail('هذا اللون فاتح، ولن يُقرأ النص الأبيض فوقه. اختر لوناً أغمق.');
+            }
+        };
+
+        return $request->validate([
+            'primary' => ['bail', 'required', 'string', 'regex:/^#[0-9a-f]{6}$/iD', $readable],
+            'dark'    => ['bail', 'required', 'string', 'regex:/^#[0-9a-f]{6}$/iD', $readable],
+            'font'    => ['required', 'string', Rule::in(array_keys(config('appearance.fonts')))],
+            'size'    => ['required', 'string', Rule::in(array_keys(config('appearance.sizes')))],
+        ], ['regex' => 'صيغة اللون غير صحيحة.', 'in' => 'الاختيار غير موجود.', 'required' => 'الاختيار ناقص.']);
     }
 
     /**

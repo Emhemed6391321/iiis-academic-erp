@@ -30,54 +30,11 @@
     <!-- Precompiled Bulletproof Static CSS (Loads instantly, zero JS dependency) -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     
-    <!-- Google Fonts: Cairo & IBM Plex Sans Arabic -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    @include('partials.appearance')
+
     <!-- Tailwind CSS Engine (Fallback & Dynamic Utility compiler) -->
     <script src="{{ asset('js/tailwind.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com'"></script>
-    <script>
-        if (window.tailwind) {
-            tailwind.config = {
-                darkMode: 'class',
-                theme: {
-                    extend: {
-                        colors: {
-                            primary: {
-                                DEFAULT: '#2b78a5',
-                                dark: '#14268d',
-                                50: '#f0f7fb',
-                                100: '#e0eff7',
-                                200: '#c1dfef',
-                                500: '#2b78a5',
-                                600: '#24658d',
-                                700: '#1d5273',
-                                800: '#17415b',
-                                900: '#14268d',
-                                950: '#0b164f'
-                            },
-                            andalusian: {
-                                blue: '#2b78a5',
-                                navy: '#14268d',
-                                dark: '#0d1838',
-                                gold: '#d97706',
-                                goldLight: '#f59e0b'
-                            }
-                        },
-                        fontFamily: {
-                            sans: ['IBM Plex Sans Arabic', 'Cairo', 'system-ui', 'sans-serif']
-                        },
-                        boxShadow: {
-                            'glow': '0 0 35px -5px rgba(43, 120, 165, 0.25)',
-                            'glow-lg': '0 0 50px -10px rgba(20, 38, 141, 0.35)',
-                            'card': '0 20px 40px -15px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.8)'
-                        }
-                    }
-                }
-            };
-        }
-    </script>
+    <script src="{{ asset('js/tailwind-theme.js') }}?v={{ @filemtime(public_path('js/tailwind-theme.js')) ?: '1' }}"></script>
     
     <!-- Alpine.js -->
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>
@@ -98,7 +55,7 @@
         svg.w-6 { width: 24px !important; height: 24px !important; max-width: 24px !important; max-height: 24px !important; }
         
         body {
-            font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+            font-family: var(--app-font-family);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
@@ -107,10 +64,10 @@
         .login-bg-pattern {
             background-color: #f1f5f9;
             background-image: 
-                radial-gradient(circle at 15% 15%, rgba(43, 120, 165, 0.08) 0%, transparent 45%),
-                radial-gradient(circle at 85% 15%, rgba(20, 38, 141, 0.07) 0%, transparent 45%),
+                radial-gradient(circle at 15% 15%, rgb(var(--primary-rgb) / 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 15%, rgb(var(--primary-dark-rgb) / 0.07) 0%, transparent 45%),
                 radial-gradient(circle at 50% 90%, rgba(217, 119, 6, 0.05) 0%, transparent 50%),
-                linear-gradient(135deg, #f0f7fb 0%, #ffffff 50%, #f1f5f9 100%);
+                linear-gradient(135deg, rgb(var(--primary-soft-rgb, 240 247 251)) 0%, #ffffff 50%, #f1f5f9 100%);
             background-attachment: fixed;
         }
 
@@ -136,14 +93,14 @@
 
         /* Gradient Button */
         .login-submit-btn {
-            background: linear-gradient(135deg, #2b78a5 0%, #14268d 100%);
-            box-shadow: 0 4px 18px -2px rgba(43, 120, 165, 0.45);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            box-shadow: 0 4px 18px -2px rgb(var(--primary-rgb) / 0.45);
             transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .login-submit-btn:hover:not(:disabled) {
-            background: linear-gradient(135deg, #24658d 0%, #0e1b68 100%);
-            box-shadow: 0 6px 24px -2px rgba(20, 38, 141, 0.55);
+            background: linear-gradient(135deg, rgb(var(--shade-700, 36 101 141)) 0%, var(--primary-hover) 100%);
+            box-shadow: 0 6px 24px -2px rgb(var(--primary-dark-rgb) / 0.55);
             transform: translateY(-2px);
         }
 
@@ -153,7 +110,7 @@
     </style>
 </head>
 
-<body class="min-h-screen flex flex-col justify-between selection:bg-[#2b78a5] selection:text-white relative login-bg-pattern"
+<body class="min-h-screen flex flex-col justify-between selection:bg-primary selection:text-white relative login-bg-pattern"
       x-data="{
           showPassword: false,
           submitting: false
@@ -168,11 +125,11 @@
                 <div>
                     <div class="text-xs sm:text-sm font-black text-slate-900 leading-tight flex items-center gap-2">
                         <span>{{ $instituteName }}</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-md font-extrabold bg-blue-50 text-[#2b78a5] border border-blue-200/60 hidden sm:inline-block">
+                        <span class="text-[0.625rem] px-2 py-0.5 rounded-md font-extrabold bg-blue-50 text-primary border border-blue-200/60 hidden sm:inline-block">
                             ERP v2.0
                         </span>
                     </div>
-                    <div class="text-[11px] text-slate-500 font-bold flex items-center gap-1.5 mt-0.5">
+                    <div class="text-[0.6875rem] text-slate-500 font-bold flex items-center gap-1.5 mt-0.5">
                         <span>{{ $stateName }}</span>
                         <span>•</span>
                         <span>{{ $supervisingBody }}</span>
@@ -183,8 +140,8 @@
 
             <!-- Header Badge -->
             <div class="flex items-center gap-2.5 sm:gap-3">
-                <div class="flex items-center gap-2 text-xs font-bold text-[#14268d] bg-blue-50/80 px-3.5 py-1.5 rounded-xl border border-blue-200/70 shadow-2xs">
-                    <span class="w-2 h-2 rounded-full bg-[#2b78a5] animate-pulse"></span>
+                <div class="flex items-center gap-2 text-xs font-bold text-primary-dark bg-blue-50/80 px-3.5 py-1.5 rounded-xl border border-blue-200/70 shadow-2xs">
+                    <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
                     <span>البوابة المركزية الموحدة</span>
                 </div>
             </div>
@@ -200,7 +157,7 @@
             <div class="login-card p-6 sm:p-9 shadow-glow relative overflow-hidden">
                 
                 <!-- Top Decorative Andalusian Gradient Bar -->
-                <div class="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-[#2b78a5] via-[#14268d] to-[#d97706]"></div>
+                <div class="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary via-primary-dark to-[#d97706]"></div>
 
                 <!-- Institute Logo & Emblem Header -->
                 <div class="text-center mb-6 pt-2">
@@ -211,7 +168,7 @@
                     </div>
 
                     <!-- Titles Directly from Central Governance Settings -->
-                    <div class="text-[11px] font-bold text-slate-500 mb-1 flex items-center justify-center gap-1.5">
+                    <div class="text-[0.6875rem] font-bold text-slate-500 mb-1 flex items-center justify-center gap-1.5">
                         <span>{{ $supervisingBody }}</span>
                         <span>•</span>
                         <span>{{ $supervisingDepartment }}</span>
@@ -219,10 +176,10 @@
                     <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                         {{ $instituteName }}
                     </h1>
-                    <div class="text-xs font-bold text-[#2b78a5] mt-1">
+                    <div class="text-xs font-bold text-primary mt-1">
                         بوابة تسجيل الدخول الموحدة للمنظومة
                     </div>
-                    <p class="text-[12px] text-slate-500 font-medium mt-1.5">
+                    <p class="text-[0.75rem] text-slate-500 font-medium mt-1.5">
                         أدخل بيانات الاعتماد الرسمية للوصول إلى لوحة الإدارة وشؤون الطلاب
                     </p>
                 </div>
@@ -242,7 +199,7 @@
                             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                             <span>تعذر تسجيل الدخول:</span>
                         </div>
-                        <ul class="list-disc list-inside pr-3 space-y-0.5 font-medium text-rose-700 dark:text-rose-300 text-[11px]">
+                        <ul class="list-disc list-inside pr-3 space-y-0.5 font-medium text-rose-700 dark:text-rose-300 text-[0.6875rem]">
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -261,7 +218,7 @@
                         </label>
                         <div class="relative">
                             <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                <svg class="w-4 h-4 text-[#2b78a5]" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 text-primary" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
                             </div>
@@ -272,7 +229,7 @@
                                    required
                                    autofocus
                                    placeholder="أدخل البريد الإلكتروني أو الرقم الوطني..."
-                                   class="w-full pr-10 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-semibold placeholder-slate-400 focus:bg-white focus:border-[#2b78a5] focus:ring-3 focus:ring-[#2b78a5]/15 outline-none login-input">
+                                   class="w-full pr-10 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-semibold placeholder-slate-400 focus:bg-white focus:border-primary focus:ring-3 focus:ring-primary/15 outline-none login-input">
                         </div>
                     </div>
 
@@ -282,11 +239,11 @@
                             <label for="password_input" class="block text-xs font-extrabold text-slate-700">
                                 كلمة المرور الرسمية <span class="text-rose-500">*</span>
                             </label>
-                            <span class="text-[10px] font-bold text-slate-400">مشفرة ومحمية</span>
+                            <span class="text-[0.625rem] font-bold text-slate-400">مشفرة ومحمية</span>
                         </div>
                         <div class="relative">
                             <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                <svg class="w-4 h-4 text-[#2b78a5]" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 text-primary" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                                 </svg>
                             </div>
@@ -295,7 +252,7 @@
                                    name="password"
                                    required
                                    placeholder="••••••••••••"
-                                   class="w-full pr-10 pl-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-mono font-semibold placeholder-slate-400 focus:bg-white focus:border-[#2b78a5] focus:ring-3 focus:ring-[#2b78a5]/15 outline-none login-input">
+                                   class="w-full pr-10 pl-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-mono font-semibold placeholder-slate-400 focus:bg-white focus:border-primary focus:ring-3 focus:ring-primary/15 outline-none login-input">
                             
                             <!-- Toggle Password Visibility -->
                             <button type="button"
@@ -311,10 +268,10 @@
                     <!-- Remember Me Option -->
                     <div class="flex items-center justify-between text-xs pt-1">
                         <label class="flex items-center space-x-2 space-x-reverse cursor-pointer select-none">
-                            <input type="checkbox" name="remember" checked class="w-4 h-4 rounded text-[#2b78a5] focus:ring-[#2b78a5] border-slate-300">
-                            <span class="text-slate-700 font-semibold text-[11.5px]">تذكر تسجيل الدخول</span>
+                            <input type="checkbox" name="remember" checked class="w-4 h-4 rounded text-primary focus:ring-primary border-slate-300">
+                            <span class="text-slate-700 font-semibold text-[0.71875rem]">تذكر تسجيل الدخول</span>
                         </label>
-                        <span class="text-[10.5px] text-[#2b78a5] font-bold flex items-center gap-1">
+                        <span class="text-[0.65625rem] text-primary font-bold flex items-center gap-1">
                             <svg class="w-3.5 h-3.5 text-emerald-600" width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd"/></svg>
                             جلسة آمنة ومعتمدة
                         </span>
@@ -333,12 +290,12 @@
                 </form>
 
                 <!-- Card Security Footer -->
-                <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+                <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-[0.6875rem] text-slate-400 font-semibold">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span>اتصال مشفر (SSL 256-bit)</span>
                     </div>
-                    <span class="font-mono text-[10px]">IIIS-AUTH-v2</span>
+                    <span class="font-mono text-[0.625rem]">IIIS-AUTH-v2</span>
                 </div>
 
             </div>
@@ -353,13 +310,13 @@
                 <span>جميع الحقوق محفوظة © {{ date('Y') }} — <span class="text-slate-800 font-bold">{{ $instituteName }}</span></span>
                 @if(!empty($address))
                     <span class="hidden md:inline text-slate-300">|</span>
-                    <span class="text-[11px] text-slate-500 flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5 text-[#2b78a5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="text-[0.6875rem] text-slate-500 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         {{ $address }}
                     </span>
                 @endif
             </div>
-            <div class="flex items-center gap-3 text-[11px] text-slate-400 font-medium">
+            <div class="flex items-center gap-3 text-[0.6875rem] text-slate-400 font-medium">
                 <span>{{ $supervisingBody }}</span>
                 <span>•</span>
                 <span class="font-mono">ERP-v2.0</span>

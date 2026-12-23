@@ -25,9 +25,9 @@
 ]])
 
         <div class="flex gap-2 border-b pb-2" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" role="tablist">
-            <button type="button" role="tab" @click="acCatalogTab('subjects')" data-ac-tab="subjects" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'subjects' ? 'bg-[#14268d] text-white' : 'border'">المقررات</button>
-            <button type="button" role="tab" @click="acCatalogTab('sections')" data-ac-tab="sections" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'sections' ? 'bg-[#14268d] text-white' : 'border'">الشُّعب</button>
-            <button type="button" role="tab" x-show="hasPermission('catalog.manage') || hasPermission('academic_years.manage') || hasPermission('branch_exam_codes.manage')" @click="acCatalogTab('review')" data-ac-tab="review" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'review' ? 'bg-[#14268d] text-white' : 'border'">عناصر المراجعة</button>
+            <button type="button" role="tab" @click="acCatalogTab('subjects')" data-ac-tab="subjects" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'subjects' ? 'bg-primary-dark text-white' : 'border'">المقررات</button>
+            <button type="button" role="tab" @click="acCatalogTab('sections')" data-ac-tab="sections" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'sections' ? 'bg-primary-dark text-white' : 'border'">الشُّعب</button>
+            <button type="button" role="tab" x-show="hasPermission('catalog.manage') || hasPermission('academic_years.manage') || hasPermission('branch_exam_codes.manage')" @click="acCatalogTab('review')" data-ac-tab="review" class="px-4 py-2 rounded-lg text-xs font-semibold" :class="ac.catalogTab === 'review' ? 'bg-primary-dark text-white' : 'border'">عناصر المراجعة</button>
         </div>
 
         {{-- subjects --}}
@@ -45,7 +45,7 @@
                 </select>
                 <input type="search" x-model="ac.subjectFilter.q" @input="acSaveSubjectFilter()" placeholder="بحث بالاسم أو الرمز" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
                 @if($canManageCatalog)
-                <button type="button" data-ac-write="subject-create" @click="acOpenNewSubject()" class="px-4 py-2.5 rounded-lg bg-[#14268d] text-white text-xs font-medium">إضافة مقرر</button>
+                <button type="button" data-ac-write="subject-create" @click="acOpenNewSubject()" class="px-4 py-2.5 rounded-lg bg-primary-dark text-white text-xs font-medium">إضافة مقرر</button>
                 @endif
             </div>
 
@@ -171,7 +171,7 @@
             <div class="flex flex-wrap gap-2.5 items-end">
                 <label class="text-xs font-medium space-y-1"><span>اسم الشعبة</span><input type="text" x-model="ac.newSection.name" maxlength="150" class="px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
                 <label class="text-xs font-medium space-y-1"><span>رمز الشعبة (1–255)</span><input type="number" x-model="ac.newSection.section_code" min="1" max="255" class="px-3 py-2 rounded-lg border text-xs w-32" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
-                <button type="button" data-ac-write="section-create" @click="acCreateSection()" :disabled="ac.busy.sections" class="px-4 py-2.5 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">إضافة شعبة</button>
+                <button type="button" data-ac-write="section-create" @click="acCreateSection()" :disabled="ac.busy.sections" class="px-4 py-2.5 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">إضافة شعبة</button>
             </div>
             @endif
             <div class="overflow-x-auto rounded-xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">

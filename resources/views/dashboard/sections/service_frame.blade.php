@@ -4,7 +4,7 @@
     {{-- 2.25.0: the page inside the frame shows its own title on the double rule, so the title here is for screen readers only --}}
     <div class="flex items-center justify-between gap-3 mb-2">
         <h2 class="sr-only" x-text="$store.frame ? $store.frame.title : ''"></h2>
-        <a :href="$store.frame ? $store.frame.url : '/'" target="_blank" rel="noopener" class="ms-auto text-xs font-medium hover:underline" :class="darkMode ? 'text-sky-300' : 'text-[#14268d]'">فتح في نافذة مستقلة</a>
+        <a :href="$store.frame ? $store.frame.url : '/'" target="_blank" rel="noopener" class="ms-auto text-xs font-medium hover:underline" :class="darkMode ? 'text-sky-300' : 'text-primary-dark'">فتح في تبويب جديد</a>
     </div>
     <iframe data-service-frame title="خدمة قسم الدراسة والامتحانات"
             :src="$store.frame && $store.frame.url ? $store.frame.url : 'about:blank'"

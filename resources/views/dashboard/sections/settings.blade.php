@@ -6,18 +6,18 @@
                     
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-[16px] bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center shadow-lg shadow-[#2b78a5]/25 flex-shrink-0">
+                            <div class="w-12 h-12 rounded-[16px] bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center shadow-lg shadow-primary/25 flex-shrink-0">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                    <span class="px-2.5 py-0.5 rounded-[6px] text-[0.625rem] font-black bg-primary-dark/10 text-primary-dark dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                                         الإدارة والتحكم المركزي
                                     </span>
                                 </div>
                                 <h3 class="font-extrabold text-lg md:text-xl text-slate-800 dark:text-slate-100 flex items-center gap-2 mt-1">
                                     الإعدادات المركزية والتقويم الدراسي الموحد
-                                    <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-400 border border-[#2b78a5]/20">7 وحدات تشغيلية</span>
+                                    <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary dark:text-sky-400 border border-primary/20">7 وحدات تشغيلية</span>
                                 </h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                     إدارة التقويم واحتساب أيام الدراسة الفعلي، الجداول والامتحانات، فترات التسجيل والطعون، بوابات النتائج، والمناصب
@@ -42,7 +42,7 @@
                                     <option value="1">2026-2027 (1448هـ الموافق 2026/2027م) ★ الفعال</option>
                                 @endif
                             </select>
-                            <button @click="openCreateYearModal = true" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#2b78a5] text-white hover:brightness-110 shadow-sm transition flex items-center gap-1.5">
+                            <button @click="openCreateYearModal = true" class="px-3 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:brightness-110 shadow-sm transition flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                 <span>عام دراسي جديد</span>
                             </button>
@@ -56,7 +56,7 @@
                         @unless($yearsMoved)
                         <button @click="settingsTab = 'years'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'years' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'years' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                             <span>دورة حياة الأعوام الدراسية</span>
                         </button>
@@ -67,7 +67,7 @@
                         @unless($windowsMoved)
                         <button @click="settingsTab = 'windows'; loadOperationalWindows();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'windows' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'windows' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>النوافذ التشغيلية واستثناءات الفروع</span>
                         </button>
@@ -78,7 +78,7 @@
                         @unless($rolloverMoved)
                         <button @click="settingsTab = 'progression'; loadProgressionLogs();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'progression' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'progression' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                             <span>ترحيل بيانات الطلاب وترفيع الطلاب</span>
                         </button>
@@ -86,42 +86,42 @@
 
                         <button @click="settingsTab = 'calendar'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'calendar' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'calendar' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span>التقويم وإحصائيات أيام الدراسة</span>
                         </button>
 
                         <button @click="settingsTab = 'schedules'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'schedules' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'schedules' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             <span>جدولة الدراسة والامتحانات</span>
                         </button>
 
                         <button @click="settingsTab = 'services'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'services' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'services' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                             <span>الخدمات الطلابية والتسجيل</span>
                         </button>
 
                         <button @click="settingsTab = 'admin_periods'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'admin_periods' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'admin_periods' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>الفترات الإدارية والطعون</span>
                         </button>
 
                         <button @click="settingsTab = 'results_gateways'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'results_gateways' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'results_gateways' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
                             <span>بوابات إعلان النتائج</span>
                         </button>
 
                         <button @click="settingsTab = 'positions'; loadSettingsData();"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'positions' ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="settingsTab === 'positions' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                             <span>الهيكل التنظيمي والمناصب</span>
                         </button>
@@ -134,29 +134,29 @@
                             <div class="p-4 rounded-[16px] border" :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <span class="text-xs text-slate-400 font-bold block mb-1">إجمالي أيام العام</span>
                                 <div class="text-2xl font-black text-slate-800 dark:text-slate-100 font-mono" x-text="(settingsData.kpis ? settingsData.kpis.total_days : 0) + ' يوم'"></div>
-                                <span class="text-[10px] text-slate-400 mt-1 block">بين تاريخ البداية والنهاية</span>
+                                <span class="text-[0.625rem] text-slate-400 mt-1 block">بين تاريخ البداية والنهاية</span>
                             </div>
 
                             <div class="p-4 rounded-[16px] border" :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <span class="text-xs text-slate-400 font-bold block mb-1">أيام العطلات الأسبوعية</span>
                                 <div class="text-2xl font-black text-amber-500 font-mono" x-text="(settingsData.kpis ? settingsData.kpis.weekend_days : 0) + ' يوم'"></div>
-                                <span class="text-[10px] text-slate-400 mt-1 block">الجمعة والسبت المعتمدة</span>
+                                <span class="text-[0.625rem] text-slate-400 mt-1 block">الجمعة والسبت المعتمدة</span>
                             </div>
 
                             <div class="p-4 rounded-[16px] border" :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <span class="text-xs text-slate-400 font-bold block mb-1">العطلات الرسمية المخصومة</span>
                                 <div class="text-2xl font-black text-rose-500 font-mono" x-text="(settingsData.kpis ? settingsData.kpis.official_holidays : 0) + ' يوم'"></div>
-                                <span class="text-[10px] text-slate-400 mt-1 block">دون تداخل مع عطلة الأسبوع</span>
+                                <span class="text-[0.625rem] text-slate-400 mt-1 block">دون تداخل مع عطلة الأسبوع</span>
                             </div>
 
-                            <div class="p-4 rounded-[16px] border border-[#2b78a5]/30" :class="darkMode ? 'bg-blue-950/30 text-blue-200' : 'bg-blue-50/70 text-[#14268d]'">
+                            <div class="p-4 rounded-[16px] border border-primary/30" :class="darkMode ? 'bg-blue-950/30 text-blue-200' : 'bg-blue-50/70 text-primary-dark'">
                                 <span class="text-xs font-extrabold block mb-1">الصافي الفعلي لأيام الدراسة</span>
-                                <div class="text-3xl font-black text-[#2b78a5] dark:text-sky-400 font-mono" x-text="(settingsData.kpis ? settingsData.kpis.net_study_days : 0) + ' يوماً'"></div>
+                                <div class="text-3xl font-black text-primary dark:text-sky-400 font-mono" x-text="(settingsData.kpis ? settingsData.kpis.net_study_days : 0) + ' يوماً'"></div>
                                 <div class="flex items-center gap-2 mt-1">
                                     <div class="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
-                                        <div class="bg-[#2b78a5] h-full rounded-full" :style="'width: ' + (settingsData.kpis ? settingsData.kpis.study_percentage : 0) + '%'"></div>
+                                        <div class="bg-primary h-full rounded-full" :style="'width: ' + (settingsData.kpis ? settingsData.kpis.study_percentage : 0) + '%'"></div>
                                     </div>
-                                    <span class="text-[10px] font-bold" x-text="(settingsData.kpis ? settingsData.kpis.study_percentage : 0) + '%'"></span>
+                                    <span class="text-[0.625rem] font-bold" x-text="(settingsData.kpis ? settingsData.kpis.study_percentage : 0) + '%'"></span>
                                 </div>
                             </div>
                         </div>
@@ -165,7 +165,7 @@
                         <div class="p-5 rounded-[16px] border space-y-4" :class="darkMode ? 'bg-slate-800/30 border-slate-700' : 'bg-white border-[#e8ebf2]'">
                             <div class="flex items-center justify-between">
                                 <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">جدول المناسبات والعطلات المسجلة بالتقويم</h4>
-                                <button @click="openCalendarEventModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#2b78a5] text-white hover:opacity-90 transition shadow-sm flex items-center gap-1.5">
+                                <button @click="openCalendarEventModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90 transition shadow-sm flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                     <span>إضافة فعالية أو عطلة</span>
                                 </button>
@@ -187,11 +187,11 @@
                                         <template x-for="ev in (settingsData.calendar_events || [])" :key="ev.id">
                                             <tr class="hover:bg-slate-500/5">
                                                 <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-200" x-text="ev.title"></td>
-                                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-700 font-semibold" x-text="ev.event_type"></span></td>
+                                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[0.625rem] bg-slate-100 dark:bg-slate-700 font-semibold" x-text="ev.event_type"></span></td>
                                                 <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono" x-text="ev.event_date"></td>
                                                 <td class="py-2.5 px-3 text-slate-500 font-mono" x-text="ev.end_date || 'يوم واحد'"></td>
                                                 <td class="py-2.5 px-3">
-                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                                    <span class="px-2 py-0.5 rounded text-[0.625rem] font-bold"
                                                           :class="ev.is_holiday ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' : 'bg-blue-500/10 text-blue-500 border border-blue-500/20'"
                                                           x-text="ev.is_holiday ? 'عطلة رسمية (تخصم)' : 'يوم دراسي مع نشاط'"></span>
                                                 </td>
@@ -213,7 +213,7 @@
                         <div class="flex items-center justify-between">
                             <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">سجل مواعيد الدراسة والامتحانات الرسمية</h4>
                             <div class="flex items-center gap-2">
-                                <button @click="openScheduleModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#2b78a5] text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
+                                <button @click="openScheduleModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                     <span>+ إضافة موعد جديد</span>
                                 </button>
@@ -238,7 +238,7 @@
                                     <template x-for="sch in (settingsData.schedules || [])" :key="sch.id">
                                         <tr class="hover:bg-slate-500/5">
                                             <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100" x-text="sch.title"></td>
-                                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="sch.round_type === 'first' ? 'bg-amber-500/10 text-amber-500' : 'bg-purple-500/10 text-purple-500'" x-text="sch.round_type === 'first' ? 'الدور الأول' : 'الدور الثاني'"></span></td>
+                                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[0.625rem] font-bold" :class="sch.round_type === 'first' ? 'bg-amber-500/10 text-amber-500' : 'bg-purple-500/10 text-purple-500'" x-text="sch.round_type === 'first' ? 'الدور الأول' : 'الدور الثاني'"></span></td>
                                             <td class="py-2.5 px-3 text-slate-500" x-text="sch.schedule_type === 'extended' ? ('فترة (' + sch.duration_days + ' أيام)') : 'يوم واحد'"></td>
                                             <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-300 font-mono" x-text="sch.start_date"></td>
                                             <td class="py-2.5 px-3 text-slate-500 font-mono" x-text="sch.end_date || '-'"></td>
@@ -266,7 +266,7 @@
                                 <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <div>
                                     <span class="text-xs font-bold text-slate-800 dark:text-slate-100">العام الدراسي الفعال المعتمد حالياً:</span>
-                                    <span class="text-xs font-extrabold text-[#14268d] dark:text-sky-400 mx-1 font-mono" x-text="settingsData.active_year ? settingsData.active_year.name + ' (' + settingsData.active_year.code + ')' : '{{ $currentAcademicYear ? $currentAcademicYear->name . " (" . $currentAcademicYear->code . ")" : "1448هـ الموافق 2026/2027م (2026-2027)" }}'">
+                                    <span class="text-xs font-extrabold text-primary-dark dark:text-sky-400 mx-1 font-mono" x-text="settingsData.active_year ? settingsData.active_year.name + ' (' + settingsData.active_year.code + ')' : '{{ $currentAcademicYear ? $currentAcademicYear->name . " (" . $currentAcademicYear->code . ")" : "1448هـ الموافق 2026/2027م (2026-2027)" }}'">
                                         {{ $currentAcademicYear ? $currentAcademicYear->name . " (" . $currentAcademicYear->code . ")" : "1448هـ الموافق 2026/2027م (2026-2027)" }}
                                     </span>
                                 </div>
@@ -276,7 +276,7 @@
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     <span>نسخ المقررات بين الأعوام</span>
                                 </button>
-                                <button @click="openCreateYearModal = true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#2b78a5] text-white hover:bg-[#14268d] shadow-sm transition flex items-center gap-1.5">
+                                <button @click="openCreateYearModal = true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary-dark shadow-sm transition flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                     <span>إنشاء عام دراسي جديد</span>
                                 </button>
@@ -287,27 +287,27 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                             <template x-for="y in (settingsData.academic_years || [])" :key="y.id">
                                 <div class="p-5 rounded-[20px] border relative flex flex-col justify-between transition-all"
-                                     :class="y.is_current ? (darkMode ? 'bg-blue-950/40 border-[#2b78a5] shadow-lg shadow-blue-950/40 ring-1 ring-[#2b78a5]' : 'bg-blue-50/80 border-[#2b78a5] shadow-md ring-1 ring-[#2b78a5]') : (darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-white border-[#e8ebf2] shadow-sm')">
+                                     :class="y.is_current ? (darkMode ? 'bg-blue-950/40 border-primary shadow-lg shadow-blue-950/40 ring-1 ring-primary' : 'bg-blue-50/80 border-primary shadow-md ring-1 ring-primary') : (darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-white border-[#e8ebf2] shadow-sm')">
                                     
                                     <div class="space-y-3">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-center gap-2">
                                                 <h5 class="font-extrabold text-base text-slate-800 dark:text-slate-100 font-mono" x-text="y.code"></h5>
-                                                <span x-show="y.is_current" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white">نشط حالياً</span>
+                                                <span x-show="y.is_current" class="px-2 py-0.5 rounded-full text-[0.625rem] font-black bg-emerald-500 text-white">نشط حالياً</span>
                                             </div>
-                                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                                            <span class="text-[0.625rem] font-bold px-2.5 py-0.5 rounded-full"
                                                   :class="y.is_locked ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' : (y.is_current ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300')"
                                                   x-text="y.status_label || (y.is_locked ? 'مقفل نهائياً' : (y.is_current ? 'نشط ومعتمد' : 'مسودة'))"></span>
                                         </div>
 
                                         <p class="text-xs text-slate-600 dark:text-slate-300 font-bold" x-text="y.name"></p>
                                         
-                                        <div class="text-[11px] space-y-1 text-slate-500 dark:text-slate-400 font-mono">
+                                        <div class="text-[0.6875rem] space-y-1 text-slate-500 dark:text-slate-400 font-mono">
                                             <div class="flex items-center justify-between">
                                                 <span>الفترة الزمنية:</span>
                                                 <span x-text="y.start_date + ' ← ' + y.end_date"></span>
                                             </div>
-                                            <div x-show="y.notes" class="text-[10px] text-slate-400 truncate" x-text="y.notes"></div>
+                                            <div x-show="y.notes" class="text-[0.625rem] text-slate-400 truncate" x-text="y.notes"></div>
                                         </div>
                                     </div>
 
@@ -316,7 +316,7 @@
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             <button x-show="!y.is_current && !y.is_locked"
                                                     @click="activateAcademicYear(y.id)"
-                                                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#2b78a5] text-white hover:bg-[#14268d] shadow-sm transition flex items-center gap-1">
+                                                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary-dark shadow-sm transition flex items-center gap-1">
                                                 <span>تفعيل واعتماد</span>
                                             </button>
                                             
@@ -346,7 +346,7 @@
                                             </button>
                                         </div>
 
-                                        <span x-show="y.is_locked" class="text-[11px] font-bold text-rose-500 flex items-center gap-1">
+                                        <span x-show="y.is_locked" class="text-[0.6875rem] font-bold text-rose-500 flex items-center gap-1">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                             <span>سجلات مؤمنة</span>
                                         </span>
@@ -364,7 +364,7 @@
                             <div>
                                 <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
                                     <span>نظام ضبط النوافذ التشغيلية المؤتمتة</span>
-                                    <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-400">إغلاق آلي صارم</span>
+                                    <span class="text-[0.625rem] px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary dark:text-sky-400">إغلاق آلي صارم</span>
                                 </h4>
                                 <p class="text-xs text-slate-500 mt-0.5">تحكم مركزي في فتح وإغلاق فترات القبول والرصد والطعون مع إمكانية منح استثناءات زمنية لفروع محددة</p>
                             </div>
@@ -385,10 +385,10 @@
                                     <div class="flex items-start justify-between gap-3">
                                         <div>
                                             <div class="flex items-center gap-2 mb-1">
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold"
+                                                <span class="px-2 py-0.5 rounded text-[0.625rem] font-mono font-bold"
                                                       :class="win.is_open_hq ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'"
                                                       x-text="win.window_type"></span>
-                                                <span class="text-[10px] font-bold" :class="win.is_active ? 'text-emerald-600' : 'text-slate-400'" x-text="win.is_active ? '● نشطة' : '○ معطلة'"></span>
+                                                <span class="text-[0.625rem] font-bold" :class="win.is_active ? 'text-emerald-600' : 'text-slate-400'" x-text="win.is_active ? '● نشطة' : '○ معطلة'"></span>
                                             </div>
                                             <h5 class="font-extrabold text-sm text-slate-800 dark:text-slate-100" x-text="win.title"></h5>
                                         </div>
@@ -405,11 +405,11 @@
                                     <div class="p-3 rounded-xl text-xs font-mono grid grid-cols-2 gap-2"
                                          :class="darkMode ? 'bg-slate-950/60 text-slate-300' : 'bg-slate-100 text-slate-700'">
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block">البداية:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block">البداية:</span>
                                             <span x-text="win.start_at ? win.start_at.replace('T', ' ').substring(0, 16) : '-'"></span>
                                         </div>
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block">النهاية المعتمدة:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block">النهاية المعتمدة:</span>
                                             <span x-text="win.end_at ? win.end_at.replace('T', ' ').substring(0, 16) : '-'"></span>
                                         </div>
                                     </div>
@@ -419,20 +419,20 @@
                                         <div class="flex items-center justify-between text-xs font-bold">
                                             <span class="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                                                 <span>استثناءات الفروع المعتمدة:</span>
-                                                <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-100 text-[#2b78a5] dark:bg-blue-950 dark:text-blue-300 font-mono" x-text="win.exceptions ? win.exceptions.length : 0"></span>
+                                                <span class="text-[0.625rem] px-1.5 py-0.2 rounded-full bg-blue-100 text-primary dark:bg-blue-950 dark:text-blue-300 font-mono" x-text="win.exceptions ? win.exceptions.length : 0"></span>
                                             </span>
-                                            <button @click="openExceptionModal(win)" class="text-[11px] text-[#2b78a5] dark:text-sky-400 hover:underline flex items-center gap-1">
+                                            <button @click="openExceptionModal(win)" class="text-[0.6875rem] text-primary dark:text-sky-400 hover:underline flex items-center gap-1">
                                                 <span>+ منح تمديد لفرع</span>
                                             </button>
                                         </div>
 
                                         <div x-show="win.exceptions && win.exceptions.length > 0" class="space-y-1.5">
                                             <template x-for="ex in win.exceptions" :key="ex.id">
-                                                <div class="p-2 rounded-lg text-[11px] flex items-center justify-between"
-                                                     :class="ex.is_valid ? 'bg-blue-50/80 dark:bg-blue-950/40 text-[#14268d] dark:text-blue-200 border border-blue-200/60' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 line-through'">
+                                                <div class="p-2 rounded-lg text-[0.6875rem] flex items-center justify-between"
+                                                     :class="ex.is_valid ? 'bg-blue-50/80 dark:bg-blue-950/40 text-primary-dark dark:text-blue-200 border border-blue-200/60' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 line-through'">
                                                     <div>
                                                         <span class="font-bold" x-text="ex.branch_name"></span>
-                                                        <span class="text-[10px] text-slate-500 font-mono mx-1" x-text="'(حتى ' + (ex.extended_until ? ex.extended_until.replace('T', ' ').substring(0, 16) : '') + ')'"></span>
+                                                        <span class="text-[0.625rem] text-slate-500 font-mono mx-1" x-text="'(حتى ' + (ex.extended_until ? ex.extended_until.replace('T', ' ').substring(0, 16) : '') + ')'"></span>
                                                     </div>
                                                     <button @click="deleteWindowException(ex.id)" class="text-rose-500 hover:text-rose-700 p-0.5" title="إلغاء التمديد">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -451,10 +451,10 @@
                     <div x-show="settingsTab === 'progression' && {{ $rolloverMoved ? 'false' : 'true' }}" class="space-y-6">
                         
                         <!-- بطاقة تعريفية بمحرك الترحيل -->
-                        <div class="p-5 rounded-[20px] bg-gradient-to-r from-[#14268d] via-[#1d5273] to-[#2b78a5] text-white space-y-4 shadow-md">
+                        <div class="p-5 rounded-[20px] bg-gradient-to-r from-primary-dark via-primary-deep to-primary text-white space-y-4 shadow-md">
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white mb-2 inline-block">محرك الترفيع الذكي</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-white/20 text-white mb-2 inline-block">محرك الترفيع الذكي</span>
                                     <h4 class="text-lg font-bold">الترحيل السنوي للطلاب للطلاب بين الأعوام الدراسية</h4>
                                     <p class="text-xs text-blue-100/90 mt-1 max-w-2xl leading-relaxed">
                                         يقوم النظام آلياً بفحص نتائج ودرجات كافة طلاب المعاهد، وترفيع الناجحين للمرحلة الأعلى، وتخريج طلاب السنة النهائية، وتسكين طلاب الدور الثاني والمعيدين وفق اللائحة المعتمدة.
@@ -493,25 +493,25 @@
                                 <div class="p-4 rounded-xl border bg-emerald-50/70 border-emerald-200 text-emerald-900 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-200">
                                     <span class="text-xs font-bold block mb-1">الناجحون والمرفّعون</span>
                                     <div class="text-2xl font-black font-mono" x-text="(progressionSimulationData?.summary?.promoted_count || 0) + ' طالباً'"></div>
-                                    <span class="text-[10px] text-emerald-700 mt-1 block">للسنة الدراسية الأعلى</span>
+                                    <span class="text-[0.625rem] text-emerald-700 mt-1 block">للسنة الدراسية الأعلى</span>
                                 </div>
 
-                                <div class="p-4 rounded-xl border bg-blue-50/70 border-blue-200 text-[#14268d] dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-200">
+                                <div class="p-4 rounded-xl border bg-blue-50/70 border-blue-200 text-primary-dark dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-200">
                                     <span class="text-xs font-bold block mb-1">الخريجون (السنة 3)</span>
                                     <div class="text-2xl font-black font-mono" x-text="(progressionSimulationData?.summary?.graduated_count || 0) + ' طالباً'"></div>
-                                    <span class="text-[10px] text-blue-700 mt-1 block">منح الشهادة التخصصية</span>
+                                    <span class="text-[0.625rem] text-blue-700 mt-1 block">منح الشهادة التخصصية</span>
                                 </div>
 
                                 <div class="p-4 rounded-xl border bg-amber-50/70 border-amber-200 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200">
                                     <span class="text-xs font-bold block mb-1">طلاب الدور الثاني</span>
                                     <div class="text-2xl font-black font-mono" x-text="(progressionSimulationData?.summary?.second_round_count || 0) + ' طالباً'"></div>
-                                    <span class="text-[10px] text-amber-700 mt-1 block">رسوب في مادة أو مادتين</span>
+                                    <span class="text-[0.625rem] text-amber-700 mt-1 block">رسوب في مادة أو مادتين</span>
                                 </div>
 
                                 <div class="p-4 rounded-xl border bg-rose-50/70 border-rose-200 text-rose-900 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-200">
                                     <span class="text-xs font-bold block mb-1">المعيدون (رسوب)</span>
                                     <div class="text-2xl font-black font-mono" x-text="(progressionSimulationData?.summary?.held_back_count || 0) + ' طالباً'"></div>
-                                    <span class="text-[10px] text-rose-700 mt-1 block">إعادة القيد بنفس السنة</span>
+                                    <span class="text-[0.625rem] text-rose-700 mt-1 block">إعادة القيد بنفس السنة</span>
                                 </div>
                             </div>
 
@@ -533,7 +533,7 @@
                                                 <td class="py-2.5 px-3 text-slate-500" x-text="st.branch + ' — ' + (st.department || '')"></td>
                                                 <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-300" x-text="st.current_level"></td>
                                                 <td class="py-2.5 px-3">
-                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                                    <span class="px-2 py-0.5 rounded text-[0.625rem] font-bold"
                                                           :class="st.next_action.includes('ترفيع') ? 'bg-emerald-100 text-emerald-800' : (st.next_action.includes('تخرج') ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800')"
                                                           x-text="st.next_action"></span>
                                                 </td>
@@ -564,7 +564,7 @@
                                     <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-100'">
                                         <template x-for="log in (rolloverLogsList || [])" :key="log.id">
                                             <tr class="hover:bg-slate-500/5">
-                                                <td class="py-2.5 px-3 font-mono font-bold text-[#2b78a5]" x-text="'#ROLL-' + log.id"></td>
+                                                <td class="py-2.5 px-3 font-mono font-bold text-primary" x-text="'#ROLL-' + log.id"></td>
                                                 <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-200" x-text="log.from_year ? log.from_year.name : '-'"></td>
                                                 <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-200" x-text="log.to_year ? log.to_year.name : '-'"></td>
                                                 <td class="py-2.5 px-3 text-emerald-600 font-bold font-mono" x-text="log.students_promoted"></td>
@@ -587,15 +587,15 @@
                                 <div class="p-4 rounded-[16px] border space-y-3" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                     <div class="flex items-center justify-between">
                                         <h5 class="font-extrabold text-xs text-slate-800 dark:text-slate-100" x-text="srv.name"></h5>
-                                        <span class="text-[10px] text-slate-400 font-mono font-bold" x-text="srv.code || key"></span>
+                                        <span class="text-[0.625rem] text-slate-400 font-mono font-bold" x-text="srv.code || key"></span>
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 text-xs">
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block mb-1">تاريخ ووقت البدء:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block mb-1">تاريخ ووقت البدء:</span>
                                             <input type="datetime-local" x-model="srv.start" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
                                         </div>
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block mb-1">تاريخ ووقت الإغلاق:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block mb-1">تاريخ ووقت الإغلاق:</span>
                                             <input type="datetime-local" x-model="srv.end" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
                                         </div>
                                     </div>
@@ -603,7 +603,7 @@
                             </template>
                         </div>
                         <div class="flex justify-end pt-2">
-                            <button @click="saveStudentServicesConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md hover:brightness-110 transition">
+                            <button @click="saveStudentServicesConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
                                 حفظ مواعيد الخدمات الطلابية
                             </button>
                         </div>
@@ -617,17 +617,17 @@
                                     <div class="flex items-center justify-between">
                                         <h5 class="font-extrabold text-xs text-slate-800 dark:text-slate-100" x-text="prd.title"></h5>
                                         <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-bold cursor-pointer">
-                                            <input type="checkbox" x-model="prd.is_active" class="rounded text-[#2b78a5]">
+                                            <input type="checkbox" x-model="prd.is_active" class="rounded text-primary">
                                             فترة نشطة
                                         </label>
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 text-xs">
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block mb-1">البدء:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block mb-1">البدء:</span>
                                             <input type="datetime-local" x-model="prd.start" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
                                         </div>
                                         <div>
-                                            <span class="text-[10px] text-slate-400 block mb-1">الإغلاق:</span>
+                                            <span class="text-[0.625rem] text-slate-400 block mb-1">الإغلاق:</span>
                                             <input type="datetime-local" x-model="prd.end" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
                                         </div>
                                     </div>
@@ -635,7 +635,7 @@
                             </template>
                         </div>
                         <div class="flex justify-end pt-2">
-                            <button @click="saveAdminPeriodsConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md hover:brightness-110 transition">
+                            <button @click="saveAdminPeriodsConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
                                 حفظ مواعيد الفترات الإدارية
                             </button>
                         </div>
@@ -674,7 +674,7 @@
                         </div>
 
                         <!-- بطاقة متقدمة لنتائج الدبلوم والتخرج -->
-                        <div class="p-5 rounded-[16px] border space-y-3 border-[#2b78a5]/30" :class="darkMode ? 'bg-slate-900 border-[#2b78a5]/30' : 'bg-blue-50/50 border-blue-200'">
+                        <div class="p-5 rounded-[16px] border space-y-3 border-primary/30" :class="darkMode ? 'bg-slate-900 border-primary/30' : 'bg-blue-50/50 border-blue-200'">
                             <div class="flex items-center justify-between">
                                 <h5 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">نتائج الدور الأول لطلبة الدبلوم (تحكم يدوي + جدولة تلقائية)</h5>
                                 <span class="text-xs font-black px-2.5 py-0.5 rounded-full"
@@ -691,14 +691,14 @@
                                     إغلاق يدوي
                                 </label>
                                 <label class="flex items-center gap-1.5 mr-4 cursor-pointer">
-                                    <input type="checkbox" x-model="settingsData.results_gateways.diploma_auto" class="rounded text-[#2b78a5]">
+                                    <input type="checkbox" x-model="settingsData.results_gateways.diploma_auto" class="rounded text-primary">
                                     تفعيل الجدولة الآلية بالتاريخ والساعة
                                 </label>
                             </div>
                         </div>
 
                         <div class="flex justify-end pt-2">
-                            <button @click="updateResultsGatewaysConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md hover:brightness-110 transition">
+                            <button @click="updateResultsGatewaysConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
                                 حفظ ضبط بوابات النتائج
                             </button>
                         </div>
@@ -708,7 +708,7 @@
                     <div x-show="settingsTab === 'positions'" class="space-y-6">
                         <div class="flex items-center justify-between">
                             <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">قائمة المسميات الوظيفية والتكليفات الإدارية</h4>
-                            <button @click="openPositionModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#2b78a5] text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
+                            <button @click="openPositionModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                 <span>+ إضافة مسمى وظيفي جديد</span>
                             </button>
@@ -728,7 +728,7 @@
                                 <tbody class="divide-y" :class="darkMode ? 'divide-slate-700' : 'divide-[#e8ebf2]'">
                                     <template x-for="p in (settingsData.positions || [])" :key="p.id">
                                         <tr class="hover:bg-slate-500/5">
-                                            <td class="py-2.5 px-3 font-mono font-bold text-[#2b78a5] dark:text-sky-400" x-text="p.admin_code"></td>
+                                            <td class="py-2.5 px-3 font-mono font-bold text-primary dark:text-sky-400" x-text="p.admin_code"></td>
                                             <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100" x-text="p.title"></td>
                                             <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400" x-text="p.department"></td>
                                             <td class="py-2.5 px-3">
@@ -810,7 +810,7 @@
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openCalendarEventModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-[#2b78a5] text-white">إضافة</button>
+                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إضافة</button>
                             </div>
                         </form>
                     </div>
@@ -872,7 +872,7 @@
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openScheduleModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-[#2b78a5] text-white">إدراج</button>
+                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إدراج</button>
                             </div>
                         </form>
                     </div>
@@ -921,12 +921,12 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 pt-1">
-                                <input type="checkbox" x-model="newYearForm.copy_courses" id="newYearCopyCheck" class="rounded text-[#2b78a5]">
+                                <input type="checkbox" x-model="newYearForm.copy_courses" id="newYearCopyCheck" class="rounded text-primary">
                                 <label for="newYearCopyCheck" class="font-bold cursor-pointer">نسخ مقررات العام السابق</label>
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openCreateYearModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-[#2b78a5] text-white">إنشاء العام</button>
+                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إنشاء العام</button>
                             </div>
                         </form>
                     </div>
@@ -1045,7 +1045,7 @@
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openPositionModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-[#2b78a5] text-white">إضافة</button>
+                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إضافة</button>
                             </div>
                         </form>
                     </div>

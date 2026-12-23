@@ -26,19 +26,19 @@
                     <!-- Excuses KPI cards -->
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div class="p-4 rounded-[16px] border" :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50 border-slate-200'">
-                            <span class="text-[11px] text-slate-400 font-bold">إجمالي الطلبات</span>
+                            <span class="text-[0.6875rem] text-slate-400 font-bold">إجمالي الطلبات</span>
                             <div class="text-2xl font-extrabold mt-1" x-text="centralExcuses.length"></div>
                         </div>
                         <div class="p-4 rounded-[16px] border bg-amber-500/5 border-amber-500/20">
-                            <span class="text-[11px] text-amber-500 font-bold">قيد المراجعة</span>
+                            <span class="text-[0.6875rem] text-amber-500 font-bold">قيد المراجعة</span>
                             <div class="text-2xl font-extrabold text-amber-500 mt-1" x-text="centralExcuses.filter(e => e.status === 'PENDING').length"></div>
                         </div>
                         <div class="p-4 rounded-[16px] border bg-emerald-500/5 border-emerald-500/20">
-                            <span class="text-[11px] text-emerald-500 font-bold">معتمدة ومقبولة</span>
+                            <span class="text-[0.6875rem] text-emerald-500 font-bold">معتمدة ومقبولة</span>
                             <div class="text-2xl font-extrabold text-emerald-500 mt-1" x-text="centralExcuses.filter(e => e.status === 'APPROVED').length"></div>
                         </div>
                         <div class="p-4 rounded-[16px] border bg-rose-500/5 border-rose-500/20">
-                            <span class="text-[11px] text-rose-500 font-bold">مرفوضة</span>
+                            <span class="text-[0.6875rem] text-rose-500 font-bold">مرفوضة</span>
                             <div class="text-2xl font-extrabold text-rose-500 mt-1" x-text="centralExcuses.filter(e => e.status === 'REJECTED').length"></div>
                         </div>
                     </div>
@@ -64,7 +64,7 @@
                                         <td class="p-3 font-mono text-slate-400" x-text="excuse.id"></td>
                                         <td class="p-3">
                                             <div class="font-bold" x-text="excuse.student ? excuse.student.full_name : 'طالب غير محدد'"></div>
-                                            <div class="text-[10px] text-slate-400 font-mono" x-text="excuse.student ? excuse.student.academic_number : ''"></div>
+                                            <div class="text-[0.625rem] text-slate-400 font-mono" x-text="excuse.student ? excuse.student.academic_number : ''"></div>
                                         </td>
                                         <td class="p-3 text-slate-400" x-text="excuse.student && excuse.student.branch ? excuse.student.branch.name : 'الإدارة العامة'"></td>
                                         <td class="p-3 max-w-[200px] truncate" :title="excuse.reason" x-text="excuse.reason"></td>
@@ -76,28 +76,28 @@
                                                 </a>
                                             </template>
                                             <template x-if="!excuse.attachment_path">
-                                                <span class="text-slate-400 text-[10px]">لا يوجد</span>
+                                                <span class="text-slate-400 text-[0.625rem]">لا يوجد</span>
                                             </template>
                                         </td>
                                         <td class="p-3">
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                                            <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-bold"
                                                   :class="excuse.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : (excuse.status === 'REJECTED' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20')"
                                                   x-text="excuse.status === 'APPROVED' ? 'معتمد' : (excuse.status === 'REJECTED' ? 'مرفوض' : 'قيد المراجعة')"></span>
                                         </td>
                                         <td class="p-3 text-center">
                                             <div class="flex flex-col items-center justify-center gap-1" x-show="excuse.status === 'PENDING' && (hasPermission('APPROVE_STUDENT_DATA') || hasPermission('students.approve_hq'))">
                                                 <input type="text" x-model="excuse.review_notes_input" maxlength="500" placeholder="ملاحظات القرار (اختياري)"
-                                                       class="w-40 px-2 py-1 rounded-[8px] border text-[11px]" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200'">
+                                                       class="w-40 px-2 py-1 rounded-[8px] border text-[0.6875rem]" :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200'">
                                                 <div class="flex items-center justify-center gap-1">
-                                                <button @click="reviewCentralExcuse(excuse.id, 'APPROVED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                                                <button @click="reviewCentralExcuse(excuse.id, 'APPROVED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[0.6875rem]">
                                                     اعتماد
                                                 </button>
-                                                <button @click="reviewCentralExcuse(excuse.id, 'REJECTED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]">
+                                                <button @click="reviewCentralExcuse(excuse.id, 'REJECTED', excuse.review_notes_input)" class="px-2.5 py-1 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-[0.6875rem]">
                                                     رفض
                                                 </button>
                                                 </div>
                                             </div>
-                                            <span x-show="excuse.status !== 'PENDING'" class="text-slate-400 text-[11px]">تم البت</span>
+                                            <span x-show="excuse.status !== 'PENDING'" class="text-slate-400 text-[0.6875rem]">تم البت</span>
                                         </td>
                                     </tr>
                                 </template>

@@ -9,7 +9,7 @@
     
     <!-- PWA Web App Manifest & Mobile Integration -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#14268d">
+    <meta name="theme-color" content="{{ \App\Services\AppearanceService::current()['dark'] }}">
     
     <!-- Offline Attendance Engine (IndexedDB + PWA Sync) -->
     <script src="{{ asset('js/offline-attendance.js') }}"></script>
@@ -21,71 +21,7 @@
     
     <!-- Tailwind CSS with Dark Mode Support (Local + CDN Fallback) -->
     <script src="{{ asset('js/tailwind.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com'"></script>
-    <script>
-        if (window.tailwind) {
-            tailwind.config = {
-                darkMode: 'class',
-                theme: {
-                    extend: {
-                        colors: {
-                            primary: {
-                                DEFAULT: 'var(--primary, #2b78a5)',
-                                dark: 'var(--primary-dark, #14268d)',
-                                50: '#f0f7fb',
-                                100: '#e0eff7',
-                            200: '#c1dfef',
-                            300: '#92c7e3',
-                            400: '#5ba9d3',
-                            500: '#2b78a5',
-                            600: '#24658d',
-                            700: '#1d5273',
-                            800: '#17415b',
-                            900: '#14268d',
-                            950: '#0b164f'
-                        },
-                        andalusian: {
-                            50: '#f0f7fb',
-                            100: '#e0eff7',
-                            200: '#c1dfef',
-                            500: '#2b78a5',
-                            600: '#24658d',
-                            700: '#1d5273',
-                            800: '#17415b',
-                            900: '#14268d',
-                            950: '#0b164f'
-                        },
-                        gold: {
-                            100: '#fef3c7',
-                            300: '#fcd34d',
-                            500: '#f59e0b',
-                            600: '#d97706',
-                            700: '#b45309',
-                        },
-                        navy: {
-                            800: '#14268d',
-                            900: '#0f172a',
-                            950: '#020617'
-                        },
-                        burgundy: {
-                            700: '#9d174d',
-                            800: '#831843',
-                            900: '#500724',
-                            950: '#330317'
-                        }
-                    },
-                    borderRadius: {
-                        'main': '20px',
-                        'sm-custom': '12px'
-                    },
-                    boxShadow: {
-                        'soft': '0 12px 24px rgba(15, 23, 42, 0.06)',
-                        'hover': '0 18px 32px rgba(15, 23, 42, 0.10)'
-                    }
-                    }
-                }
-            }
-        }
-    </script>
+    <script src="{{ asset('js/tailwind-theme.js') }}?v={{ @filemtime(public_path('js/tailwind-theme.js')) ?: '1' }}"></script>
     
     <!-- Leaflet.js for Live Interactive Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
@@ -132,17 +68,17 @@
         aside .custom-scrollbar > div > div[class*="tracking-wider"],
         aside .custom-scrollbar > div[data-nav-recent] > div:first-child,
         [data-studies-hub-body] > div > div:first-child {
-            position: relative; padding-inline-start: 14px; color: #2b78a5; letter-spacing: 0; font-size: 11.5px;
+            position: relative; padding-inline-start: 14px; color: var(--primary); letter-spacing: 0; font-size: 11.5px;
         }
         aside .custom-scrollbar > div > div[class*="tracking-wider"]::before,
         aside .custom-scrollbar > div[data-nav-recent] > div:first-child::before,
         [data-studies-hub-body] > div > div:first-child::before {
             content: ''; position: absolute; inset-inline-start: 2px; top: 2px; bottom: 2px; width: 3px; border-radius: 3px;
-            background: linear-gradient(180deg, #2b78a5, #14268d);
+            background: linear-gradient(180deg, var(--primary), var(--primary-dark));
         }
         .dark aside .custom-scrollbar > div > div[class*="tracking-wider"],
         .dark aside .custom-scrollbar > div[data-nav-recent] > div:first-child,
-        .dark [data-studies-hub-body] > div > div:first-child { color: #7cc0e6; }
+        .dark [data-studies-hub-body] > div > div:first-child { color: rgb(var(--primary-light-rgb, 124 192 230)); }
         aside .custom-scrollbar > div + div { padding-top: 14px; border-top: 1px dashed rgba(148, 163, 184, .28); }
         aside .custom-scrollbar button, [data-studies-hub-body] button, [data-studies-hub-body] a {
             border-radius: 12px; transition: background-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
@@ -150,14 +86,14 @@
         aside .custom-scrollbar button:not([disabled]):hover, [data-studies-hub-body] button:hover, [data-studies-hub-body] a:hover { transform: translateX(-2px); }
         aside .custom-scrollbar button > svg, aside .custom-scrollbar button > div > svg,
         [data-studies-hub-body] button > svg, [data-studies-hub-body] a > svg {
-            width: 26px; height: 26px; padding: 4.5px; border-radius: 9px; color: #2b78a5; background: rgba(43, 120, 165, .11); flex-shrink: 0;
+            width: 26px; height: 26px; padding: 4.5px; border-radius: 9px; color: var(--primary); background: rgb(var(--primary-rgb) / .11); flex-shrink: 0;
         }
         .dark aside .custom-scrollbar button > svg, .dark aside .custom-scrollbar button > div > svg,
-        .dark [data-studies-hub-body] button > svg, .dark [data-studies-hub-body] a > svg { color: #7cc0e6; background: rgba(124, 192, 230, .12); }
+        .dark [data-studies-hub-body] button > svg, .dark [data-studies-hub-body] a > svg { color: rgb(var(--primary-light-rgb, 124 192 230)); background: rgb(var(--primary-light-rgb, 124 192 230) / .12); }
         aside .custom-scrollbar button[class*="from-"] > svg, [data-studies-hub-body] button[class*="from-"] > svg { color: #fff; background: rgba(255, 255, 255, .2); }
-        [data-nav-recent] button { background: rgba(43, 120, 165, .08); color: #14268d; }
-        [data-nav-recent] button:hover { background: rgba(43, 120, 165, .17); }
-        .dark [data-nav-recent] button { background: rgba(124, 192, 230, .1); color: #cfe7f5; }
+        [data-nav-recent] button { background: rgb(var(--primary-rgb) / .08); color: var(--primary-dark); }
+        [data-nav-recent] button:hover { background: rgb(var(--primary-rgb) / .17); }
+        .dark [data-nav-recent] button { background: rgb(var(--primary-light-rgb, 124 192 230) / .1); color: rgb(var(--shade-200, 207 231 245)); }
     </style>
     <script src="{{ asset('js/academic-structure.js') }}?v={{ @filemtime(public_path('js/academic-structure.js')) ?: '1' }}"></script>
     <script>
@@ -190,19 +126,11 @@
     <script defer src="{{ asset('js/alpine-collapse.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.14.1/dist/cdn.min.js'"></script>
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>
     
-    <!-- Google Fonts: Cairo, Readex Pro, Almarai, IBM Plex Sans Arabic, Amiri, Tajawal -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
-    
     <style>
         :root {
-            --app-font-family: 'IBM Plex Sans Arabic', sans-serif;
             --white: #ffffff;
             --bg-body: #f6f7fb;
             --bg-card: #ffffff;
-            --primary: #2b78a5;
-            --primary-dark: #14268d;
             --text-main: #1f2937;
             --text-secondary: #6b7280;
             --success: #10b981;
@@ -218,7 +146,7 @@
         }
 
         body, button, input, select, textarea, table, kbd {
-            font-family: var(--app-font-family), system-ui, -apple-system, sans-serif !important;
+            font-family: var(--app-font-family) !important;
         }
 
         .dark {
@@ -268,8 +196,8 @@
             position: relative;
         }
 
-        /* Desktop (>= 1024px): Permanent in-flow sidebar */
-        @media (min-width: 1024px) {
+        /* Desktop and tablet (>= 768px): Permanent in-flow sidebar */
+        @media (min-width: 768px) {
             .sidebar-container {
                 position: relative !important;
                 top: auto !important;
@@ -293,8 +221,8 @@
             }
         }
 
-        /* Mobile (< 1024px): Off-canvas sliding drawer */
-        @media (max-width: 1023px) {
+        /* Phone (< 768px): Off-canvas sliding drawer */
+        @media (max-width: 767px) {
             .sidebar-container {
                 position: fixed !important;
                 top: 0 !important;
@@ -381,23 +309,6 @@
         }
 
         
-        /* Dynamic Theme Palettes */
-        body.theme-andalusian {
-            --primary-header: #2b78a5;
-            --accent-gold: #f59e0b;
-            --highlight: #2b78a5;
-        }
-        body.theme-navy {
-            --primary-header: #14268d;
-            --accent-gold: #38bdf8;
-            --highlight: #14268d;
-        }
-        body.theme-burgundy {
-            --primary-header: #831843;
-            --accent-gold: #fb7185;
-            --highlight: #e11d48;
-        }
-
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -428,11 +339,11 @@
             background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: #ffffff;
             border-radius: var(--radius-sm);
-            box-shadow: 0 4px 12px rgba(43, 120, 165, 0.25);
+            box-shadow: 0 4px 12px rgb(var(--primary-rgb) / 0.25);
             transition: var(--transition);
         }
         .enterprise-btn-primary:hover {
-            box-shadow: 0 6px 18px rgba(43, 120, 165, 0.35);
+            box-shadow: 0 6px 18px rgb(var(--primary-rgb) / 0.35);
             transform: translateY(-1px);
         }
 
@@ -475,56 +386,17 @@
             }
         }
     </style>
-    <!-- Immediate Theme & Visual Identity Initializer (Zero FOUC) -->
+    @include('partials.appearance')
+    {{-- Light or dark is each user's own choice, kept in this browser; colours, font and text size are the system's. --}}
     <script>
-        (function() {
+        (function () {
             try {
-                // 1. Theme Mode (Light / Dark / Auto)
-                const savedMode = localStorage.getItem('institute_theme_mode') || 'light';
-                if (savedMode === 'dark') {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-
-                // 2. Font Family
-                const savedFont = localStorage.getItem('institute_font') || 'ibm_plex';
-                const fontMap = {
-                    'cairo': "'Cairo', sans-serif",
-                    'readex': "'Readex Pro', sans-serif",
-                    'almarai': "'Almarai', sans-serif",
-                    'tajawal': "'Tajawal', sans-serif",
-                    'amiri': "'Amiri', serif",
-                    'ibm_plex': "'IBM Plex Sans Arabic', sans-serif"
-                };
-                const activeFamily = fontMap[savedFont] || "'IBM Plex Sans Arabic', sans-serif";
-                document.documentElement.style.setProperty('--app-font-family', activeFamily);
-
-                // 3. Theme Color
-                const savedColor = localStorage.getItem('institute_theme_color') || 'ocean';
-                const colorMap = {
-                    'ocean': { primary: '#2b78a5', dark: '#14268d' },
-                    'navy': { primary: '#14268d', dark: '#0b164f' },
-                    'emerald': { primary: '#059669', dark: '#064e3b' },
-                    'burgundy': { primary: '#9d174d', dark: '#500724' },
-                    'amber': { primary: '#d97706', dark: '#78350f' },
-                    'slate': { primary: '#475569', dark: '#0f172a' }
-                };
-                const activeColor = colorMap[savedColor] || colorMap['ocean'];
-                document.documentElement.style.setProperty('--primary', activeColor.primary);
-                document.documentElement.style.setProperty('--primary-dark', activeColor.dark);
-
-                // 4. UI Density & Scaling
-                const savedDensity = localStorage.getItem('institute_ui_density') || 'standard';
-                const densityMap = {
-                    'compact': '14.5px',
-                    'standard': '16px',
-                    'comfortable': '17.5px'
-                };
-                document.documentElement.style.fontSize = densityMap[savedDensity] || '16px';
-            } catch (e) {
-                console.warn('Theme boot init error:', e);
-            }
+                var mode = localStorage.getItem('institute_theme_mode') || 'light';
+                var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', dark);
+                // the colours, font and size each browser used to keep for itself
+                ['institute_font', 'institute_theme_color', 'institute_ui_density'].forEach(function (key) { localStorage.removeItem(key); });
+            } catch (e) { /* private mode: light */ }
         })();
     </script>
 </head>
