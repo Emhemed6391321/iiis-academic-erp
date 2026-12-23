@@ -10,8 +10,8 @@ use Tests\Support\BuildsEnrollmentFixtures;
 use Tests\Support\Fingerprint;
 
 /**
- * T081 (FR-042 / K-10): with rollover_v2 = 1 the legacy progression answers 410 and mutates nothing; the code is not deleted;
- * with the flag off it is reachable (documented as unsupported).
+ * T081 (FR-042 / K-10): the legacy progression answers 410 and mutates nothing, whether the new module is open or closed;
+ * the code is not deleted, and only an explicit rollover_v2 = 0 reaches it (documented as unsupported).
  */
 class LegacyRolloverGuardTest extends AcademicTestCase
 {
@@ -30,19 +30,11 @@ class LegacyRolloverGuardTest extends AcademicTestCase
         $this->assertSame('1', (string) DB::table('system_central_settings')->where('setting_key', 'rollover_v2')->value('setting_value'));
     }
 
-    /** Coordinator decision 2026-11-08: right after deploy the new module is closed, so the office must keep the legacy screen. */
-    public function test_while_the_new_rollover_module_is_closed_the_legacy_screen_keeps_working(): void
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function test_execute_and_simulate_answer_410_and_mutate_nothing(bool $newModuleOpen): void
     {
-        $this->clearStudents();
-        $this->enrollStudent($this->branchA);
-        \App\Support\Modules\FeatureSwitch::set('results_rollover', false);
-
-        $this->actingAs($this->superAdmin(), 'web')->postJson('/api/v1/settings/progression/simulate', $this->payload())->assertOk();
-    }
-
-    public function test_execute_and_simulate_answer_410_and_mutate_nothing(): void
-    {
-        \App\Support\Modules\FeatureSwitch::set('results_rollover', true);
+        \App\Support\Modules\FeatureSwitch::set('results_rollover', $newModuleOpen);
         $this->clearStudents();
         $student = $this->enrollStudent($this->branchA);
         $before = Fingerprint::take();
@@ -73,10 +65,20 @@ class LegacyRolloverGuardTest extends AcademicTestCase
         $this->actingAs($this->superAdmin(), 'web')->postJson('/api/v1/settings/progression/execute', $this->payload())->assertOk();
     }
 
-    public function test_a_missing_row_leaves_the_legacy_untouched(): void
+    public function test_a_missing_row_keeps_the_legacy_stopped(): void
     {
         DB::table('system_central_settings')->where('setting_key', 'rollover_v2')->delete();
 
-        $this->actingAs($this->superAdmin(), 'web')->postJson('/api/v1/settings/progression/simulate', $this->payload())->assertOk();
+        $this->actingAs($this->superAdmin(), 'web')->postJson('/api/v1/settings/progression/execute', $this->payload())->assertStatus(410);
+    }
+
+    public function test_the_old_tab_and_its_buttons_are_gone_from_the_dashboard(): void
+    {
+        \App\Support\Modules\FeatureSwitch::set('results_rollover', false);
+        $html = $this->actingAs($this->superAdmin(), 'web')->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString("settingsTab = 'calendar'", $html);
+        $this->assertStringNotContainsString("settingsTab = 'progression'", $html);
+        $this->assertStringNotContainsString('executeProgressionRollover', $html);
     }
 }
