@@ -2,7 +2,7 @@
 @section('context')
 <table class="ctx">
     <tr>
-        <td>المرحلة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
+        <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
         <td>{{ $p['context']['branch'] ? 'الفرع: ' . $p['context']['branch'] : $p['context']['scope'] }}</td>
     </tr>
@@ -10,7 +10,7 @@
 @endsection
 @section('body')
 <table class="grid" style="margin-top: 8px;">
-    <thead><tr><th style="width: 40px;">م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>الرقم الأكاديمي</th></tr></thead>
+    <thead><tr><th style="width: 40px;">م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>رقم القيد</th></tr></thead>
     <tbody>
         @forelse ($p['rows'] as $row)
             <tr><td class="num">{{ $row['index'] }}</td><td class="num">{{ $row['seat_number'] }}</td><td>{{ $row['name'] }}</td><td class="num">{{ $row['academic_number'] }}</td></tr>

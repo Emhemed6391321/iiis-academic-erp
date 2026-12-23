@@ -3,7 +3,7 @@
 <table class="ctx">
     <tr>
         <td>المادة: <strong>{{ $p['context']['subject'] }}</strong></td>
-        <td>المرحلة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
+        <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
     </tr>
     <tr>
@@ -16,7 +16,7 @@
 @endsection
 @section('body')
 <table class="grid" style="margin-top: 8px;">
-    <thead><tr><th style="width: 40px;">م</th><th>اسم الطالب</th><th>الرقم الأكاديمي</th><th style="width: 95px;">الأنشطة اليومية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">الاختبارات التحريرية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">{{ $p['context']['work_label'] }}<br>{{ $p['context']['work_max'] }}</th></tr></thead>
+    <thead><tr><th style="width: 40px;">م</th><th>اسم الطالب</th><th>رقم القيد</th><th style="width: 95px;">الأنشطة اليومية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">الاختبارات التحريرية<br>{{ $p['context']['part_max'] }}</th><th style="width: 95px;">{{ $p['context']['work_label'] }}<br>{{ $p['context']['work_max'] }}</th></tr></thead>
     <tbody>
         @forelse ($p['rows'] as $row)
             <tr><td class="num">{{ $row['index'] }}</td><td>{{ $row['name'] }}</td><td class="num">{{ $row['academic_number'] }}</td><td></td><td></td><td></td></tr>

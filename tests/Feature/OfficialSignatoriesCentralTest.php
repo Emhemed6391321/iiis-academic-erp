@@ -138,6 +138,16 @@ class OfficialSignatoriesCentralTest extends TestCase
         $this->assertSame('الموظف المختص بالتسجيل', $response->json('certificate.signatories.issued_by.title'));
     }
 
+    public function test_confidential_report_counts_every_form_of_absence(): void
+    {
+        foreach (['PRESENT', 'LATE', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED'] as $i => $status) {
+            \App\Models\StudentAttendance::create(['student_id' => $this->student->id, 'record_date' => '2026-12-0' . ($i + 1), 'status' => $status]);
+        }
+        $summary = $this->actingAs($this->admin)->getJson("/api/v1/students/{$this->student->id}/confidential-report")->assertOk()->json('report.attendance_summary');
+
+        $this->assertEquals(['PRESENT' => 1, 'ABSENT' => 2, 'LATE' => 1, 'EXCUSED' => 1, 'TOTAL' => 5, 'RATE' => 40], $summary);
+    }
+
     public function test_confidential_report_reads_signatories_from_central_settings(): void
     {
         $response = $this->actingAs($this->admin)->getJson("/api/v1/students/{$this->student->id}/confidential-report");

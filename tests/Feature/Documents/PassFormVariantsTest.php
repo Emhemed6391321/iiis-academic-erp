@@ -30,7 +30,7 @@ class PassFormVariantsTest extends PassFormTestCase
         $this->assertSame(1, (int) \Illuminate\Support\Facades\DB::table('issued_document_snapshots')->where('issued_document_id', $doc->id)->value('rule_set_version_id'), 'FR-019: the rule version of the result is archived');
         $this->assertSame('71.25', $p['totals']['percentage']);
         $this->assertSame('847.30', $p['totals']['mark']);
-        $this->assertSame('1200.00', $p['totals']['max']);
+        $this->assertSame('1200', $p['totals']['max']);
         $this->assertSame('70.10', $p['rows'][0]['total']);
         $this->assertStringContainsString('<svg', $html);
         $this->assertStringContainsString($doc->serial_label, $html);
@@ -61,10 +61,21 @@ class PassFormVariantsTest extends PassFormTestCase
         $subjects = [array_merge($this->twelve()[0], ['first_round_exam' => ['round' => 'FIRST', 'value' => 3100, 'excluded' => true]])];
         $e = $this->approvedEnrollment(null, 'REGULAR', $subjects, [], 'SECOND');
         [, $p, $html] = $this->issue($e, 'TRANSFER_PASS_FORM', 'SECOND');
-        $this->assertSame('31.00', $p['rows'][0]['round1']);
+        $this->assertSame('31', $p['rows'][0]['round1']);
         $this->assertTrue($p['rows'][0]['round1_excluded']);
         $this->assertSame('50.10', $p['rows'][0]['round2']);
         $this->assertStringContainsString('مستبعد', $html);
+    }
+
+    public function test_a_subject_passed_in_the_first_round_keeps_its_mark_under_the_first_round(): void
+    {
+        $subjects = [array_merge($this->twelve()[0], ['first_round_exam' => ['round' => 'FIRST', 'value' => 0, 'absence' => 'UNEXCUSED', 'excluded' => true]]), $this->twelve()[1]];
+        [, $p, $html] = $this->issue($this->approvedEnrollment(null, 'REGULAR', $subjects, [], 'SECOND'), 'TRANSFER_PASS_FORM', 'SECOND');
+        $this->assertSame(['غائب', false], [$p['rows'][0]['round1'], $p['rows'][0]['round1_excluded']]);
+        $this->assertNotSame('', $p['rows'][0]['round2']);
+        $this->assertNotSame('', $p['rows'][1]['round1']);
+        $this->assertSame(['', false], [$p['rows'][1]['round2'], $p['rows'][1]['round1_excluded']]);
+        $this->assertStringContainsString('<th>الدور</th><td colspan="3">الدور الثاني</td>', $html);
     }
 
     public function test_the_general_result_is_the_label_of_the_stored_outcome(): void

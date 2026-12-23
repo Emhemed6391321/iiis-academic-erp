@@ -5,8 +5,8 @@
         <div class="flex justify-between items-center px-4 mb-2">
             <div class="text-right text-xs">
                 <p class="font-bold">دولة ليبيا</p>
-                <p>الهيئة العامة للأوقاف والشؤون الإسلامية</p>
-                <p>إدارة التعليم الأصيل - المعهد التخصصي</p>
+                <p>{{ \App\Services\AdminSettingsService::getInstituteProfile()['supervising_body'] }}</p>
+                <p>{{ \App\Services\AdminSettingsService::getInstituteProfile()['supervising_department'] }}</p>
             </div>
             <div class="text-center">
                 <h1 class="text-lg font-black text-slate-900">تقرير مراقبة وتدقيق جودة بيانات القيد والتنسيب والشخصية</h1>

@@ -2155,7 +2155,7 @@
         <div class="flex items-center justify-between border-b pb-3 no-print">
             <span class="text-xs font-bold text-slate-500">معاينة استمارة إذن الخروج المبكر قبل الطباعة</span>
             <div class="flex items-center gap-2">
-                <button @click="window.print()"
+                <button @click="printCustomHtmlElement('printableEarlyPermissionSlip', 'إذن انصراف مبكر')"
                     class="px-4 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md flex items-center gap-1.5 cursor-pointer">
                     <span>طباعة فورية 🖨️</span>
                 </button>
@@ -2178,7 +2178,7 @@
                 <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
                     <div class="space-y-0.5">
                         <h4 class="font-black text-sm">دولة ليبيا</h4>
-                        <div class="text-[0.6875rem] font-bold text-slate-700">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
+                        <div class="text-[0.6875rem] font-bold text-slate-700" x-text="attendance.printableSlipModal.slip.supervising_body || adminSettings.profile.supervising_body"></div>
                         <div class="text-xs font-black text-primary"
                             x-text="attendance.printableSlipModal.slip.institute_name"></div>
                         <div class="text-[0.625rem] text-slate-500"
@@ -2796,7 +2796,7 @@
                             <div class="font-bold text-xs" x-text="attendance.warningModal.issuedNotice.signatories?.director_title || ''"></div>
                             <div class="font-bold text-xs" x-text="attendance.warningModal.issuedNotice.signatories?.director_name"></div>
                             <div class="font-mono text-xs text-slate-400">
-                                ................................................</div>
+                                ........................</div>
                         </div>
                     </div>
                 </div>

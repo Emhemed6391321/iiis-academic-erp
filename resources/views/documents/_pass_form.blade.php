@@ -5,6 +5,9 @@
     <tr><th>الرقم الوطني / جواز السفر</th><td><span class="num">{{ $p['student']['national_or_passport'] }}</span></td><th>رقم القيد</th><td><span class="num">{{ $p['student']['academic_number'] }}</span></td></tr>
     <tr><th>السنة الدراسية</th><td>{{ $p['enrollment']['level'] }}</td><th>العام الدراسي</th><td><span class="num">{{ $p['enrollment']['year_hijri'] }}</span> هـ / <span class="num">{{ $p['enrollment']['year_gregorian'] }}</span> م</td></tr>
     <tr><th>{{ ($p['unit_word'] ?? '') !== '' ? $p['unit_word'] : 'القسم' }}</th><td>{{ $p['enrollment']['section'] }}</td><th>رقم الجلوس</th><td><span class="num">{{ $p['student']['seat_no'] }}</span></td></tr>
+    @if (($p['doc']['round_label'] ?? '') !== '')
+        <tr><th>الدور</th><td colspan="3">{{ $p['doc']['round_label'] }}</td></tr>
+    @endif
 </table>
 
 @if (($p['doc']['term'] ?? 'YEAR') === 'S1')
@@ -30,7 +33,7 @@
         <tr>
             @foreach ($p['columns'] as $column)
                 @if ($column === 'no')<th>م</th>
-                @elseif ($column === 'subject')<th>المادة</th>
+                @elseif ($column === 'subject')<th style="width: 27%;">المادة</th>
                 @elseif ($column === 'max')<th>الدرجة العظمى</th>
                 @elseif ($column === 'min')<th>الدرجة الصغرى</th>
                 @elseif ($column === 'coursework')<th>أعمال السنة</th>
@@ -49,7 +52,7 @@
                     @if ($column === 'subject')
                         <td>{{ $row['subject'] }}</td>
                     @elseif ($column === 'round1' && $row['round1_excluded'])
-                        <td class="num">{{ $row['round1'] }} (مستبعد)</td>
+                        <td class="center" style="white-space: nowrap;"><span class="num">{{ $row['round1'] }}</span> (مستبعد)</td>
                     @elseif (isset($row[$column]))
                         <td class="num">{{ $row[$column] }}</td>
                     @endif
@@ -63,7 +66,7 @@
 <table class="grid" style="margin-top: 6px;">
     <tr>
         <th>الإجمالي (الدرجة العظمى)</th><td class="num">{{ $p['totals']['max'] }}</td>
-        <th>الإجمالي (المجموع)</th><td class="num">{{ $p['totals']['mark'] }}</td>
+        <th>الإجمالي (المجموع)</th><td class="num" colspan="3">{{ $p['totals']['mark'] }}</td>
     </tr>
     <tr>
         <th>النسبة المئوية</th><td class="num">{{ $p['totals']['percentage'] }} %</td>

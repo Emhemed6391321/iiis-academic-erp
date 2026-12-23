@@ -136,7 +136,7 @@ class ReleaseListingService
             ];
         }
         // by level, then by name; the academic number keeps students with the same name in a fixed order
-        usort($out, fn ($a, $b) => [$a['level_order'], (string) $a['student_name'], (string) $a['academic_number']] <=> [$b['level_order'], (string) $b['student_name'], (string) $b['academic_number']]);
+        usort($out, fn ($a, $b) => $a['level_order'] <=> $b['level_order'] ?: \App\Services\Marks\SeatNumberGenerator::compareNames($a['student_name'], $b['student_name']) ?: strcmp((string) $a['academic_number'], (string) $b['academic_number']));
 
         return $out;
     }

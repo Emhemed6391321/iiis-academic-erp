@@ -45,7 +45,7 @@ class ExamCardController extends Controller
         return [
             'اسم الطالب' => $student->full_name,
             'رقم الجلوس' => $seat,
-            'المرحلة' => StudyYear::find($enrollment->study_year_id)?->name,
+            'السنة الدراسية' => StudyYear::find($enrollment->study_year_id)?->name,
             'الفرع' => Branch::withoutGlobalScopes()->find($row->branch_id)?->name,
             'القاعة' => ExamHall::withoutGlobalScopes()->find($row->exam_hall_id)?->name,
             'رقم المكان' => $row->place,

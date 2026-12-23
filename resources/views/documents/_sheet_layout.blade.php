@@ -11,7 +11,8 @@
 <div class="title"><span>{{ $p['title'] }}</span></div>
 @yield('context')
 @yield('body')
-<table class="sign" style="margin-top: 16px;">
+<div class="tail">{{-- the footer never goes to a page of its own --}}
+<table class="sign" style="margin-top: 8px;">
     <tr>
         @if (array_key_exists('teacher', $p['context'] ?? []))
             <td class="center" data-signature="teacher">
@@ -39,5 +40,6 @@
     </tr>
 </table>
 <div class="muted doc-foot" style="padding-top: 6px;">طُبعت بواسطة: {{ $p['printed_by'] }} - {{ $p['printed_at'] }} (ورقة تشغيلية للطباعة فقط، غير مؤرشفة ولا تحمل رقماً تسلسلياً)</div>
+</div>
 </body>
 </html>

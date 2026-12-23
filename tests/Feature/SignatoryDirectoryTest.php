@@ -234,9 +234,10 @@ class SignatoryDirectoryTest extends TestCase
         $other = Branch::create(['name' => 'مقر الإدارة', 'code' => 'HQ-01', 'city' => 'طرابلس', 'branch_status' => 'ACTIVE']);
         $this->placeHolder('المدير العام', $other->id);
         $this->slot('enrollment_cert', 'approved_by', ['job_position_id' => $this->branchPosition->id, 'user_id' => null]);
+        $name = fn () => AdminSettingsService::getSignatoriesFor('enrollment_cert', $this->branch->id)['approved_by']['name'];
 
-        $slot = AdminSettingsService::getSignatoriesFor('enrollment_cert', $this->branch->id)['approved_by'];
-
-        $this->assertSame('المدير العام', $slot['name']);
+        $this->assertSame('', $name(), 'the only holder of a branch role is still the holder of one branch');
+        $this->branchPosition->update(['role_id' => null]); // a central position
+        $this->assertSame('المدير العام', $name());
     }
 }

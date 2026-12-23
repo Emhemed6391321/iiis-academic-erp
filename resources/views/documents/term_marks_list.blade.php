@@ -5,11 +5,12 @@
 <style>
     @page { size: A4 landscape; margin: 10mm 10mm; }
     .marks td, .marks th { font-size: 8.5pt; padding: 1px 3px; }
+    .marks .who { white-space: nowrap; font-size: 8pt; }
     .marks .follow { color: #9a3412; font-weight: 700; }
 </style>
 <table class="ctx">
     <tr>
-        <td>المرحلة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
+        <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
         <td>الفرع: {{ $p['context']['branch'] }}</td>
     </tr>
@@ -40,7 +41,7 @@
         @forelse ($p['rows'] as $row)
             <tr data-row="student">
                 <td class="num">{{ $row['index'] }}</td>
-                <td>{{ $row['name'] }}</td>
+                <td class="who">{{ $row['name'] }}</td>
                 <td class="num">{{ $row['number'] }}</td>
                 @foreach ($row['cells'] as $cell)
                     <td class="num {{ $cell['follow_up'] ? 'follow' : '' }}">{{ $cell['value'] }}</td>
@@ -53,5 +54,5 @@
         @endforelse
     </tbody>
 </table>
-<p style="margin-top: 6px;">عدد الطلبة: {{ $p['total'] }}. تظهر الدرجات المعتمدة فقط، و«—» تعني أن كشف المقرر لم يُعتمد بعد. الدرجة باللون البرتقالي: يحتاج إلى متابعة.</p>
+<p style="margin-top: 6px;">عدد الطلبة: {{ $p['total'] }}.@if (($p['intisab'] ?? 0) > 0) طلبة الانتساب ({{ $p['intisab'] }}) لا تظهر أسماؤهم لأن لهم امتحان نهاية العام فقط.@endif تظهر الدرجات المعتمدة فقط، و«—» تعني أن كشف المقرر لم يُعتمد بعد. الدرجة باللون البرتقالي: يحتاج إلى متابعة.</p>
 @endsection

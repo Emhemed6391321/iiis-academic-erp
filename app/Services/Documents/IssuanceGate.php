@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Contracts\Results\ResultsReadModel;
 use App\Exceptions\Results\GateDenied;
+use App\Exceptions\Results\ResultsException;
 use App\Models\AcademicYear;
 use App\Models\DocumentType;
 use App\Models\Results\EnrollmentResult;
@@ -113,6 +114,10 @@ class IssuanceGate
         if (in_array($type->code, self::ACTIVE_ENROLLMENT_TYPES, true) && $enrollment->annual_status !== 'ENROLLED') {
             throw new IssuanceBlocked('NOT_ENROLLED', 'الطالب غير مقيّد قيداً نشطاً في العام الدراسي المطلوب.');
         }
+        // a suspension approved from the student requests screen changes the student, not the enrollment of the year
+        if (in_array($type->code, self::ACTIVE_ENROLLMENT_TYPES, true) && $student->academic_status === 'SUSPENDED') {
+            throw new IssuanceBlocked('NOT_ENROLLED', 'قيد الطالب موقوف؛ لا تصدر هذه الوثيقة حتى يُجدَّد قيده.');
+        }
 
         return $enrollment;
     }
@@ -182,6 +187,12 @@ class IssuanceGate
         }
         if (! $this->results->centralApproved((int) $enrollment->id, $round)) {
             throw new IssuanceBlocked('RESULTS_NOT_APPROVED', $reason);
+        }
+        // the round is approved for the branch, but this student may have no result in it (passed in an earlier round)
+        try {
+            $this->results->forDocument((int) $enrollment->id, $round);
+        } catch (ResultsException) {
+            throw new IssuanceBlocked('NO_RESULT_IN_ROUND', 'لا توجد نتيجة لهذا الطالب في ' . ResultLabels::round($round) . '. اختر الدور الذي ظهرت فيه نتيجته.');
         }
     }
 

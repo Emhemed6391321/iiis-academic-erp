@@ -603,16 +603,17 @@ class StudentRegistryReportController extends Controller
         ]);
 
         // إحصائيات الحضور والغياب
-        $attendanceRecords = $student->attendance;
+        // counted as in the student's attendance history: both forms of each absence, and a late day is a day attended
+        $attendanceRecords = $student->attendance->where('status', '!=', 'NOT_SET');
         $attendanceStats = [
             'PRESENT' => $attendanceRecords->where('status', 'PRESENT')->count(),
-            'ABSENT'  => $attendanceRecords->where('status', 'ABSENT')->count(),
+            'ABSENT'  => $attendanceRecords->whereIn('status', ['ABSENT', 'ABSENT_UNEXCUSED'])->count(),
             'LATE'    => $attendanceRecords->where('status', 'LATE')->count(),
-            'EXCUSED' => $attendanceRecords->where('status', 'EXCUSED')->count(),
+            'EXCUSED' => $attendanceRecords->whereIn('status', ['EXCUSED', 'ABSENT_EXCUSED'])->count(),
             'TOTAL'   => $attendanceRecords->count(),
         ];
         $attendanceStats['RATE'] = $attendanceStats['TOTAL'] > 0 
-            ? round(($attendanceStats['PRESENT'] / $attendanceStats['TOTAL']) * 100, 1) 
+            ? round((($attendanceStats['PRESENT'] + $attendanceStats['LATE']) / $attendanceStats['TOTAL']) * 100, 1) 
             : 100;
 
         // التحقق من صلاحيات الاطلاع على الدرجات وكشوف الامتحانات (RBAC Gate)
@@ -651,7 +652,6 @@ class StudentRegistryReportController extends Controller
                 'type'          => $doc->document_type,
                 'file_name'     => $doc->file_name ?? basename($doc->file_path),
                 'file_url'      => $doc->file_path ? Storage::url($doc->file_path) : null,
-                'is_verified'   => $doc->is_verified ?? true,
                 'uploaded_at'   => $doc->created_at?->format('Y-m-d H:i'),
             ];
         });
@@ -672,7 +672,7 @@ class StudentRegistryReportController extends Controller
                 'report_code'       => 'CONF-DOSSIER-' . date('Y') . '-' . str_pad($student->id, 6, '0', STR_PAD_LEFT),
                 'extracted_at'      => Carbon::now()->format('Y-m-d H:i:s'),
                 'extracted_by'      => $user?->name ?? 'مسؤول النظام المركزي',
-                'extracted_by_role' => $user?->role ?? 'مسجل عام',
+                'extracted_by_role' => $user?->role?->display_name ?? 'مسجل عام',
                 'ip_address'        => request()->ip(),
             ],
             'signatories' => $signatories,

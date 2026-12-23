@@ -66,7 +66,7 @@
                 @isset($page['subject'])
                     <tr>
                         <td>المقرر: <strong>{{ $page['subject'] }}</strong></td>
-                        <td>المرحلة: <strong>{{ $page['level'] }}</strong></td>
+                        <td>السنة الدراسية: <strong>{{ $page['level'] }}</strong></td>
                         <td>@isset($page['hall'])القاعة: <strong>{{ $page['hall'] }}</strong>@endisset</td>
                     </tr>
                     <tr>

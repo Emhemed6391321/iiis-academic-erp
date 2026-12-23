@@ -12,8 +12,8 @@
                                     <div class="who">{{ $c['name'] }}</div>
                                     <table class="facts">
                                         <tr><td>رقم الجلوس</td><td class="seat"><span class="num">{{ $c['seat_number'] }}</span></td></tr>
-                                        <tr><td>الرقم الأكاديمي</td><td><span class="num">{{ $c['academic_number'] }}</span></td></tr>
-                                        <tr><td>المرحلة</td><td>{{ $c['level_name'] }}</td></tr>
+                                        <tr><td>رقم القيد</td><td><span class="num">{{ $c['academic_number'] }}</span></td></tr>
+                                        <tr><td>السنة الدراسية</td><td>{{ $c['level_name'] }}</td></tr>
                                         <tr><td>القاعة</td><td><b>{{ $c['hall'] }}</b></td></tr>
                                         <tr><td>رقم المكان</td><td><b class="num">{{ $c['place'] }}</b></td></tr>
                                     </table>

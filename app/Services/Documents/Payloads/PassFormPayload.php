@@ -11,7 +11,7 @@ use App\Services\Results\ResultLabels;
 
 /**
  * The result part of the pass forms (US1). It only maps what feature 005 already decided: rows, totals, percentage, band and the
- * general result come from ResultsReadModel::forDocument and are formatted for print (hundredths -> "51.80"); nothing is added up,
+ * general result come from ResultsReadModel::forDocument and are formatted for print (hundredths -> "51.80", a whole number -> "80"); nothing is added up,
  * compared or re-graded here (SC-007, FR-008, FR-013).
  */
 class PassFormPayload
@@ -49,7 +49,14 @@ class PassFormPayload
         $d = (array) ($line['detail'] ?? []);
         $first = $line['first_round_exam'] ?? null;
         $exam = $this->fmt($d['exam'] ?? null);
-        $later = $round !== 'FIRST';
+        // in a later round only the re-sat subjects carry a first-round exam; the marks of the others are still first-round marks
+        $resat = $round !== 'FIRST' && $first !== null;
+        // an absent or cheating student holds a zero in the first round: the word is printed, there is no mark to exclude
+        $noMark = match (true) {
+            ! empty($first['absence']) => 'غائب',
+            ! empty($first['cheating']) => 'غش',
+            default => null,
+        };
 
         return [
             'no' => $no,
@@ -58,9 +65,9 @@ class PassFormPayload
             'min' => $this->fmt($d['min'] ?? null),
             'coursework' => $this->fmt($d['coursework'] ?? null),
             // M-13: after a re-sit the first-round exam is shown, marked as excluded; it never enters the total
-            'round1' => $later ? ($first === null ? '' : $this->fmt($first['value'] ?? null)) : $exam,
-            'round1_excluded' => $later && $first !== null,
-            'round2' => $later ? $exam : '',
+            'round1' => $resat ? ($noMark ?? $this->fmt($first['value'] ?? null)) : $exam,
+            'round1_excluded' => $resat && $noMark === null,
+            'round2' => $resat ? $exam : '',
             'total' => $this->fmt($d['mark'] ?? null),
             'status' => ResultLabels::subjectOutcome($line['outcome'] ?? null),
         ];
@@ -83,7 +90,7 @@ class PassFormPayload
 
     private function fmt(mixed $hundredths): string
     {
-        return $hundredths === null ? '' : Decimal::format((int) $hundredths);
+        return $hundredths === null ? '' : preg_replace('/\.00$/', '', Decimal::format((int) $hundredths)); // a whole mark prints as "80", like the sheets
     }
 
     /** The label the year's rule set gives the band; an unknown band prints nothing rather than its code. */

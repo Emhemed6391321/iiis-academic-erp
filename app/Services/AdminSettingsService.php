@@ -194,6 +194,12 @@ class AdminSettingsService
 
         // A position held by one person for the whole institute is central. A position held in several branches
         // is a branch position, and another branch's holder must never sign for this branch.
+        // The same holds for a position whose role is a branch role, even while only one branch has filled it.
+        $role = $sig->jobPosition?->role;
+        if ($branchId && $role !== null && ! $role->isGlobal()) {
+            return null;
+        }
+
         return $holders->count() === 1 ? $holders->first() : null;
     }
 

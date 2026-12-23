@@ -103,7 +103,11 @@ class ExamControlController extends Controller
             'doc' => ['required', Rule::in(array_keys(ExamControlSheets::DOCS))], 'hall_id' => ['nullable', 'integer'], 'level_id' => ['nullable', 'integer'],
             'subject_id' => ['nullable', 'integer'], 'date' => ['nullable', 'date_format:Y-m-d'], 'time' => ['nullable', 'date_format:H:i'],
         ], [], $this->names());
-        set_time_limit(120); // the QR codes of a whole branch take several seconds
+        // The QR codes of a whole branch take several seconds. Only raise a finite limit: on an unlimited one (CLI, tests) it would start a clock.
+        $limit = (int) ini_get('max_execution_time');
+        if ($limit !== 0 && $limit < 120) {
+            set_time_limit(120);
+        }
         try {
             $payload = $sheets->build($request->user(), $branchId, $yearId, $season, $data['doc'], $data);
         } catch (DocumentActionRefused $e) {

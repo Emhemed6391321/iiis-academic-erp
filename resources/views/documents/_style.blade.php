@@ -25,7 +25,7 @@
 
     /* title */
     .title { text-align: center; margin: 2px 0 8px; }
-    .title span { display: inline-block; font-size: 14pt; font-weight: 700; color: #075985; padding: 3px 12px; border-bottom: 2.5px solid #0ea5e9; }
+    .title span { display: inline-block; font-size: 13pt; font-weight: 700; color: #075985; padding: 3px 12px; border-bottom: 2.5px solid #0ea5e9; }
 
     /* tables */
     .grid { margin-top: 6px; }
@@ -44,9 +44,12 @@
     .sign .stamp { border: 1px dashed #38bdf8; border-radius: 50%; width: 20mm; height: 20mm; margin: 4px auto 0; }
     .sign .stamp-label { color: #94a3b8; font-size: 7.5pt; margin-top: 2px; }
 
+    .tail .stamp { width: 16mm; height: 16mm; }
+    .tail .line { height: 18px; }
+
     /* footer */
     .doc-foot { margin-top: 10px; border-top: 0.8px solid #7dd3fc; }
-    .sign, .doc-foot { page-break-inside: avoid; }
+    .sign, .doc-foot, .tail, .grid tr { page-break-inside: avoid; }
     .doc-foot td { padding-top: 6px; vertical-align: middle; }
     .doc-foot .qr { width: 24mm; text-align: left; }
     .doc-foot .qr svg { width: 20mm; height: 20mm; }

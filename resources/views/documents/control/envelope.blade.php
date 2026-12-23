@@ -4,7 +4,7 @@
     <tr><td>العام الدراسي</td><td>{{ $p['context']['year'] }}</td></tr>
     <tr><td>الفرع</td><td>{{ $p['context']['branch'] }}</td></tr>
     <tr><td>المقرر</td><td>{{ $page['subject'] }}</td></tr>
-    <tr><td>المرحلة</td><td>{{ $page['level'] }}</td></tr>
+    <tr><td>السنة الدراسية</td><td>{{ $page['level'] }}</td></tr>
     <tr><td>القاعة</td><td>{{ $page['hall'] }}</td></tr>
     <tr><td>التاريخ والوقت</td><td>@if ($page['date'])<span class="num">{{ $page['date'] }}</span>@else<span class="fill"></span>@endif &nbsp; @if ($page['time'])<span class="num">{{ $page['time'] }}</span>@else<span class="fill"></span>@endif</td></tr>
     <tr><td>عدد الطلبة</td><td>{{ $page['count'] }}</td></tr>
