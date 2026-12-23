@@ -100,6 +100,39 @@
                             :class="ac.ed.showAdvanced ? 'border-sky-500 text-sky-700 bg-sky-50' : (darkMode ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-600')"
                             x-text="ac.ed.showAdvanced ? 'إخفاء الحقول المتقدمة' : ('عرض الحقول المتقدمة' + (acHiddenColumnCount() ? ' (' + acHiddenColumnCount() + ')' : ''))"></button>
                 </div>
+                {{-- what the three second-round columns do; shown only while those (advanced) columns are visible --}}
+                <details x-show="ac.ed.showAdvanced" x-cloak data-ac-second-round-help class="rounded-lg border text-sm leading-7" :class="darkMode ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'">
+                    <summary class="px-3 py-2 cursor-pointer font-semibold">شرح خانات الدور الثاني</summary>
+                    <div class="px-4 pb-4 space-y-3">
+                        <p>تخص هذه الخانات الطالب الذي رسب في المادة وأعاد امتحانها في الدور الثاني. درجته = أعمال السنة + امتحان الدور الثاني، ولا يُحسب امتحان الدور الأول. والخانات اختيارية: إذا تُركت فارغة تُطبَّق قواعد الدور الأول.</p>
+                        <ul class="list-disc pr-5 space-y-1">
+                            <li><b>سقف امتحان الدور الثاني:</b> أعلى درجة يمكن رصدها في امتحان الدور الثاني. إذا كُتب 40 فلا يقبل الكشف أكثر من 40. فارغة: كبرى الامتحان.</li>
+                            <li><b>درجة النجاح في الدور الثاني:</b> أقل مجموع ينجح به الطالب في المادة. فارغة: الدرجة الصغرى للمادة.</li>
+                            <li><b>الحد الأدنى لامتحان الدور الثاني:</b> أقل درجة مطلوبة في الامتحان وحده، حتى لو كان المجموع كافياً. فارغة: حد الامتحان المعتاد للمادة. ولا أثر لها في النتيجة إلا إذا كان «اشتراط حد الامتحان» مفعّلاً.</li>
+                        </ul>
+                        <div class="overflow-x-auto">
+                            <table class="text-right">
+                                <caption class="text-right font-semibold pb-1">مثال: مادة من 80 (أعمال 24 وامتحان 56) ونجاحها من 40. أعمال الطالب 15، وامتحانه في الدور الثاني 40.</caption>
+                                <thead><tr><th scope="col" class="pl-6 py-1 font-semibold">ما كُتب في الخانات</th><th scope="col" class="py-1 font-semibold">النتيجة</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="pl-6 py-1">الخانات فارغة</td><td class="py-1">15 + 40 = 55، ناجح</td></tr>
+                                    <tr><td class="pl-6 py-1">السقف 28</td><td class="py-1">لا يُرصد له أكثر من 28، وأعلى مجموع ممكن 43</td></tr>
+                                    <tr><td class="pl-6 py-1">درجة النجاح 60</td><td class="py-1">55 أقل من 60، راسب</td></tr>
+                                    <tr><td class="pl-6 py-1">الحد الأدنى للامتحان 45</td><td class="py-1">40 أقل من 45، راسب مع أن مجموعه 55</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="font-semibold">قبل التعديل</p>
+                        <ul class="list-disc pr-5 space-y-1">
+                            <li>إذا وضعت سقفاً فاكتب معه الحد الأدنى للامتحان. حد الامتحان المعتاد لا ينخفض مع السقف، وإذا كان السقف أقل منه فقد لا ينجح أحد، ولا ينبّه التحقق إلى ذلك.</li>
+                            <li>السقف المنخفض قد يمنع نجاح من كانت أعماله قليلة، لأن مجموعه لا يبلغ درجة النجاح.</li>
+                            <li>الناجح في الدور الثاني ينال درجته الفعلية، ولا تُنزَّل إلى درجة النجاح.</li>
+                            <li>الغائب بعذر لا تنطبق عليه هذه الخانات، ويُحاسَب كأنه في الدور الأول.</li>
+                            <li>اضبط الخانات وانشر الإصدار قبل فتح كشوف الدور الثاني. الكشف المفتوح يبقى على السقف القديم.</li>
+                            <li>اضبط النظامي والانتساب كلاً على حدة.</li>
+                        </ul>
+                    </div>
+                </details>
                 <div class="overflow-x-auto rounded-xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <table class="text-xs text-right min-w-full">
                         <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">

@@ -1328,6 +1328,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-07 12:00:00',
             ],
+            [
+                'version' => '2.30.4',
+                'title' => 'شرح خانات الدور الثاني في صفحة تعديل القواعد',
+                'description' => 'أُضيف فوق جدول القواعد شرح لخانات سقف امتحان الدور الثاني ودرجة النجاح فيه والحد الأدنى لامتحانه، مع مثال وما يُراعى قبل تعديلها. يظهر الشرح مع الحقول المتقدمة، ولم تتغير أي قاعدة أو درجة.',
+                'type' => 'ui',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['academic_rules', 'procedures'],
+                'tags' => ['القواعد', 'الدور الثاني'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-08 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
