@@ -10,18 +10,15 @@
     <title>تغيير كلمة المرور | {{ $instituteName }}</title>
     
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    @include('partials.appearance')
     <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>
 
     <style>
-        body { font-family: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        body { font-family: var(--app-font-family); }
         .bg-mesh-pattern {
-            background-color: #0c1840;
+            background-color: rgb(var(--shade-d-950, 12 24 64));
             background-image: 
-                radial-gradient(at 0% 0%, rgba(30, 64, 175, 0.4) 0px, transparent 50%),
+                radial-gradient(at 0% 0%, rgb(var(--shade-800, 30 64 175) / 0.4) 0px, transparent 50%),
                 radial-gradient(at 100% 100%, rgba(13, 148, 136, 0.3) 0px, transparent 50%);
         }
     </style>
@@ -57,7 +54,7 @@
                 </div>
             </div>
             @if ($isMandatory)
-                <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 mb-2">
+                <span class="inline-block text-[0.6875rem] font-bold px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 mb-2">
                     تغيير إلزامي عند أول دخول
                 </span>
             @endif
@@ -110,7 +107,7 @@
             </div>
 
             <!-- Password Complexity Checklist -->
-            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] space-y-1.5 text-slate-400">
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[0.6875rem] space-y-1.5 text-slate-400">
                 <p class="font-bold text-slate-300 mb-1">شروط الأمان الإلزامية:</p>
                 <div class="flex items-center gap-2" :class="hasLength ? 'text-emerald-400' : 'text-slate-400'">
                     <span x-text="hasLength ? '✓' : '○'"></span>

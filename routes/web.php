@@ -100,6 +100,42 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:rollover.plan|enrollment_changes.request'])->name('rollover.index');
 
+    // Feature 010 (module teachers_affairs, closed by default): the teachers department; data and actions use /api/v1/teachers (routes/teachers.php).
+    Route::prefix('teachers')->middleware('module.closed:teachers_affairs')->name('teachers.')->group(function () {
+        $records = \App\Http\Controllers\Teachers\TeacherPagesController::class;
+        $movements = \App\Http\Controllers\Teachers\MovementPagesController::class;
+        $timetable = \App\Http\Controllers\Teachers\TimetablePagesController::class;
+        $daily = \App\Http\Controllers\Teachers\DailyPagesController::class;
+        $reports = \App\Http\Controllers\Teachers\ReportPagesController::class;
+
+        Route::get('/', [$reports, 'home'])->middleware('permission:teachers.view|teachers.timetable.view|teachers.attendance|teachers.transfers.request|teachers.transfers.decide|teachers.reports|teachers.settings')->name('home');
+        Route::get('/reports', [$reports, 'index'])->middleware('permission:teachers.reports')->name('reports');
+        Route::get('/reports/{key}', [$reports, 'show'])->where('key', '[a-z-]+')->middleware('permission:teachers.reports')->name('report');
+        Route::get('/reports/{key}/print', [$reports, 'print'])->where('key', '[a-z-]+')->middleware('permission:teachers.reports')->name('report.print');
+        Route::get('/settings', [$reports, 'settings'])->middleware('permission:teachers.settings|teachers.timetable.manage')->name('settings');
+
+        Route::get('/list', [$records, 'index'])->middleware('permission:teachers.view')->name('list');
+        Route::get('/new', [$records, 'create'])->middleware('permission:teachers.manage')->name('new');
+        Route::get('/import', [$records, 'import'])->middleware('permission:teachers.manage')->name('import');
+        Route::get('/{id}', [$records, 'show'])->whereNumber('id')->middleware('permission:teachers.view')->name('show');
+        Route::get('/{id}/edit', [$records, 'edit'])->whereNumber('id')->middleware('permission:teachers.manage')->name('edit');
+        Route::get('/{id}/print', [$records, 'print'])->whereNumber('id')->middleware('permission:teachers.view')->name('print');
+
+        Route::get('/movements', [$movements, 'index'])->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movements');
+        Route::get('/movements/{id}/print', [$movements, 'print'])->whereNumber('id')->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movement.print');
+
+        Route::get('/classes', [$timetable, 'classes'])->middleware('permission:teachers.timetable.view')->name('classes');
+        Route::get('/timetable', [$timetable, 'timetable'])->middleware('permission:teachers.timetable.view')->name('timetable');
+        Route::get('/timetable/print', [$timetable, 'print'])->middleware('permission:teachers.timetable.view')->name('timetable.print');
+
+        Route::get('/reserves', [$daily, 'reserves'])->middleware('permission:teachers.timetable.view')->name('reserves');
+        Route::get('/reserves/print', [$daily, 'printReserves'])->middleware('permission:teachers.timetable.view')->name('reserves.print');
+        Route::get('/attendance', [$daily, 'attendance'])->middleware('permission:teachers.attendance')->name('attendance');
+        Route::get('/attendance/print', [$daily, 'printAttendance'])->middleware('permission:teachers.attendance')->name('attendance.print');
+        Route::get('/substitutions', [$daily, 'substitutions'])->middleware('permission:teachers.attendance')->name('substitutions');
+        Route::get('/substitutions/print', [$daily, 'printSubstitutions'])->middleware('permission:teachers.attendance')->name('substitutions.print');
+    });
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();

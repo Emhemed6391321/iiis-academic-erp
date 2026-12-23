@@ -3,7 +3,7 @@
                 <!-- Loading State -->
                 <div x-show="studentFile.loading" class="flex items-center justify-center py-20">
                     <div class="flex flex-col items-center gap-3">
-                        <svg class="w-10 h-10 text-[#2b78a5] animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        <svg class="w-10 h-10 text-primary animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                         <span class="text-sm text-slate-400">جاري تحميل ملف الطالب...</span>
                     </div>
                 </div>
@@ -22,7 +22,7 @@
                     </p>
                     <div class="flex flex-wrap items-center justify-center gap-3">
                         <button @click="currentSection = 'students'; closeMobileSidebar();"
-                                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer">
                             <span>👥</span>
                             <span>الانتقال إلى سجل الطلاب</span>
                         </button>
@@ -47,7 +47,7 @@
                                     <div class="font-black text-sm">هذا الملف في الأرشيف الأكاديمي</div>
                                     <div class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
                                         <span x-text="studentFile.student.archive_reason ? ('سبب الأرشفة: ' + studentFile.student.archive_reason) : 'تمت أرشفة قيد الطالب'"></span>
-                                        <span x-show="studentFile.student.archived_at" class="font-mono text-[11px] opacity-75" x-text="' | تاريخ الأرشفة: ' + studentFile.student.archived_at"></span>
+                                        <span x-show="studentFile.student.archived_at" class="font-mono text-[0.6875rem] opacity-75" x-text="' | تاريخ الأرشفة: ' + studentFile.student.archived_at"></span>
                                     </div>
                                 </div>
                             </div>
@@ -68,7 +68,7 @@
                                     
                                     <!-- صورة الطالب -->
                                     <div class="relative flex-shrink-0">
-                                        <div class="w-24 h-24 rounded-[16px] border-2 border-[#2b78a5]/30 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-md">
+                                        <div class="w-24 h-24 rounded-[16px] border-2 border-primary/30 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-md">
                                             <template x-if="studentFile.student.profile_photo_path">
                                                 <img :src="studentFile.student.profile_photo_url" class="w-full h-full object-cover">
                                             </template>
@@ -132,7 +132,7 @@
                                              class="mb-3 p-3 rounded-xl border border-rose-500/25 bg-rose-500/5 text-xs space-y-2">
                                             <div class="flex items-center gap-3">
                                                 <span class="font-bold text-rose-700 dark:text-rose-400">الطلب مرفوض</span>
-                                                <button type="button" @click="open = !open" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-[#14268d] text-white">إعادة رفع الطلب</button>
+                                                <button type="button" @click="open = !open" class="px-3 py-1 rounded-lg text-[0.6875rem] font-bold bg-primary-dark text-white">إعادة رفع الطلب</button>
                                             </div>
                                             <div x-show="open" x-cloak class="space-y-2">
                                                 <label class="block font-bold">سبب إعادة الرفع
@@ -146,7 +146,7 @@
                                         <div class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-3 text-xs break-words">
                                             <div>
                                                 <div class="text-slate-400">رقم القيد</div>
-                                                <div class="font-mono font-bold text-[#2b78a5] dark:text-blue-400" x-text="studentFile.student.academic_number || 'قيد الاعتماد'"></div>
+                                                <div class="font-mono font-bold text-primary dark:text-blue-400" x-text="studentFile.student.academic_number || 'قيد الاعتماد'"></div>
                                             </div>
                                             <div>
                                                 <div class="text-slate-400">الرقم الوطني</div>
@@ -183,7 +183,7 @@
                                     <div class="flex flex-col gap-2 w-full lg:w-[220px] flex-shrink-0">
                                         <!-- طباعة تعريف طالب -->
                                         <button @click="openEnrollmentCertModal(studentFile.student)"
-                                                class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-blue-600 to-[#2b78a5] hover:brightness-110 text-white flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-900/20 cursor-pointer">
+                                                class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-blue-600 to-primary hover:brightness-110 text-white flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-900/20 cursor-pointer">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                             <span>طباعة تعريف طالب 📜</span>
                                         </button>
@@ -219,7 +219,7 @@
                                         <div>
                                             <!-- سجل الحضور والانضباط -->
                                             <button @click="openStudentAttendanceHistoryModal(studentFile.student)"
-                                                    class="w-full px-2 py-1.5 rounded-[10px] text-[11px] font-bold border border-blue-200 dark:border-blue-800 text-[#2b78a5] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center gap-1 transition-all cursor-pointer">
+                                                    class="w-full px-2 py-1.5 rounded-[10px] text-[0.6875rem] font-bold border border-blue-200 dark:border-blue-800 text-primary dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center gap-1 transition-all cursor-pointer">
                                                 <span>سجل الحضور والانضباط ⏱️</span>
                                             </button>
                                         </div>
@@ -257,10 +257,10 @@
                                     <button @click="studentFile.activeTab = tab.id"
                                             class="flex-shrink-0 px-4 py-3 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap"
                                             :class="studentFile.activeTab === tab.id
-                                                ? 'border-[#2b78a5] text-[#2b78a5] dark:text-blue-400 bg-white dark:bg-slate-900'
+                                                ? 'border-primary text-primary dark:text-blue-400 bg-white dark:bg-slate-900'
                                                 : (darkMode ? 'border-transparent text-slate-400 hover:text-slate-200' : 'border-transparent text-slate-500 hover:text-slate-700')">
                                         <span x-text="tab.icon + ' ' + tab.label"></span>
-                                        <span x-show="tab.count > 0" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-blue-500/15 text-[#2b78a5] dark:text-blue-400" x-text="tab.count"></span>
+                                        <span x-show="tab.count > 0" class="px-1.5 py-0.5 rounded-full text-[0.625rem] font-mono bg-blue-500/15 text-primary dark:text-blue-400" x-text="tab.count"></span>
                                     </button>
                                 </template>
                             </div>
@@ -279,7 +279,7 @@
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                                         <h4 class="font-bold text-sm flex items-center gap-2 text-slate-900 dark:text-white">
-                                            <span class="w-2 h-5 rounded-full bg-[#2b78a5]"></span>
+                                            <span class="w-2 h-5 rounded-full bg-primary"></span>
                                             <span>البيانات الشخصية والمدنية (Civil & Identity)</span>
                                         </h4>
                                         <button x-show="hasPermission('students.create')" @click="openEditStudentModal(studentFile.student)" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1">
@@ -293,10 +293,10 @@
                                         <div><div class="text-slate-400 mb-0.5">اسم الجد</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.grandfather_name"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">اللقب / العائلة</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.family_name"></div></div>
                                         <div class="col-span-2"><div class="text-slate-400 mb-0.5">اسم الأم بالكامل</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.mother_name"></div></div>
-                                        <div><div class="text-slate-400 mb-0.5">الرقم الوطني</div><div class="font-mono font-black text-[#2b78a5] dark:text-blue-400" x-text="studentFile.student.national_id"></div></div>
+                                        <div><div class="text-slate-400 mb-0.5">الرقم الوطني</div><div class="font-mono font-black text-primary dark:text-blue-400" x-text="studentFile.student.national_id"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">رقم المنظومة الوزارية</div><div class="font-mono font-semibold text-slate-700 dark:text-slate-300" x-text="studentFile.student.ministry_student_id || '—'"></div></div>
                                         <div class="col-span-2" x-show="studentFile.student.legacy_numbers && studentFile.student.legacy_numbers.length" data-legacy-numbers><div class="text-slate-400 mb-0.5">الأرقام الدراسية القديمة (دائمة)</div>
-                                            <template x-for="n in studentFile.student.legacy_numbers" :key="n.id"><div class="font-mono font-semibold text-slate-700 dark:text-slate-300"><span x-text="n.number"></span> <span class="text-[10px] text-slate-400 font-sans" x-text="'— ' + (n.source === 'manual' ? 'يدوي' : 'استيراد') + ' — ' + String(n.created_at || '').substring(0, 10)"></span></div></template></div>
+                                            <template x-for="n in studentFile.student.legacy_numbers" :key="n.id"><div class="font-mono font-semibold text-slate-700 dark:text-slate-300"><span x-text="n.number"></span> <span class="text-[0.625rem] text-slate-400 font-sans" x-text="'— ' + (n.source === 'manual' ? 'يدوي' : 'استيراد') + ' — ' + String(n.created_at || '').substring(0, 10)"></span></div></template></div>
                                         <div><div class="text-slate-400 mb-0.5">رقم جواز السفر</div><div class="font-mono font-semibold text-slate-700 dark:text-slate-300" x-text="studentFile.student.passport_number || '—'"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">مكان الميلاد</div><div class="font-semibold text-slate-800 dark:text-slate-200" x-text="studentFile.student.birth_place"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">تاريخ الميلاد والسن</div><div class="font-semibold text-slate-800 dark:text-slate-200" x-text="(studentFile.student.birth_date ? String(studentFile.student.birth_date).slice(0, 10) : '—') + ' (' + (studentFile.student.age || '—') + ' سنة)'"></div></div>
@@ -309,10 +309,10 @@
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                                         <h4 class="font-bold text-sm flex items-center gap-2 text-slate-900 dark:text-white">
-                                            <span class="w-2 h-5 rounded-full bg-[#14268d]"></span>
+                                            <span class="w-2 h-5 rounded-full bg-primary-dark"></span>
                                             <span>بيانات القيد والتنسيب والتسجيل (Academic File)</span>
                                         </h4>
-                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-[#2b78a5] dark:text-blue-400" x-text="studentFile.student.academic_number"></span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-mono font-bold bg-blue-500/15 text-primary dark:text-blue-400" x-text="studentFile.student.academic_number"></span>
                                     </div>
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 text-xs">
                                         <div><div class="text-slate-400 mb-0.5">الفرع التعليمي</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.branch ? studentFile.student.branch.name : 'الفرع الرئيسي'"></div></div>
@@ -376,15 +376,15 @@
                                          :class="studentFile.student.has_disability ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'">
                                         <div class="flex items-center justify-between">
                                             <span class="font-bold text-xs" :class="studentFile.student.has_disability ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'" x-text="studentFile.student.has_disability ? '♿ طالب من ذوي الاحتياجات الخاصة / إعاقة' : '✅ لا توجد إعاقات مسجلة'"></span>
-                                            <span x-show="studentFile.student.has_disability" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500 text-white" x-text="studentFile.student.disability_type || 'إعاقة'"></span>
-                                            <span x-show="studentFile.student.computer_exempt" data-computer-exempt class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-600 text-white">معفى من الحاسوب</span>
+                                            <span x-show="studentFile.student.has_disability" class="px-2 py-0.5 rounded-lg text-[0.625rem] font-bold bg-amber-500 text-white" x-text="studentFile.student.disability_type || 'إعاقة'"></span>
+                                            <span x-show="studentFile.student.computer_exempt" data-computer-exempt class="px-2 py-0.5 rounded-lg text-[0.625rem] font-bold bg-emerald-600 text-white">معفى من الحاسوب</span>
                                         </div>
                                         <p x-show="studentFile.student.has_disability && studentFile.student.disability_details" class="text-xs text-slate-600 dark:text-slate-300 mt-1" x-text="studentFile.student.disability_details"></p>
                                     </div>
 
                                     <!-- الأمراض المزمنة -->
                                     <div x-show="studentFile.student.chronic_diseases">
-                                        <div class="text-[11px] text-slate-400 mb-1.5 font-bold">الحالات الصحية والأمراض المزمنة:</div>
+                                        <div class="text-[0.6875rem] text-slate-400 mb-1.5 font-bold">الحالات الصحية والأمراض المزمنة:</div>
                                         <div class="flex flex-wrap gap-1.5">
                                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300" x-text="studentFile.student.chronic_diseases"></span>
                                         </div>
@@ -392,13 +392,13 @@
 
                                     <!-- التوقيع الإلكتروني المعتمد -->
                                     <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
-                                        <div class="text-[11px] text-slate-400 mb-1.5 font-bold">التوقيع الإلكتروني المعتمد للطالب:</div>
+                                        <div class="text-[0.6875rem] text-slate-400 mb-1.5 font-bold">التوقيع الإلكتروني المعتمد للطالب:</div>
                                         <div class="h-16 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center p-2">
                                             <template x-if="studentFile.student.digital_signature_path">
                                                 <img :src="studentFile.student.signature_url || storageUrl(studentFile.student.digital_signature_path)" class="max-h-full max-w-full object-contain">
                                             </template>
                                             <template x-if="!studentFile.student.digital_signature_path">
-                                                <span class="text-slate-400 font-mono text-[11px]">✍️ لم يتم تسجيل توقيع إلكتروني</span>
+                                                <span class="text-slate-400 font-mono text-[0.6875rem]">✍️ لم يتم تسجيل توقيع إلكتروني</span>
                                             </template>
                                         </div>
                                     </div>
@@ -424,11 +424,11 @@
                                                 <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold text-sm flex-shrink-0">📄</div>
                                                 <div class="min-w-0">
                                                     <div class="font-bold text-xs text-slate-800 dark:text-slate-200 truncate" x-text="doc.document_type || 'وثيقة رسمية'"></div>
-                                                    <div class="text-[10px] text-slate-400 font-mono truncate" x-text="doc.created_at ? doc.created_at.split('T')[0] : 'مؤرشف'"></div>
+                                                    <div class="text-[0.625rem] text-slate-400 font-mono truncate" x-text="doc.created_at ? doc.created_at.split('T')[0] : 'مؤرشف'"></div>
                                                 </div>
                                             </div>
                                             <a :href="doc.file_url" target="_blank"
-                                               class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-[10px] hover:bg-indigo-100 transition-all flex-shrink-0">
+                                               class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-[0.625rem] hover:bg-indigo-100 transition-all flex-shrink-0">
                                                 معاينة ↗
                                             </a>
                                         </div>
@@ -449,10 +449,10 @@
                                 <div class="flex gap-3">
                                     <textarea x-model="studentFile.newNote" rows="2"
                                               placeholder="اكتب ملاحظتك هنا..."
-                                              class="flex-1 text-xs p-3 rounded-[12px] border resize-none outline-none transition-all focus:border-[#2b78a5]"
+                                              class="flex-1 text-xs p-3 rounded-[12px] border resize-none outline-none transition-all focus:border-primary"
                                               :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'"></textarea>
                                     <button @click="sfAddNote()"
-                                            class="px-5 py-2.5 h-fit rounded-[12px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition-all shadow-sm">
+                                            class="px-5 py-2.5 h-fit rounded-[12px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition-all shadow-sm">
                                         إضافة
                                     </button>
                                 </div>
@@ -463,16 +463,16 @@
                                          :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                         <div class="flex items-start justify-between gap-3 mb-2">
                                             <div class="flex items-center gap-2">
-                                                <div class="w-8 h-8 rounded-[10px] bg-blue-50 dark:bg-blue-950/60 text-[#2b78a5] dark:text-blue-400 flex items-center justify-center text-xs font-bold" x-text="(note.author?.name || 'م')[0]"></div>
+                                                <div class="w-8 h-8 rounded-[10px] bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-400 flex items-center justify-center text-xs font-bold" x-text="(note.author?.name || 'م')[0]"></div>
                                                 <div>
                                                     <div class="text-xs font-bold text-slate-900 dark:text-slate-100" x-text="note.author?.name || 'مجهول'"></div>
-                                                    <div class="text-[10px] text-slate-400" x-text="note.created_at"></div>
+                                                    <div class="text-[0.625rem] text-slate-400" x-text="note.created_at"></div>
                                                 </div>
                                             </div>
                                         </div>
                                         <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" x-text="note.note_text"></p>
                                         <div x-show="note.reply_text" class="mt-2.5 pr-3 border-r-2 border-emerald-500/60">
-                                            <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mb-1">رد الإدارة:</div>
+                                            <div class="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-bold mb-1">رد الإدارة:</div>
                                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="note.reply_text"></p>
                                         </div>
                                     </div>
@@ -496,24 +496,24 @@
                                                 <div class="absolute right-3.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 flex-shrink-0 mt-0.5"
                                                      :class="{
                                                          'bg-emerald-500': ev.meta?.color === 'green' || ev.meta?.color === 'emerald',
-                                                         'bg-[#2b78a5]': ev.meta?.color === 'blue',
+                                                         'bg-primary': ev.meta?.color === 'blue',
                                                          'bg-purple-500': ev.meta?.color === 'purple',
                                                          'bg-slate-400': ev.meta?.color === 'gray' || ev.meta?.color === 'slate',
-                                                         'bg-[#14268d]': ev.meta?.color === 'indigo',
+                                                         'bg-primary-dark': ev.meta?.color === 'indigo',
                                                          'bg-rose-500': !ev.meta?.color || ev.meta?.color === 'red',
                                                      }"></div>
                                                 <div class="flex-1 min-w-0 p-3 rounded-[12px] bg-[#f6f7fb]/60 dark:bg-slate-800/40 border border-[#e8ebf2] dark:border-slate-800">
                                                     <div class="flex items-center justify-between gap-2 mb-1">
                                                         <div class="flex items-center gap-2">
                                                             <span class="text-xs font-bold text-slate-800 dark:text-slate-100" x-text="ev.meta?.label || ev.type"></span>
-                                                            <span x-show="ev.new" class="px-2 py-0.5 rounded-[6px] text-[10px] font-mono font-bold"
+                                                            <span x-show="ev.new" class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-mono font-bold"
                                                                   :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-white border border-[#e8ebf2] text-slate-700'"
                                                                   x-text="'→ ' + ev.new"></span>
                                                         </div>
-                                                        <span class="text-[10px] font-mono text-slate-400 flex-shrink-0" x-text="ev.date"></span>
+                                                        <span class="text-[0.625rem] font-mono text-slate-400 flex-shrink-0" x-text="ev.date"></span>
                                                     </div>
                                                     <p x-show="ev.reason" class="text-xs text-slate-500 dark:text-slate-400 mt-1" x-text="ev.reason"></p>
-                                                    <div class="text-[10px] text-slate-400 flex items-center gap-1 mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                                    <div class="text-[0.625rem] text-slate-400 flex items-center gap-1 mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                                                         <span x-text="ev.by"></span>
                                                     </div>
@@ -531,7 +531,7 @@
                                 <template x-for="(label, key) in {PRESENT:'حاضر', ABSENT:'غائب', LATE:'متأخر', EXCUSED:'بعذر'}" :key="key">
                                 <div class="p-4 rounded-[16px] border text-center transition-all"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
-                                    <div class="text-2xl font-black text-[#2b78a5] dark:text-blue-400 tracking-tight" x-text="studentFile.attendanceSummary[key] || 0"></div>
+                                    <div class="text-2xl font-black text-primary dark:text-blue-400 tracking-tight" x-text="studentFile.attendanceSummary[key] || 0"></div>
                                     <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-semibold" x-text="label"></div>
                                 </div>
                                 </template>
@@ -557,7 +557,7 @@
                                            placeholder="سبب الغياب (اختياري)"
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none flex-1"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
-                                    <button @click="sfAddAttendance()" class="px-5 py-2 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-sm transition-all">تسجيل</button>
+                                    <button @click="sfAddAttendance()" class="px-5 py-2 rounded-[10px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white shadow-sm transition-all">تسجيل</button>
                                 </div>
                                 <div class="overflow-x-auto rounded-[14px] border border-[#e8ebf2] dark:border-slate-800">
                                     <table class="w-full text-right text-xs">
@@ -574,7 +574,7 @@
                                                 <tr class="hover:bg-blue-50/20 dark:hover:bg-slate-800/30 transition-colors">
                                                     <td class="p-3 font-mono" x-text="rec.record_date"></td>
                                                     <td class="p-3">
-                                                        <span class="px-2.5 py-0.5 rounded-[8px] text-[10px] font-bold border inline-block"
+                                                        <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border inline-block"
                                                               :class="{
                                                                   'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': rec.status === 'PRESENT',
                                                                   'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': rec.status === 'ABSENT',
@@ -621,7 +621,7 @@
                                              :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                             <div class="flex items-center justify-between mb-2">
                                                 <span class="font-bold text-xs text-slate-900 dark:text-slate-100" x-text="bh.violation_type"></span>
-                                                <span class="px-2.5 py-0.5 rounded-[8px] text-[10px] font-bold border"
+                                                <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border"
                                                       :class="{
                                                           'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': bh.warning_level === 'LEVEL_1',
                                                           'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/20': bh.warning_level === 'LEVEL_2',
@@ -630,7 +630,7 @@
                                                       x-text="({LEVEL_1:'بسيطة', LEVEL_2:'متوسطة', LEVEL_3:'جسيمة'})[bh.warning_level] || bh.warning_level"></span>
                                             </div>
                                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="bh.description"></p>
-                                            <div class="mt-2 text-[10px] text-slate-400" x-text="String(bh.violation_date || '').substring(0, 10)"></div>
+                                            <div class="mt-2 text-[0.625rem] text-slate-400" x-text="String(bh.violation_date || '').substring(0, 10)"></div>
                                         </div>
                                     </template>
                                     <div x-show="studentFile.behaviors.length === 0" class="text-center py-10 text-slate-400 text-sm">لا توجد مخالفات مسجلة</div>
@@ -657,7 +657,7 @@
                                            class="col-span-2 text-xs px-3 py-2 rounded-[10px] border outline-none"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
                                     <div class="col-span-2 text-xs text-slate-400">المستند المرفق مطلوب (PDF أو صورة، حتى 5 ميجابايت).</div>
-                                    <button @click="sfSubmitExcuse()" class="col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-center shadow-sm transition-all">تقديم طلب العذر</button>
+                                    <button @click="sfSubmitExcuse()" class="col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white text-center shadow-sm transition-all">تقديم طلب العذر</button>
                                 </div>
                             </div>
                             <div class="space-y-3">
@@ -666,7 +666,7 @@
                                          :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="font-bold text-xs text-slate-900 dark:text-slate-100" x-text="'من ' + ex.start_date + ' إلى ' + ex.end_date"></span>
-                                            <span class="px-2.5 py-0.5 rounded-[8px] text-[10px] font-bold border"
+                                            <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border"
                                                   :class="{
                                                       'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': ex.status === 'PENDING',
                                                       'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': ex.status === 'APPROVED',
@@ -688,13 +688,13 @@
                                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                     <div class="space-y-1.5">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="w-10 h-10 rounded-[14px] bg-gradient-to-tr from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center font-bold shadow-md shadow-blue-900/20">
+                                            <div class="w-10 h-10 rounded-[14px] bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center font-bold shadow-md shadow-blue-900/20">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                             </div>
                                             <div>
                                                 <h4 class="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
                                                     <span>المستندات والوثائق الرسمية المرفقة</span>
-                                                    <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-300 border border-[#2b78a5]/20">
+                                                    <span class="text-[0.625rem] px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary dark:text-sky-300 border border-primary/20">
                                                         أرشيف رقمي مؤمّن
                                                     </span>
                                                 </h4>
@@ -703,11 +703,11 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="text-[11px] px-3 py-1.5 rounded-xl font-bold border"
+                                        <span class="text-[0.6875rem] px-3 py-1.5 rounded-xl font-bold border"
                                               :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                             الحد الأقصى للملف: <strong>10 ميجابايت</strong>
                                         </span>
-                                        <span class="text-[11px] px-3 py-1.5 rounded-xl font-bold border"
+                                        <span class="text-[0.6875rem] px-3 py-1.5 rounded-xl font-bold border"
                                               :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                             الصيغ المعتمدة: <strong>PDF / JPG / JPEG / PNG</strong>
                                         </span>
@@ -719,10 +719,10 @@
                             <div class="space-y-3">
                                 <div class="flex items-center justify-between">
                                     <h5 class="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full bg-[#2b78a5]"></span>
+                                        <span class="w-2 h-2 rounded-full bg-primary"></span>
                                         <span>قائمة المستندات والوثائق المقررة</span>
                                     </h5>
-                                    <span class="text-[11px] text-slate-400">انقر على أي مستند للمعاينة، التنزيل، أو الاستبدال الفوري</span>
+                                    <span class="text-[0.6875rem] text-slate-400">انقر على أي مستند للمعاينة، التنزيل، أو الاستبدال الفوري</span>
                                 </div>
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -740,14 +740,14 @@
                                                         </div>
                                                         <div>
                                                             <h6 class="font-black text-xs text-slate-900 dark:text-white" x-text="doc.label"></h6>
-                                                            <span class="text-[10px] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي لغير الليبيين *</span>
+                                                            <span class="text-[0.625rem] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي لغير الليبيين *</span>
                                                         </div>
                                                     </div>
-                                                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                    <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                           :class="studentFile.docsByType[doc.key] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                           x-text="studentFile.docsByType[doc.key] ? 'مرفوع ✅' : 'غير مرفوع ❌'"></span>
                                                 </div>
-                                                <div x-show="studentFile.docsByType[doc.key]" class="p-2.5 rounded-xl text-[11px] mb-3 border truncate font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/60"
+                                                <div x-show="studentFile.docsByType[doc.key]" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border truncate font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/60"
                                                      x-text="studentFile.docsByType[doc.key]?.[0]?.original_name || doc.label"></div>
                                             </div>
                                             <div class="space-y-2">
@@ -760,7 +760,7 @@
                                                 </template>
                                                 <template x-if="!studentFile.docsByType[doc.key]">
                                                     <button type="button" @click="openDocSlotUpload(doc.key)"
-                                                            class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm">
+                                                            class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm">
                                                         رفع الوثيقة (PDF/JPG)
                                                     </button>
                                                 </template>
@@ -783,22 +783,22 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">صورة من الرقم الوطني أو إثبات الهوية</h6>
-                                                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">مستند اختياري</span>
+                                                        <span class="text-[0.625rem] font-bold text-slate-500 dark:text-slate-400">مستند اختياري</span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="studentFile.docsByType['NATIONAL_ID_CARD'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                       x-text="studentFile.docsByType['NATIONAL_ID_CARD'] ? 'مرفوع ✅' : 'غير مرفوع ❌'"></span>
                                             </div>
 
                                             <!-- تفاصيل الملف إن كان مرفوعاً -->
-                                            <div x-show="studentFile.docsByType['NATIONAL_ID_CARD']" class="p-2.5 rounded-xl text-[11px] mb-3 border space-y-1"
+                                            <div x-show="studentFile.docsByType['NATIONAL_ID_CARD']" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border space-y-1"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                                 <div class="flex items-center justify-between truncate">
                                                     <span class="truncate font-semibold" x-text="studentFile.docsByType['NATIONAL_ID_CARD'] ? (studentFile.docsByType['NATIONAL_ID_CARD']?.[0]?.original_name || 'وثيقة_الرقم_الوطني.pdf') : ''"></span>
-                                                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['NATIONAL_ID_CARD'] ? (studentFile.docsByType['NATIONAL_ID_CARD']?.[0]?.formatted_size || '') : ''"></span>
+                                                    <span class="font-mono text-[0.625rem] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['NATIONAL_ID_CARD'] ? (studentFile.docsByType['NATIONAL_ID_CARD']?.[0]?.formatted_size || '') : ''"></span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center justify-between">
+                                                <div class="text-[0.625rem] text-slate-400 flex items-center justify-between">
                                                     <span>تاريخ الرفع:</span>
                                                     <span class="font-mono" x-text="studentFile.docsByType['NATIONAL_ID_CARD'] ? studentFile.docsByType['NATIONAL_ID_CARD']?.[0]?.created_at?.slice(0, 10) : ''"></span>
                                                 </div>
@@ -814,7 +814,7 @@
                                             <template x-if="studentFile.docsByType['NATIONAL_ID_CARD']">
                                                 <div class="flex items-center gap-1.5 w-full">
                                                     <button @click="openDocPreview(studentFile.docsByType['NATIONAL_ID_CARD']?.[0])"
-                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center justify-center gap-1">
+                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[0.6875rem] font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center justify-center gap-1">
                                                         <span>👁️ معاينة</span>
                                                     </button>
                                                     <a :href="studentFile.docsByType['NATIONAL_ID_CARD']?.[0]?.file_url" download
@@ -833,7 +833,7 @@
                                             </template>
                                             <template x-if="!studentFile.docsByType['NATIONAL_ID_CARD']">
                                                 <button @click="openDocSlotUpload('NATIONAL_ID_CARD')"
-                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
+                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                                                     <span>رفع وثيقة الهوية (PDF/JPG)</span>
                                                 </button>
@@ -856,21 +856,21 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">شهادة الميلاد / مستخرج رسمي</h6>
-                                                        <span class="text-[10px] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي للقبول *</span>
+                                                        <span class="text-[0.625rem] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي للقبول *</span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="studentFile.docsByType['BIRTH_CERT'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                       x-text="studentFile.docsByType['BIRTH_CERT'] ? 'مرفوع ✅' : 'غير مرفوع ❌'"></span>
                                             </div>
 
-                                            <div x-show="studentFile.docsByType['BIRTH_CERT']" class="p-2.5 rounded-xl text-[11px] mb-3 border space-y-1"
+                                            <div x-show="studentFile.docsByType['BIRTH_CERT']" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border space-y-1"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                                 <div class="flex items-center justify-between truncate">
                                                     <span class="truncate font-semibold" x-text="studentFile.docsByType['BIRTH_CERT'] ? (studentFile.docsByType['BIRTH_CERT']?.[0]?.original_name || 'شهادة_الميلاد.pdf') : ''"></span>
-                                                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['BIRTH_CERT'] ? (studentFile.docsByType['BIRTH_CERT']?.[0]?.formatted_size || '') : ''"></span>
+                                                    <span class="font-mono text-[0.625rem] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['BIRTH_CERT'] ? (studentFile.docsByType['BIRTH_CERT']?.[0]?.formatted_size || '') : ''"></span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center justify-between">
+                                                <div class="text-[0.625rem] text-slate-400 flex items-center justify-between">
                                                     <span>تاريخ الرفع:</span>
                                                     <span class="font-mono" x-text="studentFile.docsByType['BIRTH_CERT'] ? studentFile.docsByType['BIRTH_CERT']?.[0]?.created_at?.slice(0, 10) : ''"></span>
                                                 </div>
@@ -885,7 +885,7 @@
                                             <template x-if="studentFile.docsByType['BIRTH_CERT']">
                                                 <div class="flex items-center gap-1.5 w-full">
                                                     <button @click="openDocPreview(studentFile.docsByType['BIRTH_CERT']?.[0])"
-                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center justify-center gap-1">
+                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[0.6875rem] font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center justify-center gap-1">
                                                         <span>👁️ معاينة</span>
                                                     </button>
                                                     <a :href="studentFile.docsByType['BIRTH_CERT']?.[0]?.file_url" download
@@ -904,7 +904,7 @@
                                             </template>
                                             <template x-if="!studentFile.docsByType['BIRTH_CERT']">
                                                 <button @click="openDocSlotUpload('BIRTH_CERT')"
-                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
+                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                                                     <span>رفع شهادة الميلاد (PDF/JPG)</span>
                                                 </button>
@@ -927,21 +927,21 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">شهادة التعليم الأساسي / المؤهل</h6>
-                                                        <span class="text-[10px] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي للقبول *</span>
+                                                        <span class="text-[0.625rem] font-bold text-rose-600 dark:text-rose-400">مستند إلزامي للقبول *</span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                       x-text="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? 'مرفوع ✅' : 'غير مرفوع ❌'"></span>
                                             </div>
 
-                                            <div x-show="studentFile.docsByType['BASIC_EDUCATION_CERT']" class="p-2.5 rounded-xl text-[11px] mb-3 border space-y-1"
+                                            <div x-show="studentFile.docsByType['BASIC_EDUCATION_CERT']" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border space-y-1"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                                 <div class="flex items-center justify-between truncate">
                                                     <span class="truncate font-semibold" x-text="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? (studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0]?.original_name || 'شهادة_التعليم_الأساسي.pdf') : ''"></span>
-                                                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? (studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0]?.formatted_size || '') : ''"></span>
+                                                    <span class="font-mono text-[0.625rem] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? (studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0]?.formatted_size || '') : ''"></span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center justify-between">
+                                                <div class="text-[0.625rem] text-slate-400 flex items-center justify-between">
                                                     <span>تاريخ الرفع:</span>
                                                     <span class="font-mono" x-text="studentFile.docsByType['BASIC_EDUCATION_CERT'] ? studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0]?.created_at?.slice(0, 10) : ''"></span>
                                                 </div>
@@ -956,7 +956,7 @@
                                             <template x-if="studentFile.docsByType['BASIC_EDUCATION_CERT']">
                                                 <div class="flex items-center gap-1.5 w-full">
                                                     <button @click="openDocPreview(studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0])"
-                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center justify-center gap-1">
+                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[0.6875rem] font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center justify-center gap-1">
                                                         <span>👁️ معاينة</span>
                                                     </button>
                                                     <a :href="studentFile.docsByType['BASIC_EDUCATION_CERT']?.[0]?.file_url" download
@@ -975,7 +975,7 @@
                                             </template>
                                             <template x-if="!studentFile.docsByType['BASIC_EDUCATION_CERT']">
                                                 <button @click="openDocSlotUpload('BASIC_EDUCATION_CERT')"
-                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
+                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                                                     <span>رفع المؤهل الدراسي (PDF/JPG)</span>
                                                 </button>
@@ -997,21 +997,21 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">الشهادة الصحية / الكشف الطبي</h6>
-                                                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">مستند اختياري</span>
+                                                        <span class="text-[0.625rem] font-bold text-slate-500 dark:text-slate-400">مستند اختياري</span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="studentFile.docsByType['HEALTH_CERT'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                       x-text="studentFile.docsByType['HEALTH_CERT'] ? 'مرفوع ✅' : 'غير مرفوع ❌'"></span>
                                             </div>
 
-                                            <div x-show="studentFile.docsByType['HEALTH_CERT']" class="p-2.5 rounded-xl text-[11px] mb-3 border space-y-1"
+                                            <div x-show="studentFile.docsByType['HEALTH_CERT']" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border space-y-1"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                                 <div class="flex items-center justify-between truncate">
                                                     <span class="truncate font-semibold" x-text="studentFile.docsByType['HEALTH_CERT'] ? (studentFile.docsByType['HEALTH_CERT']?.[0]?.original_name || 'الكشف_الطبي.pdf') : ''"></span>
-                                                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['HEALTH_CERT'] ? (studentFile.docsByType['HEALTH_CERT']?.[0]?.formatted_size || '') : ''"></span>
+                                                    <span class="font-mono text-[0.625rem] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['HEALTH_CERT'] ? (studentFile.docsByType['HEALTH_CERT']?.[0]?.formatted_size || '') : ''"></span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center justify-between">
+                                                <div class="text-[0.625rem] text-slate-400 flex items-center justify-between">
                                                     <span>تاريخ الرفع:</span>
                                                     <span class="font-mono" x-text="studentFile.docsByType['HEALTH_CERT'] ? studentFile.docsByType['HEALTH_CERT']?.[0]?.created_at?.slice(0, 10) : ''"></span>
                                                 </div>
@@ -1026,7 +1026,7 @@
                                             <template x-if="studentFile.docsByType['HEALTH_CERT']">
                                                 <div class="flex items-center gap-1.5 w-full">
                                                     <button @click="openDocPreview(studentFile.docsByType['HEALTH_CERT']?.[0])"
-                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center justify-center gap-1">
+                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[0.6875rem] font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center justify-center gap-1">
                                                         <span>👁️ معاينة</span>
                                                     </button>
                                                     <a :href="studentFile.docsByType['HEALTH_CERT']?.[0]?.file_url" download
@@ -1045,7 +1045,7 @@
                                             </template>
                                             <template x-if="!studentFile.docsByType['HEALTH_CERT']">
                                                 <button @click="openDocSlotUpload('HEALTH_CERT')"
-                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
+                                                        class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                                                     <span>رفع الكشف الطبي (PDF/JPG)</span>
                                                 </button>
@@ -1069,23 +1069,23 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">التقرير الطبي الخاص بالإعاقة</h6>
-                                                        <span class="text-[10px] font-bold"
+                                                        <span class="text-[0.625rem] font-bold"
                                                               :class="studentFile.student?.has_disability ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'"
                                                               x-text="studentFile.student?.has_disability ? 'مطلوب (الطالب لديه إعاقة)' : 'غير مطلوب (لا توجد إعاقة مسجلة)'"></span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : (studentFile.student?.has_disability ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400')"
                                                       x-text="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? 'مرفوع ✅' : (studentFile.student?.has_disability ? 'مطلوب ⚠️' : 'معفى ℹ️')"></span>
                                             </div>
 
-                                            <div x-show="studentFile.docsByType['DISABILITY_MEDICAL_REP']" class="p-2.5 rounded-xl text-[11px] mb-3 border space-y-1"
+                                            <div x-show="studentFile.docsByType['DISABILITY_MEDICAL_REP']" class="p-2.5 rounded-xl text-[0.6875rem] mb-3 border space-y-1"
                                                  :class="darkMode ? 'bg-slate-800/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                                 <div class="flex items-center justify-between truncate">
                                                     <span class="truncate font-semibold" x-text="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? (studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0]?.original_name || 'تقرير_الإعاقة_الطبي.pdf') : ''"></span>
-                                                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? (studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0]?.formatted_size || '') : ''"></span>
+                                                    <span class="font-mono text-[0.625rem] text-slate-400 flex-shrink-0" x-text="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? (studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0]?.formatted_size || '') : ''"></span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center justify-between">
+                                                <div class="text-[0.625rem] text-slate-400 flex items-center justify-between">
                                                     <span>تاريخ الرفع:</span>
                                                     <span class="font-mono" x-text="studentFile.docsByType['DISABILITY_MEDICAL_REP'] ? studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0]?.created_at?.slice(0, 10) : ''"></span>
                                                 </div>
@@ -1094,7 +1094,7 @@
                                             <div x-show="!studentFile.docsByType['DISABILITY_MEDICAL_REP'] && studentFile.student?.has_disability" class="text-center py-2 text-xs text-amber-600 dark:text-amber-400 mb-2 font-medium">
                                                 يرجى إرفاق التقرير الطبي التشخيصي المعتمد للإعاقة
                                             </div>
-                                            <div x-show="!studentFile.student?.has_disability" class="text-center py-2 text-[11px] text-slate-400 mb-2">
+                                            <div x-show="!studentFile.student?.has_disability" class="text-center py-2 text-[0.6875rem] text-slate-400 mb-2">
                                                 لا يُطلب هذا التقرير إلا إذا تم تفعيل خانة الإعاقة بملف الطالب
                                             </div>
                                         </div>
@@ -1103,7 +1103,7 @@
                                             <template x-if="studentFile.docsByType['DISABILITY_MEDICAL_REP']">
                                                 <div class="flex items-center gap-1.5 w-full">
                                                     <button @click="openDocPreview(studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0])"
-                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center justify-center gap-1">
+                                                            class="flex-1 py-1.5 px-2.5 rounded-lg text-[0.6875rem] font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center justify-center gap-1">
                                                         <span>👁️ معاينة</span>
                                                     </button>
                                                     <a :href="studentFile.docsByType['DISABILITY_MEDICAL_REP']?.[0]?.file_url" download
@@ -1147,10 +1147,10 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="font-black text-xs text-slate-900 dark:text-white">الصورة الشخصية للطالب</h6>
-                                                        <span class="text-[10px] font-bold text-[#2b78a5] dark:text-sky-300">كاميرا مباشرة أو رفع ملف</span>
+                                                        <span class="text-[0.625rem] font-bold text-primary dark:text-sky-300">كاميرا مباشرة أو رفع ملف</span>
                                                     </div>
                                                 </div>
-                                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                                                <span class="text-[0.625rem] px-2 py-0.5 rounded-full font-bold"
                                                       :class="(studentFile.student?.profile_photo_path || studentFile.docsByType['PERSONAL_PHOTO']) ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
                                                       x-text="(studentFile.student?.profile_photo_path || studentFile.docsByType['PERSONAL_PHOTO']) ? 'مرفوعة ✅' : 'غير متوفرة ❌'"></span>
                                             </div>
@@ -1166,16 +1166,16 @@
                                                         <span class="text-xl">👤</span>
                                                     </template>
                                                 </div>
-                                                <div class="text-[11px] space-y-0.5 truncate">
+                                                <div class="text-[0.6875rem] space-y-0.5 truncate">
                                                     <div class="font-bold text-slate-800 dark:text-slate-200">الصورة الرسمية للبطاقة</div>
-                                                    <div class="text-[10px] text-slate-400">JPG / JPEG / PNG</div>
+                                                    <div class="text-[0.625rem] text-slate-400">JPG / JPEG / PNG</div>
                                                 </div>
                                             </div>
                                         </div>
 
                                         <div class="pt-2 border-t flex items-center gap-2" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                             <button @click="openDocSlotUpload('PERSONAL_PHOTO')"
-                                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
+                                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-sm flex items-center justify-center gap-1.5">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                                 <span x-text="studentFile.student?.profile_photo_path ? 'التقاط / استبدال الصورة 📸' : 'التقاط بالكاميرا أو الرفع 📸'"></span>
                                             </button>
@@ -1228,14 +1228,14 @@
                                                         <span class="font-mono text-xs text-slate-600 dark:text-slate-300 truncate block max-w-[200px]" x-text="doc.original_name"></span>
                                                     </td>
                                                     <td class="py-3 px-3">
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                                        <span class="px-2 py-0.5 rounded text-[0.625rem] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                                                               x-text="doc.formatted_size || '—'"></span>
                                                     </td>
                                                     <td class="py-3 px-3 font-mono text-slate-500 dark:text-slate-400" x-text="doc.created_at?.slice(0, 10)"></td>
                                                     <td class="py-3 px-3 text-center">
                                                         <div class="flex items-center justify-center gap-1.5">
                                                             <button @click="openDocPreview(doc)"
-                                                                    class="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#2b78a5] dark:text-sky-300 hover:bg-blue-100 transition" title="معاينة المستند">
+                                                                    class="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-primary dark:text-sky-300 hover:bg-blue-100 transition" title="معاينة المستند">
                                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                             </button>
                                                             <a :href="doc.file_url" download
@@ -1281,7 +1281,7 @@
                                            class="md:col-span-2 text-xs px-3 py-2 rounded-[10px] border outline-none"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
                                     <div class="md:col-span-2 text-xs text-slate-400">المستند المرفق مطلوب (PDF أو صورة). السبب 10 أحرف على الأقل.</div>
-                                    <button @click="sfSubmitStatusRequest()" class="md:col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-center shadow-sm transition-all">رفع الطلب للمراجعة</button>
+                                    <button @click="sfSubmitStatusRequest()" class="md:col-span-2 px-5 py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white text-center shadow-sm transition-all">رفع الطلب للمراجعة</button>
                                 </div>
                                 <div class="space-y-3">
                                     <template x-for="req in studentFile.statusRequests" :key="req.id">
@@ -1289,9 +1289,9 @@
                                              :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                             <div>
                                                 <div class="text-xs font-bold text-slate-900 dark:text-slate-100" x-text="req.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد'"></div>
-                                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="req.reason"></div>
+                                                <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="req.reason"></div>
                                             </div>
-                                            <span class="px-2.5 py-0.5 rounded-[8px] text-[10px] font-bold border"
+                                            <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border"
                                                   :class="{
                                                       'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': req.final_status === 'PENDING',
                                                       'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': req.final_status === 'APPROVED',
@@ -1340,12 +1340,12 @@
                                 <div class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
-                                        <span class="w-1.5 h-4 rounded-full bg-[#14268d]"></span>
+                                        <span class="w-1.5 h-4 rounded-full bg-primary-dark"></span>
                                         تغيير صفة القيد
                                     </h4>
                                     <div class="space-y-3">
                                         <div class="text-xs p-2.5 rounded-[10px] border" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
-                                            الصفة الحالية: <strong class="text-[#2b78a5] dark:text-blue-400" x-text="studentFile.student.study_type_label"></strong>
+                                            الصفة الحالية: <strong class="text-primary dark:text-blue-400" x-text="studentFile.student.study_type_label"></strong>
                                         </div>
                                         <select x-model="studentFile.actionForm.newStudyType"
                                                 class="w-full text-xs px-3 py-2.5 rounded-[10px] border outline-none font-semibold"
@@ -1358,7 +1358,7 @@
                                                   class="w-full text-xs p-3 rounded-[10px] border resize-none outline-none"
                                                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'"></textarea>
                                         <button x-show="hasPermission('CHANGE_STUDENT_STATUS')" @click="sfChangeStudyType()"
-                                                class="w-full py-2.5 rounded-[10px] text-xs font-bold bg-[#14268d] hover:bg-[#2b78a5] text-white shadow-sm transition-all">
+                                                class="w-full py-2.5 rounded-[10px] text-xs font-bold bg-primary-dark hover:bg-primary text-white shadow-sm transition-all">
                                             تطبيق تغيير الصفة
                                         </button>
                                     </div>
@@ -1368,12 +1368,12 @@
                                 <div class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
-                                        <span class="w-1.5 h-4 rounded-full bg-[#2b78a5]"></span>
+                                        <span class="w-1.5 h-4 rounded-full bg-primary"></span>
                                         نقل الطالب إلى فرع آخر
                                     </h4>
                                     <div class="space-y-3">
                                         <div class="text-xs p-2.5 rounded-[10px] border" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
-                                            الفرع الحالي: <strong class="text-[#2b78a5] dark:text-blue-400" x-text="studentFile.student.branch?.name || '—'"></strong>
+                                            الفرع الحالي: <strong class="text-primary dark:text-blue-400" x-text="studentFile.student.branch?.name || '—'"></strong>
                                         </div>
                                         <select x-model="studentFile.actionForm.toBranch"
                                                 class="w-full text-xs px-3 py-2.5 rounded-[10px] border outline-none font-semibold"
@@ -1387,7 +1387,7 @@
                                                   class="w-full text-xs p-3 rounded-[10px] border resize-none outline-none"
                                                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'"></textarea>
                                         <button x-show="hasPermission('students.transfer')" @click="sfTransferStudent()"
-                                                class="w-full py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-sm transition-all"
+                                                class="w-full py-2.5 rounded-[10px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white shadow-sm transition-all"
                                                 x-text="userScope === 'HQ' ? 'تنفيذ عملية النقل' : 'رفع طلب النقل إلى الفرع المستقبل'"></button>
                                     </div>
                                 </div>
@@ -1401,12 +1401,12 @@
                                     </h4>
                                     <div class="space-y-3">
                                         <div class="text-xs p-2.5 rounded-[10px] border grid grid-cols-2 gap-2" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
-                                            <div>المرحلة: <strong class="text-[#2b78a5] dark:text-sky-400 block" x-text="studentFile.student.current_study_year?.name || 'غير محدد'"></strong></div>
+                                            <div>المرحلة: <strong class="text-primary dark:text-sky-400 block" x-text="studentFile.student.current_study_year?.name || 'غير محدد'"></strong></div>
                                             <div>القسم: <strong class="text-emerald-600 dark:text-emerald-400 block" x-text="studentFile.student.department?.name || 'غير محدد'"></strong></div>
                                         </div>
                                         <div class="grid grid-cols-2 gap-2">
                                             <div>
-                                                <label class="block text-[11px] font-bold text-slate-400 mb-1">المرحلة الجديدة *</label>
+                                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">المرحلة الجديدة *</label>
                                                 <select x-model="studentFile.actionForm.newStudyYearId"
                                                         class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold"
                                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'">
@@ -1417,7 +1417,7 @@
                                                 </select>
                                             </div>
                                             <div>
-                                                <label class="block text-[11px] font-bold text-slate-400 mb-1">القسم الجديد *</label>
+                                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">القسم الجديد *</label>
                                                 <select x-model="studentFile.actionForm.newDepartmentId"
                                                         class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold"
                                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'">

@@ -65,7 +65,7 @@
                             <button type="button" @click="ovOpen(w.link)" class="se-link">فتح</button>
                             <button type="button" x-show="w.branches && w.branches.length" @click="ov.open[w.key] = !ov.open[w.key]" class="se-link" x-text="ov.open[w.key] ? 'إخفاء الفروع' : 'عرض الفروع'"></button>
                         </div>
-                        <table class="w-full mt-2 text-[13px]" x-show="ov.open[w.key]" x-cloak>
+                        <table class="w-full mt-2 text-[0.8125rem]" x-show="ov.open[w.key]" x-cloak>
                             <tbody><template x-for="b in (w.branches || [])" :key="b.name"><tr><td class="py-1 border-t" style="border-color: var(--se-line)" x-text="b.name"></td><td class="py-1 border-t text-end se-num" style="border-color: var(--se-line)" x-text="b.text"></td></tr></template></tbody>
                         </table>
                     </div>

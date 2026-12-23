@@ -7,17 +7,17 @@
     <style>
         [x-cloak] { display: none !important; }
         * { box-sizing: border-box; }
-        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        body { font-family: var(--app-font-family); background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
         .page { max-width: 1250px; margin: 0 auto; padding: 16px; }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        h1 { font-size: 20px; margin: 0; color: #14268d; }
+        h1 { font-size: 20px; margin: 0; color: var(--primary-dark); }
         .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
         .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
         .filters label { display: flex; flex-direction: column; font-size: 13px; color: #475569; gap: 2px; }
         select, textarea, input.q { padding: 6px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px; background: #fff; font-family: inherit; }
         .msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         .msg.err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
-        .msg.info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+        .msg.info { background: rgb(var(--shade-50, 239 246 255)); border: 1px solid rgb(var(--shade-300, 147 197 253)); color: rgb(var(--shade-900, 30 58 138)); }
         .msg.okm { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
         .wrap { overflow-x: auto; }
         table { border-collapse: collapse; width: 100%; background: #fff; }
@@ -28,16 +28,16 @@
         .badge.warn { border-color: #d97706; background: #fffbeb; color: #92400e; }
         .badge.ok { border-color: #16a34a; background: #f0fdf4; color: #166534; }
         .badge.bad { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
-        button.btn { padding: 6px 14px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
-        button.btn.sec { background: #fff; color: #14268d; }
+        button.btn { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--primary-dark); background: var(--primary-dark); color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
+        button.btn.sec { background: #fff; color: var(--primary-dark); }
         button.btn.approve { background: #166534; border-color: #166534; }
         button.btn.back { background: #fff; color: #991b1b; border-color: #991b1b; }
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
-        a.link { color: #14268d; font-size: 13px; }
+        a.link { color: var(--primary-dark); font-size: 13px; }
         .small { font-size: 12px; color: #64748b; }
         .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
         .dialog { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; padding: 16px 18px; }
-        .dialog h2 { margin: 0 0 8px; font-size: 18px; color: #14268d; }
+        .dialog h2 { margin: 0 0 8px; font-size: 18px; color: var(--primary-dark); }
         .dialog textarea { width: 100%; min-height: 90px; }
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
         .reason { max-width: 260px; white-space: pre-wrap; }

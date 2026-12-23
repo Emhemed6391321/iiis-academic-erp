@@ -12,10 +12,10 @@
         <div x-show="importNotice" x-cloak data-import-notice class="p-3 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-medium" x-text="importNotice"></div>
 
         <div class="flex flex-wrap gap-2" data-import-tabs>
-            <button type="button" @click="tab = 'templates'" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'templates' ? 'bg-[#14268d] text-white border-[#14268d]' : ''">القوالب الرسمية</button>
-            <button type="button" @click="tab = 'upload'" x-show="hasPermission('import.upload')" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'upload' ? 'bg-[#14268d] text-white border-[#14268d]' : ''">رفع ملف</button>
-            <button type="button" @click="tab = 'batches'; loadBatches()" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'batches' ? 'bg-[#14268d] text-white border-[#14268d]' : ''">الدفعات ونتائج التحقق</button>
-            <button type="button" @click="openCodes()" x-show="hasPermission('import.codes.manage')" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'codes' ? 'bg-[#14268d] text-white border-[#14268d]' : ''">جداول الرموز</button>
+            <button type="button" @click="tab = 'templates'" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'templates' ? 'bg-primary-dark text-white border-primary-dark' : ''">القوالب الرسمية</button>
+            <button type="button" @click="tab = 'upload'" x-show="hasPermission('import.upload')" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'upload' ? 'bg-primary-dark text-white border-primary-dark' : ''">رفع ملف</button>
+            <button type="button" @click="tab = 'batches'; loadBatches()" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'batches' ? 'bg-primary-dark text-white border-primary-dark' : ''">الدفعات ونتائج التحقق</button>
+            <button type="button" @click="openCodes()" x-show="hasPermission('import.codes.manage')" class="px-4 py-2 rounded-lg border text-xs font-medium" :class="tab === 'codes' ? 'bg-primary-dark text-white border-primary-dark' : ''">جداول الرموز</button>
         </div>
 
         {{-- القوالب --}}
@@ -27,7 +27,7 @@
                         <h4 class="font-semibold text-sm" x-text="t.label"></h4>
                         <p class="text-xs text-slate-500" x-text="templateHelp[t.type]"></p>
                         <p class="text-xs text-slate-500">إصدار القالب: <span x-text="t.version"></span> — عدد الأعمدة: <span x-text="t.columns.length"></span></p>
-                        <a :href="templateUrl(t.type)" data-import-download class="inline-block px-4 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium">تنزيل القالب</a>
+                        <a :href="templateUrl(t.type)" data-import-download class="inline-block px-4 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium">تنزيل القالب</a>
                     </div>
                 </template>
             </div>
@@ -44,7 +44,7 @@
                     <input type="file" x-ref="importFile" accept=".xlsx,.csv" class="block text-xs"></label>
                 <label class="text-xs font-medium space-y-1"><span>أو اسم ملف من صندوق الملفات الكبيرة</span>
                     <input type="text" x-model="uploadForm.inbox_file" placeholder="مثال: students-2018.xlsx" class="px-3 py-2 rounded-lg border text-xs block w-64" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
-                <button type="button" @click="uploadFile()" :disabled="busy" data-import-upload class="px-5 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">رفع وفحص الملف</button>
+                <button type="button" @click="uploadFile()" :disabled="busy" data-import-upload class="px-5 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">رفع وفحص الملف</button>
             </div>
             <p class="text-xs text-slate-500">يُرفض الملف قبل أي معالجة إذا كان إصدار القالب أحدث من المدعوم أو ينقصه عمود مطلوب، ويذكر النظام اسم العمود.</p>
         </div>
@@ -92,7 +92,7 @@
                         </div>
 
                         <div>
-                            <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-[#14268d]" :style="'width:' + batchDetail.progress_percent + '%'"></div></div>
+                            <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-primary-dark" :style="'width:' + batchDetail.progress_percent + '%'"></div></div>
                             <p class="text-xs text-slate-500 mt-1">التقدم <span x-text="batchDetail.progress_percent"></span>% — المرحلة: <span x-text="batchDetail.phase_label || '—'"></span> — الوقت المتبقي: <span x-text="etaText(batchDetail.eta_seconds)"></span></p>
                         </div>
 
@@ -106,7 +106,7 @@
                         <div><a :href="originalUrl()" data-import-original class="inline-block px-4 py-2 rounded-lg border text-xs font-medium">تنزيل الملف الأصلي</a></div>
 
                         <div x-show="batchDetail.awaiting_run && !batchDetail.too_large_for_http" class="flex flex-wrap items-center gap-3">
-                            <button type="button" @click="runSlices()" :disabled="runningSlices || !hasPermission('import.execute')" data-import-run class="px-5 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">متابعة التحقق من الدفعة</button>
+                            <button type="button" @click="runSlices()" :disabled="runningSlices || !hasPermission('import.execute')" data-import-run class="px-5 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">متابعة التحقق من الدفعة</button>
                             <span x-show="runningSlices" class="text-xs font-medium text-slate-500">جارٍ التحقق، لا تغلق الصفحة...</span>
                         </div>
                         <div x-show="batchDetail.awaiting_run && batchDetail.too_large_for_http" class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs space-y-2">
@@ -167,7 +167,7 @@
                                     </template>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <select x-model="matchChoice[it.row_id].decision" class="px-2 py-1 rounded-lg border text-xs"><option value="">— القرار —</option><option value="link">ربط بالطالب المحدد</option><option value="create">إنشاء طالب جديد</option><option value="skip">تجاوز الصف</option></select>
-                                        <button type="button" @click="resolveMatch(it)" data-import-resolve class="px-3 py-1.5 rounded-lg bg-[#14268d] text-white text-xs font-medium">حفظ القرار</button>
+                                        <button type="button" @click="resolveMatch(it)" data-import-resolve class="px-3 py-1.5 rounded-lg bg-primary-dark text-white text-xs font-medium">حفظ القرار</button>
                                     </div>
                                 </div>
                             </template>
@@ -299,7 +299,7 @@
         <div x-show="tab === 'codes'" x-cloak data-import-panel="codes" class="space-y-4">
             <div class="flex flex-wrap gap-2">
                 <template x-for="key in mapOrder" :key="key">
-                    <button type="button" @click="pickCodeType(key)" class="px-3 py-1.5 rounded-lg border text-xs font-medium" :class="codeType === key ? 'bg-[#14268d] text-white border-[#14268d]' : ''" x-text="mapLabels[key]"></button>
+                    <button type="button" @click="pickCodeType(key)" class="px-3 py-1.5 rounded-lg border text-xs font-medium" :class="codeType === key ? 'bg-primary-dark text-white border-primary-dark' : ''" x-text="mapLabels[key]"></button>
                 </template>
             </div>
             <p x-show="codeType === 'year'" class="text-xs p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-medium">جدول الأعوام قيم مقترحة تحتاج مراجعة ضد محضر العميل: فجوة العام 2018-2019 وإزاحة السنوات الهجرية 1438-1440. عدّل السنة الهجرية والميلادية للسطر المعني قبل أول استيراد.</p>
@@ -365,7 +365,7 @@
                         <label class="text-xs font-medium space-y-1 block"><span>سبب التغيير (إلزامي، يُسجَّل في سجل التدقيق)</span>
                             <textarea x-model="codeForm.reason" rows="2" class="px-3 py-2 rounded-lg border text-xs block w-full" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea></label>
                         <div class="flex gap-2">
-                            <button type="button" @click="saveCode()" :disabled="busy" data-import-code-save class="px-5 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">حفظ</button>
+                            <button type="button" @click="saveCode()" :disabled="busy" data-import-code-save class="px-5 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">حفظ</button>
                             <button type="button" @click="codeForm = null; codeDetail = null" class="px-5 py-2 rounded-lg border text-xs font-medium">إلغاء</button>
                         </div>
                     </div>
@@ -399,7 +399,7 @@
                     </div>
                 </template>
                 <textarea x-model="bulkReason" rows="2" placeholder="سبب الربط (إلزامي)" class="px-3 py-2 rounded-lg border text-xs block w-full" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></textarea>
-                <button type="button" @click="submitBulk()" class="px-5 py-2 rounded-lg bg-[#14268d] text-white text-xs font-medium">حفظ الربط</button>
+                <button type="button" @click="submitBulk()" class="px-5 py-2 rounded-lg bg-primary-dark text-white text-xs font-medium">حفظ الربط</button>
             </div>
         </div>
     </div>

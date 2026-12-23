@@ -232,6 +232,9 @@ class AcademicSystemSeeder extends Seeder
         // «دخول قسم الدراسة والامتحانات»: the matrix row that decides who sees the department (idempotent; super_admin only).
         (require database_path('migrations/2027_02_16_000001_add_studies_department_access_permission.php'))->up();
 
+        // Feature 010: the 12 teachers.* permissions, the two staff roles and their default grants (idempotent).
+        (require database_path('migrations/2027_03_28_000002_add_teachers_affairs_permissions_and_roles.php'))->up();
+
         // 3. Branches
         $branchesData = [
             ['code' => '01', 'name' => 'فرع طرابلس المركزي', 'city' => 'طرابلس', 'address' => 'طريق الشط', 'phone' => '021-3344551', 'email' => 'tripoli@iiis.sch.ly'],

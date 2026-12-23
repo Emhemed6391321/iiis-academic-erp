@@ -6,13 +6,13 @@
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6"
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <div class="flex items-center gap-4">
-                            <div class="w-14 h-14 rounded-[16px] bg-gradient-to-br from-[#2b78a5] to-[#14268d] flex items-center justify-center text-white text-2xl shadow-lg shadow-blue-900/20">
+                            <div class="w-14 h-14 rounded-[16px] bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white text-2xl shadow-lg shadow-blue-900/20">
                                 🏛️
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="text-xl font-extrabold tracking-tight">الهيكل التنظيمي</h2>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">رسمي معتمد</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[0.6875rem] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">رسمي معتمد</span>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-1">مخطط الحوكمة الأكاديمية والقيادية، اللجان العلمية العليا، وشبكة الفروع والمقرات</p>
                             </div>
@@ -30,7 +30,7 @@
                     <div class="flex flex-col items-center">
                         <div class="w-full max-w-xl p-5 rounded-[16px] text-center border relative transition-all"
                              :class="darkMode ? 'bg-gradient-to-r from-amber-950/40 via-slate-900 to-amber-950/40 border-amber-600/40 shadow-lg shadow-amber-950/20' : 'bg-gradient-to-r from-amber-50 via-white to-amber-50 border-amber-300 shadow-sm'">
-                            <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-600 border border-amber-500/30">المرجعية الشرعية والسياسات العامة</span>
+                            <span class="px-3 py-1 rounded-full text-[0.625rem] font-extrabold uppercase bg-amber-500/20 text-amber-600 border border-amber-500/30">المرجعية الشرعية والسياسات العامة</span>
                             <h3 class="text-base font-extrabold mt-2 text-amber-500">المجلس الأعلى للإشراف والشؤون العلمية</h3>
                             <p class="text-xs text-slate-400 mt-1">نخبة من كبار العلماء والمتخصصين لاعتماد المناهج، الفتاوى الأكاديمية، واللوائح المنظمة</p>
                         </div>
@@ -40,9 +40,9 @@
                     <!-- Level 2: Director General Office -->
                     <div class="flex flex-col items-center">
                         <div class="w-full max-w-xl p-5 rounded-[16px] text-center border relative transition-all"
-                             :class="darkMode ? 'bg-gradient-to-r from-[#2b78a5]/30 to-[#14268d]/30 border-blue-500/40 shadow-xl shadow-blue-950/30' : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 shadow-sm'">
-                            <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-500/20 text-blue-600 border border-blue-500/30">القيادة التنفيذية المركزية</span>
-                            <h3 class="text-base font-extrabold mt-2 text-[#2b78a5]">مكتب المدير العام للمعهد التخصصي</h3>
+                             :class="darkMode ? 'bg-gradient-to-r from-primary/30 to-primary-dark/30 border-blue-500/40 shadow-xl shadow-blue-950/30' : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 shadow-sm'">
+                            <span class="px-3 py-1 rounded-full text-[0.625rem] font-extrabold uppercase bg-blue-500/20 text-blue-600 border border-blue-500/30">القيادة التنفيذية المركزية</span>
+                            <h3 class="text-base font-extrabold mt-2 text-primary">مكتب المدير العام للمعهد التخصصي</h3>
                             <p class="text-xs text-slate-400 mt-1">الإشراف التنفيذي العام وتنسيق الدوائر الرقابية والأكاديمية</p>
                         </div>
                         <div class="w-0.5 h-8 bg-slate-400/40 my-1"></div>
@@ -60,10 +60,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">🏢</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">إدارة شؤون الفروع والمقرات</h4>
+                                    <h4 class="text-xs font-bold text-primary">إدارة شؤون الفروع والمقرات</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">الإشراف الميداني على الفروع، عقود الإيجار، التقييم الميداني، وتذاكر الصيانة الدورية.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">الإشراف الميداني على الفروع، عقود الإيجار، التقييم الميداني، وتذاكر الصيانة الدورية.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>الفروع والمقرات</span>
                                 </div>
                             </div>
@@ -73,10 +73,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">🎓</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">إدارة شؤون الطلاب</h4>
+                                    <h4 class="text-xs font-bold text-primary">إدارة شؤون الطلاب</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">القبول والتسجيل، ملفات الطلاب الشاملة، سجلات الحضور، ومعالجة طلبات الأعذار الطبية.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">القبول والتسجيل، ملفات الطلاب الشاملة، سجلات الحضور، ومعالجة طلبات الأعذار الطبية.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>الشعب الدراسية والطلاب</span>
                                 </div>
                             </div>
@@ -86,10 +86,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">⚖️</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">الكنترول والامتحانات المركزية</h4>
+                                    <h4 class="text-xs font-bold text-primary">الكنترول والامتحانات المركزية</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">إدارة النوافذ الزمنية، رصد الدرجات، القفل التلقائي، اعتماد النتائج، والتحقق الجنائي.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">إدارة النوافذ الزمنية، رصد الدرجات، القفل التلقائي، اعتماد النتائج، والتحقق الجنائي.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>لائحة وزارة الأوقاف</span>
                                     <span class="font-bold text-amber-500">كنترول صارم</span>
                                 </div>
@@ -100,10 +100,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">💼</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">الشؤون الإدارية والمالية</h4>
+                                    <h4 class="text-xs font-bold text-primary">الشؤون الإدارية والمالية</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">الميزانية التشغيلية، المكافآت، عقود الإيجار السنوية، والكوادر الإدارية والأكاديمية.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">الميزانية التشغيلية، المكافآت، عقود الإيجار السنوية، والكوادر الإدارية والأكاديمية.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>الكوادر والميزانية</span>
                                 </div>
                             </div>
@@ -113,10 +113,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">📜</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">التوثيق والأرشيف الرقمي</h4>
+                                    <h4 class="text-xs font-bold text-primary">التوثيق والأرشيف الرقمي</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">إصدار الشهادات والمصدقات المؤمنة بختم QR المشفر، ومنع التزوير الأكاديمي.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">إصدار الشهادات والمصدقات المؤمنة بختم QR المشفر، ومنع التزوير الأكاديمي.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>تشفير SHA-256</span>
                                     <span class="font-bold text-blue-500">حماية تامة</span>
                                 </div>
@@ -127,10 +127,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">💻</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">تقنية المعلومات والبنية التحتية</h4>
+                                    <h4 class="text-xs font-bold text-primary">تقنية المعلومات والبنية التحتية</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">إدارة البوابة السحابية الموحدة، الخوادم، مصفوفة الصلاحيات، واستمرارية العمل.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">إدارة البوابة السحابية الموحدة، الخوادم، مصفوفة الصلاحيات، واستمرارية العمل.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>المنظومة والخوادم</span>
                                 </div>
                             </div>
@@ -140,10 +140,10 @@
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-400'">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xl">🛡️</span>
-                                    <h4 class="text-xs font-bold text-[#2b78a5]">مكتب الرقابة والتدقيق الجنائي الداخلي</h4>
+                                    <h4 class="text-xs font-bold text-primary">مكتب الرقابة والتدقيق الجنائي الداخلي</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400">تتبع سجلات العمليات اللحظية (Audit Trail)، التفتيش المالي والإداري على الفروع، وضمان الالتزام بالمعايير الرسمية للدولة الليبية.</p>
-                                <div class="mt-3 pt-2 border-t text-[10px] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                                <p class="text-[0.6875rem] text-slate-400">تتبع سجلات العمليات اللحظية (Audit Trail)، التفتيش المالي والإداري على الفروع، وضمان الالتزام بالمعايير الرسمية للدولة الليبية.</p>
+                                <div class="mt-3 pt-2 border-t text-[0.625rem] text-slate-400 flex justify-between" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>سجل غير قابل للتعديل (Immutable)</span>
                                     <span class="font-bold text-emerald-500">نزاهة رقمية</span>
                                 </div>

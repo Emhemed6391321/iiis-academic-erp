@@ -40,7 +40,7 @@
                     <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b"
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <div class="flex items-center space-x-4 space-x-reverse">
-                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 via-blue-600 to-[#14268d] flex items-center justify-center text-white shadow-lg shadow-sky-900/30 flex-shrink-0">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 via-blue-600 to-primary-dark flex items-center justify-center text-white shadow-lg shadow-sky-900/30 flex-shrink-0">
                                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                                 </svg>
@@ -66,7 +66,7 @@
                                  :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800 shadow-sm'">
                                 <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
                                 <div class="text-right">
-                                    <div class="text-[10px] text-slate-400 font-bold">الإصدار المعتمد</div>
+                                    <div class="text-[0.625rem] text-slate-400 font-bold">الإصدار المعتمد</div>
                                     <div class="text-xs font-black font-mono text-emerald-600 dark:text-emerald-400" x-text="'v' + changelogStats.latest_version + ' Live'">v2.4.1 Live</div>
                                 </div>
                             </div>
@@ -77,7 +77,7 @@
                                     —
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-[10px] text-slate-400 font-bold">إجمالي الإصدارات</div>
+                                    <div class="text-[0.625rem] text-slate-400 font-bold">إجمالي الإصدارات</div>
                                     <div class="text-xs font-black" x-text="changelogStats.features + ' ميزة، ' + changelogStats.fixes + ' إصلاح'">جاهزية تشغيلية كاملة</div>
                                 </div>
                             </div>
@@ -109,7 +109,7 @@
                                 <button @click="activeUpdateTag = 'all'"
                                         class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all border whitespace-nowrap"
                                         :class="activeUpdateTag === 'all' 
-                                            ? 'bg-[#2b78a5] text-white border-[#2b78a5] shadow-sm' 
+                                            ? 'bg-primary text-white border-primary shadow-sm' 
                                             : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-700')">
                                     الكل
                                 </button>
@@ -199,7 +199,7 @@
                                               x-text="rel.type === 'feature' ? '✨ ميزة جديدة' : rel.type === 'fix' ? '🐛 إصلاح' : rel.type === 'security' ? '🔒 أمان' : rel.type === 'performance' ? '⚡ أداء' : rel.type === 'ui' ? '🎨 واجهة' : '⚠️ تغيير جذري'">
                                         </span>
                                         <!-- Impact Badge -->
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold border"
                                               :class="{
                                                 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700': rel.impact === 'low',
                                                 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800': rel.impact === 'medium',
@@ -216,7 +216,7 @@
                                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium" x-text="rel.description"></p>
 
                                 <!-- Footer: author, commit, modules -->
-                                <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-400 pt-1 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                                <div class="flex flex-wrap items-center gap-3 text-[0.625rem] text-slate-400 pt-1 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                     <span class="flex items-center gap-1" x-show="rel.author">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                                         <span x-text="rel.author"></span>

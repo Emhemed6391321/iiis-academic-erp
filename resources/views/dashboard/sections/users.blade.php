@@ -7,12 +7,12 @@
                     <!-- الهيدر الرئيسي مع زر الإضافة والتحديث -->
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-[16px] bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center shadow-lg shadow-[#2b78a5]/25 flex-shrink-0">
+                            <div class="w-12 h-12 rounded-[16px] bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center shadow-lg shadow-primary/25 flex-shrink-0">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-[#14268d]/10 text-[#14268d] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                    <span class="px-2.5 py-0.5 rounded-[6px] text-[0.625rem] font-black bg-primary-dark/10 text-primary-dark dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                                         إدارة الهويات والصلاحيات المتقدمة IAM
                                     </span>
                                 </div>
@@ -29,7 +29,7 @@
                                 <span>تحديث</span>
                             </button>
                             <button type="button" @click="openCreateUserModal()" 
-                                    class="px-4 py-2.5 rounded-[12px] text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-md shadow-[#2b78a5]/25 transition-all flex items-center gap-2">
+                                    class="px-4 py-2.5 rounded-[12px] text-xs font-black bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white shadow-md shadow-primary/25 transition-all flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
                                 <span>إضافة حساب مستخدم جديد</span>
                             </button>
@@ -41,10 +41,10 @@
                         <div class="p-4 rounded-[18px] border flex items-center justify-between transition-all"
                              :class="darkMode ? 'bg-slate-800/50 border-slate-800' : 'bg-[#f8fafc] border-[#e8ebf2]'">
                             <div>
-                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">إجمالي الحسابات المسجلة</span>
+                                <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400 block">إجمالي الحسابات المسجلة</span>
                                 <span class="text-xl font-black text-slate-900 dark:text-slate-100 font-mono mt-1 block" x-text="usersStats.total_users || usersList.length"></span>
                             </div>
-                            <div class="w-10 h-10 rounded-[12px] bg-blue-500/10 text-[#2b78a5] dark:text-sky-400 flex items-center justify-center font-black">
+                            <div class="w-10 h-10 rounded-[12px] bg-blue-500/10 text-primary dark:text-sky-400 flex items-center justify-center font-black">
                                 👥
                             </div>
                         </div>
@@ -52,7 +52,7 @@
                         <div class="p-4 rounded-[18px] border flex items-center justify-between transition-all"
                              :class="darkMode ? 'bg-slate-800/50 border-slate-800' : 'bg-[#f8fafc] border-[#e8ebf2]'">
                             <div>
-                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">حسابات نشطة وفعالة</span>
+                                <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400 block">حسابات نشطة وفعالة</span>
                                 <span class="text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-1 block" x-text="usersStats.active_users || usersList.filter(u => u.is_active).length"></span>
                             </div>
                             <div class="w-10 h-10 rounded-[12px] bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-black">
@@ -63,7 +63,7 @@
                         <div class="p-4 rounded-[18px] border flex items-center justify-between transition-all"
                              :class="darkMode ? 'bg-slate-800/50 border-slate-800' : 'bg-[#f8fafc] border-[#e8ebf2]'">
                             <div>
-                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">حسابات موقوفة / معطلة</span>
+                                <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400 block">حسابات موقوفة / معطلة</span>
                                 <span class="text-xl font-black text-rose-600 dark:text-rose-400 font-mono mt-1 block" x-text="usersStats.inactive_users || usersList.filter(u => !u.is_active).length"></span>
                             </div>
                             <div class="w-10 h-10 rounded-[12px] bg-rose-500/10 text-rose-600 flex items-center justify-center font-black">
@@ -139,7 +139,7 @@
                                     <tr>
                                         <td colspan="6" class="p-12 text-center text-slate-400">
                                             <div class="flex flex-col items-center justify-center gap-2">
-                                                <svg class="w-8 h-8 animate-spin text-[#2b78a5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                                <svg class="w-8 h-8 animate-spin text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                                 <span class="font-bold">جارٍ تحميل حسابات المستخدمين...</span>
                                             </div>
                                         </td>
@@ -161,16 +161,16 @@
 
                                 <!-- صفوف المستخدمين -->
                                 <template x-for="u in usersList" :key="u.id">
-                                    <tr class="hover:bg-[#2b78a5]/5 transition-colors">
+                                    <tr class="hover:bg-primary/5 transition-colors">
                                         <!-- المستخدم والأفاتار -->
                                         <td class="p-4">
                                             <div class="flex items-center gap-3">
-                                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center font-bold text-xs shadow-sm flex-shrink-0"
+                                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center font-bold text-xs shadow-sm flex-shrink-0"
                                                      x-text="u.name ? u.name.charAt(0).toUpperCase() : 'U'">
                                                 </div>
                                                 <div>
                                                     <span class="font-black text-slate-800 dark:text-slate-100 block text-xs" x-text="u.name"></span>
-                                                    <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                                                    <div class="flex items-center gap-2 mt-0.5 text-[0.625rem] text-slate-400">
                                                         <span x-show="u.phone" class="font-mono" x-text="u.phone"></span>
                                                         <span x-show="u.phone && u.national_id">•</span>
                                                         <span x-show="u.national_id" class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded" x-text="'الرقم الوطني: ' + u.national_id"></span>
@@ -185,12 +185,12 @@
                                         <!-- الدور الوظيفي والتسكين -->
                                         <td class="p-4">
                                             <div class="space-y-1">
-                                                <span class="inline-block px-2.5 py-1 rounded-[8px] text-[10px] font-black border"
-                                                      :class="(u.role && u.role.name === 'super_admin') ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/30' : 'bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-300 border-[#2b78a5]/20'"
+                                                <span class="inline-block px-2.5 py-1 rounded-[8px] text-[0.625rem] font-black border"
+                                                      :class="(u.role && u.role.name === 'super_admin') ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/30' : 'bg-primary/10 text-primary dark:text-sky-300 border-primary/20'"
                                                       x-text="u.role ? (u.role.display_name || u.role.name) : 'مستخدم'"></span>
                                                 
                                                 <template x-if="u.current_placement && u.current_placement.job_position">
-                                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
+                                                    <div class="text-[0.625rem] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
                                                         <span>💼</span>
                                                         <span x-text="u.current_placement.job_position.title"></span>
                                                     </div>
@@ -200,7 +200,7 @@
 
                                         <!-- الفرع -->
                                         <td class="p-4">
-                                            <span class="px-2.5 py-1 rounded-[8px] text-[10px] font-bold border"
+                                            <span class="px-2.5 py-1 rounded-[8px] text-[0.625rem] font-bold border"
                                                   :class="u.branch ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'"
                                                   x-text="u.branch ? u.branch.name : 'الإدارة العامة (مركزي)'"></span>
                                         </td>
@@ -208,7 +208,7 @@
                                         <!-- حالة الحساب -->
                                         <td class="p-4 text-center">
                                             <button type="button" @click="toggleUserStatus(u)"
-                                                    class="px-2.5 py-1 rounded-[8px] text-[10px] font-black border transition-all inline-flex items-center gap-1 cursor-pointer hover:scale-105"
+                                                    class="px-2.5 py-1 rounded-[8px] text-[0.625rem] font-black border transition-all inline-flex items-center gap-1 cursor-pointer hover:scale-105"
                                                     :class="u.is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-rose-500/10 hover:text-rose-600 hover:border-rose-500/30' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30'"
                                                     :title="u.is_active ? 'اضغط لتعطيل الحساب' : 'اضغط لتفعيل الحساب'">
                                                 <span class="w-1.5 h-1.5 rounded-full" :class="u.is_active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
@@ -270,9 +270,9 @@
                      @click.away="showUserModal = false">
                     
                     <!-- ترويسة المودال -->
-                    <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-l from-[#2b78a5]/10 via-white to-transparent dark:from-slate-800/50 dark:via-slate-900 dark:to-slate-900">
+                    <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-l from-primary/10 via-white to-transparent dark:from-slate-800/50 dark:via-slate-900 dark:to-slate-900">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center shadow-md">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center shadow-md">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                             </div>
                             <div>
@@ -370,7 +370,7 @@
                             <!-- الشعب: تحددها الإدارة العامة فقط -->
                             <div class="sm:col-span-2" x-show="userScope === 'HQ' && usersSectionsList.length" x-cloak>
                                 <label class="block font-black text-slate-700 dark:text-slate-300 mb-1.5">الشعب</label>
-                                <p class="text-[10px] text-slate-500 mb-1.5">بدون اختيار يرى المستخدم كل طلاب الفرع.</p>
+                                <p class="text-[0.625rem] text-slate-500 mb-1.5">بدون اختيار يرى المستخدم كل طلاب الفرع.</p>
                                 <div class="flex flex-wrap gap-3">
                                     <template x-for="d in usersSectionsList" :key="d.id">
                                         <label class="flex items-center gap-1.5 cursor-pointer">
@@ -389,7 +389,7 @@
                                 <input type="checkbox" x-model="userForm.is_active" class="w-4 h-4 rounded text-emerald-600 focus:ring-0">
                                 <div>
                                     <span class="font-bold block text-slate-800 dark:text-slate-200">الحساب مفعل ونشط (Active)</span>
-                                    <span class="text-[10px] text-slate-500">عند إلغاء التحديد يتم حظر المستخدم فوراً من تسجيل الدخول للنظام</span>
+                                    <span class="text-[0.625rem] text-slate-500">عند إلغاء التحديد يتم حظر المستخدم فوراً من تسجيل الدخول للنظام</span>
                                 </div>
                             </label>
                         </div>
@@ -398,7 +398,7 @@
                         <div class="flex items-center justify-end gap-2.5 pt-4 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                             <button type="button" @click="showUserModal = false" class="px-4 py-2 rounded-xl border font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">إلغاء</button>
                             <button type="submit" :disabled="userFormSubmitting" 
-                                    class="px-6 py-2 rounded-xl font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md hover:brightness-110 transition-all flex items-center gap-2">
+                                    class="px-6 py-2 rounded-xl font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition-all flex items-center gap-2">
                                 <span x-show="userFormSubmitting" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                 <span x-text="userModalMode === 'create' ? 'حفظ وإنشاء الحساب' : 'تحديث بيانات الحساب'"></span>
                             </button>
@@ -425,7 +425,7 @@
                             </div>
                             <div>
                                 <h3 class="font-black text-sm text-slate-900 dark:text-white">إعادة تعيين كلمة المرور</h3>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="resetPasswordTarget ? resetPasswordTarget.name + ' (' + resetPasswordTarget.email + ')' : ''"></p>
+                                <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="resetPasswordTarget ? resetPasswordTarget.name + ' (' + resetPasswordTarget.email + ')' : ''"></p>
                             </div>
                         </div>
                         <button type="button" @click="showResetPasswordModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors">✕</button>
@@ -436,7 +436,7 @@
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
                                 <label class="block font-black text-slate-700 dark:text-slate-300">كلمة المرور الجديدة *</label>
-                                <button type="button" @click="generateRandomPassword()" class="text-[11px] font-bold text-[#2b78a5] dark:text-sky-400 hover:underline flex items-center gap-1">
+                                <button type="button" @click="generateRandomPassword()" class="text-[0.6875rem] font-bold text-primary dark:text-sky-400 hover:underline flex items-center gap-1">
                                     <span>🎲 توليد كلمة مرور قوية</span>
                                 </button>
                             </div>
@@ -452,7 +452,7 @@
                                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900'">
                         </div>
 
-                        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 font-bold">
+                        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[0.6875rem] text-amber-700 dark:text-amber-300 font-bold">
                             ⚠️ سيتم اعتماد كلمة المرور فوراً ويُطلب من المستخدم تسجيل الدخول بها مجدداً.
                         </div>
 
@@ -486,7 +486,7 @@
                             </div>
                             <div>
                                 <h3 class="font-black text-sm text-slate-900 dark:text-white">الصلاحيات المخصصة والاستثناءات للمستخدم</h3>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="userPermissionsTarget ? userPermissionsTarget.name + ' (' + userPermissionsTarget.email + ')' : ''"></p>
+                                <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="userPermissionsTarget ? userPermissionsTarget.name + ' (' + userPermissionsTarget.email + ')' : ''"></p>
                             </div>
                         </div>
                         <button type="button" @click="showUserPermissionsModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors">✕</button>
@@ -496,8 +496,8 @@
                         
                         <!-- إرشادات الاستثناءات -->
                         <div class="p-3.5 rounded-xl border bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">دليل خيارات التخصيص:</span>
-                            <div class="flex items-center gap-3 text-[10px] font-bold">
+                            <span class="text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300">دليل خيارات التخصيص:</span>
+                            <div class="flex items-center gap-3 text-[0.625rem] font-bold">
                                 <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">🟢 منح استثنائي</span>
                                 <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 border border-rose-500/20">🔴 حظر استثنائي</span>
                                 <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">⚪ موروث من الدور</span>
@@ -509,14 +509,14 @@
                             <div class="border rounded-2xl overflow-hidden" :class="darkMode ? 'border-slate-800 bg-slate-900/50' : 'border-slate-200 bg-white'">
                                 <div class="p-3 bg-slate-100/70 dark:bg-slate-800/80 font-black text-xs text-slate-800 dark:text-slate-200 flex items-center justify-between">
                                     <span x-text="modName"></span>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700" x-text="perms.length + ' صلاحية'"></span>
+                                    <span class="text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700" x-text="perms.length + ' صلاحية'"></span>
                                 </div>
                                 <div class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-100'">
                                     <template x-for="p in perms" :key="p.id">
                                         <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                                             <div>
                                                 <span class="font-bold text-slate-800 dark:text-slate-200 block" x-text="p.display_name || p.code"></span>
-                                                <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                                                <div class="flex items-center gap-2 mt-0.5 text-[0.625rem] text-slate-400">
                                                     <span class="font-mono" x-text="p.code"></span>
                                                     <span>•</span>
                                                     <span x-text="p.is_inherited ? 'ممنوحة مسبقاً في الدور' : 'غير ممنوحة في الدور'"></span>
@@ -525,17 +525,17 @@
 
                                             <div class="inline-flex rounded-lg border p-1" :class="darkMode ? 'bg-slate-950 border-slate-700' : 'bg-slate-100 border-slate-200'">
                                                 <button type="button" @click="userPermissionsOverrides[p.id] = 'none'"
-                                                        class="px-2.5 py-1 rounded text-[10px] font-bold transition-all"
+                                                        class="px-2.5 py-1 rounded text-[0.625rem] font-bold transition-all"
                                                         :class="(!userPermissionsOverrides[p.id] || userPermissionsOverrides[p.id] === 'none') ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-700'">
                                                     ⚪ موروث
                                                 </button>
                                                 <button type="button" @click="userPermissionsOverrides[p.id] = 'granted'"
-                                                        class="px-2.5 py-1 rounded text-[10px] font-bold transition-all"
+                                                        class="px-2.5 py-1 rounded text-[0.625rem] font-bold transition-all"
                                                         :class="userPermissionsOverrides[p.id] === 'granted' ? 'bg-emerald-600 text-white shadow-xs' : 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800'">
                                                     🟢 منح
                                                 </button>
                                                 <button type="button" @click="userPermissionsOverrides[p.id] = 'revoked'"
-                                                        class="px-2.5 py-1 rounded text-[10px] font-bold transition-all"
+                                                        class="px-2.5 py-1 rounded text-[0.625rem] font-bold transition-all"
                                                         :class="userPermissionsOverrides[p.id] === 'revoked' ? 'bg-rose-600 text-white shadow-xs' : 'text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800'">
                                                     🔴 حظر
                                                 </button>

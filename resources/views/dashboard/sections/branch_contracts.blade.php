@@ -9,13 +9,13 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5"
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-[18px] bg-gradient-to-tr from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center text-xl font-bold shadow-lg shadow-blue-900/20">
+                            <div class="w-12 h-12 rounded-[18px] bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center text-xl font-bold shadow-lg shadow-blue-900/20">
                                 📑
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="text-xl font-black text-slate-900 dark:text-white">عقود وإيجارات مقرات الفروع</h2>
-                                    <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span class="text-[0.625rem] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         سجل العقود والأصول
                                     </span>
                                 </div>
@@ -30,7 +30,7 @@
                             <!-- Add Contract Button -->
                             <button x-show="hasPermission('branches.manage')" @click="openNewContractModal()" 
                                     type="button"
-                                    class="px-4 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 shadow-md shadow-blue-900/20 flex items-center gap-2 transition-all cursor-pointer">
+                                    class="px-4 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 shadow-md shadow-blue-900/20 flex items-center gap-2 transition-all cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                 <span>تسجيل عقد / مقر جديد</span>
                             </button>
@@ -67,7 +67,7 @@
                                  x-text="(contractsKpis.total_properties || branchContractsList.length || 0) + ' مقراً'">
                                 0 مقراً
                             </div>
-                            <div class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/50 dark:border-slate-700/50 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            <div class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/50 dark:border-slate-700/50 text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400">
                                 <span class="text-emerald-600 dark:text-emerald-400" x-text="(contractsKpis.owned_properties || 0) + ' وقفي'"></span>
                                 <span>•</span>
                                 <span class="text-blue-600 dark:text-blue-400" x-text="(contractsKpis.rented_properties || 0) + ' مستأجر'"></span>
@@ -84,7 +84,7 @@
                                  x-text="Number(contractsKpis.total_annual_rent || 0).toLocaleString() + ' د.ل'">
                                 0 د.ل
                             </div>
-                            <div class="mt-2 pt-2 border-t border-indigo-500/10 text-[11px] text-indigo-600/80 dark:text-indigo-400/80 font-medium"
+                            <div class="mt-2 pt-2 border-t border-indigo-500/10 text-[0.6875rem] text-indigo-600/80 dark:text-indigo-400/80 font-medium"
                                  x-text="'المعدل الشهري: ' + Number(Math.round((contractsKpis.total_annual_rent || 0) / 12)).toLocaleString() + ' د.ل'">
                                 المعدل الشهري: 0 د.ل
                             </div>
@@ -100,9 +100,9 @@
                                  x-text="Number(contractsKpis.total_paid_value || 0).toLocaleString() + ' د.ل'">
                                 0 د.ل
                             </div>
-                            <div class="mt-2 pt-2 border-t border-emerald-500/10 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between font-mono">
+                            <div class="mt-2 pt-2 border-t border-emerald-500/10 text-[0.6875rem] text-slate-500 dark:text-slate-400 flex items-center justify-between font-mono">
                                 <span>المتبقي: <strong class="text-rose-500" x-text="Number(contractsKpis.total_remaining || 0).toLocaleString() + ' د.ل'"></strong></span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-bold" x-text="(contractsKpis.compliance_rate || 0) + '% سداد'"></span>
+                                <span class="text-[0.625rem] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-bold" x-text="(contractsKpis.compliance_rate || 0) + '% سداد'"></span>
                             </div>
                         </div>
 
@@ -124,7 +124,7 @@
                                  x-text="(contractsKpis.active_contracts || 0) + ' عقداً سارياً'">
                                 0 عقداً سارياً
                             </div>
-                            <div class="mt-2 pt-2 border-t text-[11px] font-semibold"
+                            <div class="mt-2 pt-2 border-t text-[0.6875rem] font-semibold"
                                  :class="(contractsKpis.expiring_contracts || 0) > 0 ? 'border-amber-500/10 text-amber-600 dark:text-amber-400' : 'border-slate-200/50 dark:border-slate-700/50 text-emerald-600 dark:text-emerald-400'"
                                  x-text="(contractsKpis.expiring_contracts || 0) > 0 ? (contractsKpis.expiring_contracts + ' عقود توشك على الانتهاء') : 'كافة العقود موثقة وسارية'">
                                 كافة العقود موثقة وسارية
@@ -154,10 +154,10 @@
                             <button @click="contractFilterType = 'all'" 
                                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
                                     :class="contractFilterType === 'all' 
-                                        ? 'bg-[#2b78a5] text-white shadow-sm' 
+                                        ? 'bg-primary text-white shadow-sm' 
                                         : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
                                 <span>كافة المقرات والعقود</span>
-                                <span class="text-[10px] mr-1 px-1.5 py-0.5 rounded-full"
+                                <span class="text-[0.625rem] mr-1 px-1.5 py-0.5 rounded-full"
                                       :class="contractFilterType === 'all' ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'"
                                       x-text="branchContractsList.length"></span>
                             </button>
@@ -168,7 +168,7 @@
                                         ? 'bg-blue-600 text-white shadow-sm' 
                                         : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
                                 <span>مقرات مستأجرة</span>
-                                <span class="text-[10px] mr-1 px-1.5 py-0.5 rounded-full"
+                                <span class="text-[0.625rem] mr-1 px-1.5 py-0.5 rounded-full"
                                       :class="contractFilterType === 'rented' ? 'bg-white/20' : 'bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-300'"
                                       x-text="branchContractsList.filter(c => c.annual_rent > 0).length"></span>
                             </button>
@@ -179,7 +179,7 @@
                                         ? 'bg-emerald-600 text-white shadow-sm' 
                                         : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
                                 <span>أصول وقفية مملوكة</span>
-                                <span class="text-[10px] mr-1 px-1.5 py-0.5 rounded-full"
+                                <span class="text-[0.625rem] mr-1 px-1.5 py-0.5 rounded-full"
                                       :class="contractFilterType === 'owned' ? 'bg-white/20' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300'"
                                       x-text="branchContractsList.filter(c => !c.annual_rent || c.annual_rent == 0).length"></span>
                             </button>
@@ -190,7 +190,7 @@
                                         ? 'bg-amber-600 text-white shadow-sm' 
                                         : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
                                 <span>توشك على الانتهاء</span>
-                                <span class="text-[10px] mr-1 px-1.5 py-0.5 rounded-full"
+                                <span class="text-[0.625rem] mr-1 px-1.5 py-0.5 rounded-full"
                                       :class="contractFilterType === 'expiring' ? 'bg-white/20' : 'bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-300'"
                                       x-text="branchContractsList.filter(c => c.status === 'near_expiry').length"></span>
                             </button>
@@ -221,13 +221,13 @@
                                         <!-- Contract Number & Type -->
                                         <td class="p-3.5">
                                             <div class="font-mono font-bold text-slate-900 dark:text-white" x-text="c.contract_number"></div>
-                                            <div class="text-[10px] text-slate-400 font-mono" x-text="c.internal_number || c.contract_type"></div>
+                                            <div class="text-[0.625rem] text-slate-400 font-mono" x-text="c.internal_number || c.contract_type"></div>
                                         </td>
 
                                         <!-- Branch Name & City -->
                                         <td class="p-3.5">
                                             <div class="font-extrabold text-slate-900 dark:text-white" x-text="c.branch ? c.branch.name : 'فرع المعهد'"></div>
-                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                                            <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                                                 <span>📍</span>
                                                 <span x-text="c.branch ? c.branch.city : 'ليبيا'"></span>
                                                 <span class="text-slate-300 dark:text-slate-600">•</span>
@@ -237,7 +237,7 @@
 
                                         <!-- Ownership Type -->
                                         <td class="p-3.5">
-                                            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold inline-flex items-center gap-1"
+                                            <span class="px-2.5 py-1 rounded-full text-[0.65625rem] font-bold inline-flex items-center gap-1"
                                                   :class="c.annual_rent > 0 
                                                     ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20' 
                                                     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'">
@@ -250,7 +250,7 @@
                                         <td class="p-3.5">
                                             <div class="font-semibold text-slate-800 dark:text-slate-200" x-text="c.landlord_name"></div>
                                             <template x-if="c.contractor_phone">
-                                                <div class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-1" dir="ltr">
+                                                <div class="text-[0.625rem] font-mono text-slate-400 mt-0.5 flex items-center gap-1" dir="ltr">
                                                     <span>📞</span>
                                                     <span x-text="c.contractor_phone"></span>
                                                 </div>
@@ -260,13 +260,13 @@
                                         <!-- Specifications (Area & Halls) -->
                                         <td class="p-3.5">
                                             <template x-if="c.property">
-                                                <div class="text-[11px] text-slate-600 dark:text-slate-400">
+                                                <div class="text-[0.6875rem] text-slate-600 dark:text-slate-400">
                                                     <span class="font-bold text-slate-800 dark:text-slate-200" x-text="c.property.area_sqm + ' م²'"></span>
-                                                    <div class="text-[10px] text-slate-400" x-text="c.property.halls_count + ' قاعات • ' + c.property.floors_count + ' طوابق'"></div>
+                                                    <div class="text-[0.625rem] text-slate-400" x-text="c.property.halls_count + ' قاعات • ' + c.property.floors_count + ' طوابق'"></div>
                                                 </div>
                                             </template>
                                             <template x-if="!c.property">
-                                                <span class="text-slate-400 text-[11px]">—</span>
+                                                <span class="text-slate-400 text-[0.6875rem]">—</span>
                                             </template>
                                         </td>
 
@@ -276,14 +276,14 @@
                                                 <div>
                                                     <div class="font-mono font-extrabold text-indigo-600 dark:text-indigo-400 text-xs" 
                                                          x-text="Number(c.annual_rent).toLocaleString() + ' د.ل / سنة'"></div>
-                                                    <div class="text-[10px] font-mono text-slate-400" 
+                                                    <div class="text-[0.625rem] font-mono text-slate-400" 
                                                          x-text="'(' + Number(c.monthly_rent).toLocaleString() + ' د.ل شهرياً)'"></div>
                                                 </div>
                                             </template>
                                             <template x-if="!c.annual_rent || c.annual_rent == 0">
                                                 <div>
-                                                    <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">أصل وقفي</span>
-                                                    <div class="text-[10px] text-slate-400">(إيجار 0 د.ل)</div>
+                                                    <span class="text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400">أصل وقفي</span>
+                                                    <div class="text-[0.625rem] text-slate-400">(إيجار 0 د.ل)</div>
                                                 </div>
                                             </template>
                                         </td>
@@ -295,41 +295,41 @@
                                                     <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400" 
                                                          x-text="'مسدد: ' + Number(c.paid_value).toLocaleString() + ' د.ل'"></div>
                                                     <template x-if="c.remaining_value > 0">
-                                                        <div class="text-[10px] font-mono text-rose-500 font-semibold" 
+                                                        <div class="text-[0.625rem] font-mono text-rose-500 font-semibold" 
                                                              x-text="'متبقي: ' + Number(c.remaining_value).toLocaleString() + ' د.ل'"></div>
                                                     </template>
                                                     <template x-if="c.remaining_value == 0">
-                                                        <div class="text-[10px] text-emerald-600 font-bold">مسدد بالكامل 100%</div>
+                                                        <div class="text-[0.625rem] text-emerald-600 font-bold">مسدد بالكامل 100%</div>
                                                     </template>
                                                 </div>
                                             </template>
                                             <template x-if="!c.total_value || c.total_value == 0">
-                                                <span class="text-[11px] text-slate-400">مخصص بالكامل</span>
+                                                <span class="text-[0.6875rem] text-slate-400">مخصص بالكامل</span>
                                             </template>
                                         </td>
 
                                         <!-- Start and End Dates -->
-                                        <td class="p-3.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-500 dark:text-slate-400">
                                             <div x-text="c.start_date || '—'"></div>
-                                            <div class="text-[10px] text-slate-400" x-text="'حتى ' + (c.end_date || '—')"></div>
+                                            <div class="text-[0.625rem] text-slate-400" x-text="'حتى ' + (c.end_date || '—')"></div>
                                         </td>
 
                                         <!-- Contract Status Badge -->
                                         <td class="p-3.5">
                                             <template x-if="c.status === 'near_expiry'">
-                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1 w-max">
+                                                <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1 w-max">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                                     <span>يوشك على الانتهاء</span>
                                                 </span>
                                             </template>
                                             <template x-if="c.status === 'ACTIVE' || c.status === 'active'">
-                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 w-max">
+                                                <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 w-max">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                     <span>ساري ونشط</span>
                                                 </span>
                                             </template>
                                             <template x-if="c.status !== 'near_expiry' && c.status !== 'ACTIVE' && c.status !== 'active'">
-                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20" x-text="c.status_label || 'معتمد'"></span>
+                                                <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-extrabold bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20" x-text="c.status_label || 'معتمد'"></span>
                                             </template>
                                         </td>
 
@@ -376,7 +376,7 @@
                                             <div x-show="branchContractsList.length === 0" class="pt-2">
                                                 <button x-show="hasPermission('branches.manage')" @click="openNewContractModal()"
                                                         type="button"
-                                                        class="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 shadow-md shadow-blue-900/20 inline-flex items-center gap-2 cursor-pointer transition-all">
+                                                        class="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 shadow-md shadow-blue-900/20 inline-flex items-center gap-2 cursor-pointer transition-all">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                                     <span>تسجيل أول عقد أو مقر تعليمي</span>
                                                 </button>
@@ -423,17 +423,17 @@
                             <!-- Financial Highlights Grid -->
                             <div class="grid grid-cols-3 gap-3">
                                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
-                                    <span class="text-[10px] text-slate-400 font-bold block">القيمة الإيجارية السنوية</span>
+                                    <span class="text-[0.625rem] text-slate-400 font-bold block">القيمة الإيجارية السنوية</span>
                                     <span class="text-base font-black text-indigo-600 dark:text-indigo-400 font-mono mt-1 block"
                                           x-text="selectedContractDetails.annual_rent > 0 ? (Number(selectedContractDetails.annual_rent).toLocaleString() + ' د.ل') : 'أصل وقفي (0 د.ل)'"></span>
                                 </div>
                                 <div class="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-                                    <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">المسدد فعلياً</span>
+                                    <span class="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-bold block">المسدد فعلياً</span>
                                     <span class="text-base font-black text-emerald-600 dark:text-emerald-400 font-mono mt-1 block"
                                           x-text="Number(selectedContractDetails.paid_value || 0).toLocaleString() + ' د.ل'"></span>
                                 </div>
                                 <div class="p-3.5 rounded-xl bg-rose-500/5 border border-rose-500/20">
-                                    <span class="text-[10px] text-rose-500 font-bold block">المتبقي قيد الاستحقاق</span>
+                                    <span class="text-[0.625rem] text-rose-500 font-bold block">المتبقي قيد الاستحقاق</span>
                                     <span class="text-base font-black text-rose-500 font-mono mt-1 block"
                                           x-text="Number(selectedContractDetails.remaining_value || 0).toLocaleString() + ' د.ل'"></span>
                                 </div>
@@ -527,7 +527,7 @@
                     <!-- Header -->
                     <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-l from-blue-50/50 via-white to-transparent dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900">
                         <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center text-lg font-bold shadow-md shadow-blue-900/20">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center text-lg font-bold shadow-md shadow-blue-900/20">
                                 ✍️
                             </div>
                             <div>
@@ -550,7 +550,7 @@
                                     الفرع المستفيد <span class="text-rose-500">*</span>
                                 </label>
                                 <select x-model="newContractForm.branch_id" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <option value="">-- اختر الفرع --</option>
                                     <template x-for="b in (branchesList.length ? branchesList : (branches || []))" :key="b.id">
                                         <option :value="b.id" x-text="b.name + ' (' + (b.city || '') + ')'"></option>
@@ -587,7 +587,7 @@
                                 </label>
                                 <input type="text" x-model="newContractForm.property_name" required
                                        placeholder="مثال: مبنى الإدارة والقاعات التعليمية - الظهرة"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#2b78a5]">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary">
                             </div>
 
                             <div>
@@ -596,7 +596,7 @@
                                 </label>
                                 <input type="text" x-model="newContractForm.contract_number"
                                        placeholder="CONT-2026-001"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none focus:ring-2 focus:ring-[#2b78a5]">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none focus:ring-2 focus:ring-primary">
                             </div>
                         </div>
 
@@ -608,7 +608,7 @@
                                 </label>
                                 <input type="text" x-model="newContractForm.contractor_name" required
                                        :placeholder="newContractForm.ownership_type === 'owned' ? 'الهيئة العامة للأوقاف والشؤون الإسلامية' : 'اسم مالك العقار / المؤجر'"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#2b78a5]">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary">
                             </div>
 
                             <div>
@@ -617,7 +617,7 @@
                                 </label>
                                 <input type="tel" x-model="newContractForm.contractor_phone"
                                        placeholder="0910000000"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none focus:ring-2 focus:ring-[#2b78a5]" dir="ltr">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none focus:ring-2 focus:ring-primary" dir="ltr">
                             </div>
                         </div>
 
@@ -629,7 +629,7 @@
                             </h4>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">
                                         الإيجار السنوي (د.ل) <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="number" min="0" step="50" x-model.number="newContractForm.rent_amount"
@@ -637,7 +637,7 @@
                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">
                                         المعدل الشهري التقريبي
                                     </label>
                                     <div class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono font-bold"
@@ -645,7 +645,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">
                                         المسدد فعلياً حتى الآن (د.ل)
                                     </label>
                                     <input type="number" min="0" step="50" x-model.number="newContractForm.paid_value"
@@ -687,23 +687,23 @@
                             </h4>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">المساحة الإجمالية (م²)</label>
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-400 mb-1">المساحة الإجمالية (م²)</label>
                                     <input type="number" min="50" x-model.number="newContractForm.area_sqm" placeholder="500"
                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">عدد القاعات الدراسية</label>
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-400 mb-1">عدد القاعات الدراسية</label>
                                     <input type="number" min="1" x-model.number="newContractForm.halls_count" placeholder="6"
                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">عدد الطوابق</label>
+                                    <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-400 mb-1">عدد الطوابق</label>
                                     <input type="number" min="1" x-model.number="newContractForm.floors_count" placeholder="2"
                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono outline-none">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">العنوان والموقع بالتفصيل</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-400 mb-1">العنوان والموقع بالتفصيل</label>
                                 <input type="text" x-model="newContractForm.address" placeholder="المدينة، المحلة، الشارع الرئيسي بجوار معلم معروف"
                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none">
                             </div>
@@ -726,7 +726,7 @@
                                 إلغاء
                             </button>
                             <button type="submit" :disabled="isSavingContract"
-                                    class="px-6 py-2.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                                    class="px-6 py-2.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50">
                                 <span x-show="!isSavingContract">حفظ وتوثيق العقد 📑</span>
                                 <span x-show="isSavingContract">جارٍ الحفظ...</span>
                             </button>

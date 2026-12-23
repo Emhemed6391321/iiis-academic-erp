@@ -16,5 +16,6 @@ return [
         'reports_statistics' => ['label' => 'التقارير والإحصاءات', 'owner' => '008'],
         'results_lookup' => ['label' => 'الاستعلام العام عن النتائج', 'owner' => '005'],
         'term_cards_lookup' => ['label' => 'الاستعلام العام عن بطاقة الفصل الأول والفترة الأولى', 'owner' => '006'],
+        'teachers_affairs' => ['label' => 'شؤون المعلمين', 'owner' => '010'],
     ],
 ];

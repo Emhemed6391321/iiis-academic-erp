@@ -3,10 +3,8 @@
 <head>
     @include('dashboard.partials.head')
 </head>
-<body :style="'font-family: ' + currentFontFamily + ' !important;'" 
-      class="h-screen flex flex-col antialiased selection:bg-[#2b78a5] selection:text-white transition-colors duration-200 overflow-hidden"
+<body class="h-screen flex flex-col antialiased selection:bg-primary selection:text-white transition-colors duration-200 overflow-hidden"
       :class="[
-          'theme-' + selectedThemeColor,
           darkMode ? 'bg-[#0b1120] text-slate-100' : 'bg-[#f6f7fb] text-[#1f2937]'
       ]"
       @keydown.window.prevent.ctrl.k="toggleSearchModal()">
@@ -109,7 +107,6 @@
                 @include('dashboard.sections.admin_settings')
                 @include('dashboard.sections.org_structure')
                 @include('dashboard.sections.settings')
-                @include('dashboard.sections.themes')
             @endif
 
             {{-- 7. التحديثات والدعم --}}
@@ -118,6 +115,7 @@
                 @include('dashboard.sections.bug_reports')
             @endif
             @include('dashboard.sections.profile')
+            @include('dashboard.sections.themes')
 
         </main>
     </div>

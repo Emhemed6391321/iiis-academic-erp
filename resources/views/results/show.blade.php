@@ -6,10 +6,10 @@
     <title>نتيجة الطالب</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        body { font-family: var(--app-font-family); background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
         .page { max-width: 1100px; margin: 0 auto; padding: 16px; }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        h1 { font-size: 20px; margin: 0; color: #14268d; }
+        h1 { font-size: 20px; margin: 0; color: var(--primary-dark); }
         h2 { font-size: 16px; margin: 0 0 8px; color: #334155; }
         .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
         .card.streak { border-color: #dc2626; background: #fef2f2; }
@@ -26,7 +26,7 @@
         .badge.warn { border-color: #d97706; background: #fffbeb; color: #92400e; }
         .badge.ok { border-color: #16a34a; background: #f0fdf4; color: #166534; }
         .small { font-size: 12px; color: #64748b; }
-        a { color: #14268d; }
+        a { color: var(--primary-dark); }
     </style>
     @include('partials.service-page')
 </head>

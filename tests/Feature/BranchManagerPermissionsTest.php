@@ -24,6 +24,8 @@ class BranchManagerPermissionsTest extends TestCase
     /** الصلاحيات الممنوحة لمدير الفرع في AcademicSystemSeeder */
     private const GRANTED = [
         'branches.view',
+        // feature 010: the branch side of the teachers department
+        'teachers.view', 'teachers.manage', 'teachers.notes', 'teachers.timetable.view', 'teachers.timetable.manage', 'teachers.attendance', 'teachers.transfers.request', 'teachers.reports',
         'students.view',
         'students.create',
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)

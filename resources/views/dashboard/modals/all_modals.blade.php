@@ -19,9 +19,9 @@
                             x-text="'تفاصيل الخطأ: ' + (errorMonitoring.detailModal.error?.error_id || '')"></h3>
                         <button
                             @click="copyToClipboard(errorMonitoring.detailModal.error?.error_id); showToast('تم نسخ المعرّف!')"
-                            class="text-xs text-[#2b78a5] hover:underline font-mono">نسخ المعرف</button>
+                            class="text-xs text-primary hover:underline font-mono">نسخ المعرف</button>
                     </div>
-                    <p class="text-[11px] text-slate-400">التشخيص الفني الكامل للحالة وسجل التكرار</p>
+                    <p class="text-[0.6875rem] text-slate-400">التشخيص الفني الكامل للحالة وسجل التكرار</p>
                 </div>
             </div>
             <button @click="errorMonitoring.detailModal.open = false"
@@ -35,32 +35,32 @@
                 <div
                     class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                     <div>
-                        <span class="text-slate-400 block text-[10px]">النوع والمستوى:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">النوع والمستوى:</span>
                         <span class="font-black font-mono"
                             x-text="errorMonitoring.detailModal.error.error_type + ' (' + errorMonitoring.detailModal.error.severity + ')'"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">عدد التكرار:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">عدد التكرار:</span>
                         <span class="font-black text-rose-600 font-mono"
                             x-text="errorMonitoring.detailModal.error.occurrences_count + ' مرة'"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">أول ظهور:</span>
-                        <span class="font-bold font-mono text-[11px]"
+                        <span class="text-slate-400 block text-[0.625rem]">أول ظهور:</span>
+                        <span class="font-bold font-mono text-[0.6875rem]"
                             x-text="formatDateShort(errorMonitoring.detailModal.error.first_seen_at)"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">آخر ظهور:</span>
-                        <span class="font-bold font-mono text-[11px]"
+                        <span class="text-slate-400 block text-[0.625rem]">آخر ظهور:</span>
+                        <span class="font-bold font-mono text-[0.6875rem]"
                             x-text="formatDateShort(errorMonitoring.detailModal.error.last_seen_at)"></span>
                     </div>
                     <div class="col-span-2">
-                        <span class="text-slate-400 block text-[10px]">الملف والسطر:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">الملف والسطر:</span>
                         <span class="font-mono text-slate-700 dark:text-slate-200 break-all"
                             x-text="(errorMonitoring.detailModal.error.file || '—') + (errorMonitoring.detailModal.error.line ? (':' + errorMonitoring.detailModal.error.line) : '')"></span>
                     </div>
                     <div class="col-span-2">
-                        <span class="text-slate-400 block text-[10px]">الرابط / الصفحة:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">الرابط / الصفحة:</span>
                         <span class="font-mono text-slate-700 dark:text-slate-200 break-all"
                             x-text="errorMonitoring.detailModal.error.url || '—'"></span>
                     </div>
@@ -80,15 +80,15 @@
                             Trace):</label>
                         <button
                             @click="copyToClipboard(errorMonitoring.detailModal.error.stack_trace); showToast('تم نسخ مسار الخطأ!')"
-                            class="text-[11px] font-bold text-[#2b78a5] hover:underline">نسخ التتبع 📋</button>
+                            class="text-[0.6875rem] font-bold text-primary hover:underline">نسخ التتبع 📋</button>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-[10px] leading-relaxed overflow-x-auto max-h-48 select-all"
+                    <div class="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-[0.625rem] leading-relaxed overflow-x-auto max-h-48 select-all"
                         x-text="errorMonitoring.detailModal.error.stack_trace"></div>
                 </div>
 
                 <!-- User & Request Context -->
                 <div
-                    class="grid grid-cols-2 gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-[11px]">
+                    class="grid grid-cols-2 gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-[0.6875rem]">
                     <div><strong>المستخدم:</strong> <span
                             x-text="errorMonitoring.detailModal.error.user_name || 'غير مسجل'"></span></div>
                     <div><strong>عنوان IP:</strong> <span class="font-mono"
@@ -101,7 +101,7 @@
                     <h4 class="font-black text-slate-900 dark:text-white">إدارة ومعالجة حالة الخطأ</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">تحديث
+                            <label class="block text-[0.6875rem] font-bold text-slate-700 dark:text-slate-300 mb-1">تحديث
                                 الحالة:</label>
                             <select x-model="errorMonitoring.detailModal.status"
                                 class="w-full text-xs px-3 py-2 rounded-xl border outline-none font-bold"
@@ -113,7 +113,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">ملاحظات
+                            <label class="block text-[0.6875rem] font-bold text-slate-700 dark:text-slate-300 mb-1">ملاحظات
                                 الإصلاح أو المراجعة:</label>
                             <textarea x-model="errorMonitoring.detailModal.notes" rows="2"
                                 placeholder="أدخل تفاصيل الإصلاح أو سبب التجاهل..."
@@ -151,7 +151,7 @@
         <!-- حقل البحث -->
         <div class="p-4 border-b flex items-center gap-3" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <div
-                class="w-8 h-8 rounded-[10px] bg-[#2b78a5]/10 flex items-center justify-center text-[#2b78a5] flex-shrink-0">
+                class="w-8 h-8 rounded-[10px] bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -161,7 +161,7 @@
                 placeholder="ابحث عن طالب، مقرر، فرع، تذكرة صيانة، أو شاشة بالنظام..."
                 class="w-full bg-transparent outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400">
             <kbd @click="showSearchModal = false"
-                class="cursor-pointer px-2.5 py-1 rounded-[8px] text-[10px] font-mono border text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                class="cursor-pointer px-2.5 py-1 rounded-[8px] text-[0.625rem] font-mono border text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 :class="darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-100'">ESC</kbd>
         </div>
 
@@ -171,18 +171,18 @@
             <!-- الشاشات والعمليات السريعة -->
             <div x-show="searchResults.screens && searchResults.screens.length > 0">
                 <div
-                    class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#2b78a5]"></span>
+                    class="text-[0.6875rem] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
                     الشاشات والعمليات المباشرة
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <template x-for="s in searchResults.screens" :key="s.action">
                         <div @click="goToScreen(s.action)"
-                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-[#2b78a5] flex items-center justify-between transition-all group"
-                            :class="darkMode ? 'bg-slate-800/50 border-slate-700/60 hover:bg-[#2b78a5]/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-[#2b78a5]/5'">
-                            <div class="font-bold text-slate-700 dark:text-slate-200 group-hover:text-[#2b78a5]"
+                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-primary flex items-center justify-between transition-all group"
+                            :class="darkMode ? 'bg-slate-800/50 border-slate-700/60 hover:bg-primary/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-primary/5'">
+                            <div class="font-bold text-slate-700 dark:text-slate-200 group-hover:text-primary"
                                 x-text="s.title"></div>
-                            <span class="text-[10px] text-[#2b78a5] dark:text-sky-400 font-mono font-bold"
+                            <span class="text-[0.625rem] text-primary dark:text-sky-400 font-mono font-bold"
                                 x-text="s.shortcut"></span>
                         </div>
                     </template>
@@ -192,22 +192,22 @@
             <!-- نتائج الطلاب -->
             <div x-show="searchResults.students && searchResults.students.length > 0">
                 <div
-                    class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    class="text-[0.6875rem] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
                     ملفات الطلاب
                 </div>
                 <div class="space-y-1.5">
                     <template x-for="st in searchResults.students" :key="st.id">
                         <div @click="viewStudentTranscript(st.id); showSearchModal = false"
-                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-[#2b78a5] flex items-center justify-between transition-all"
-                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-[#2b78a5]/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-[#2b78a5]/5'">
+                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-primary flex items-center justify-between transition-all"
+                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-primary/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-primary/5'">
                             <div>
                                 <div class="font-bold text-slate-800 dark:text-slate-200" x-text="st.full_name"></div>
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400"
+                                <div class="text-[0.625rem] text-slate-500 dark:text-slate-400"
                                     x-text="'أكاديمي: ' + st.academic_number + ' • وطني: ' + st.national_id"></div>
                             </div>
                             <span
-                                class="text-[10px] px-2 py-0.5 rounded-[6px] bg-[#2b78a5]/15 text-[#2b78a5] dark:text-sky-300 font-bold"
+                                class="text-[0.625rem] px-2 py-0.5 rounded-[6px] bg-primary/15 text-primary dark:text-sky-300 font-bold"
                                 x-text="st.branch ? st.branch.name : 'الفرع المركزي'"></span>
                         </div>
                     </template>
@@ -217,23 +217,23 @@
             <!-- نتائج الفروع -->
             <div x-show="searchResults.branches && searchResults.branches.length > 0">
                 <div
-                    class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    class="text-[0.6875rem] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                     الفروع والمقرات
                 </div>
                 <div class="space-y-1.5">
                     <template x-for="b in searchResults.branches" :key="b.id">
                         <div @click="currentSection = 'branches_directory'; showSearchModal = false"
-                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-[#2b78a5] flex items-center justify-between transition-all"
-                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-[#2b78a5]/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-[#2b78a5]/5'">
+                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-primary flex items-center justify-between transition-all"
+                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-primary/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-primary/5'">
                             <div>
                                 <div class="font-bold text-slate-800 dark:text-slate-200" x-text="b.name"></div>
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400"
+                                <div class="text-[0.625rem] text-slate-500 dark:text-slate-400"
                                     x-text="'المدينة: ' + (b.city || 'ليبيا') + ' • المدير: ' + (b.manager_name || 'معين')">
                                 </div>
                             </div>
                             <span
-                                class="font-mono text-slate-400 text-[10px] bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded"
+                                class="font-mono text-slate-400 text-[0.625rem] bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded"
                                 x-text="b.code"></span>
                         </div>
                     </template>
@@ -243,22 +243,22 @@
             <!-- نتائج التذاكر -->
             <div x-show="searchResults.requests && searchResults.requests.length > 0">
                 <div
-                    class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    class="text-[0.6875rem] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                     تذاكر الصيانة والتشغيل
                 </div>
                 <div class="space-y-1.5">
                     <template x-for="r in searchResults.requests" :key="r.id">
                         <div @click="currentSection = 'branch_requests'; showSearchModal = false; if (branchRequestsList.length === 0) loadBranchOperations();"
-                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-[#2b78a5] flex items-center justify-between transition-all"
-                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-[#2b78a5]/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-[#2b78a5]/5'">
+                            class="p-2.5 rounded-[12px] border cursor-pointer hover:border-primary flex items-center justify-between transition-all"
+                            :class="darkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-primary/10' : 'bg-slate-50 border-[#e8ebf2] hover:bg-primary/5'">
                             <div>
                                 <div class="font-bold text-slate-800 dark:text-slate-200" x-text="r.title"></div>
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400"
+                                <div class="text-[0.625rem] text-slate-500 dark:text-slate-400"
                                     x-text="'تذكرة: ' + r.ticket_number + ' • تصنيف: ' + r.category"></div>
                             </div>
                             <span
-                                class="text-[10px] px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold"
+                                class="text-[0.625rem] px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold"
                                 x-text="r.status"></span>
                         </div>
                     </template>
@@ -267,7 +267,7 @@
 
         </div>
 
-        <div class="p-3.5 border-t text-[11px] text-slate-400 flex items-center justify-between"
+        <div class="p-3.5 border-t text-[0.6875rem] text-slate-400 flex items-center justify-between"
             :class="darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50/80 border-[#e8ebf2]'">
             <span>استخدم الأسهم للتنقل و <kbd class="px-1.5 py-0.5 rounded border"
                     :class="darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-300 bg-white'">Enter</kbd>
@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between border-b pb-3.5"
             :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <h3 class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#2b78a5]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
                 فتح تذكرة طلب جديدة (صيانة / تشغيل / دعم)
             </h3>
             <button @click="showNewRequestModal = false"
@@ -298,7 +298,7 @@
                 <div>
                     <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">الفرع صاحب الطلب:</label>
                     <select x-model="requestForm.branch_id"
-                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
                         <option value="">اختر الفرع</option>
                         <template x-for="b in branches" :key="b.id">
@@ -309,7 +309,7 @@
                 <div>
                     <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">التصنيف:</label>
                     <select x-model="requestForm.category"
-                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
                         <option value="صيانة">صيانة مبنى ومرافق</option>
                         <option value="تشغيلية">مصاريف ومستلزمات تشغيلية</option>
@@ -322,7 +322,7 @@
                 <div>
                     <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">الأولوية:</label>
                     <select x-model="requestForm.priority"
-                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
                         <option value="low">عادية</option>
                         <option value="medium">متوسطة</option>
@@ -334,7 +334,7 @@
                     <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">التكلفة التقديرية
                         (د.ل):</label>
                     <input type="number" x-model.number="requestForm.estimated_cost"
-                        class="w-full p-2.5 rounded-[12px] border outline-none font-mono focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] border outline-none font-mono focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
                 </div>
             </div>
@@ -342,14 +342,14 @@
             <div>
                 <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">عنوان الطلب:</label>
                 <input type="text" x-model="requestForm.title" placeholder="صيانة مكيفات قاعة الكنترول..."
-                    class="w-full p-2.5 rounded-[12px] border outline-none focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
             </div>
 
             <div>
                 <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">شرح وتفاصيل الاحتياج:</label>
                 <textarea x-model="requestForm.description" rows="3" placeholder="تفاصيل العطل أو الاحتياج بالتحديد..."
-                    class="w-full p-2.5 rounded-[12px] border outline-none focus:ring-2 focus:ring-[#2b78a5]/30 focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'"></textarea>
             </div>
         </div>
@@ -359,7 +359,7 @@
             <button @click="showNewRequestModal = false"
                 class="px-4 py-2 rounded-[12px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">إلغاء</button>
             <button @click="submitBranchRequest()"
-                class="px-5 py-2.5 rounded-[12px] bg-gradient-to-l from-[#2b78a5] to-[#14268d] hover:opacity-95 text-white font-bold shadow-md shadow-[#2b78a5]/25 transition-all">
+                class="px-5 py-2.5 rounded-[12px] bg-gradient-to-l from-primary to-primary-dark hover:opacity-95 text-white font-bold shadow-md shadow-primary/25 transition-all">
                 إرسال الطلب واعتماد التذكرة
             </button>
         </div>
@@ -368,8 +368,8 @@
 
 <!-- 3. TOAST NOTIFICATION -->
 <div x-show="toastMessage" x-transition
-    class="fixed bottom-6 left-6 z-50 px-4 py-3 rounded-[14px] shadow-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white font-bold text-xs flex items-center gap-3 border border-[#2b78a5]/50 shadow-[#2b78a5]/10">
-    <div class="w-7 h-7 rounded-full bg-[#2b78a5]/20 text-[#2b78a5] flex items-center justify-center flex-shrink-0">
+    class="fixed bottom-6 left-6 z-50 px-4 py-3 rounded-[14px] shadow-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white font-bold text-xs flex items-center gap-3 border border-primary/50 shadow-primary/10">
+    <div class="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center flex-shrink-0">
         <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
         </svg>
@@ -403,7 +403,7 @@
                 <div>
                     <h3 class="font-extrabold text-sm text-slate-800 dark:text-white">نموذج التقييم والتفتيش الميداني
                         الدوري للمقر</h3>
-                    <p class="text-[11px] text-slate-400">حساب درجة الامتثال والجودة الإنشائية والأكاديمية من 100 نقطة
+                    <p class="text-[0.6875rem] text-slate-400">حساب درجة الامتثال والجودة الإنشائية والأكاديمية من 100 نقطة
                     </p>
                 </div>
             </div>
@@ -416,7 +416,7 @@
             <div>
                 <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">الفرع الخاضع للتقييم:</label>
                 <select x-model="assessmentForm.branch_id"
-                    class="w-full p-2.5 rounded-[12px] border outline-none font-bold focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none font-bold focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
                     <template x-for="b in branchesList" :key="b.id">
                         <option :value="b.id" x-text="b.name"></option>
@@ -428,13 +428,13 @@
                     الرقابية:</label>
                 <input type="text" x-model="assessmentForm.inspector_name"
                     placeholder="د. أحمد المقريف - المتابعة المركزية"
-                    class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
             </div>
             <div>
                 <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">تاريخ التفتيش الميداني:</label>
                 <input type="date" x-model="assessmentForm.assessment_date"
-                    class="w-full p-2.5 rounded-[12px] border outline-none font-mono focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none font-mono focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'">
             </div>
         </div>
@@ -446,9 +446,9 @@
                 <span>محاور التقييم الميداني الخمسة (20 نقطة لكل محور):</span>
                 <div class="flex items-center gap-2">
                     <span class="text-xs text-slate-500">المجموع الكلي:</span>
-                    <span class="text-sm font-black font-mono text-[#2b78a5] dark:text-sky-400"
+                    <span class="text-sm font-black font-mono text-primary dark:text-sky-400"
                         x-text="getAssessmentScoreTotal() + ' / 100'"></span>
-                    <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-black font-mono"
+                    <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-black font-mono"
                         :class="getAssessmentScoreTotal() >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : (getAssessmentScoreTotal() >= 75 ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400')"
                         x-text="getAssessmentGrade(getAssessmentScoreTotal())">
                     </span>
@@ -459,55 +459,55 @@
             <div class="space-y-1">
                 <div class="flex justify-between font-semibold text-slate-600 dark:text-slate-300">
                     <span>1. السلامة الإنشائية وحالة المبنى وعوازل الرطوبة (20%):</span>
-                    <span class="font-mono font-bold text-[#2b78a5]"
+                    <span class="font-mono font-bold text-primary"
                         x-text="assessmentForm.structure_safety_score + ' / 20'"></span>
                 </div>
                 <input type="range" min="0" max="20" step="1" x-model.number="assessmentForm.structure_safety_score"
-                    class="w-full accent-[#2b78a5] cursor-pointer">
+                    class="w-full accent-primary cursor-pointer">
             </div>
 
             <!-- 2. تجهيزات القاعات -->
             <div class="space-y-1">
                 <div class="flex justify-between font-semibold text-slate-600 dark:text-slate-300">
                     <span>2. تجهيزات القاعات الدراسية والمقاعد والإضاءة والتهوية (20%):</span>
-                    <span class="font-mono font-bold text-[#2b78a5]"
+                    <span class="font-mono font-bold text-primary"
                         x-text="assessmentForm.classrooms_capacity_score + ' / 20'"></span>
                 </div>
                 <input type="range" min="0" max="20" step="1" x-model.number="assessmentForm.classrooms_capacity_score"
-                    class="w-full accent-[#2b78a5] cursor-pointer">
+                    class="w-full accent-primary cursor-pointer">
             </div>
 
             <!-- 3. البيئة الخدمية والصحية -->
             <div class="space-y-1">
                 <div class="flex justify-between font-semibold text-slate-600 dark:text-slate-300">
                     <span>3. البيئة الخدمية والصحية والمصلى ودورات المياه (20%):</span>
-                    <span class="font-mono font-bold text-[#2b78a5]"
+                    <span class="font-mono font-bold text-primary"
                         x-text="assessmentForm.facilities_hygiene_score + ' / 20'"></span>
                 </div>
                 <input type="range" min="0" max="20" step="1" x-model.number="assessmentForm.facilities_hygiene_score"
-                    class="w-full accent-[#2b78a5] cursor-pointer">
+                    class="w-full accent-primary cursor-pointer">
             </div>
 
             <!-- 4. البنية الرقمية وشبكة المعلومات -->
             <div class="space-y-1">
                 <div class="flex justify-between font-semibold text-slate-600 dark:text-slate-300">
                     <span>4. البنية الرقمية، الإنترنت، وأجهزة الكنترول الإلكتروني (20%):</span>
-                    <span class="font-mono font-bold text-[#2b78a5]"
+                    <span class="font-mono font-bold text-primary"
                         x-text="assessmentForm.it_connectivity_score + ' / 20'"></span>
                 </div>
                 <input type="range" min="0" max="20" step="1" x-model.number="assessmentForm.it_connectivity_score"
-                    class="w-full accent-[#2b78a5] cursor-pointer">
+                    class="w-full accent-primary cursor-pointer">
             </div>
 
             <!-- 5. كفاءة الإدارة والامتثال -->
             <div class="space-y-1">
                 <div class="flex justify-between font-semibold text-slate-600 dark:text-slate-300">
                     <span>5. كفاءة الإدارة، انضباط الكادر، وسجلات الأرشيف المعتمدة (20%):</span>
-                    <span class="font-mono font-bold text-[#2b78a5]"
+                    <span class="font-mono font-bold text-primary"
                         x-text="assessmentForm.admin_compliance_score + ' / 20'"></span>
                 </div>
                 <input type="range" min="0" max="20" step="1" x-model.number="assessmentForm.admin_compliance_score"
-                    class="w-full accent-[#2b78a5] cursor-pointer">
+                    class="w-full accent-primary cursor-pointer">
             </div>
         </div>
 
@@ -517,7 +517,7 @@
                 <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">أبرز نقاط القوة المرصودة:</label>
                 <textarea x-model="assessmentForm.strengths" rows="2"
                     placeholder="جاهزية القاعات، انتظام الهيئة التدريسية، حسن التوثيق..."
-                    class="w-full p-2.5 rounded-[12px] border outline-none focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'"></textarea>
             </div>
             <div>
@@ -525,7 +525,7 @@
                     المطلوبة:</label>
                 <textarea x-model="assessmentForm.recommendations" rows="2"
                     placeholder="صيانة مكيفات المعمل، توفير مقاعد إضافية بالقاعة 3..."
-                    class="w-full p-2.5 rounded-[12px] border outline-none focus:border-[#2b78a5]"
+                    class="w-full p-2.5 rounded-[12px] border outline-none focus:border-primary"
                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-50 border-[#e8ebf2] text-slate-800'"></textarea>
             </div>
         </div>
@@ -535,7 +535,7 @@
             <button @click="showBranchAssessmentModal = false"
                 class="px-4 py-2 rounded-[12px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">إلغاء</button>
             <button @click="submitBranchAssessment()"
-                class="px-5 py-2.5 rounded-[12px] bg-gradient-to-l from-[#2b78a5] to-[#14268d] hover:opacity-95 text-white font-bold shadow-md shadow-[#2b78a5]/25 transition-all">
+                class="px-5 py-2.5 rounded-[12px] bg-gradient-to-l from-primary to-primary-dark hover:opacity-95 text-white font-bold shadow-md shadow-primary/25 transition-all">
                 اعتماد وحفظ تقرير التقييم
             </button>
         </div>
@@ -552,7 +552,7 @@
 
         <template x-if="branchDetailsLoading">
             <div class="py-16 text-center text-slate-400 space-y-3">
-                <svg class="w-8 h-8 mx-auto animate-spin text-[#2b78a5]" fill="none" stroke="currentColor"
+                <svg class="w-8 h-8 mx-auto animate-spin text-primary" fill="none" stroke="currentColor"
                     viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -567,13 +567,13 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b"
                     :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <div class="flex items-center gap-3.5">
-                        <div class="w-14 h-14 rounded-[18px] bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center font-black text-base shadow-lg shadow-[#2b78a5]/25"
+                        <div class="w-14 h-14 rounded-[18px] bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center font-black text-base shadow-lg shadow-primary/25"
                             x-text="branchDetailsData.branch.code"></div>
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="font-extrabold text-lg text-slate-800 dark:text-white"
                                     x-text="branchDetailsData.branch.name"></h3>
-                                <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-bold"
+                                <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold"
                                     :class="branchDetailsData.branch.branch_status === 'ACTIVE' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : (branchDetailsData.branch.branch_status === 'EQUIPPING' ? 'bg-blue-500/15 text-blue-600' : 'bg-amber-500/15 text-amber-600')"
                                     x-text="branchDetailsData.branch.branch_status === 'ACTIVE' ? 'نشط ويعمل' : (branchDetailsData.branch.branch_status === 'EQUIPPING' ? 'تحت التجهيز' : 'موقوف مؤقتاً')">
                                 </span>
@@ -607,33 +607,33 @@
                     :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                     <button @click="activeBranchDetailsTab = 'overview'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'overview' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'overview' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>🏛️ بيانات المقر والموقع</span>
                     </button>
                     <button @click="activeBranchDetailsTab = 'social'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'social' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'social' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>🌐 صفحات التواصل والاتصال</span>
                     </button>
                     <button @click="activeBranchDetailsTab = 'capacity'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'capacity' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'capacity' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>📚 الفصول والقاعات والمعامل</span>
                     </button>
                     <button @click="activeBranchDetailsTab = 'photos'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'photos' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'photos' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>📸 معرض صور الفرع (<span
                                 x-text="(branchDetailsData.branch.photos && branchDetailsData.branch.photos.length) || 0"></span>)</span>
                     </button>
                     <button @click="activeBranchDetailsTab = 'facilities'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'facilities' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'facilities' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>🏢 المرافق والتجهيزات</span>
                     </button>
                     <button @click="activeBranchDetailsTab = 'assessments'"
                         class="pb-2.5 px-3 font-bold border-b-2 text-xs transition-all whitespace-nowrap flex items-center gap-1.5"
-                        :class="activeBranchDetailsTab === 'assessments' ? 'border-[#2b78a5] text-[#2b78a5] dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
+                        :class="activeBranchDetailsTab === 'assessments' ? 'border-primary text-primary dark:text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'">
                         <span>📋 سجل التقييمات الميدانية</span>
                     </button>
                 </div>
@@ -643,31 +643,31 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-[16px] border"
                         :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50 border-[#e8ebf2]'">
                         <div>
-                            <span class="text-slate-400 block text-[10px]">المدير المسؤول</span>
+                            <span class="text-slate-400 block text-[0.625rem]">المدير المسؤول</span>
                             <span class="font-bold text-xs"
                                 x-text="branchDetailsData.branch.manager_name || 'معين'"></span>
-                            <span class="text-[10px] text-slate-500 block font-mono"
+                            <span class="text-[0.625rem] text-slate-500 block font-mono"
                                 x-text="branchDetailsData.branch.manager_phone || ''"></span>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[10px]">نوع الحيازة والملكية</span>
+                            <span class="text-slate-400 block text-[0.625rem]">نوع الحيازة والملكية</span>
                             <span class="font-bold text-xs"
                                 x-text="branchDetailsData.branch.building_type === 'owned' ? 'مبنى حكومي مملوك للمعهد' : (branchDetailsData.branch.building_type === 'state' ? 'مبنى حكومي' : 'مقر مستأجر بعقد')"></span>
-                            <span class="text-[10px] text-slate-500 block"
+                            <span class="text-[0.625rem] text-slate-500 block"
                                 x-text="'حالة المبنى: ' + (branchDetailsData.branch.building_condition === 'excellent' ? 'ممتاز' : 'جيد')"></span>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[10px]">الكادر التعليمي والإداري</span>
-                            <span class="font-bold text-xs text-[#2b78a5] dark:text-sky-400"
+                            <span class="text-slate-400 block text-[0.625rem]">الكادر التعليمي والإداري</span>
+                            <span class="font-bold text-xs text-primary dark:text-sky-400"
                                 x-text="((parseInt(branchDetailsData.branch.academic_staff) || 0) + (parseInt(branchDetailsData.branch.admin_staff) || 0)) + ' موظف'"></span>
-                            <span class="text-[10px] text-slate-500 block"
+                            <span class="text-[0.625rem] text-slate-500 block"
                                 x-text="(branchDetailsData.branch.academic_staff || 0) + ' أكاديمي • ' + (branchDetailsData.branch.admin_staff || 0) + ' إداري'"></span>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[10px]">هاتف وبريد المقر</span>
+                            <span class="text-slate-400 block text-[0.625rem]">هاتف وبريد المقر</span>
                             <span class="font-mono text-xs block"
                                 x-text="branchDetailsData.branch.phone || '021-1234567'"></span>
-                            <span class="font-mono text-[10px] text-slate-500 block truncate"
+                            <span class="font-mono text-[0.625rem] text-slate-500 block truncate"
                                 x-text="branchDetailsData.branch.email || 'branch@iiis.edu.ly'"></span>
                         </div>
                     </div>
@@ -687,7 +687,7 @@
                             </div>
                             <button
                                 @click="showBranchDetailsModal = false; branchViewMode = 'map'; $nextTick(() => { initBranchesMap(); panToBranch(branchDetailsData.branch); })"
-                                class="px-3 py-1.5 rounded-[8px] bg-[#2b78a5] text-white font-bold text-xs hover:bg-[#14268d] transition-all flex items-center gap-1.5">
+                                class="px-3 py-1.5 rounded-[8px] bg-primary text-white font-bold text-xs hover:bg-primary-dark transition-all flex items-center gap-1.5">
                                 <span>عرض وتكبير في الخريطة الحية</span>
                                 <span>🗺️</span>
                             </button>
@@ -699,9 +699,9 @@
                 <div x-show="activeBranchDetailsTab === 'social'" class="space-y-4">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-xs text-slate-700 dark:text-slate-300">القنوات والصفحات الرسمية لفرع
-                            <span class="text-[#2b78a5]" x-text="branchDetailsData.branch.name"></span>:</span>
+                            <span class="text-primary" x-text="branchDetailsData.branch.name"></span>:</span>
                         <button @click="openEditBranchModal(branchDetailsData.branch)"
-                            class="px-3 py-1.5 rounded-[8px] bg-[#2b78a5]/15 text-[#2b78a5] dark:text-sky-400 font-bold hover:bg-[#2b78a5]/25 transition-all">
+                            class="px-3 py-1.5 rounded-[8px] bg-primary/15 text-primary dark:text-sky-400 font-bold hover:bg-primary/25 transition-all">
                             ✏️ تعديل الروابط والقنوات
                         </button>
                     </div>
@@ -718,13 +718,13 @@
                                 <div>
                                     <div class="font-bold text-xs text-slate-800 dark:text-white">صفحة فيسبوك الرسمية
                                     </div>
-                                    <div class="text-[10px] text-slate-400 font-mono truncate max-w-[220px]"
+                                    <div class="text-[0.625rem] text-slate-400 font-mono truncate max-w-[220px]"
                                         x-text="branchDetailsData.branch.facebook_url || 'غير محددة'"></div>
                                 </div>
                             </div>
                             <template x-if="branchDetailsData.branch.facebook_url">
                                 <a :href="branchDetailsData.branch.facebook_url" target="_blank"
-                                    class="px-3 py-1.5 rounded-[8px] bg-blue-600 text-white font-bold text-[11px] hover:bg-blue-500 transition-all flex items-center gap-1">
+                                    class="px-3 py-1.5 rounded-[8px] bg-blue-600 text-white font-bold text-[0.6875rem] hover:bg-blue-500 transition-all flex items-center gap-1">
                                     <span>زيارة</span>
                                     <span>↗</span>
                                 </a>
@@ -742,13 +742,13 @@
                                 <div>
                                     <div class="font-bold text-xs text-slate-800 dark:text-white">قناة تلغرام الطلابية
                                     </div>
-                                    <div class="text-[10px] text-slate-400 font-mono truncate max-w-[220px]"
+                                    <div class="text-[0.625rem] text-slate-400 font-mono truncate max-w-[220px]"
                                         x-text="branchDetailsData.branch.telegram_url || 'غير محددة'"></div>
                                 </div>
                             </div>
                             <template x-if="branchDetailsData.branch.telegram_url">
                                 <a :href="branchDetailsData.branch.telegram_url" target="_blank"
-                                    class="px-3 py-1.5 rounded-[8px] bg-sky-500 text-white font-bold text-[11px] hover:bg-sky-400 transition-all flex items-center gap-1">
+                                    class="px-3 py-1.5 rounded-[8px] bg-sky-500 text-white font-bold text-[0.6875rem] hover:bg-sky-400 transition-all flex items-center gap-1">
                                     <span>انضمام</span>
                                     <span>↗</span>
                                 </a>
@@ -766,14 +766,14 @@
                                 <div>
                                     <div class="font-bold text-xs text-slate-800 dark:text-white">خدمة واتساب الرسمية
                                     </div>
-                                    <div class="text-[10px] text-slate-400 font-mono truncate max-w-[220px]"
+                                    <div class="text-[0.625rem] text-slate-400 font-mono truncate max-w-[220px]"
                                         x-text="branchDetailsData.branch.whatsapp_number || 'غير محدد'"></div>
                                 </div>
                             </div>
                             <template x-if="branchDetailsData.branch.whatsapp_number">
                                 <a :href="'https://wa.me/' + branchDetailsData.branch.whatsapp_number.replace(/[^0-9]/g, '')"
                                     target="_blank"
-                                    class="px-3 py-1.5 rounded-[8px] bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-500 transition-all flex items-center gap-1">
+                                    class="px-3 py-1.5 rounded-[8px] bg-emerald-600 text-white font-bold text-[0.6875rem] hover:bg-emerald-500 transition-all flex items-center gap-1">
                                     <span>مراسلة</span>
                                     <span>↗</span>
                                 </a>
@@ -785,19 +785,19 @@
                             :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50 border-[#e8ebf2]'">
                             <div class="flex items-center gap-3">
                                 <div
-                                    class="w-10 h-10 rounded-[12px] bg-[#14268d] text-white flex items-center justify-center font-bold text-base shadow-md shadow-[#14268d]/30">
+                                    class="w-10 h-10 rounded-[12px] bg-primary-dark text-white flex items-center justify-center font-bold text-base shadow-md shadow-primary-dark/30">
                                     🌐
                                 </div>
                                 <div>
                                     <div class="font-bold text-xs text-slate-800 dark:text-white">الموقع الإلكتروني أو
                                         البوابة</div>
-                                    <div class="text-[10px] text-slate-400 font-mono truncate max-w-[220px]"
+                                    <div class="text-[0.625rem] text-slate-400 font-mono truncate max-w-[220px]"
                                         x-text="branchDetailsData.branch.website_url || 'غير محدد'"></div>
                                 </div>
                             </div>
                             <template x-if="branchDetailsData.branch.website_url">
                                 <a :href="branchDetailsData.branch.website_url" target="_blank"
-                                    class="px-3 py-1.5 rounded-[8px] bg-[#14268d] text-white font-bold text-[11px] hover:bg-[#2b78a5] transition-all flex items-center gap-1">
+                                    class="px-3 py-1.5 rounded-[8px] bg-primary-dark text-white font-bold text-[0.6875rem] hover:bg-primary transition-all flex items-center gap-1">
                                     <span>فتح الرابط</span>
                                     <span>↗</span>
                                 </a>
@@ -812,19 +812,19 @@
                         <div class="grid grid-cols-3 gap-3 text-center flex-1">
                             <div class="p-3 rounded-[12px] border"
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <span class="text-slate-400 text-[10px]">الطاقة الاستيعابية</span>
-                                <div class="font-mono font-black text-sm text-[#2b78a5]"
+                                <span class="text-slate-400 text-[0.625rem]">الطاقة الاستيعابية</span>
+                                <div class="font-mono font-black text-sm text-primary"
                                     x-text="branchDetailsData.stats.total_capacity || 120">120</div>
                             </div>
                             <div class="p-3 rounded-[12px] border"
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <span class="text-slate-400 text-[10px]">الطلاب المقيدون</span>
+                                <span class="text-slate-400 text-[0.625rem]">الطلاب المقيدون</span>
                                 <div class="font-mono font-black text-sm text-emerald-600"
                                     x-text="branchDetailsData.stats.enrolled_students || 0">0</div>
                             </div>
                             <div class="p-3 rounded-[12px] border"
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <span class="text-slate-400 text-[10px]">المقاعد الشاغرة</span>
+                                <span class="text-slate-400 text-[0.625rem]">المقاعد الشاغرة</span>
                                 <div class="font-mono font-black text-sm text-amber-600"
                                     x-text="branchDetailsData.stats.available_seats || 120">120</div>
                             </div>
@@ -859,7 +859,7 @@
                                 <template
                                     x-for="c in (branchDetailsData.branch.classes && branchDetailsData.branch.classes.length ? branchDetailsData.branch.classes : [])"
                                     :key="c.id || c.name">
-                                    <tr class="hover:bg-[#2b78a5]/5 transition-colors">
+                                    <tr class="hover:bg-primary/5 transition-colors">
                                         <td class="p-3 font-bold text-slate-800 dark:text-white">
                                             <div class="flex items-center gap-2">
                                                 <span class="w-2 h-2 rounded-full"
@@ -870,7 +870,7 @@
                                         <td class="p-3 text-slate-400" x-text="c.stage || 'عام'"></td>
                                         <td class="p-3 text-slate-500">
                                             <span
-                                                class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-800"
+                                                class="px-2 py-0.5 rounded text-[0.625rem] font-semibold bg-slate-200 dark:bg-slate-800"
                                                 x-text="(c.room_type || 'قاعة دراسية') + (c.floor ? ' (' + c.floor + ')' : '')"></span>
                                         </td>
                                         <td class="p-3 text-center font-mono font-bold text-slate-700 dark:text-slate-200"
@@ -881,7 +881,7 @@
                                             x-text="c.available_seats !== undefined ? c.available_seats : (c.max_capacity - (c.current_students || 0))">
                                         </td>
                                         <td class="p-3 text-center">
-                                            <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-bold"
+                                            <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold"
                                                 :class="c.status === 'active' || !c.status ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-600'"
                                                 x-text="c.status === 'active' || !c.status ? 'جاهزة' : 'صيانة'">
                                             </span>
@@ -889,12 +889,12 @@
                                         <td class="p-3 text-left">
                                             <div class="flex items-center justify-end gap-1.5">
                                                 <button @click="openEditBranchHallModal(c)"
-                                                    class="px-2 py-1 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 font-bold text-[11px]"
+                                                    class="px-2 py-1 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 font-bold text-[0.6875rem]"
                                                     title="تعديل بيانات القاعة">
                                                     ✏️
                                                 </button>
                                                 <button @click="deleteBranchHall(c)"
-                                                    class="px-2 py-1 rounded-[6px] bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 font-bold text-[11px]"
+                                                    class="px-2 py-1 rounded-[6px] bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 font-bold text-[0.6875rem]"
                                                     title="حذف القاعة">
                                                     🗑️
                                                 </button>
@@ -908,7 +908,7 @@
                                         <td colspan="8" class="p-8 text-center text-slate-400">
                                             <div>لا توجد قاعات أو فصول مضافة بعد لهذا الفرع.</div>
                                             <button @click="openNewBranchHallModal(branchDetailsData.branch.id)"
-                                                class="mt-2 text-xs font-bold text-[#2b78a5] hover:underline">انقر هنا
+                                                class="mt-2 text-xs font-bold text-primary hover:underline">انقر هنا
                                                 لإضافة أول قاعة دراسية</button>
                                         </td>
                                     </tr>
@@ -927,12 +927,12 @@
                             <h4 class="font-bold text-xs text-slate-800 dark:text-white flex items-center gap-1.5">
                                 <span>📸 رفع وإضافة صورة جديدة لتوثيق الفرع</span>
                             </h4>
-                            <span class="text-[10px] text-slate-400">تدعم صيغ JPG, PNG, WEBP حتى 10MB</span>
+                            <span class="text-[0.625rem] text-slate-400">تدعم صيغ JPG, PNG, WEBP حتى 10MB</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                             <div class="sm:col-span-4">
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">اختر ملف الصورة <span
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">اختر ملف الصورة <span
                                         class="text-rose-500">*</span></label>
                                 <input type="file" id="branchPhotoFileInput" accept="image/*"
                                     class="w-full text-xs p-1.5 rounded-[10px] border outline-none cursor-pointer"
@@ -940,7 +940,7 @@
                             </div>
 
                             <div class="sm:col-span-3">
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">تصنيف الصورة</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">تصنيف الصورة</label>
                                 <select x-model="branchPhotoCategory"
                                     class="w-full p-2 rounded-[10px] text-xs font-semibold border outline-none"
                                     :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -953,7 +953,7 @@
                             </div>
 
                             <div class="sm:col-span-3">
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">الوصف أو العنوان</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">الوصف أو العنوان</label>
                                 <input type="text" x-model="branchPhotoCaption"
                                     placeholder="مثال: القاعة الرئيسية رقم 1"
                                     class="w-full p-2 rounded-[10px] text-xs font-semibold border outline-none"
@@ -962,7 +962,7 @@
 
                             <div class="sm:col-span-2">
                                 <button @click="uploadBranchPhoto()" :disabled="isUploadingBranchPhoto"
-                                    class="w-full py-2 px-3 rounded-[10px] bg-gradient-to-l from-[#2b78a5] to-[#14268d] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#2b78a5]/20 hover:opacity-95 transition-all">
+                                    class="w-full py-2 px-3 rounded-[10px] bg-gradient-to-l from-primary to-primary-dark text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-primary/20 hover:opacity-95 transition-all">
                                     <span x-show="isUploadingBranchPhoto" class="animate-spin">⏳</span>
                                     <span x-text="isUploadingBranchPhoto ? 'جار الرفع...' : 'رفع الصورة'"></span>
                                 </button>
@@ -982,7 +982,7 @@
                                         <img :src="photo.url" :alt="photo.caption || 'صورة الفرع'"
                                             class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300">
                                         <span
-                                            class="absolute top-2 right-2 px-2 py-0.5 rounded-[6px] bg-slate-950/80 backdrop-blur-md text-[9px] font-bold text-white font-mono"
+                                            class="absolute top-2 right-2 px-2 py-0.5 rounded-[6px] bg-slate-950/80 backdrop-blur-md text-[0.5625rem] font-bold text-white font-mono"
                                             x-text="photo.category || 'صورة'"></span>
                                         <button @click="deleteBranchPhoto(idx)"
                                             class="absolute top-2 left-2 w-6 h-6 rounded-full bg-rose-600/90 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-500"
@@ -991,13 +991,13 @@
                                         </button>
                                     </div>
                                     <div class="p-2.5 space-y-1">
-                                        <div class="font-bold text-[11px] text-slate-800 dark:text-slate-100 truncate"
+                                        <div class="font-bold text-[0.6875rem] text-slate-800 dark:text-slate-100 truncate"
                                             x-text="photo.caption || 'توثيق مقرات المعهد'"></div>
-                                        <div class="text-[9px] text-slate-400 flex items-center justify-between">
+                                        <div class="text-[0.5625rem] text-slate-400 flex items-center justify-between">
                                             <span
                                                 x-text="photo.uploaded_at ? photo.uploaded_at.split('T')[0] : 'توثيق رسمي'"></span>
                                             <a :href="photo.url" target="_blank"
-                                                class="text-[#2b78a5] dark:text-sky-400 font-bold hover:underline">عرض
+                                                class="text-primary dark:text-sky-400 font-bold hover:underline">عرض
                                                 بالحجم الكامل ↗</a>
                                         </div>
                                     </div>
@@ -1011,7 +1011,7 @@
                                 :class="darkMode ? 'border-slate-800 bg-slate-900/30' : 'border-slate-300 bg-slate-50'">
                                 <div class="text-3xl">📷</div>
                                 <div class="font-bold text-xs">لا توجد صور مرفوعة لهذا المقر حالياً.</div>
-                                <p class="text-[11px] text-slate-500">استخدم النموذج أعلاه لرفع صور الواجهة والقاعات
+                                <p class="text-[0.6875rem] text-slate-500">استخدم النموذج أعلاه لرفع صور الواجهة والقاعات
                                     وتجهيزات الفرع.</p>
                             </div>
                         </template>
@@ -1029,10 +1029,10 @@
                                     <span class="font-bold text-xs text-slate-800 dark:text-slate-200"
                                         x-text="f.facility_type"></span>
                                     <span
-                                        class="font-mono text-xs font-black bg-[#2b78a5]/15 text-[#2b78a5] dark:text-sky-400 px-2 py-0.5 rounded-[6px]"
+                                        class="font-mono text-xs font-black bg-primary/15 text-primary dark:text-sky-400 px-2 py-0.5 rounded-[6px]"
                                         x-text="'العدد: ' + f.count"></span>
                                 </div>
-                                <div class="text-[11px] text-slate-400"
+                                <div class="text-[0.6875rem] text-slate-400"
                                     x-text="'الحالة الفنية: ' + (f.condition_status || 'جيد')"></div>
                             </div>
                         </template>
@@ -1059,7 +1059,7 @@
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-mono font-bold text-xs text-[#2b78a5]"
+                                        <span class="font-mono font-bold text-xs text-primary"
                                             x-text="a.assessment_date"></span>
                                         <span class="text-xs text-slate-400"
                                             x-text="'• المفتش: ' + (a.inspector_name || 'اللجنة المركزية')"></span>
@@ -1069,7 +1069,7 @@
                                         x-text="a.total_score + '% (' + a.rating_grade + ')'">
                                     </span>
                                 </div>
-                                <div class="grid grid-cols-5 gap-1 text-[10px] text-slate-400 font-mono pt-1 border-t"
+                                <div class="grid grid-cols-5 gap-1 text-[0.625rem] text-slate-400 font-mono pt-1 border-t"
                                     :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                     <span>إنشائي: <strong class="text-slate-200"
                                             x-text="a.structure_safety_score"></strong>/20</span>
@@ -1082,9 +1082,9 @@
                                     <span>امتثال: <strong class="text-slate-200"
                                             x-text="a.admin_compliance_score"></strong>/20</span>
                                 </div>
-                                <div x-show="a.strengths" class="text-[11px] text-slate-500 dark:text-slate-400"
+                                <div x-show="a.strengths" class="text-[0.6875rem] text-slate-500 dark:text-slate-400"
                                     x-text="'نقاط القوة: ' + a.strengths"></div>
-                                <div x-show="a.recommendations" class="text-[11px] text-amber-600 dark:text-amber-400"
+                                <div x-show="a.recommendations" class="text-[0.6875rem] text-amber-600 dark:text-amber-400"
                                     x-text="'التوصيات: ' + a.recommendations"></div>
                             </div>
                         </template>
@@ -1138,7 +1138,7 @@
             :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <div class="flex items-center gap-3">
                 <div
-                    class="w-11 h-11 rounded-[14px] bg-gradient-to-tr from-[#14268d] to-[#2b78a5] text-white flex items-center justify-center font-bold text-lg shadow-md shadow-[#2b78a5]/30">
+                    class="w-11 h-11 rounded-[14px] bg-gradient-to-tr from-primary-dark to-primary text-white flex items-center justify-center font-bold text-lg shadow-md shadow-primary/30">
                     🏛️
                 </div>
                 <div>
@@ -1156,7 +1156,7 @@
 
             <!-- القسم 1: البيانات الأساسية والهوية -->
             <div class="space-y-3">
-                <div class="font-bold text-xs text-[#2b78a5] dark:text-sky-400 flex items-center gap-2 border-b pb-1"
+                <div class="font-bold text-xs text-primary dark:text-sky-400 flex items-center gap-2 border-b pb-1"
                     :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                     <span>1. الهوية الرسمية والبيانات الأساسية</span>
                 </div>
@@ -1166,7 +1166,7 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">اسم الفرع الرسمي <span
                                 class="text-rose-500">*</span></label>
                         <input type="text" x-model="branchForm.name" required placeholder="مثال: فرع الزاوية المركزي"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1174,7 +1174,7 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">كود / رمز الفرع <span
                                 class="text-rose-500">*</span></label>
                         <input type="text" x-model="branchForm.code" required placeholder="مثال: ZAW-01"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1182,21 +1182,21 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">المدينة <span
                                 class="text-rose-500">*</span></label>
                         <input type="text" x-model="branchForm.city" required placeholder="مثال: طرابلس، بنغازي، مصراتة"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">المنطقة الجغرافية</label>
                         <input type="text" x-model="branchForm.region" placeholder="مثال: المنطقة الغربية / الشرقية"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">الحالة التشغيلية</label>
                         <select x-model="branchForm.branch_status"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                             <option value="ACTIVE">نشط ويعمل (ACTIVE)</option>
                             <option value="EQUIPPING">تحت التجهيز (EQUIPPING)</option>
@@ -1208,7 +1208,7 @@
 
             <!-- القسم 2: الإدارة والكوادر -->
             <div class="space-y-3">
-                <div class="font-bold text-xs text-[#2b78a5] dark:text-sky-400 flex items-center gap-2 border-b pb-1"
+                <div class="font-bold text-xs text-primary dark:text-sky-400 flex items-center gap-2 border-b pb-1"
                     :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                     <span>2. إدارة الفرع والكادر الوظيفي</span>
                 </div>
@@ -1217,14 +1217,14 @@
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">المدير المسؤول المكلف</label>
                         <input type="text" x-model="branchForm.manager_name" placeholder="اسم مدير الفرع"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">هاتف مدير الفرع</label>
                         <input type="text" x-model="branchForm.manager_phone" placeholder="091xxxxxxx" dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1232,21 +1232,21 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">البريد الإلكتروني للإدارة</label>
                         <input type="email" x-model="branchForm.manager_email" placeholder="manager@iiis.edu.ly"
                             dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">عدد الموظفين بالفرع</label>
                         <input type="number" min="0" max="10000" x-model="branchForm.operational_admin_staff" placeholder="0"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">عدد المعلمين بالفرع</label>
                         <input type="number" min="0" max="10000" x-model="branchForm.operational_academic_staff" placeholder="0"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
                     </div>
 
@@ -1259,7 +1259,7 @@
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">هاتف الاستقبال العام للفرع</label>
                         <input type="text" x-model="branchForm.phone" placeholder="021-xxxxxxx" dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
                 </div>
@@ -1267,7 +1267,7 @@
 
             <!-- القسم 3: المقر والموقع الجغرافي -->
             <div class="space-y-3">
-                <div class="font-bold text-xs text-[#2b78a5] dark:text-sky-400 flex items-center gap-2 border-b pb-1"
+                <div class="font-bold text-xs text-primary dark:text-sky-400 flex items-center gap-2 border-b pb-1"
                     :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                     <span>3. بيانات المقر الإنشائية والموقع الجغرافي</span>
                 </div>
@@ -1276,7 +1276,7 @@
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">نوع ملكية المقر</label>
                         <select x-model="branchForm.building_type"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                             <option value="owned">مبنى حكومي مملوك للمعهد</option>
                             <option value="state">مبنى حكومي</option>
@@ -1287,7 +1287,7 @@
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">حالة المبنى الفنية</label>
                         <select x-model="branchForm.building_condition"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                             <option value="excellent">ممتاز (جاهزية تامة)</option>
                             <option value="good">جيد جداً</option>
@@ -1298,14 +1298,14 @@
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">خط العرض (Latitude)</label>
                         <input type="number" step="any" x-model="branchForm.latitude" placeholder="32.8872"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">خط الطول (Longitude)</label>
                         <input type="number" step="any" x-model="branchForm.longitude" placeholder="13.1913"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1313,7 +1313,7 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">العنوان التفصيلي للمقر</label>
                         <input type="text" x-model="branchForm.address"
                             placeholder="الشارع، المعلم الرئيسي، المربع السكني"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
                 </div>
@@ -1321,7 +1321,7 @@
 
             <!-- القسم 4: صفحات التواصل والقنوات الرقمية -->
             <div class="space-y-3">
-                <div class="font-bold text-xs text-[#2b78a5] dark:text-sky-400 flex items-center gap-2 border-b pb-1"
+                <div class="font-bold text-xs text-primary dark:text-sky-400 flex items-center gap-2 border-b pb-1"
                     :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                     <span>4. صفحات التواصل الاجتماعي والقنوات الرقمية الرسمية</span>
                 </div>
@@ -1332,7 +1332,7 @@
                             URL)</label>
                         <input type="url" x-model="branchForm.facebook_url"
                             placeholder="https://facebook.com/iiis.branch" dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1341,7 +1341,7 @@
                             URL)</label>
                         <input type="url" x-model="branchForm.telegram_url" placeholder="https://t.me/iiis_branch"
                             dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1349,7 +1349,7 @@
                         <label class="block text-xs font-bold mb-1.5 text-slate-400">رقم واتساب الرسمي (WhatsApp
                             Number)</label>
                         <input type="text" x-model="branchForm.whatsapp_number" placeholder="+21891xxxxxxx" dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
 
@@ -1358,7 +1358,7 @@
                             (Website URL)</label>
                         <input type="url" x-model="branchForm.website_url" placeholder="https://branch.iiis.edu.ly"
                             dir="ltr"
-                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-[#2b78a5]"
+                            class="w-full p-2.5 rounded-[12px] text-xs font-mono text-right border outline-none focus:border-primary"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                     </div>
                 </div>
@@ -1369,7 +1369,7 @@
                 <button type="button" @click="showNewBranchModal = false"
                     class="px-4 py-2.5 rounded-[12px] text-slate-400 hover:bg-slate-800">إلغاء</button>
                 <button type="submit"
-                    class="px-6 py-2.5 rounded-[12px] text-xs font-bold bg-gradient-to-l from-[#2b78a5] to-[#14268d] hover:opacity-95 text-white shadow-md shadow-[#2b78a5]/30 flex items-center gap-2 transition-all"
+                    class="px-6 py-2.5 rounded-[12px] text-xs font-bold bg-gradient-to-l from-primary to-primary-dark hover:opacity-95 text-white shadow-md shadow-primary/30 flex items-center gap-2 transition-all"
                     :disabled="isSavingBranch">
                     <span x-show="isSavingBranch" class="animate-spin">⏳</span>
                     <span
@@ -1392,7 +1392,7 @@
             :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <div class="flex items-center gap-3">
                 <div
-                    class="w-10 h-10 rounded-[12px] bg-[#2b78a5] text-white flex items-center justify-center font-bold text-base shadow-md shadow-[#2b78a5]/30">
+                    class="w-10 h-10 rounded-[12px] bg-primary text-white flex items-center justify-center font-bold text-base shadow-md shadow-primary/30">
                     📚
                 </div>
                 <div>
@@ -1413,21 +1413,21 @@
                             class="text-rose-500">*</span></label>
                     <input type="text" x-model="branchHallForm.name" required
                         placeholder="مثال: قاعة الإمام مالك، معمل الحاسوب 1"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">المرحلة الدراسية أو القسم</label>
                     <input type="text" x-model="branchHallForm.stage" placeholder="مثال: السنة الأولى / شريعة / عام"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">نوع القاعة / الغرفة</label>
                     <select x-model="branchHallForm.room_type"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                         <option value="قاعة دراسية">قاعة دراسية عامة</option>
                         <option value="مدرج محاضرات">مدرج محاضرات رئيسي</option>
@@ -1441,7 +1441,7 @@
                 <div>
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">الطابق / الجناح</label>
                     <input type="text" x-model="branchHallForm.floor" placeholder="مثال: الطابق الأرضي، الجناح الشرقي"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                 </div>
 
@@ -1449,14 +1449,14 @@
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">السعة الاستيعابية القصوى (مقعد) <span
                             class="text-rose-500">*</span></label>
                     <input type="number" min="1" x-model="branchHallForm.max_capacity" required placeholder="35"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-mono font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-mono font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">حالة القاعة</label>
                     <select x-model="branchHallForm.status"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                         <option value="active">جاهزة وتعمل (نشطة)</option>
                         <option value="maintenance">تحت الصيانة والترميم</option>
@@ -1468,7 +1468,7 @@
                     <label class="block text-xs font-bold mb-1.5 text-slate-400">التجهيزات والوسائل الفنية</label>
                     <input type="text" x-model="branchHallForm.equipment"
                         placeholder="مثال: شاشة تفاعلية ذكية، بروجكتر، تكييف مركزي، 30 مقعد خشبي"
-                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-[#2b78a5]"
+                        class="w-full p-2.5 rounded-[12px] text-xs font-bold border outline-none focus:border-primary"
                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
                 </div>
             </div>
@@ -1478,7 +1478,7 @@
                 <button type="button" @click="showBranchHallModal = false"
                     class="px-4 py-2.5 rounded-[12px] text-slate-400 hover:bg-slate-800">إلغاء</button>
                 <button type="submit"
-                    class="px-6 py-2.5 rounded-[12px] text-xs font-bold bg-[#2b78a5] hover:bg-[#14268d] text-white shadow-md shadow-[#2b78a5]/30 flex items-center gap-2 transition-all"
+                    class="px-6 py-2.5 rounded-[12px] text-xs font-bold bg-primary hover:bg-primary-dark text-white shadow-md shadow-primary/30 flex items-center gap-2 transition-all"
                     :disabled="isSavingBranchHall">
                     <span x-show="isSavingBranchHall" class="animate-spin">⏳</span>
                     <span
@@ -1514,7 +1514,7 @@
                         <h3 class="font-black text-base text-slate-900 dark:text-white">استيراد وتحديث الفروع والمقرات
                             (Excel .xlsx Branch Import)</h3>
                         <span
-                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">دليل
+                            class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">دليل
                             الفروع المعتمد</span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">رفع وتحديث بيانات المقرات الإدارية
@@ -1539,7 +1539,7 @@
                     <div>
                         <h4 class="text-xs font-black text-slate-900 dark:text-white">تحميل نموذج إكسل دليل الفروع
                             والمقرات:</h4>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">قم بتحميل نموذج Excel المعتمد
+                        <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">قم بتحميل نموذج Excel المعتمد
                             الجاهز الذي يحتوي على كافة أعمدة المقرات، الإحداثيات، وبيانات المدير المسؤول.</p>
                     </div>
                 </div>
@@ -1596,7 +1596,7 @@
                             <div class="text-xs font-bold text-slate-700 dark:text-slate-300">
                                 انقر لاختيار ملف Excel أو اسحبه وأفلته هنا
                             </div>
-                            <p class="text-[11px] text-slate-400">ملفات Excel (.xlsx / .xls) تدعم أسماء الفروع والمدن
+                            <p class="text-[0.6875rem] text-slate-400">ملفات Excel (.xlsx / .xls) تدعم أسماء الفروع والمدن
                                 والإحداثيات بالكامل</p>
                         </div>
 
@@ -1610,7 +1610,7 @@
                             </div>
                             <div class="text-xs font-black text-emerald-600 dark:text-emerald-400"
                                 x-text="branchImportModal.fileName"></div>
-                            <div class="text-[11px] text-slate-400" x-text="'الحجم: ' + branchImportModal.fileSizeText">
+                            <div class="text-[0.6875rem] text-slate-400" x-text="'الحجم: ' + branchImportModal.fileSizeText">
                             </div>
                         </div>
                     </div>
@@ -1624,14 +1624,14 @@
                         <span class="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                             <span>📊 ملخص الفروع المرصودة في الملف:</span>
                         </span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600"
+                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-600"
                             x-text="(branchImportModal.fileSummary ? branchImportModal.fileSummary.totalRows : 0) + ' فرع / مقر'"></span>
                     </div>
 
                     <!-- Mini preview table -->
                     <div x-show="branchImportModal.filePreviewRows && branchImportModal.filePreviewRows.length > 0"
                         class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                        <table class="w-full text-right text-[11px]">
+                        <table class="w-full text-right text-[0.6875rem]">
                             <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">
                                 <tr>
                                     <th class="p-2">#</th>
@@ -1658,7 +1658,7 @@
 
                 <!-- Import Instructions -->
                 <div
-                    class="p-4 rounded-2xl border bg-slate-50 dark:bg-slate-800/30 border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 space-y-1.5">
+                    class="p-4 rounded-2xl border bg-slate-50 dark:bg-slate-800/30 border-slate-200/80 dark:border-slate-800 text-[0.6875rem] text-slate-600 dark:text-slate-400 space-y-1.5">
                     <div class="font-bold text-slate-800 dark:text-slate-200">تعليمات وضوابط استيراد الفروع:</div>
                     <div>• يتم التعرف على الفرع القائم بواسطة <strong>كود الفرع</strong> أو <strong>اسم الفرع</strong>؛
                         إذا وُجد يتم تحديث بياناته، وإذا لم يوجد يتم إضافته كفرع جديد تلقائياً.</div>
@@ -1719,7 +1719,7 @@
                                     :key="b.id">
                                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                         <td class="p-2.5">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                            <span class="px-2 py-0.5 rounded text-[0.625rem] font-bold"
                                                 :class="b.action === 'created' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-blue-500/15 text-blue-600'"
                                                 x-text="b.action === 'created' ? '➕ إضافة جديدة' : '🔄 تحديث'"></span>
                                         </td>
@@ -1835,7 +1835,7 @@
                     <h3 class="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
                         <span>مسح بطاقة الطالب الذكية (QR / باركود)</span>
                         <span
-                            class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Live
+                            class="px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Live
                             Scanner</span>
                     </h3>
                     <p class="text-xs text-slate-400">مرر باركود أو QR البطاقة المدرسية أو وجّه كاميرا الجهاز للقراءة
@@ -1870,7 +1870,7 @@
             </button>
             <button @click="attendance.qrScannerModal.mode = 'AUTO'"
                 class="py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5"
-                :class="attendance.qrScannerModal.mode === 'AUTO' ? 'bg-[#2b78a5] text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">
+                :class="attendance.qrScannerModal.mode === 'AUTO' ? 'bg-primary text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">
                 <span>⚡ كشف ذكي تلقائي</span>
             </button>
         </div>
@@ -1888,7 +1888,7 @@
                     <input type="text" id="qrCodeFastInput" x-model="attendance.qrScannerModal.inputCode"
                         @keydown.enter.prevent="submitQrScan()"
                         placeholder="مرر قارئ الباركود على البطاقة أو الصق رمز QR هنا واضغط Enter..." autocomplete="off"
-                        class="w-full text-xs pr-10 pl-3 py-3 rounded-xl border outline-none font-mono font-bold transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        class="w-full text-xs pr-10 pl-3 py-3 rounded-xl border outline-none font-mono font-bold transition-all focus:border-primary focus:ring-2 focus:ring-primary/20"
                         :class="darkMode ? 'bg-slate-950 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'">
                 </div>
 
@@ -1913,7 +1913,7 @@
                 <div
                     class="absolute inset-0 border-2 border-dashed border-emerald-400/70 pointer-events-none rounded-2xl m-4 flex items-center justify-center">
                     <span
-                        class="text-[11px] font-bold bg-black/70 text-emerald-300 px-3 py-1 rounded-full backdrop-blur-md">ضع
+                        class="text-[0.6875rem] font-bold bg-black/70 text-emerald-300 px-3 py-1 rounded-full backdrop-blur-md">ضع
                         رمز الـ QR داخل الإطار</span>
                 </div>
             </div>
@@ -1946,11 +1946,11 @@
                             <div class="flex items-center gap-2">
                                 <h4 class="font-black text-sm"
                                     x-text="attendance.qrScannerModal.lastResult.data.full_name"></h4>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                                     :class="attendance.qrScannerModal.lastResult.data.status === 'LATE' ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'"
                                     x-text="attendance.qrScannerModal.lastResult.data.status_label"></span>
                             </div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+                            <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
                                 <span
                                     x-text="'القيد: ' + attendance.qrScannerModal.lastResult.data.academic_number"></span>
                                 <span> • </span>
@@ -1967,7 +1967,7 @@
                             x-text="attendance.qrScannerModal.lastResult.data.check_in_time || attendance.qrScannerModal.lastResult.data.check_out_time">
                         </div>
                         <span
-                            class="text-[9px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            class="text-[0.5625rem] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                             x-text="'وسيلة الرصد: ' + attendance.qrScannerModal.lastResult.data.verification_method"></span>
                     </div>
                 </div>
@@ -1977,7 +1977,7 @@
         <!-- شريط سجل آخر عمليات المسح في هذه الجلسة -->
         <div x-show="attendance.qrScannerModal.history.length > 0" class="space-y-2 pt-2 border-t"
             :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-            <div class="text-[11px] font-bold text-slate-400">سجل المسح المباشر في هذه الجلسة:</div>
+            <div class="text-[0.6875rem] font-bold text-slate-400">سجل المسح المباشر في هذه الجلسة:</div>
             <div class="space-y-1 max-h-32 overflow-y-auto">
                 <template x-for="(h, idx) in attendance.qrScannerModal.history" :key="idx">
                     <div class="p-2 rounded-xl border flex items-center justify-between text-xs"
@@ -1986,11 +1986,11 @@
                             <span class="w-2 h-2 rounded-full"
                                 :class="h.action === 'CHECK_IN' ? 'bg-emerald-500' : 'bg-indigo-500'"></span>
                             <span class="font-bold text-slate-800 dark:text-slate-200" x-text="h.full_name"></span>
-                            <span class="text-[10px] text-slate-400 font-mono" x-text="h.academic_number"></span>
+                            <span class="text-[0.625rem] text-slate-400 font-mono" x-text="h.academic_number"></span>
                         </div>
-                        <div class="flex items-center gap-2 font-mono text-[11px]">
+                        <div class="flex items-center gap-2 font-mono text-[0.6875rem]">
                             <span class="font-bold text-emerald-600 dark:text-emerald-400" x-text="h.time"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[10px]"
+                            <span class="px-1.5 py-0.2 rounded text-[0.625rem]"
                                 :class="h.action === 'CHECK_IN' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-indigo-500/15 text-indigo-600'"
                                 x-text="h.action === 'CHECK_IN' ? 'حضور' : 'انصراف'"></span>
                         </div>
@@ -2002,7 +2002,7 @@
         <!-- تذييل النافذة -->
         <div class="flex items-center justify-between pt-2 border-t"
             :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-            <span class="text-[11px] text-slate-400">💡 نصيحة: يعمل قارئ الباركود USB تلقائياً بدون لمس لوحة
+            <span class="text-[0.6875rem] text-slate-400">💡 نصيحة: يعمل قارئ الباركود USB تلقائياً بدون لمس لوحة
                 المفاتيح.</span>
             <button @click="closeQrAttendanceModal()"
                 class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition">إغلاق
@@ -2050,7 +2050,7 @@
                     <div>
                         <h4 class="font-black text-xs text-slate-900 dark:text-white"
                             x-text="attendance.earlyPermissionModal.student.full_name"></h4>
-                        <div class="text-[10px] text-slate-400 font-mono mt-0.5">
+                        <div class="text-[0.625rem] text-slate-400 font-mono mt-0.5">
                             <span
                                 x-text="'رقم القيد: ' + attendance.earlyPermissionModal.student.academic_number"></span>
                             <span> • </span>
@@ -2064,13 +2064,13 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">تاريخ الخروج</label>
+                        <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">تاريخ الخروج</label>
                         <input type="date" x-model="attendance.earlyPermissionModal.form.date"
                             class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none"
                             :class="darkMode ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">وقت الخروج الفعلي</label>
+                        <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">وقت الخروج الفعلي</label>
                         <input type="time" x-model="attendance.earlyPermissionModal.form.exit_time"
                             class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none"
                             :class="darkMode ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'">
@@ -2078,7 +2078,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 mb-1">سبب الخروج المصرح به *</label>
+                    <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">سبب الخروج المصرح به *</label>
                     <select x-model="attendance.earlyPermissionModal.form.reason"
                         class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none"
                         :class="darkMode ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'">
@@ -2092,7 +2092,7 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">اسم المستلم / ولي الأمر المرافق
+                        <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">اسم المستلم / ولي الأمر المرافق
                             *</label>
                         <input type="text" x-model="attendance.earlyPermissionModal.form.guardian_name"
                             placeholder="اسم المرافق المستلم..."
@@ -2100,7 +2100,7 @@
                             :class="darkMode ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">هاتف المستلم / ولي الأمر</label>
+                        <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">هاتف المستلم / ولي الأمر</label>
                         <input type="text" x-model="attendance.earlyPermissionModal.form.guardian_phone"
                             placeholder="09xxxxxxxx"
                             class="w-full p-2.5 rounded-xl border text-xs font-mono font-bold outline-none"
@@ -2109,14 +2109,14 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 mb-1">المسؤول المعتمد للإذن</label>
+                    <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">المسؤول المعتمد للإذن</label>
                     <input type="text" x-model="attendance.earlyPermissionModal.form.authorized_by"
                         class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none"
                         :class="darkMode ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'">
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 mb-1">ملاحظات وتعهد أمن البوابة</label>
+                    <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">ملاحظات وتعهد أمن البوابة</label>
                     <textarea x-model="attendance.earlyPermissionModal.form.notes" rows="2"
                         placeholder="أي ملاحظات إضافية بخصوص إذن الخروج..."
                         class="w-full p-2.5 rounded-xl border text-xs font-medium outline-none"
@@ -2178,20 +2178,20 @@
                 <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
                     <div class="space-y-0.5">
                         <h4 class="font-black text-sm">دولة ليبيا</h4>
-                        <div class="text-[11px] font-bold text-slate-700">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
-                        <div class="text-xs font-black text-[#2b78a5]"
+                        <div class="text-[0.6875rem] font-bold text-slate-700">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
+                        <div class="text-xs font-black text-primary"
                             x-text="attendance.printableSlipModal.slip.institute_name"></div>
-                        <div class="text-[10px] text-slate-500"
+                        <div class="text-[0.625rem] text-slate-500"
                             x-text="attendance.printableSlipModal.slip.management_title"></div>
                     </div>
 
                     <div class="text-left font-mono space-y-1">
                         <div class="p-1.5 bg-slate-100 rounded-lg border border-slate-300 text-center">
-                            <div class="text-[9px] font-bold text-slate-500">رقم الإذن الرسمي:</div>
+                            <div class="text-[0.5625rem] font-bold text-slate-500">رقم الإذن الرسمي:</div>
                             <div class="font-black text-xs text-purple-700"
                                 x-text="attendance.printableSlipModal.slip.slip_number"></div>
                         </div>
-                        <div class="text-[10px] text-slate-600"
+                        <div class="text-[0.625rem] text-slate-600"
                             x-text="'التاريخ: ' + attendance.printableSlipModal.slip.issue_date"></div>
                     </div>
                 </div>
@@ -2207,22 +2207,22 @@
                 <!-- بيانات الطالب والمغادرة -->
                 <div class="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
-                        <span class="text-slate-400 block text-[10px]">اسم الطالب الرباعي:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">اسم الطالب الرباعي:</span>
                         <strong class="text-xs text-slate-900"
                             x-text="attendance.printableSlipModal.slip.student.full_name"></strong>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">رقم القيد الرسمي:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">رقم القيد الرسمي:</span>
                         <span class="font-mono font-bold text-xs"
                             x-text="attendance.printableSlipModal.slip.student.academic_number"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">المرحلة والشعبة:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">المرحلة والشعبة:</span>
                         <span class="font-bold text-xs"
                             x-text="attendance.printableSlipModal.slip.student.stage_name + ' (' + attendance.printableSlipModal.slip.student.section_name + ')'"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">فرع الدراسة:</span>
+                        <span class="text-slate-400 block text-[0.625rem]">فرع الدراسة:</span>
                         <span class="font-bold text-xs"
                             x-text="attendance.printableSlipModal.slip.student.branch_name"></span>
                     </div>
@@ -2232,12 +2232,12 @@
                 <div class="space-y-2 p-3 rounded-xl border border-slate-200">
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-slate-400 text-[10px]">سبب الانصراف المصرح به:</span>
+                            <span class="text-slate-400 text-[0.625rem]">سبب الانصراف المصرح به:</span>
                             <div class="font-black text-xs text-purple-800"
                                 x-text="attendance.printableSlipModal.slip.reason"></div>
                         </div>
                         <div class="text-left font-mono">
-                            <span class="text-slate-400 text-[10px]">وقت الخروج المعتمد:</span>
+                            <span class="text-slate-400 text-[0.625rem]">وقت الخروج المعتمد:</span>
                             <div class="font-black text-sm text-slate-900"
                                 x-text="attendance.printableSlipModal.slip.exit_time"></div>
                         </div>
@@ -2245,45 +2245,45 @@
 
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
                         <div>
-                            <span class="text-slate-400 block text-[10px]">المستلم / ولي الأمر المرافق:</span>
+                            <span class="text-slate-400 block text-[0.625rem]">المستلم / ولي الأمر المرافق:</span>
                             <strong class="text-xs text-slate-900"
                                 x-text="attendance.printableSlipModal.slip.guardian_name"></strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[10px]">هاتف ولي الأمر:</span>
+                            <span class="text-slate-400 block text-[0.625rem]">هاتف ولي الأمر:</span>
                             <span class="font-mono font-bold text-xs"
                                 x-text="attendance.printableSlipModal.slip.guardian_phone || '—'"></span>
                         </div>
                     </div>
 
-                    <div x-show="attendance.printableSlipModal.slip.notes" class="pt-1 text-[10px] text-slate-500">
+                    <div x-show="attendance.printableSlipModal.slip.notes" class="pt-1 text-[0.625rem] text-slate-500">
                         <span>ملاحظات: </span>
                         <span x-text="attendance.printableSlipModal.slip.notes"></span>
                     </div>
                 </div>
 
                 <!-- التوقيعات والاعتمادات الرسمية -->
-                <div class="grid grid-cols-3 gap-2 pt-3 border-t-2 border-slate-800 text-center text-[10px]">
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t-2 border-slate-800 text-center text-[0.625rem]">
                     <div class="space-y-6">
                         <span class="font-bold block text-slate-600">توقيع المستلم / ولي الأمر</span>
                         <div class="border-b border-dotted border-slate-400 w-3/4 mx-auto"></div>
                     </div>
                     <div class="space-y-6">
                         <span class="font-bold block text-slate-600">مشرف شؤون الطلاب</span>
-                        <span class="font-bold text-[11px] block"
+                        <span class="font-bold text-[0.6875rem] block"
                             x-text="attendance.printableSlipModal.slip.authorized_by"></span>
                     </div>
                     <div class="space-y-6">
                         <span class="font-bold block text-slate-600">خاتم إدارة المعهد والفرع</span>
                         <div
-                            class="w-14 h-14 border-2 border-dashed border-slate-300 rounded-full mx-auto flex items-center justify-center text-[9px] text-slate-400">
+                            class="w-14 h-14 border-2 border-dashed border-slate-300 rounded-full mx-auto flex items-center justify-center text-[0.5625rem] text-slate-400">
                             الختم الرسمي</div>
                     </div>
                 </div>
 
                 <!-- تنبيه أمن البوابة -->
                 <div
-                    class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[9px] text-amber-900 font-bold text-center">
+                    class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[0.5625rem] text-amber-900 font-bold text-center">
                     ⚠️ تنبيه أمني لحارس بوابة المعهد: يُسلّم هذا الإذن حصراً للمرافق المذكور اسمه أعلاه وتُفتح البوابة
                     بعد التحقق من الهوية الشخصية.
                 </div>
@@ -2317,7 +2317,7 @@
                     <h3 class="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
                         <span>مركز ربط أجهزة البصمة الحيوية (Biometric Terminal Hub)</span>
                         <span
-                            class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-400">Ready</span>
+                            class="px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-400">Ready</span>
                     </h3>
                     <p class="text-xs text-slate-400">البنية التحتية المهيأة لمزامنة حركات الحضور والانصراف من أجهزة
                         ZKTeco و Hikvision.</p>
@@ -2331,17 +2331,17 @@
         <div class="grid grid-cols-3 gap-3">
             <div class="p-3.5 rounded-2xl border text-center space-y-1"
                 :class="darkMode ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200'">
-                <span class="text-slate-400 text-[10px]">البروتوكول المعتمد</span>
+                <span class="text-slate-400 text-[0.625rem]">البروتوكول المعتمد</span>
                 <div class="font-mono font-black text-xs text-purple-500">REST / Webhook Push</div>
             </div>
             <div class="p-3.5 rounded-2xl border text-center space-y-1"
                 :class="darkMode ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200'">
-                <span class="text-slate-400 text-[10px]">الأجهزة المتوافقة</span>
+                <span class="text-slate-400 text-[0.625rem]">الأجهزة المتوافقة</span>
                 <div class="font-mono font-black text-xs text-emerald-500">ZKTeco • Hikvision</div>
             </div>
             <div class="p-3.5 rounded-2xl border text-center space-y-1"
                 :class="darkMode ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200'">
-                <span class="text-slate-400 text-[10px]">حالة البوابة</span>
+                <span class="text-slate-400 text-[0.625rem]">حالة البوابة</span>
                 <div class="font-bold text-xs text-emerald-600 dark:text-emerald-400">● مهيأة وجاهزة</div>
             </div>
         </div>
@@ -2349,7 +2349,7 @@
         <!-- معلومات نقطة التزامن API Endpoint -->
         <div class="p-4 rounded-2xl border space-y-2 font-mono text-xs"
             :class="darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'">
-            <div class="flex items-center justify-between text-[11px] font-sans text-slate-400">
+            <div class="flex items-center justify-between text-[0.6875rem] font-sans text-slate-400">
                 <span>عنوان استلام البصمات المباشر (Biometric Sync Endpoint):</span>
                 <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold">POST Active</span>
             </div>
@@ -2405,16 +2405,16 @@
             :class="darkMode ? 'border-slate-800 bg-slate-900/90' : 'border-slate-100 bg-slate-50/70'">
             <div class="flex items-center gap-3 min-w-0">
                 <div
-                    class="w-10 h-10 rounded-[12px] bg-gradient-to-tr from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center text-lg flex-shrink-0">
+                    class="w-10 h-10 rounded-[12px] bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center text-lg flex-shrink-0">
                     📄
                 </div>
                 <div class="truncate">
                     <h4 class="font-black text-sm text-slate-900 dark:text-white truncate"
                         x-text="studentFile.docPreviewModal.title"></h4>
-                    <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                    <div class="flex items-center gap-2 text-[0.6875rem] text-slate-400 mt-0.5">
                         <span class="font-mono" x-text="studentFile.docPreviewModal.originalName"></span>
                         <span>•</span>
-                        <span class="font-mono font-bold text-[#2b78a5]"
+                        <span class="font-mono font-bold text-primary"
                             x-text="studentFile.docPreviewModal.formattedSize"></span>
                         <span>•</span>
                         <span class="font-mono" x-text="studentFile.docPreviewModal.uploadDate"></span>
@@ -2432,7 +2432,7 @@
                     <span>تنزيل</span>
                 </a>
                 <button x-show="studentFile.docPreviewModal.url" @click="window.open(studentFile.docPreviewModal.url, '_blank')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white flex items-center gap-1 transition shadow-sm">
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white flex items-center gap-1 transition shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -2488,13 +2488,13 @@
             :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
             <div class="flex items-center gap-3">
                 <div
-                    class="w-10 h-10 rounded-[12px] bg-gradient-to-tr from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center font-black">
+                    class="w-10 h-10 rounded-[12px] bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center font-black">
                     📤
                 </div>
                 <div>
                     <h4 class="font-black text-sm text-slate-900 dark:text-white"
                         x-text="'إرفاق / استبدال: ' + studentFile.docSlotModal.typeLabel"></h4>
-                    <p class="text-[11px] text-slate-400">PDF أو صورة واضحة • الحد الأقصى 10 ميجابايت</p>
+                    <p class="text-[0.6875rem] text-slate-400">PDF أو صورة واضحة • الحد الأقصى 10 ميجابايت</p>
                 </div>
             </div>
             <button @click="closeDocSlotModal()"
@@ -2514,7 +2514,7 @@
                 </button>
                 <button type="button" @click="studentFile.docSlotModal.mode = 'camera'; sfStartCamera()"
                     class="flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
-                    :class="studentFile.docSlotModal.mode === 'camera' ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+                    :class="studentFile.docSlotModal.mode === 'camera' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">
                     <span>📸 التقاط بالكاميرا مباشرة</span>
                 </button>
             </div>
@@ -2545,7 +2545,7 @@
                     <div class="text-3xl">📷</div>
                     <p class="text-xs text-slate-300">انقر لبدء تشغيل كاميرا الجهاز</p>
                     <button type="button" @click="sfStartCamera()"
-                        class="px-4 py-2 rounded-xl text-xs font-bold bg-[#2b78a5] text-white">تشغيل الكاميرا</button>
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-white">تشغيل الكاميرا</button>
                 </div>
             </div>
 
@@ -2579,20 +2579,20 @@
                 <input type="text" x-model="studentFile.docSlotModal.notes"
                     placeholder="مثال: إفادة تزكية، شهادة حفظ القرآن، بطاقة إقامة..."
                     class="w-full text-xs rounded-xl px-3.5 py-2.5 border outline-none font-bold transition"
-                    :class="darkMode ? 'bg-slate-800 border-slate-700 focus:border-[#2b78a5]' : 'bg-slate-50 border-slate-200 focus:border-[#2b78a5]'">
+                    :class="darkMode ? 'bg-slate-800 border-slate-700 focus:border-primary' : 'bg-slate-50 border-slate-200 focus:border-primary'">
             </div>
 
             <!-- منطقة اختيار وسحب الملف -->
             <div class="border-2 border-dashed rounded-2xl p-6 text-center transition"
-                :class="darkMode ? 'border-slate-700 bg-slate-800/40 hover:border-[#2b78a5]' : 'border-slate-300 bg-slate-50 hover:border-[#2b78a5]'">
+                :class="darkMode ? 'border-slate-700 bg-slate-800/40 hover:border-primary' : 'border-slate-300 bg-slate-50 hover:border-primary'">
                 <div class="text-3xl mb-2">📁</div>
                 <p class="text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">اختر ملف المستند من جهازك</p>
-                <p class="text-[11px] text-slate-400 mb-3">الصيغ المسموحة: PDF / JPG / JPEG / PNG (بحد أقصى 10 ميجابايت)
+                <p class="text-[0.6875rem] text-slate-400 mb-3">الصيغ المسموحة: PDF / JPG / JPEG / PNG (بحد أقصى 10 ميجابايت)
                 </p>
 
                 <input type="file" id="sfSlotFileInput" @change="sfSetSlotFile($event)"
                     accept=".pdf,.jpg,.jpeg,.png"
-                    class="text-xs file:mr-2 file:px-4 file:py-2 file:rounded-xl file:text-xs file:font-bold file:border-0 file:bg-[#2b78a5] file:text-white file:cursor-pointer cursor-pointer">
+                    class="text-xs file:mr-2 file:px-4 file:py-2 file:rounded-xl file:text-xs file:font-bold file:border-0 file:bg-primary file:text-white file:cursor-pointer cursor-pointer">
 
                 <template x-if="studentFile.docSlotModal.file">
                     <div
@@ -2613,7 +2613,7 @@
             </button>
             <button type="button" @click="sfSubmitSlotUpload()"
                 :disabled="studentFile.docSlotModal.submitting || (!studentFile.docSlotModal.file && !studentFile.docSlotModal.capturedBase64)"
-                class="px-6 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white shadow-md disabled:opacity-50 transition flex items-center gap-1.5">
+                class="px-6 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white shadow-md disabled:opacity-50 transition flex items-center gap-1.5">
                 <span x-show="studentFile.docSlotModal.submitting" class="animate-spin text-sm">⏳</span>
                 <span
                     x-text="studentFile.docSlotModal.submitting ? 'جاري الرفع والحفظ...' : 'اعتماد وحفظ المستند 🚀'"></span>
@@ -2643,7 +2643,7 @@
                     ⚠️</div>
                 <div>
                     <h3 class="font-black text-sm text-slate-900 dark:text-white">إصدار إنذار غياب رسمي معتمد</h3>
-                    <p class="text-[11px] text-slate-400">توجيه إشعار رسمي لولي الأمر وفق اللائحة الأكاديمية للمعهد</p>
+                    <p class="text-[0.6875rem] text-slate-400">توجيه إشعار رسمي لولي الأمر وفق اللائحة الأكاديمية للمعهد</p>
                 </div>
             </div>
             <button @click="attendance.warningModal.open = false"
@@ -2655,22 +2655,22 @@
                 <div
                     class="p-4 rounded-xl border bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                        <span class="text-slate-400 block text-[10px]">الطالب</span>
+                        <span class="text-slate-400 block text-[0.625rem]">الطالب</span>
                         <span class="font-bold text-slate-800 dark:text-slate-200"
                             x-text="attendance.warningModal.student.full_name"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">رقم القيد</span>
+                        <span class="text-slate-400 block text-[0.625rem]">رقم القيد</span>
                         <span class="font-mono font-bold text-slate-800 dark:text-slate-200"
                             x-text="attendance.warningModal.student.academic_number"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">الفرع والمرحلة</span>
+                        <span class="text-slate-400 block text-[0.625rem]">الفرع والمرحلة</span>
                         <span class="font-bold text-slate-800 dark:text-slate-200"
                             x-text="(attendance.warningModal.student.branch_name || '') + ' – ' + (attendance.warningModal.student.stage_name || '')"></span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">هاتف ولي الأمر</span>
+                        <span class="text-slate-400 block text-[0.625rem]">هاتف ولي الأمر</span>
                         <span class="font-mono font-bold text-slate-800 dark:text-slate-200"
                             x-text="attendance.warningModal.student.guardian_phone || '—'"></span>
                     </div>
@@ -2737,10 +2737,10 @@
                             <div class="font-bold text-xs text-slate-800"
                                 x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة
                                 التعليم الأصيل</div>
-                            <div class="font-black text-sm text-[#14268d]"
+                            <div class="font-black text-sm text-primary-dark"
                                 x-text="attendance.warningModal.issuedNotice.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'">
                             </div>
-                            <div class="text-[11px] font-bold text-rose-700"
+                            <div class="text-[0.6875rem] font-bold text-rose-700"
                                 x-text="'فرع: ' + (attendance.warningModal.issuedNotice.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')">
                             </div>
                         </div>
@@ -2751,10 +2751,10 @@
                                 <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'"
                                     class="w-full h-full object-contain" alt="شعار المعهد">
                             </div>
-                            <span class="text-[9px] font-mono mt-1 font-black text-rose-900">إشعار رسمي معتمد</span>
+                            <span class="text-[0.5625rem] font-mono mt-1 font-black text-rose-900">إشعار رسمي معتمد</span>
                         </div>
 
-                        <div class="text-left space-y-1 font-mono text-[11px]">
+                        <div class="text-left space-y-1 font-mono text-[0.6875rem]">
                             <div><strong>الرقم الإشاري:</strong> <span class="text-slate-800 font-bold"
                                     x-text="attendance.warningModal.issuedNotice.notice_number"></span></div>
                             <div><strong>التاريخ:</strong> <span
@@ -2826,14 +2826,14 @@
                     <h3 class="font-black text-sm text-slate-900 dark:text-white"
                         x-text="'سجل الحضور والانضباط المدرسي: ' + (attendance.studentHistory.student?.full_name || '')">
                     </h3>
-                    <p class="text-[11px] text-slate-400 font-mono"
+                    <p class="text-[0.6875rem] text-slate-400 font-mono"
                         x-text="'رقم القيد: ' + (attendance.studentHistory.student?.academic_number || '') + ' | ' + (attendance.studentHistory.student?.branch_name || '')">
                     </p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
                 <button @click="printCustomHtmlElement('printableStudentAttendanceDossier', 'سجل حضور وانضباط الطالب')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#2b78a5] hover:bg-[#24658d] text-white transition flex items-center gap-1 shadow-xs cursor-pointer">
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-deep text-white transition flex items-center gap-1 shadow-xs cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -2849,42 +2849,42 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             <div class="p-3 rounded-xl border text-center"
                 :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                <span class="text-[10px] text-slate-400 block">إجمالي الأيام</span>
+                <span class="text-[0.625rem] text-slate-400 block">إجمالي الأيام</span>
                 <span class="text-base font-black font-mono text-slate-800 dark:text-slate-200"
                     x-text="attendance.studentHistory.stats?.total_recorded_days || 0"></span>
             </div>
 
             <div
                 class="p-3 rounded-xl border text-center bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
-                <span class="text-[10px] block">أيام الحضور 🟢</span>
+                <span class="text-[0.625rem] block">أيام الحضور 🟢</span>
                 <span class="text-base font-black font-mono"
                     x-text="attendance.studentHistory.stats?.present_days || 0"></span>
             </div>
 
             <div
                 class="p-3 rounded-xl border text-center bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300">
-                <span class="text-[10px] block">غياب بدون عذر 🔴</span>
+                <span class="text-[0.625rem] block">غياب بدون عذر 🔴</span>
                 <span class="text-base font-black font-mono"
                     x-text="attendance.studentHistory.stats?.absent_unexcused_days || 0"></span>
             </div>
 
             <div
                 class="p-3 rounded-xl border text-center bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300">
-                <span class="text-[10px] block">غياب بعذر 🔵</span>
+                <span class="text-[0.625rem] block">غياب بعذر 🔵</span>
                 <span class="text-base font-black font-mono"
                     x-text="attendance.studentHistory.stats?.absent_excused_days || 0"></span>
             </div>
 
             <div
                 class="p-3 rounded-xl border text-center bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300">
-                <span class="text-[10px] block">مرات التأخير 🟡</span>
+                <span class="text-[0.625rem] block">مرات التأخير 🟡</span>
                 <span class="text-base font-black font-mono"
                     x-text="attendance.studentHistory.stats?.late_days || 0"></span>
             </div>
 
             <div
                 class="p-3 rounded-xl border text-center bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300">
-                <span class="text-[10px] block">نسبة الحضور 📈</span>
+                <span class="text-[0.625rem] block">نسبة الحضور 📈</span>
                 <span class="text-base font-black font-mono"
                     x-text="attendance.studentHistory.stats?.attendance_rate == null ? '—' : attendance.studentHistory.stats.attendance_rate + '%'"></span>
             </div>
@@ -2895,7 +2895,7 @@
             <div class="rounded-xl border overflow-hidden" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                 <table class="w-full text-right text-xs">
                     <thead>
-                        <tr class="border-b text-[11px] font-black"
+                        <tr class="border-b text-[0.6875rem] font-black"
                             :class="darkMode ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-700 border-slate-200'">
                             <th class="p-2.5 text-center">التاريخ</th>
                             <th class="p-2.5 text-center">اليوم</th>
@@ -2911,13 +2911,13 @@
                                 <td class="p-2.5 text-center font-mono font-bold" x-text="rec.record_date"></td>
                                 <td class="p-2.5 text-center" x-text="rec.day_of_week || '—'"></td>
                                 <td class="p-2.5 text-center">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold"
                                         :class="rec.status === 'PRESENT' ? 'bg-emerald-500/15 text-emerald-600' : (rec.status === 'ABSENT' || rec.status === 'ABSENT_UNEXCUSED' ? 'bg-rose-500/15 text-rose-600' : (rec.status === 'LATE' ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'))"
                                         x-text="rec.status === 'PRESENT' ? 'حاضر 🟢' : (rec.status === 'ABSENT' || rec.status === 'ABSENT_UNEXCUSED' ? 'غائب 🔴' : (rec.status === 'LATE' ? 'متأخر (' + (rec.late_minutes || 0) + ' د) 🟡' : (rec.status === 'EXCUSED' || rec.status === 'ABSENT_EXCUSED' ? 'بعذر 🔵' : rec.status)))"></span>
                                 </td>
                                 <td class="p-2.5 text-center font-mono" x-text="rec.check_in_time || '—'"></td>
                                 <td class="p-2.5 text-center font-mono" x-text="rec.check_out_time || '—'"></td>
-                                <td class="p-2.5 text-[11px]"
+                                <td class="p-2.5 text-[0.6875rem]"
                                     x-text="rec.absence_reason || rec.departure_reason || '—'"></td>
                             </tr>
                         </template>
