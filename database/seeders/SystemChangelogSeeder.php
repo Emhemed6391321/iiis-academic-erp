@@ -1315,6 +1315,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-06 12:00:00',
             ],
+            [
+                'version' => '2.30.3',
+                'title' => 'دور واحد لمكتب الدراسة والامتحانات',
+                'description' => 'اعتُمد دور «مدير مكتب الدراسة والامتحانات» لمكتب الدراسة والامتحانات، ونُقل إليه أصحاب الدور القديم. يدير المكتب الأعوام وفترات التقييم من شاشاتها الجديدة، ويبقى له عرض الطلاب والحضور والمقررات والدرجات والفروع، ومراجعة طلبات نقل الطلاب بين الفروع. لا يشمل الدور إدارة المستخدمين والصلاحيات والنسخ الاحتياطية وحذف الطلاب. الصلاحيات الشخصية الممنوحة لأي مستخدم باقية كما هي.',
+                'type' => 'security',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['permissions', 'settings'],
+                'tags' => ['الصلاحيات', 'مكتب الدراسة والامتحانات'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-07 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
