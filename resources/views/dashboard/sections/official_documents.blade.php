@@ -36,6 +36,7 @@
     // printed from another screen of the department; a row shows only when the user has that screen
     $odElsewhere = [
         ['/marks/seats', 'قائمة المرشحين وقائمة الأرقام السرية', 'من شاشة أرقام الجلوس'],
+        ['/marks/control', 'بطاقات الجلوس وكشوف القاعات واللجان والمحاضر والأظرف', 'من شاشة القاعات واللجان'],
         ['/marks/sheets', 'كشف المراجعة وكشوف المرحلة كاملة', 'من شاشة كشوف الرصد'],
         ['/releases', 'الكشف العام وقوائم الناجحين والراسبين وكشوف النجاح', 'من شاشة إعلان النتائج'],
     ];

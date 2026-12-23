@@ -58,6 +58,9 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ->middleware(['module.closed:marks_entry', 'permission:marks.enter_diploma'])->name('marks.diploma');
     Route::get('/marks/seats', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'seats'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.seats_branch|marks.seats_central'])->name('marks.seats');
+    // Feature 011: exam halls and committees
+    Route::get('/marks/control', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'control'])
+        ->middleware(['module.closed:marks_entry', 'permission:marks.seats_branch|marks.seats_central'])->name('marks.control');
     Route::get('/marks/confidential', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'confidential'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.confidential_manage'])->name('marks.confidential');
     // US5: unlock-request inbox (branch: own requests; studies-and-exams director: all, with the decision buttons)
@@ -258,6 +261,10 @@ Route::post('/term-card-lookup', [\App\Http\Controllers\PublicTermCardLookupCont
 Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
     ->middleware(['throttle:15,1', 'throttle:verify-global'])
     ->name('document.verify');
+
+// Feature 011: what the QR of an exam seat card opens (signed link). A whole hall may be scanned from one address in a few minutes.
+Route::get('/exam-card/{seating}', [\App\Http\Controllers\ExamCardController::class, 'show'])
+    ->whereNumber('seating')->middleware(['throttle:120,1', 'throttle:verify-global'])->name('exam-card.show');
 
 // Local QR images (feature 001 US5): generated server-side, no third-party service.
 Route::get('/qr/verify-home.svg', [\App\Http\Controllers\Api\QrController::class, 'verifyHome'])

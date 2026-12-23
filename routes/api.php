@@ -537,6 +537,19 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::put('/seats/pattern', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'savePattern'])->middleware('permission:marks.seats_central');
         Route::get('/seats/summary', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'summary'])->middleware('permission:marks.seats_branch|marks.seats_central');
         Route::get('/seats/candidates-sheet', [\App\Http\Controllers\Api\Marks\SeatNumberController::class, 'candidatesSheet'])->middleware('permission:marks.seats_branch|marks.seats_central');
+        // Feature 011: exam halls, distribution, committees and their prints
+        $control = \App\Http\Controllers\Api\Marks\ExamControlController::class;
+        Route::prefix('control')->middleware('permission:marks.seats_branch|marks.seats_central')->group(function () use ($control) {
+            Route::get('/', [$control, 'index']);
+            Route::get('/print', [$control, 'print']);
+            Route::post('/halls', [$control, 'saveHall']);
+            Route::put('/halls/{id}', [$control, 'saveHall'])->whereNumber('id');
+            Route::post('/distribute', [$control, 'distribute']);
+            Route::post('/clear', [$control, 'clear']);
+            Route::put('/seat', [$control, 'move']);
+            Route::post('/committees', [$control, 'saveCommittee']);
+            Route::put('/committees/{id}', [$control, 'saveCommittee'])->whereNumber('id');
+        });
         Route::get('/confidential/sheet', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'sheet'])->middleware('permission:marks.confidential_manage');
         Route::get('/confidential', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'index'])->middleware('permission:marks.confidential_manage');
         Route::put('/confidential/{enrollment}', [\App\Http\Controllers\Api\Marks\ConfidentialNumberController::class, 'set'])->whereNumber('enrollment')->middleware('permission:marks.confidential_manage');
