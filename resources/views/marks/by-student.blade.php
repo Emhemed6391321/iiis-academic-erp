@@ -215,7 +215,8 @@ function marksByStudentPage(enrollmentId) {
         decorate(c) {
             return Object.assign({}, c, {
                 input: c.value === null || c.value === undefined ? '' : String(c.value),
-                dirty: false, conflict: false, bad: false, message: ''
+                dirty: false, conflict: false, bad: false,
+                message: c.editable && c.value !== null && c.value !== undefined && Number(c.value) % 1 !== 0 ? 'درجة بكسر. اكتبها رقماً صحيحاً.' : ''
             });
         },
 

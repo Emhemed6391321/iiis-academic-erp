@@ -156,6 +156,13 @@ class SheetStateMachine
                 if ($missing !== []) {
                     throw new IncompleteSheetException($missing);
                 }
+                // marks stored with a fraction before 2.30.0 are corrected by the branch first (owner 2026-12-24); a re-approval after an
+                // unlock is not held back, its other cells are locked
+                $fractions = Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->where('roster_state', Mark::ROSTER_ACTIVE)
+                    ->where('entry_status', Mark::VALUE)->whereRaw('raw_value <> ROUND(raw_value)')->count();
+                if ($fractions > 0) {
+                    throw new InvalidMarkInput("في الكشف درجات بكسور (عددها {$fractions}). اكتبها أرقاماً صحيحة ثم أعد الاعتماد.");
+                }
             }
             if ($override) {
                 $this->gate->assertOpen($current->period_key, $current->branch_id, $current->academic_year_id, $levelOrder, $actor, $note);

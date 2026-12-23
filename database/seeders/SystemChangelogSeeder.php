@@ -1289,6 +1289,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-04 12:00:00',
             ],
+            [
+                'version' => '2.30.1',
+                'title' => 'لا يُعتمد كشف فيه درجات بكسور',
+                'description' => 'لا يعتمد الفرع كشف رصد فيه درجات مرصودة سابقاً بكسور. تظهر عند كل خانة منها رسالة، فيكتبها الفرع رقماً صحيحاً ثم يعتمد الكشف. الكشوف المعتمدة سابقاً تبقى كما هي، وكذلك إعادة الاعتماد بعد فك خانة.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks'],
+                'tags' => ['رصد الدرجات', 'الاعتماد'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-05 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

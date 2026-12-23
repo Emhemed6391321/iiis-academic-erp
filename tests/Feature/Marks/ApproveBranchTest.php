@@ -59,6 +59,20 @@ class ApproveBranchTest extends MarksTestCase
         $this->assertSame(1, DB::table('system_audit_trails')->where('event_type', 'SHEET_BRANCH_APPROVED')->count());
     }
 
+    public function test_a_sheet_with_an_old_fractional_mark_is_approved_only_after_the_mark_is_made_whole(): void
+    {
+        [$sheet, $user] = $this->world();
+        $this->fillAll($sheet, $user);
+        $markId = $this->markRows($sheet)[0]['mark_id'];
+        DB::table('marks')->where('id', $markId)->update(['raw_value' => '7.50']); // entered before 2.30.0
+
+        $this->assertStringContainsString('درجات بكسور (عددها 1)', $this->approve($sheet, $user)->assertStatus(422)->json('message'));
+        $this->assertSame('draft', MarkSheet::withoutGlobalScopes()->find($sheet->id)->status);
+
+        $this->enter($sheet, $user, [$markId => ['value' => 8]]);
+        $this->approve($sheet, $user)->assertOk();
+    }
+
     public function test_empty_required_cells_give_422_incomplete_sheet_listing_the_students(): void
     {
         [$sheet, $user, $enrollments] = $this->world(3);
