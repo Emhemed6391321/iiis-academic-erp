@@ -1237,6 +1237,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-03-31 12:00:00',
             ],
+            [
+                'version' => '2.29.2',
+                'title' => 'لا ورقة فارغة في آخر تقرير الحضور',
+                'description' => 'كان تقرير الحضور يُطبع بورقة أخيرة فارغة إذا انتهى الجدول والتوقيعات قرب حافة الورقة. تبقى التوقيعات وإطار التقرير الآن معاً في الورقة نفسها.',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['attendance'],
+                'tags' => ['الحضور', 'الطباعة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-01 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

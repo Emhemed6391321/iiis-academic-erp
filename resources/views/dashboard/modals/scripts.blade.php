@@ -3241,7 +3241,7 @@
                     // والتوقيعات والتذييل في أسفل الصفحة.
                     const isFullPageCert = elementId === 'printableEnrollmentCertificate' || elementId === 'printableGoodConductCertificate';
                     let pageSizeCss = isCard ? 'size: 105mm 148mm; margin: 4mm;' : 'size: A4 portrait; margin: 8mm;';
-                    let pagePadding = isCard ? 'padding: 2mm;' : 'padding: 8mm;';
+                    let pagePadding = isCard ? 'padding: 2mm;' : 'padding: 8mm 8mm 0;';
                     let fullPageCss = '';
                     if (isFullPageCert) {
                         pageSizeCss = 'size: A4 portrait; margin: 5mm;';
@@ -3293,6 +3293,9 @@
                                 /* a list that scrolls on the screen prints whole, and a box is not cut between two pages */
                                 .overflow-y-auto { max-height: none !important; overflow: visible !important; }
                                 .rounded-xl { page-break-inside: avoid; }
+                                /* the space under the signatures and the frame's bottom line belong to the last block, so they never take a page of their own */
+                                .print-page-layout { padding-bottom: 0 !important; }
+                                .print-page-layout > :last-child { page-break-inside: avoid; padding-bottom: 2rem !important; margin-bottom: -4px !important; }
                                 .print-card-front, .print-card-back {
                                     background-color: #ffffff !important;
                                     color: #0f172a !important;
