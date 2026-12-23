@@ -30,7 +30,7 @@ class DirectorOnlySignaturesTest extends PassFormTestCase
         }
         $this->assertSame(['minister_signatory', 'approved_by', 'third_signatory'], $this->keys('DIPLOMA_GENERAL_TRANSCRIPT'));
         $this->assertSame(['prepared_by', 'approved_by', 'central_approved_by'], $this->keys('TRANSFER_GENERAL_TRANSCRIPT'));
-        $this->assertSame(['third_signatory', 'approved_by', 'prepared_by'], $this->keys('DIPLOMA_PASS_STATEMENT'));
+        $this->assertSame(['prepared_by', 'approved_by', 'third_signatory'], $this->keys('DIPLOMA_PASS_STATEMENT'));
         $this->assertSame(['prepared_by', 'approved_by'], $this->keys('GRADE3_PASS_STATEMENT'));
         $this->assertSame(['prepared_by', 'approved_by'], $this->keys('GRADE3_TRANSCRIPT'));
     }
@@ -79,7 +79,7 @@ class DirectorOnlySignaturesTest extends PassFormTestCase
     {
         $html = view('documents.mark_sheet', ['p' => [
             'title' => 'كشف', 'header' => ['gov' => '', 'ministry' => '', 'department' => '', 'institute' => ''],
-            'context' => ['subject' => 'م', 'level' => 'م', 'year' => 'م', 'branch' => 'م', 'period' => '', 'component' => '', 'round' => '', 'status' => '', 'teacher' => 'الأستاذ سالم'],
+            'context' => ['subject' => 'م', 'level' => 'م', 'year' => 'م', 'branch' => 'م', 'period' => '', 'component' => '', 'round' => '', 'status' => '', 'teacher' => 'الأستاذ سالم', 'max' => '40'],
             'rows' => [], 'signatories' => [['title' => 'مدير المعهد', 'name' => 'اسم المدير']], 'printed_by' => 'x', 'printed_at' => 'y',
         ]])->render();
         $this->assertStringContainsString('الأستاذ سالم', $html);

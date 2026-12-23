@@ -198,12 +198,12 @@ class FastGradeEntryController extends Controller
             'grades' => 'required|array',
             'grades.*.id' => 'nullable|exists:student_grades,id',
             'grades.*.student_id' => 'nullable|exists:students,id',
-            'grades.*.coursework' => 'nullable|numeric|min:0',
-            'grades.*.midterm' => 'nullable|numeric|min:0',
-            'grades.*.final_exam' => 'nullable|numeric|min:0',
-            'grades.*.coursework_grade' => 'nullable|numeric|min:0',
-            'grades.*.midterm_grade' => 'nullable|numeric|min:0',
-            'grades.*.final_exam_grade' => 'nullable|numeric|min:0',
+            'grades.*.coursework' => 'nullable|integer|min:0',
+            'grades.*.midterm' => 'nullable|integer|min:0',
+            'grades.*.final_exam' => 'nullable|integer|min:0',
+            'grades.*.coursework_grade' => 'nullable|integer|min:0',
+            'grades.*.midterm_grade' => 'nullable|integer|min:0',
+            'grades.*.final_exam_grade' => 'nullable|integer|min:0',
             'reason' => 'nullable|string|max:255',
         ]);
 

@@ -23,7 +23,7 @@ class ReviewPrintTest extends MarksTestCase
         $sheet = $this->sheetFor($user, $this->sheetPayload('S1_EXAM', 1, 1101, ['teacher_name' => 'الأستاذ محمد المدرس']));
         $ids = array_column($this->markRows($sheet), 'mark_id');
         $this->actingAs($user)->postJson("/api/v1/marks/sheets/{$sheet->id}/marks", ['batch_uuid' => (string) Str::uuid(), 'cells' => [
-            ['mark_id' => $ids[0], 'value' => 27.5, 'expected_version' => 1],
+            ['mark_id' => $ids[0], 'value' => 27, 'expected_version' => 1],
             ['mark_id' => $ids[1], 'status' => 'ABSENT_EXCUSED', 'expected_version' => 1],
             ['mark_id' => $ids[2], 'status' => 'CHEATING', 'expected_version' => 1],
         ]])->assertOk();
@@ -57,7 +57,7 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertCount(4, $data['students']);
         // rows come in alphabetical order, not enrollment order
         $pairs = array_map(fn ($s) => $s['mark'] . '|' . $s['status'], $data['students']);
-        $this->assertEqualsCanonicalizing(['27.5|VALUE', 'غ|ABSENT_EXCUSED', 'غش|CHEATING', '|EMPTY'], $pairs);
+        $this->assertEqualsCanonicalizing(['27|VALUE', 'غ|ABSENT_EXCUSED', 'غش|CHEATING', '|EMPTY'], $pairs);
         $names = array_column($data['students'], 'name');
         $sorted = $names;
         usort($sorted, [\App\Services\Marks\SeatNumberGenerator::class, 'compareNames']);
@@ -94,7 +94,7 @@ class ReviewPrintTest extends MarksTestCase
         $this->assertStringContainsString('dir="rtl"', $html);
         $this->assertStringContainsString('lang="ar"', $html);
         $this->assertStringContainsString('@page', $html);
-        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '27.5', 'window.print'] as $needle) {
+        foreach (['كشف رصد الدرجات للمراجعة', 'الأستاذ محمد المدرس', 'امتحان الفصل الأول', 'الدور الأول', 'توقيع المدرس', 'عنوان المدير المعتمد', 'ختم المعهد', 'غش', '>27<', 'window.print'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
         $this->assertStringNotContainsString('عنوان رئيس القسم المعتمد', $html);

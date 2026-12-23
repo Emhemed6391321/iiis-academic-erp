@@ -42,10 +42,10 @@ class PdfExportAvailabilityTest extends ReportsTestCase
         $this->assertStringContainsString('text/html', (string) $r->headers->get('Content-Type'));
         $html = $r->getContent();
         $this->assertStringContainsString('dir="rtl"', $html);
-        $this->assertStringContainsString('الإدارة العامة للمعاهد الدينية', $html);
+        $this->assertStringContainsString(e(\App\Services\AdminSettingsService::letterhead()['department']), $html, 'the letterhead of the settings');
         $this->assertStringContainsString('نسب النجاح حسب الجنس', $html);
         $this->assertStringContainsString('<thead>', $html);
-        $this->assertDoesNotMatchRegularExpression('#https?://#i', $html, 'no external asset');
+        $this->assertDoesNotMatchRegularExpression('#https?://#i', str_replace(url('/'), '', $html), 'no asset from another server');
         $this->assertStringNotContainsString('display:flex', $html);
     }
 

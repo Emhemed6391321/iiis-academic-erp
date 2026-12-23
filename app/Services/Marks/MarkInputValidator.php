@@ -6,8 +6,8 @@ use App\Exceptions\Marks\InvalidMarkInput;
 use App\Models\Marks\Mark;
 
 /**
- * Pure validation of one cell of a save batch (no database, no framework state): shape, status rules, at most two
- * decimals, never negative, and the frozen maximum. Derived values (total, percentage, grade, result) are never accepted.
+ * Pure validation of one cell of a save batch (no database, no framework state): shape, status rules, whole
+ * numbers only (owner 2026-12-23), never negative, and the frozen maximum. Derived values (total, percentage, grade, result) are never accepted.
  */
 class MarkInputValidator
 {
@@ -58,7 +58,7 @@ class MarkInputValidator
             throw new InvalidMarkInput('أدخل الدرجة أو اختر حالة أخرى.');
         }
 
-        return ['status' => Mark::VALUE, 'value' => $this->twoDecimals($cell['value'])];
+        return ['status' => Mark::VALUE, 'value' => $this->wholeNumber($cell['value'])];
     }
 
     /**
@@ -84,20 +84,23 @@ class MarkInputValidator
 
     public const NO_RULE_MESSAGE = 'لا توجد قاعدة لصفة قيد هذا الطالب في قواعد هذا العام؛ لا تُرصد له درجة.';
 
-    private function twoDecimals(mixed $raw): string
+    public const WHOLE_MESSAGE = 'الدرجة يجب أن تكون رقماً صحيحاً بلا كسور.';
+
+    /** "28", 28 and "28.00" are the whole number 28; stored as "28.00" */
+    private function wholeNumber(mixed $raw): string
     {
         if (is_int($raw) || is_float($raw)) {
             $text = is_float($raw) ? rtrim(rtrim(sprintf('%.10F', $raw), '0'), '.') : (string) $raw;
         } elseif (is_string($raw)) {
             $text = trim($raw);
         } else {
-            throw new InvalidMarkInput('الدرجة يجب أن تكون رقماً.');
+            throw new InvalidMarkInput(self::WHOLE_MESSAGE);
         }
-        if (! preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $text, $m)) {
-            throw new InvalidMarkInput('الدرجة يجب أن تكون رقماً غير سالب بحد أقصى منزلتين عشريتين.');
+        if (! preg_match('/^(\d+)(?:\.0*)?$/D', $text, $m)) {
+            throw new InvalidMarkInput(self::WHOLE_MESSAGE);
         }
 
-        return $m[1] . '.' . str_pad($m[2] ?? '', 2, '0');
+        return $m[1] . '.00';
     }
 
     private function hundredths(string $value): int

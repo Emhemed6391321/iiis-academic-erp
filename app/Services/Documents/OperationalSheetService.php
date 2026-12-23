@@ -184,7 +184,7 @@ class OperationalSheetService
         $payload = [
             'title' => 'قائمة الأرقام السرية',
             'header' => $this->header($type, $branch?->name),
-            'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name, 'scope' => 'مركزي (الدبلوم)'],
+            'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name, 'total' => count($rows), 'scope' => 'مركزي (الدبلوم)'],
             'rows' => $rows,
             'signatories' => $this->signatories('seat_numbers_list', null),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
@@ -247,6 +247,7 @@ class OperationalSheetService
                 'round' => SheetReviewPrintBuilder::ROUNDS[$sheet->round] ?? '',
                 'status' => SheetReviewPrintBuilder::STATUSES[$sheet->status] ?? '',
                 'teacher' => $sheet->teacher_name,
+                'max' => $this->maxima($marks)->implode(' / '), // two values when the regular and external students of the sheet differ
             ],
             'rows' => $rows,
             'signatories' => $this->signatories('mark_sheet', (int) $sheet->branch_id),
@@ -322,8 +323,8 @@ class OperationalSheetService
     public const YEAR_SHEETS = ['YEAR' => 'FIRST', 'YEAR2' => 'SECOND'];
 
     /**
-     * Owner request 2026-12-21: the term marks of a whole branch level, one row per student in alphabetical order, one column per
-     * subject (and per period for P1P2). Same numbers as the term report card (TermReportCard: approved first-round cells only).
+     * Owner request 2026-12-21: the term marks of a whole branch level, students in alphabetical order; under each subject its
+     * coursework, exam and total (2026-12-23). P1P2 has a line for each period and one for their sum. Same numbers as the term report card (TermReportCard: approved first-round cells only).
      *
      * @return array<string, mixed>
      *
@@ -362,46 +363,53 @@ class OperationalSheetService
                 $intisab++;
                 continue;
             }
-            $row = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'cells' => [], 'mark' => 0.0, 'max' => 0.0];
+            $row = ['name' => $student->full_name, 'number' => $student->academic_number, 'terms' => []];
             foreach ($terms as $term) {
                 $part = $cards->compute($e, $term);
+                $row['terms'][$term] = ['cells' => array_column($part['rows'], null, 'subject'), 'mark' => (float) ($part['totals']['mark'] ?? 0), 'max' => (float) ($part['totals']['max'] ?? 0)];
                 foreach ($part['rows'] as $r) {
                     $subjects[$r['subject']][$term] ??= $r['max'];
-                    $row['cells'][$r['subject']][$term] = ['value' => $r['total'], 'follow_up' => $r['follow_up']];
                 }
                 foreach ($part['missing'] as $name) {
                     $subjects[$name][$term] ??= '';
                 }
-                $row['mark'] += (float) ($part['totals']['mark'] ?? 0);
-                $row['max'] += (float) ($part['totals']['max'] ?? 0);
             }
             $rows[] = $row;
         }
         usort($rows, fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name']));
         $fmt = fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
-        $labels = ['S1' => 'الفصل', 'P1' => 'ف1', 'P2' => 'ف2'];
-        $split = count($terms) > 1;
+        $sums = fn (float $mark, float $max): array => [
+            'mark' => $fmt($mark), 'percentage' => $max > 0 ? (int) round($mark * 100 / $max) . '%' : '', 'grade' => $cards->overallGrade($yearId, $mark, $max),
+        ];
+        $short = ['غائب بعذر' => 'غ ع', 'غائب' => 'غ'];
+        $split = count($terms) > 1; // P1P2: a line for each period, then the sum of the two
         foreach ($rows as $i => &$row) {
-            $cells = [];
-            foreach ($subjects as $subject => $maxes) {
-                foreach ($terms as $term) {
-                    $cells[] = $row['cells'][$subject][$term] ?? ['value' => '—', 'follow_up' => false]; // no approved cell yet
+            $lines = [];
+            foreach ($row['terms'] as $term => $t) {
+                $cells = [];
+                foreach (array_keys($subjects) as $subject) {
+                    $c = $t['cells'][$subject] ?? ['coursework' => '—', 'exam' => '—', 'total' => '—', 'follow_up' => false]; // no approved cell yet
+                    // narrow columns: the reason of an empty mark is one or two letters, explained under the table
+                    array_push($cells, ['value' => strtr($c['coursework'], $short), 'class' => 'edge'], ['value' => strtr($c['exam'], $short), 'class' => ''], ['value' => $c['total'], 'class' => $c['follow_up'] ? 'tot follow' : 'tot']);
                 }
+                $lines[] = ['label' => ['P1' => 'ف1', 'P2' => 'ف2'][$term] ?? '', 'cells' => $cells, 'class' => ''] + $sums($t['mark'], $t['max']);
             }
-            $row = [
-                'index' => $i + 1, 'name' => $row['name'], 'number' => $row['academic_number'], 'cells' => $cells, 'mark' => $fmt($row['mark']),
-                'percentage' => $row['max'] > 0 ? (int) round($row['mark'] * 100 / $row['max']) . '%' : '',
-            ];
+            if ($split) {
+                $cells = [];
+                foreach (array_keys($subjects) as $subject) {
+                    $got = array_filter(array_map(fn ($t) => $t['cells'][$subject] ?? null, $row['terms']));
+                    foreach (['coursework' => 'edge', 'exam' => '', 'total' => 'tot'] as $key => $class) {
+                        $cells[] = ['value' => $got === [] ? '—' : $fmt(array_sum(array_map(fn ($c) => (float) $c[$key], $got))), 'class' => $class];
+                    }
+                }
+                $lines[] = ['label' => 'المجموع', 'cells' => $cells, 'class' => 'sum'] + $sums(array_sum(array_column($row['terms'], 'mark')), array_sum(array_column($row['terms'], 'max')));
+            }
+            $row = ['index' => $i + 1, 'name' => $row['name'], 'number' => $row['number'], 'lines' => $lines, 'line_count' => count($lines)];
         }
         unset($row);
-        $max = fn ($v) => (string) $v === '' ? '' : '(' . $v . ')';
-        $heads = []; // the first header row: one cell per subject
-        $subHeads = []; // the second header row of P1P2: one cell per period under each subject
+        $heads = [];
         foreach ($subjects as $subject => $maxes) {
-            $heads[] = ['name' => $subject, 'span' => count($terms), 'max' => $split ? '' : $max($maxes[$terms[0]] ?? '')];
-            foreach ($split ? $terms : [] as $term) {
-                $subHeads[] = ['label' => $labels[$term], 'max' => $max($maxes[$term] ?? '')];
-            }
+            $heads[] = ['name' => $subject, 'max' => implode(' / ', array_unique(array_filter($maxes, fn ($v) => (string) $v !== '')))];
         }
 
         $branch = Branch::withoutGlobalScopes()->find($branchId);
@@ -409,9 +417,9 @@ class OperationalSheetService
             'title' => $title,
             'header' => $this->header($type, $branch?->name),
             'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
-            'heads' => $heads, 'sub_heads' => $subHeads, 'head_rows' => $split ? 2 : 1, 'columns' => 5 + count($subHeads ?: $heads),
+            'heads' => $heads, 'split' => $split, 'columns' => 6 + ($split ? 1 : 0) + 3 * count($heads),
             'rows' => $rows, 'total' => count($rows), 'intisab' => $intisab,
-            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'signatories' => $this->signatories('term_marks_sheet', $branchId, ['prepared_by', 'approved_by', 'central_approved_by', 'general_manager']),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "term_marks:{$sheet}:{$yearId}:{$levelId}:{$branchId}", 'طباعة ' . $title, [
@@ -531,7 +539,7 @@ class OperationalSheetService
         if ($kind === 'coursework_detail') {
             $context['teacher'] = $sheet->teacher_name; // the layout adds the teacher's signature when this key is present
             // Institute sheet (14 Dec): daily activities and written tests, half of the coursework each (2.5 + 2.5 of 5, 5 + 5 of 10).
-            $maxes = $marks->pluck('max_value')->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v)->unique()->values();
+            $maxes = $this->maxima($marks);
             $max = $maxes->count() === 1 ? $maxes->first() : null; // no single maximum on the sheet: headers without numbers
             $fmt = fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
             $context['work_label'] = $sheet->component === MarkSheet::COMPONENT_PERIOD ? 'مجموع أعمال الفترة' : 'مجموع الأعمال';
@@ -576,6 +584,12 @@ class OperationalSheetService
         $this->audit($user, $branchId, $entityId, 'طباعة ' . $title, ['sheet' => 'EXAM_' . strtoupper($doc), 'pages' => count($pages)]);
 
         return $payload;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, float> the different maximum marks of a sheet's cells */
+    private function maxima($marks)
+    {
+        return $marks->pluck('max_value')->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v)->unique()->sort()->values();
     }
 
     /** @param  \Illuminate\Support\Collection  $seats seat rows with their enrollment loaded */

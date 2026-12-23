@@ -1,5 +1,6 @@
 {{-- Good-conduct certificate: prose only, for an actively enrolled student (no result involved). --}}
 @extends('documents._layout')
+@section('body_class', 'letter')
 @section('body')
 <p class="prose">
     {{ $p['header']['institute'] }} يشهد بأن {{ $p['doc']['gender_forms']['student'] }} <strong>{{ $p['student']['full_name'] }}</strong>

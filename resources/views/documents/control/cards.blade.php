@@ -5,18 +5,24 @@
             @foreach ($pair as $c)
                 <td>
                     <div class="card" data-card="{{ $c['seat_number'] }}">
-                        <div class="top"><b>{{ $p['header']['institute'] }}</b><br>بطاقة جلوس - {{ $p['context']['season'] }} - <span style="white-space: nowrap;">{{ $p['context']['year'] }}</span></div>
-                        <table>
+                        <table class="top">
                             <tr>
-                                <td style="padding: 0; vertical-align: top;">
-                                    <div class="who">{{ $c['name'] }}</div>
+                                <td style="width: 12mm;"><div class="mini-logo"></div></td>
+                                <td><b>{{ $p['header']['institute'] }}</b><div>بطاقة جلوس - {{ $p['context']['season'] }}</div><div>العام الدراسي: {{ $p['context']['year'] }}</div></td>
+                            </tr>
+                        </table>
+                        <div class="who">{{ $c['name'] }}</div>
+                        <table class="main">
+                            <tr>
+                                <td class="photo">@if ($c['photo'])<img src="{{ $c['photo'] }}" alt="صورة الطالب">@else<div class="no-photo">صورة الطالب</div>@endif</td>
+                                <td class="mid">
                                     <table class="facts">
-                                        <tr><td>رقم الجلوس</td><td class="seat"><span class="num">{{ $c['seat_number'] }}</span></td></tr>
                                         <tr><td>رقم القيد</td><td><span class="num">{{ $c['academic_number'] }}</span></td></tr>
-                                        <tr><td>السنة الدراسية</td><td>{{ $c['level_name'] }}</td></tr>
-                                        <tr><td>القاعة</td><td><b>{{ $c['hall'] }}</b></td></tr>
-                                        <tr><td>رقم المكان</td><td><b class="num">{{ $c['place'] }}</b></td></tr>
+                                        <tr><td>السنة</td><td>{{ $c['level_name'] }}</td></tr>
+                                        <tr><td>القاعة</td><td>{{ $c['hall'] }}</td></tr>
+                                        <tr><td>المكان</td><td><span class="num">{{ $c['place'] }}</span></td></tr>
                                     </table>
+                                    <div class="seat"><small>رقم الجلوس</small> <span class="num">{{ $c['seat_number'] }}</span></div>
                                 </td>
                                 <td class="qr">{!! $c['qr'] !!}</td>
                             </tr>

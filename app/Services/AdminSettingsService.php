@@ -48,6 +48,17 @@ class AdminSettingsService
         });
     }
 
+    /** @return array{gov:string,ministry:string,department:string,institute:string} the letterhead of documents._header */
+    public static function letterhead(?string $branchName = null): array
+    {
+        $profile = self::getInstituteProfile();
+
+        return [
+            'gov' => $profile['state_name'], 'ministry' => $profile['supervising_body'], 'department' => $profile['supervising_department'],
+            'institute' => $profile['institute_name'] . ($branchName ? ' - ' . $branchName : ''),
+        ];
+    }
+
     /**
      * Alias for getInstituteProfile() to maintain backward compatibility.
      */

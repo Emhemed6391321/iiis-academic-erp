@@ -384,8 +384,32 @@
                 -webkit-print-color-adjust: exact !important; 
                 print-color-adjust: exact !important; 
             }
+            /* a printed screen is its section alone, on as many pages as it needs: the shell is one screen high and clips */
+            @page { size: A4; margin: 10mm; }
+            @page wide { size: A4 landscape; margin: 10mm; }
+            body:has(main > .print-wide:not([style*="display: none"])) { page: wide; }
+            body > :not(.layout-wrapper):not(iframe), .sidebar-container { display: none !important; }
+            body { background: #fff !important; }
+            body, .layout-wrapper, .layout-wrapper > main { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+            .layout-wrapper > main .overflow-hidden, .layout-wrapper > main .overflow-x-auto { overflow: visible !important; }
+            tr, .print-keep { break-inside: avoid; }
+            .print-tight th, .print-tight td { padding: 3px 6px !important; }
+            .print-tight td:nth-child(2) { min-width: 52mm; }
+            /* the tables and boxes of a printed screen take the colours of the documents */
+            .print-house :not(th, .house-sheet, .house-sheet *) { background: transparent !important; color: #0f172a !important; border-color: #bae6fd !important; border-radius: 0 !important; box-shadow: none !important; }
+            .print-house :is(h3, h4):not(.house-sheet *) { color: #075985 !important; }
+            .print-house table:not(.house-sheet *) { border-collapse: collapse !important; }
+            .print-house th { background: #0284c7 !important; color: #fff !important; border: 0.8px solid #0284c7 !important; text-align: center !important; }
+            .print-house td:not(.house-sheet *) { border: 0.8px solid #bae6fd !important; padding: 3px 5px !important; }
+            .print-house tbody tr:nth-of-type(even):not(.house-sheet *) > td { background: #f0f9ff !important; }
+            .print-house .print-keep { border-top: 2px solid #0284c7 !important; }
+            .print-house .print-icon { display: none !important; }
+            /* stray blank lines between the sections take no room above the letterhead */
+            .layout-wrapper > main { line-height: 0; }
+            .layout-wrapper > main > * { line-height: 1.5; }
         }
     </style>
+    @include('documents._scoped_css')
     @include('partials.appearance')
     {{-- Light or dark is each user's own choice, kept in this browser; colours, font and text size are the system's. --}}
     <script>

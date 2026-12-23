@@ -1,5 +1,5 @@
 {{-- 010: the printed file of a teacher. Notes and documents are not printed. --}}
-@extends('teachers.print._sheet')
+@extends('documents._print_layout')
 
 @section('body')
 @php
@@ -21,12 +21,15 @@
     // numbers and dates read left to right inside the Arabic sheet
     $dir = fn ($value) => preg_match('/\p{Arabic}/u', (string) $value) ? 'rtl' : 'ltr';
 @endphp
-<table class="ctx">
+<style>.facts th { width: 19%; text-align: right; } .facts td { width: 31%; } .grid td, .grid th { padding: 4px 8px; }</style>
+<h2>البيانات الأساسية</h2>
+<table class="grid facts">
     @foreach (array_chunk($facts, 2, true) as $pair)
         <tr>
             @foreach ($pair as $label => $value)
-                <td style="width: 50%;">{{ $label }}: <strong><span dir="{{ $dir($value) }}">{{ $value ?? '-' }}</span></strong></td>
+                <th>{{ $label }}</th><td><span dir="{{ $dir($value) }}">{{ $value ?? '-' }}</span></td>
             @endforeach
+            @if (count($pair) === 1)<th></th><td></td>@endif
         </tr>
     @endforeach
 </table>

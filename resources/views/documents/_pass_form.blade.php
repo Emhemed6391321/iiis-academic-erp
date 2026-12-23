@@ -13,7 +13,7 @@
 @if (($p['doc']['term'] ?? 'YEAR') === 'S1')
 <table class="grid" style="margin-top: 6px;">
     <thead>
-        <tr><th>م</th><th>المادة</th><th>أعمال الفصل</th><th>الامتحان</th><th>المجموع</th><th>الدرجة العظمى للفصل</th><th>الحالة</th></tr>
+        <tr><th>م</th><th>المقرر</th><th>أعمال الفصل</th><th>الامتحان</th><th>المجموع</th><th>الدرجة العظمى للفصل</th><th>الحالة</th></tr>
     </thead>
     <tbody>
         @foreach ($p['rows'] as $row)
@@ -33,7 +33,7 @@
         <tr>
             @foreach ($p['columns'] as $column)
                 @if ($column === 'no')<th>م</th>
-                @elseif ($column === 'subject')<th style="width: 27%;">المادة</th>
+                @elseif ($column === 'subject')<th style="width: 27%;">المقرر</th>
                 @elseif ($column === 'max')<th>الدرجة العظمى</th>
                 @elseif ($column === 'min')<th>الدرجة الصغرى</th>
                 @elseif ($column === 'coursework')<th>أعمال السنة</th>

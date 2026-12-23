@@ -2166,127 +2166,24 @@
 
         <!-- بطاقة الإذن الرسمية المطبوعة (A5 Format) -->
         <template x-if="attendance.printableSlipModal.slip">
-            <div id="printableEarlyPermissionSlip"
-                class="p-6 border-2 border-slate-800 rounded-2xl space-y-4 text-xs font-sans relative overflow-hidden bg-white">
-                <!-- خلفية مائية خفيفة -->
-                <div
-                    class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none text-slate-900 text-7xl font-black">
-                    IIIS
-                </div>
-
-                <!-- الترويسة الرسمية -->
-                <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
-                    <div class="space-y-0.5">
-                        <h4 class="font-black text-sm">دولة ليبيا</h4>
-                        <div class="text-[0.6875rem] font-bold text-slate-700" x-text="attendance.printableSlipModal.slip.supervising_body || adminSettings.profile.supervising_body"></div>
-                        <div class="text-xs font-black text-primary"
-                            x-text="attendance.printableSlipModal.slip.institute_name"></div>
-                        <div class="text-[0.625rem] text-slate-500"
-                            x-text="attendance.printableSlipModal.slip.management_title"></div>
-                    </div>
-
-                    <div class="text-left font-mono space-y-1">
-                        <div class="p-1.5 bg-slate-100 rounded-lg border border-slate-300 text-center">
-                            <div class="text-[0.5625rem] font-bold text-slate-500">رقم الإذن الرسمي:</div>
-                            <div class="font-black text-xs text-purple-700"
-                                x-text="attendance.printableSlipModal.slip.slip_number"></div>
-                        </div>
-                        <div class="text-[0.625rem] text-slate-600"
-                            x-text="'التاريخ: ' + attendance.printableSlipModal.slip.issue_date"></div>
-                    </div>
-                </div>
-
-                <!-- عنوان الاستمارة -->
-                <div class="text-center py-1">
-                    <span
-                        class="inline-block px-4 py-1 rounded-full text-xs font-black bg-slate-900 text-white tracking-wide">
-                        إذن انصراف وخروج مبكر لطالب (وثيقة أمنية رسمية)
-                    </span>
-                </div>
-
-                <!-- بيانات الطالب والمغادرة -->
-                <div class="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                    <div>
-                        <span class="text-slate-400 block text-[0.625rem]">اسم الطالب الرباعي:</span>
-                        <strong class="text-xs text-slate-900"
-                            x-text="attendance.printableSlipModal.slip.student.full_name"></strong>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block text-[0.625rem]">رقم القيد الرسمي:</span>
-                        <span class="font-mono font-bold text-xs"
-                            x-text="attendance.printableSlipModal.slip.student.academic_number"></span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block text-[0.625rem]">المرحلة والشعبة:</span>
-                        <span class="font-bold text-xs"
-                            x-text="attendance.printableSlipModal.slip.student.stage_name + ' (' + attendance.printableSlipModal.slip.student.section_name + ')'"></span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block text-[0.625rem]">فرع الدراسة:</span>
-                        <span class="font-bold text-xs"
-                            x-text="attendance.printableSlipModal.slip.student.branch_name"></span>
-                    </div>
-                </div>
-
-                <!-- تفاصيل سبب الإذن والمستلم -->
-                <div class="space-y-2 p-3 rounded-xl border border-slate-200">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-slate-400 text-[0.625rem]">سبب الانصراف المصرح به:</span>
-                            <div class="font-black text-xs text-purple-800"
-                                x-text="attendance.printableSlipModal.slip.reason"></div>
-                        </div>
-                        <div class="text-left font-mono">
-                            <span class="text-slate-400 text-[0.625rem]">وقت الخروج المعتمد:</span>
-                            <div class="font-black text-sm text-slate-900"
-                                x-text="attendance.printableSlipModal.slip.exit_time"></div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
-                        <div>
-                            <span class="text-slate-400 block text-[0.625rem]">المستلم / ولي الأمر المرافق:</span>
-                            <strong class="text-xs text-slate-900"
-                                x-text="attendance.printableSlipModal.slip.guardian_name"></strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block text-[0.625rem]">هاتف ولي الأمر:</span>
-                            <span class="font-mono font-bold text-xs"
-                                x-text="attendance.printableSlipModal.slip.guardian_phone || '—'"></span>
-                        </div>
-                    </div>
-
-                    <div x-show="attendance.printableSlipModal.slip.notes" class="pt-1 text-[0.625rem] text-slate-500">
-                        <span>ملاحظات: </span>
-                        <span x-text="attendance.printableSlipModal.slip.notes"></span>
-                    </div>
-                </div>
-
-                <!-- التوقيعات والاعتمادات الرسمية -->
-                <div class="grid grid-cols-3 gap-2 pt-3 border-t-2 border-slate-800 text-center text-[0.625rem]">
-                    <div class="space-y-6">
-                        <span class="font-bold block text-slate-600">توقيع المستلم / ولي الأمر</span>
-                        <div class="border-b border-dotted border-slate-400 w-3/4 mx-auto"></div>
-                    </div>
-                    <div class="space-y-6">
-                        <span class="font-bold block text-slate-600">مشرف شؤون الطلاب</span>
-                        <span class="font-bold text-[0.6875rem] block"
-                            x-text="attendance.printableSlipModal.slip.authorized_by"></span>
-                    </div>
-                    <div class="space-y-6">
-                        <span class="font-bold block text-slate-600">خاتم إدارة المعهد والفرع</span>
-                        <div
-                            class="w-14 h-14 border-2 border-dashed border-slate-300 rounded-full mx-auto flex items-center justify-center text-[0.5625rem] text-slate-400">
-                            الختم الرسمي</div>
-                    </div>
-                </div>
-
-                <!-- تنبيه أمن البوابة -->
-                <div
-                    class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[0.5625rem] text-amber-900 font-bold text-center">
-                    ⚠️ تنبيه أمني لحارس بوابة المعهد: يُسلّم هذا الإذن حصراً للمرافق المذكور اسمه أعلاه وتُفتح البوابة
-                    بعد التحقق من الهوية الشخصية.
-                </div>
+            <div id="printableEarlyPermissionSlip" class="house-sheet p-6 rounded-xl border border-slate-200">
+                @include('dashboard.partials.sheet_head', ['title' => "'إذن انصراف مبكر'", 'branch' => "'الفرع: ' + attendance.printableSlipModal.slip.student.branch_name",
+                    'meta' => ['رقم الإذن' => 'attendance.printableSlipModal.slip.slip_number', 'التاريخ' => 'attendance.printableSlipModal.slip.issue_date']])
+                <table class="grid facts">
+                    <tr><th>اسم الطالب</th><td x-text="attendance.printableSlipModal.slip.student.full_name"></td><th>رقم القيد</th><td><span class="num" x-text="attendance.printableSlipModal.slip.student.academic_number"></span></td></tr>
+                    <tr><th>السنة الدراسية</th><td x-text="attendance.printableSlipModal.slip.student.stage_name"></td><th>الشعبة</th><td x-text="attendance.printableSlipModal.slip.student.section_name"></td></tr>
+                    <tr><th>سبب الانصراف</th><td x-text="attendance.printableSlipModal.slip.reason"></td><th>وقت الخروج</th><td><strong class="num" x-text="attendance.printableSlipModal.slip.exit_time"></strong></td></tr>
+                    <tr><th>المستلم</th><td x-text="attendance.printableSlipModal.slip.guardian_name"></td><th>هاتف ولي الأمر</th><td><span class="num" x-text="attendance.printableSlipModal.slip.guardian_phone || '—'"></span></td></tr>
+                    <tr x-show="attendance.printableSlipModal.slip.notes"><th>ملاحظات</th><td colspan="3" x-text="attendance.printableSlipModal.slip.notes"></td></tr>
+                </table>
+                <p class="center" style="margin: 8px 0 0; font-weight: 600;">يُسلَّم الطالب للمستلم المذكور وحده بعد التحقق من هويته.</p>
+                <table class="sign" style="margin-top: 14px;">
+                    <tr>
+                        <td class="center"><div class="who">توقيع المستلم</div><div class="name">&nbsp;</div><div class="line"></div></td>
+                        <td class="center"><div class="who">مشرف شؤون الطلاب</div><div class="name" x-text="attendance.printableSlipModal.slip.authorized_by"></div><div class="line"></div></td>
+                        <td class="center"><div class="who">ختم الفرع</div><div class="stamp"></div></td>
+                    </tr>
+                </table>
             </div>
         </template>
     </div>
@@ -2724,81 +2621,24 @@
                     </button>
                 </div>
 
-                <div id="printableWarningNotice"
-                    class="p-8 bg-white text-slate-900 rounded-2xl border-4 border-double border-rose-900 relative select-none print-page-layout">
-
-                    <div class="flex items-center justify-between pb-4 border-b-2 border-rose-900 mb-6">
-                        <div class="text-right space-y-0.5">
-                            <div class="font-bold text-xs" x-text="adminSettings.profile.state_name || 'دولة ليبيا'">
-                                دولة ليبيا</div>
-                            <div class="font-bold text-xs text-slate-800"
-                                x-text="adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية'">
-                                الهيئة العامة للأوقاف والشؤون الإسلامية</div>
-                            <div class="font-bold text-xs text-slate-800"
-                                x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة
-                                التعليم الأصيل</div>
-                            <div class="font-black text-sm text-primary-dark"
-                                x-text="attendance.warningModal.issuedNotice.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'">
-                            </div>
-                            <div class="text-[0.6875rem] font-bold text-rose-700"
-                                x-text="'فرع: ' + (attendance.warningModal.issuedNotice.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')">
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col items-center">
-                            <div
-                                class="w-16 h-16 rounded-full border-2 border-rose-900 flex items-center justify-center p-1 bg-white overflow-hidden shadow-xs">
-                                <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'"
-                                    class="w-full h-full object-contain" alt="شعار المعهد">
-                            </div>
-                            <span class="text-[0.5625rem] font-mono mt-1 font-black text-rose-900">إشعار رسمي معتمد</span>
-                        </div>
-
-                        <div class="text-left space-y-1 font-mono text-[0.6875rem]">
-                            <div><strong>الرقم الإشاري:</strong> <span class="text-slate-800 font-bold"
-                                    x-text="attendance.warningModal.issuedNotice.notice_number"></span></div>
-                            <div><strong>التاريخ:</strong> <span
-                                    x-text="attendance.warningModal.issuedNotice.issued_date"></span></div>
-                            <div><strong>العام الدراسي:</strong> <span
-                                    x-text="attendance.warningModal.issuedNotice.student.academic_year"></span></div>
-                        </div>
-                    </div>
-
-                    <div class="text-center my-6">
-                        <div class="inline-block px-8 py-2 rounded-xl border-2 border-rose-900 bg-rose-50 shadow-xs">
-                            <h1 class="text-lg font-black tracking-wider text-rose-900"
-                                x-text="attendance.warningModal.issuedNotice.notice_title"></h1>
-                        </div>
-                    </div>
-
-                    <div class="my-6 p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-2 text-xs">
-                        <div class="flex items-center justify-between">
-                            <div><strong>إلى السيد ولي أمر الطالب:</strong> <span class="font-bold"
-                                    x-text="attendance.warningModal.issuedNotice.student.guardian_name"></span></div>
-                            <div><strong>رقم الهاتف:</strong> <span class="font-mono font-bold"
-                                    x-text="attendance.warningModal.issuedNotice.student.guardian_phone"></span></div>
-                        </div>
-                    </div>
-
-                    <div class="my-6 text-sm leading-relaxed text-justify font-serif p-4 border-r-4 border-rose-900 bg-slate-50"
-                        x-text="attendance.warningModal.issuedNotice.official_statement">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-8 pt-8 mt-12 border-t-2 border-rose-900 text-center">
-                        <div class="space-y-12">
-                            <div class="font-bold text-xs"
-                                x-text="attendance.warningModal.issuedNotice.signatories?.officer_role || ''">
-                            </div>
-                            <div class="font-bold text-xs"
-                                x-text="attendance.warningModal.issuedNotice.signatories?.officer_name"></div>
-                        </div>
-                        <div class="space-y-12">
-                            <div class="font-bold text-xs" x-text="attendance.warningModal.issuedNotice.signatories?.director_title || ''"></div>
-                            <div class="font-bold text-xs" x-text="attendance.warningModal.issuedNotice.signatories?.director_name"></div>
-                            <div class="font-mono text-xs text-slate-400">
-                                ........................</div>
-                        </div>
-                    </div>
+                <div id="printableWarningNotice" class="house-sheet p-6 rounded-xl border border-slate-200">
+                    @include('dashboard.partials.sheet_head', ['title' => 'attendance.warningModal.issuedNotice.notice_title', 'branch' => "'الفرع: ' + (attendance.warningModal.issuedNotice.student.branch_name || '—')",
+                        'meta' => ['الرقم الإشاري' => 'attendance.warningModal.issuedNotice.notice_number', 'التاريخ' => 'attendance.warningModal.issuedNotice.issued_date', 'العام الدراسي' => 'attendance.warningModal.issuedNotice.student.academic_year']])
+                    <table class="ctx" style="margin-top: 8mm;">
+                        <tr>
+                            <td>إلى ولي أمر الطالب: <strong x-text="attendance.warningModal.issuedNotice.student.guardian_name"></strong></td>
+                            <td>الهاتف: <strong class="num" x-text="attendance.warningModal.issuedNotice.student.guardian_phone"></strong></td>
+                        </tr>
+                    </table>
+                    <p class="prose" style="margin: 10mm 2mm 14mm;" x-text="attendance.warningModal.issuedNotice.official_statement"></p>
+                    <table class="sign">
+                        <tr>
+                            <template x-for="(s, i) in [[attendance.warningModal.issuedNotice.signatories?.officer_role, attendance.warningModal.issuedNotice.signatories?.officer_name], [attendance.warningModal.issuedNotice.signatories?.director_title, attendance.warningModal.issuedNotice.signatories?.director_name]].filter(s => s[0] || s[1])" :key="i">
+                                <td class="center"><div class="who" x-text="s[0]"></div><div class="name" x-text="s[1]"></div><div class="line"></div><div class="stamp"></div><div class="stamp-label">الختم</div></td>
+                            </template>
+                            <td class="center"><div class="who">توقيع ولي الأمر بالاستلام</div><div class="name">&nbsp;</div><div class="line"></div></td>
+                        </tr>
+                    </table>
                 </div>
             </div>
         </template>
@@ -2892,6 +2732,9 @@
 
         <!-- جدول السجل التاريخي اليومي القابل للطباعة -->
         <div id="printableStudentAttendanceDossier" class="space-y-4">
+            @include('dashboard.partials.print_header', ['title' => 'سجل حضور وانضباط الطالب'])
+            <p class="hidden print:block text-xs font-bold text-slate-900 leading-loose"
+                x-text="'الطالب: ' + (attendance.studentHistory.student?.full_name || '') + ' - رقم القيد: ' + (attendance.studentHistory.student?.academic_number || '') + ' - الفرع: ' + (attendance.studentHistory.student?.branch_name || '') + ' - ' + (attendance.studentHistory.student?.stage_name || '')"></p>
             <div class="rounded-xl border overflow-hidden" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                 <table class="w-full text-right text-xs">
                     <thead>
@@ -2908,7 +2751,7 @@
                     <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-100'">
                         <template x-for="rec in attendance.studentHistory.records" :key="rec.id">
                             <tr class="text-slate-800 dark:text-slate-200">
-                                <td class="p-2.5 text-center font-mono font-bold" x-text="rec.record_date"></td>
+                                <td class="p-2.5 text-center font-mono font-bold" x-text="(rec.record_date || '').slice(0, 10)"></td>
                                 <td class="p-2.5 text-center" x-text="rec.day_of_week || '—'"></td>
                                 <td class="p-2.5 text-center">
                                     <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold"

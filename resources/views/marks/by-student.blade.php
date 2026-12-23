@@ -135,7 +135,7 @@
                                 </select>
                             </td>
                             <td class="num">
-                                <input class="val" type="text" inputmode="decimal" autocomplete="off"
+                                <input class="val" type="text" inputmode="numeric" autocomplete="off"
                                        x-model="cell.input" :disabled="!cell.editable || (cell.status !== 'VALUE' && cell.status !== 'EMPTY')"
                                        @input="onInput(cell)" @change="onCommit(cell)" @keydown.enter.prevent="onCommit(cell); save()">
                             </td>

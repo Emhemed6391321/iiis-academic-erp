@@ -1,5 +1,6 @@
-{{-- 010: printed sheets of the department. $p comes from App\Services\Teachers\TeacherSheet::payload(); a sheet fills @section('body') with
-     tables of the shared classes (ctx, grid, num, center). Same header, logo, colours and signatures as the institute's other sheets. --}}
+{{-- A page printed from the system without a serial: teachers' sheets, reports, rollover, assessment rules. $p: title, landscape, header
+     (AdminSettingsService::letterhead), signatories, printed_by, printed_at, pdf (rendered by mPDF: no button, page numbers from mPDF).
+     A page fills @section('body') with tables of the shared classes (ctx, grid, num, center). --}}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -9,17 +10,24 @@
 <style>
     @page { size: A4 {{ $p['landscape'] ? 'landscape' : 'portrait' }}; margin: 10mm 12mm; }
     body { max-width: {{ $p['landscape'] ? '273mm' : '186mm' }}; margin: 0 auto; }
-    h2 { font-size: 11pt; font-weight: 600; color: #075985; margin: 10px 0 2px; }
+    h2 { font-size: 11pt; font-weight: 700; color: #075985; margin: 12px 0 3px; padding-right: 6px; border-right: 3px solid #0ea5e9; line-height: 1.4; page-break-after: avoid; }
+    h3 { font-size: 10pt; font-weight: 600; color: #0c4a6e; margin: 8px 0 2px; page-break-after: avoid; }
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; }
     .page-break { page-break-before: always; }
     .noprint { text-align: center; margin: 10px 0; }
     .noprint button { font: inherit; padding: 5px 20px; cursor: pointer; }
+    @page { @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 8pt 'IBM Plex Sans Arabic', sans-serif; color: #64748b; } }
     @media print { .noprint { display: none; } }
 </style>
 </head>
 <body>
+@if ($p['pdf'] ?? false)
+<htmlpagefooter name="pages"><div style="text-align: center; font-size: 8pt; color: #64748b;">صفحة {PAGENO} من {nbpg}</div></htmlpagefooter>
+<sethtmlpagefooter name="pages" value="on" />
+@else
 <div class="noprint"><button type="button" onclick="window.print()">طباعة</button></div>
+@endif
 @include('documents._header')
 <div class="title"><span>{{ $p['title'] }}</span></div>
 @yield('body')

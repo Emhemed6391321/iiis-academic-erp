@@ -34,7 +34,7 @@ final class RolloverLabels
         'COMPLETED_WITH_ERRORS' => 'مكتمل مع أخطاء', 'CANCELLED' => 'ملغى', 'REVERTED' => 'مُتراجَع عنه',
     ];
 
-    private const ENROLLMENT_TYPE = ['REGULAR' => 'انتظام', 'INTISAB' => 'انتساب'];
+    private const ENROLLMENT_TYPE = ['REGULAR' => 'نظامي', 'INTISAB' => 'انتساب'];
 
     public static function outcome(?string $code): string
     {

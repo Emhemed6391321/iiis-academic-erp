@@ -2154,6 +2154,9 @@
                         issued_date: new Date().toISOString().split('T')[0]
                     };
                     this.studentCardModal.open = true;
+                    // the QR is drawn by the server; without it the card still prints
+                    fetch(`/api/v1/students/${st.id}/card`, { headers: { 'Accept': 'application/json' } }).then(r => r.json())
+                        .then(d => { if (this.studentCardModal.card.id === st.id) this.studentCardModal.card.qr_svg = d.card?.qr_svg; }).catch(() => {});
                 },
 
                 // ============================================================
@@ -3240,8 +3243,13 @@
                     // الشهادتان تُطبعان على ورقة A4 كاملة: الإطار على حدود الورقة (هامش 5مم يتحمله كل طابعة)
                     // والتوقيعات والتذييل في أسفل الصفحة.
                     const isFullPageCert = elementId === 'printableEnrollmentCertificate' || elementId === 'printableGoodConductCertificate';
-                    let pageSizeCss = isCard ? 'size: 105mm 148mm; margin: 4mm;' : 'size: A4 portrait; margin: 8mm;';
-                    let pagePadding = isCard ? 'padding: 2mm;' : 'padding: 8mm 8mm 0;';
+                    // a sheet in the documents' own look keeps the paper margins of the documents; the lists number their pages
+                    const isHouse = el.classList.contains('house-sheet');
+                    const isList = elementId === 'printableOfficialRegistry' || elementId === 'printableAttendanceReport';
+                    let pageSizeCss = isCard ? 'size: 105mm 148mm; margin: 0;' : (isHouse ? 'size: A4 portrait; margin: 10mm 12mm 12mm;' : 'size: A4 portrait; margin: 8mm;');
+                    if (elementId === 'printableEarlyPermissionSlip') pageSizeCss = 'size: A5 landscape; margin: 8mm 10mm;';
+                    if (isList) pageSizeCss += ` @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 8pt 'IBM Plex Sans Arabic', sans-serif; color: #64748b; }`;
+                    let pagePadding = isHouse ? 'padding: 0;' : 'padding: 8mm 8mm 0;';
                     let fullPageCss = '';
                     if (isFullPageCert) {
                         pageSizeCss = 'size: A4 portrait; margin: 5mm;';
@@ -3294,16 +3302,11 @@
                                 .overflow-y-auto { max-height: none !important; overflow: visible !important; }
                                 .rounded-xl { page-break-inside: avoid; }
                                 /* the space under the signatures and the frame's bottom line belong to the last block, so they never take a page of their own */
+                                ${isHouse && !isCard ? `#${elementId} { padding: 0 !important; border: 0 !important; border-radius: 0 !important; }` : ''}
                                 .print-page-layout { padding-bottom: 0 !important; }
                                 .print-page-layout > :last-child { page-break-inside: avoid; padding-bottom: 2rem !important; margin-bottom: -4px !important; }
-                                .print-card-front, .print-card-back {
-                                    background-color: #ffffff !important;
-                                    color: #0f172a !important;
-                                    page-break-inside: avoid;
-                                    -webkit-print-color-adjust: exact !important; 
-                                    print-color-adjust: exact !important;
-                                }
                             </style>
+                            <style>${document.getElementById('house-sheet-css').textContent}</style>
                         </head>
                         <body>
                             ${el.outerHTML}
@@ -5845,7 +5848,7 @@ async loadBranchOperations() {
                         const data = await res.json();
                         this.showToast(data.message || 'تم التسجيل');
                         if (data.success) {
-                            const existing = this.studentFile.attendance.findIndex(r => r.record_date === f.date);
+                            const existing = this.studentFile.attendance.findIndex(r => String(r.record_date).slice(0, 10) === f.date);
                             if (existing >= 0) this.studentFile.attendance[existing] = data.attendance;
                             else this.studentFile.attendance.unshift(data.attendance);
                         }

@@ -37,9 +37,11 @@
         #msg { display: none; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
-        @media print { .bar, form, #msg, .card:not(#out-card), #out-actions { display: none !important; } #out-card { border: 0; } }
+        @media print { .bar, form, #msg, .card:not(#out-card), #out-actions { display: none !important; } #out-card { border: 0; padding: 0; margin: 0; } .page { max-width: none; padding: 0; } body { background: #fff; } @page { size: A4; margin: 10mm 12mm 12mm; @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 8pt 'IBM Plex Sans Arabic', sans-serif; color: #64748b; } } }
         a { color: var(--primary-dark); }
     </style>
+    @include('documents._scoped_css')
+    <link href="{{ asset('css/fonts.css') }}" rel="stylesheet">
     @include('partials.service-page')
 </head>
 <body>
@@ -142,7 +144,11 @@
                 <button class="btn alt out-btn" type="button" data-kind="success-sheets">كشوف النجاح</button>
                 <button class="btn" type="button" id="out-print" style="display:none">طباعة</button>
             </div>
-            <div id="out-body" style="margin-top:10px"></div>
+            <div class="house-sheet" id="out-sheet" style="display:none; margin-top:10px">
+                @include('documents._header', ['p' => ['header' => \App\Services\AdminSettingsService::letterhead($branchId ? \App\Models\Branch::withoutGlobalScopes()->whereKey($branchId)->value('name') : null)]])
+                <div id="out-body"></div>
+                <div class="muted doc-foot" style="padding-top: 6px;">طُبعت بواسطة: {{ auth()->user()->name }} - <span class="num">{{ now()->format('Y-m-d H:i') }}</span></div>
+            </div>
         </div>
 
         @if($approvalState !== null)
@@ -313,27 +319,28 @@
         const printBtn = document.getElementById('out-print');
         const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = text; if (cls) n.className = cls; return n; };
         const pct = (v) => (v === null || v === undefined) ? '-' : Number(v).toFixed(2);
-        const cols = [['#', (r, i) => i + 1], ['الطالب', r => r.student_name || '-'], ['الرقم الأكاديمي', r => r.academic_number || '-'], ['المستوى', r => r.level_name || '-'], ['نوع القيد', r => r.enrollment_type_label || '-'], ['النسبة', r => pct(r.percentage)], ['التقدير', r => r.grade_band_label || '-'], ['القرار', r => r.outcome_label || '-']];
+        const cols = [['م', (r, i) => i + 1, 'num'], ['اسم الطالب', r => r.student_name || '-'], ['رقم القيد', r => r.academic_number || '-', 'num'], ['السنة الدراسية', r => r.level_name || '-'], ['صفة القيد', r => r.enrollment_type_label || '-', 'center'], ['النسبة', r => pct(r.percentage), 'num'], ['التقدير', r => r.grade_band_label || '-', 'center'], ['القرار', r => r.outcome_label || '-']];
         function table(rows) {
-            const t = el('table'); const hr = el('tr');
+            const t = el('table', null, 'grid small'); const hr = el('tr');
             cols.forEach(c => hr.appendChild(el('th', c[0])));
             t.appendChild(el('thead')).appendChild(hr);
             const tb = el('tbody');
-            rows.forEach((r, i) => { const tr = el('tr'); cols.forEach(c => tr.appendChild(el('td', c[1](r, i)))); tb.appendChild(tr); });
+            rows.forEach((r, i) => { const tr = el('tr'); cols.forEach(c => tr.appendChild(el('td', c[1](r, i), c[2]))); tb.appendChild(tr); });
             if (!rows.length) { const tr = el('tr'); const td = el('td', 'لا توجد أسماء.'); td.colSpan = cols.length; tr.appendChild(td); tb.appendChild(tr); }
             t.appendChild(tb);
-            const w = el('div', null, 'wrap'); w.appendChild(t); return w;
+            return t;
         }
         function section(title, rows) { const d = el('div'); d.appendChild(el('h2', title + ' (' + rows.length + ')')); d.appendChild(table(rows)); return d; }
         function head(title, data) {
             const d = el('div');
-            d.appendChild(el('h2', title + ' - ' + (data.release.round_label || '')));
-            if (data.section_note) d.appendChild(el('p', data.section_note, 'small'));
-            if (data.release.decision_number) d.appendChild(el('p', 'رقم قرار الاعتماد: ' + data.release.decision_number, 'small'));
+            d.appendChild(el('div', null, 'title')).appendChild(el('span', title + ' - ' + (data.release.round_label || '')));
+            const facts = [{{ \Illuminate\Support\Js::from('العام الدراسي: ' . ($years->firstWhere('id', $yearId)?->name ?? '-')) }}, data.approval_state && (data.approval_state === 'APPROVED' ? 'نتائج معتمدة' : 'نتائج مبدئية'), data.release.decision_number && 'رقم قرار الاعتماد: ' + data.release.decision_number, data.section_note].filter(Boolean);
+            const tr = d.appendChild(el('table', null, 'ctx')).appendChild(el('tr'));
+            facts.forEach(f => tr.appendChild(el('td', f)));
             return d;
         }
         const views = {
-            'general-sheet': (data) => { const d = head('الكشف العام', data); d.appendChild(el('p', data.approval_state === 'APPROVED' ? 'معتمد' : 'مبدئي', 'small')); d.appendChild(table(data.rows)); return d; },
+            'general-sheet': (data) => { const d = head('الكشف العام', data); d.appendChild(table(data.rows)); return d; },
             'lists': (data) => { const d = head('قوائم الناجحين والراسبين', data); d.appendChild(section('الناجحون', data.passed)); d.appendChild(section('الراسبون', data.failed)); if (data.other.length) d.appendChild(section('بانتظار الدور التالي', data.other)); return d; },
             'success-sheets': (data) => { const d = head('كشوف النجاح', data); if (!data.levels.length) d.appendChild(el('p', 'لا توجد أسماء ناجحة.')); data.levels.forEach(l => d.appendChild(section(l.level_name || 'مستوى', l.rows))); return d; },
         };
@@ -346,7 +353,7 @@
                     const res = await fetch('/api/v1/releases/' + b.dataset.kind + '?' + q.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                     const json = await res.json().catch(() => ({}));
                     if (!res.ok) { body.textContent = ''; show(false, json.message || 'تعذر عرض الكشف.'); }
-                    else { msg.className = ''; body.textContent = ''; body.appendChild(views[b.dataset.kind](json.data)); printBtn.style.display = ''; }
+                    else { msg.className = ''; body.textContent = ''; body.appendChild(views[b.dataset.kind](json.data)); document.getElementById('out-sheet').style.display = ''; printBtn.style.display = ''; }
                 } catch (e) { show(false, 'تعذر الاتصال بالخادم.'); }
                 b.disabled = false;
             });

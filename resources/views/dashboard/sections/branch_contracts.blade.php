@@ -1,12 +1,13 @@
             <!-- ========================================================= -->
             <!-- عقود وإيجارات مقرات الفروع (سجل مالي وإداري موثق 100%)       -->
             <!-- ========================================================= -->
-            <div x-show="currentSection === 'branch_contracts'" class="space-y-6">
+            <div x-show="currentSection === 'branch_contracts'" class="space-y-6 print-wide print-house">
+                @include('dashboard.partials.print_header', ['title' => 'عقود وإيجارات مقرات الفروع'])
                 <div class="p-6 md:p-8 rounded-[24px] border space-y-6 transition-all duration-300"
                      :class="darkMode ? 'bg-slate-900/70 border-slate-800 text-slate-100 shadow-xl' : 'bg-white border-[#e8ebf2] text-slate-800 shadow-sm'">
                     
                     <!-- Section Header & Actions -->
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5"
+                    <div class="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5"
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <div class="flex items-center gap-3.5">
                             <div class="w-12 h-12 rounded-[18px] bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center text-xl font-bold shadow-lg shadow-blue-900/20">
@@ -54,14 +55,14 @@
                     </div>
 
                     <!-- Dynamic Real Financial KPIs Grid (4 High-Impact Cards) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-4">
                         
                         <!-- 1. Total Properties & Assets -->
-                        <div class="p-5 rounded-[20px] border transition-all"
+                        <div class="print-keep p-5 rounded-[20px] border transition-all"
                              :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-slate-50/80 border-slate-200'">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 font-bold">المقرات والأصول المسجلة</span>
-                                <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">🏢</div>
+                                <div class="print-icon w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">🏢</div>
                             </div>
                             <div class="text-2xl font-black mt-2 text-slate-900 dark:text-white"
                                  x-text="(contractsKpis.total_properties || branchContractsList.length || 0) + ' مقراً'">
@@ -75,10 +76,10 @@
                         </div>
 
                         <!-- 2. Annual Lease Obligations -->
-                        <div class="p-5 rounded-[20px] border bg-indigo-500/5 border-indigo-500/20">
+                        <div class="print-keep p-5 rounded-[20px] border bg-indigo-500/5 border-indigo-500/20">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs text-indigo-700 dark:text-indigo-400 font-bold">إجمالي الإيجارات السنوية</span>
-                                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-bold">🔑</div>
+                                <div class="print-icon w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-bold">🔑</div>
                             </div>
                             <div class="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-2 font-mono"
                                  x-text="Number(contractsKpis.total_annual_rent || 0).toLocaleString() + ' د.ل'">
@@ -91,10 +92,10 @@
                         </div>
 
                         <!-- 3. Paid Value & Remaining -->
-                        <div class="p-5 rounded-[20px] border bg-emerald-500/5 border-emerald-500/20">
+                        <div class="print-keep p-5 rounded-[20px] border bg-emerald-500/5 border-emerald-500/20">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs text-emerald-700 dark:text-emerald-400 font-bold">المسدد والالتزامات المالية</span>
-                                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold">💰</div>
+                                <div class="print-icon w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold">💰</div>
                             </div>
                             <div class="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-2 font-mono"
                                  x-text="Number(contractsKpis.total_paid_value || 0).toLocaleString() + ' د.ل'">
@@ -107,14 +108,14 @@
                         </div>
 
                         <!-- 4. Contract Status & Expiration -->
-                        <div class="p-5 rounded-[20px] border transition-all"
+                        <div class="print-keep p-5 rounded-[20px] border transition-all"
                              :class="(contractsKpis.expiring_contracts || 0) > 0 
                                 ? 'bg-amber-500/5 border-amber-500/20' 
                                 : 'bg-slate-50/80 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60'">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold"
                                       :class="(contractsKpis.expiring_contracts || 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'">حالة التوثيق والسريان</span>
-                                <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold"
+                                <div class="print-icon w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold"
                                      :class="(contractsKpis.expiring_contracts || 0) > 0 ? 'bg-amber-500/10 text-amber-600' : 'bg-emerald-500/10 text-emerald-600'">
                                     <span x-text="(contractsKpis.expiring_contracts || 0) > 0 ? '⚠️' : '✅'"></span>
                                 </div>
@@ -134,7 +135,7 @@
                     </div>
 
                     <!-- Filter & Search Bar -->
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl border"
+                    <div class="print:hidden flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl border"
                          :class="darkMode ? 'bg-slate-800/40 border-slate-800' : 'bg-slate-50 border-slate-200'">
                         
                         <!-- Search Input -->
@@ -199,7 +200,7 @@
 
                     <!-- Contracts Comprehensive Real-Data Table -->
                     <div class="overflow-x-auto rounded-[20px] border" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
-                        <table class="w-full text-right text-xs">
+                        <table class="print-tight w-full text-right text-xs">
                             <thead :class="darkMode ? 'bg-slate-800/80 text-slate-300' : 'bg-slate-50 text-slate-600'">
                                 <tr>
                                     <th class="p-3.5">كود ورقم العقد</th>
@@ -211,7 +212,7 @@
                                     <th class="p-3.5">المدفوع والمتبقي</th>
                                     <th class="p-3.5">مدة وسريان العقد</th>
                                     <th class="p-3.5">الحالة</th>
-                                    <th class="p-3.5 text-center">إجراءات</th>
+                                    <th class="p-3.5 text-center print:hidden">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
@@ -228,7 +229,7 @@
                                         <td class="p-3.5">
                                             <div class="font-extrabold text-slate-900 dark:text-white" x-text="c.branch ? c.branch.name : 'فرع المعهد'"></div>
                                             <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                                                <span>📍</span>
+                                                <span class="print-icon">📍</span>
                                                 <span x-text="c.branch ? c.branch.city : 'ليبيا'"></span>
                                                 <span class="text-slate-300 dark:text-slate-600">•</span>
                                                 <span class="truncate max-w-[140px]" x-text="c.property ? c.property.name : ''"></span>
@@ -251,7 +252,7 @@
                                             <div class="font-semibold text-slate-800 dark:text-slate-200" x-text="c.landlord_name"></div>
                                             <template x-if="c.contractor_phone">
                                                 <div class="text-[0.625rem] font-mono text-slate-400 mt-0.5 flex items-center gap-1" dir="ltr">
-                                                    <span>📞</span>
+                                                    <span class="print-icon">📞</span>
                                                     <span x-text="c.contractor_phone"></span>
                                                 </div>
                                             </template>
@@ -334,7 +335,7 @@
                                         </td>
 
                                         <!-- Actions -->
-                                        <td class="p-3.5 text-center">
+                                        <td class="p-3.5 text-center print:hidden">
                                             <div class="flex items-center justify-center gap-1">
                                                 <button @click="openContractDetails(c)" 
                                                         class="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-slate-800 transition-all cursor-pointer"

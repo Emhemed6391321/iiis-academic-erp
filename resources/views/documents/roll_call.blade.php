@@ -2,7 +2,7 @@
 @section('context')
 <table class="ctx">
     <tr>
-        <td>المادة: <strong>{{ $p['context']['subject'] }}</strong></td>
+        <td>المقرر: <strong>{{ $p['context']['subject'] }}</strong></td>
         <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
     </tr>

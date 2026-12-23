@@ -16,7 +16,9 @@ use App\Services\Results\ResultLabels;
 
 /**
  * The year-end results sheet of a branch level (owner sample 2026-12-22): one table per section and system, the students grouped
- * by result (passed, second round, failed), each subject split into its terms then its total, and the statistics of the round.
+ * by result (passed, second round, failed, absent), each subject split into its terms then its total, and the statistics of the round.
+ * A student has three lines: coursework, exam and total in the first round; first round, second round and total in the second. The
+ * total of a subject failed in the first round is left empty.
  * FIRST prints the first-round result of every student; SECOND prints the students sent to the second round with their
  * second-round result. Only centrally approved results print (ResultsReadModel::forDocument); a student without one prints dashes.
  */
@@ -30,7 +32,7 @@ final class YearResultsSheet
 
     private const GROUPS = [
         'passed' => 'الناجحون', 'second' => 'طلاب الدور الثاني', 'special' => 'طلاب الامتحان الخاص',
-        'supplementary' => 'طلاب الدور التكميلي', 'failed' => 'الراسبون (يعيدون السنة)', 'pending' => 'لم تُعتمد نتيجتهم بعد',
+        'supplementary' => 'طلاب الدور التكميلي', 'failed' => 'الراسبون (يعيدون السنة)', 'absent' => 'الغائبون', 'pending' => 'لم تُعتمد نتيجتهم بعد',
     ];
 
     /** the line under a student of these groups: the subjects of the next round */
@@ -39,7 +41,13 @@ final class YearResultsSheet
     /** the short status of the last column (the group heading says the rest) */
     private const STATUS = ['PROMOTED' => 'ناجح', 'GRADUATED' => 'ناجح', 'SECOND_ROUND' => 'دور ثانٍ', 'SPECIAL_EXAM' => 'امتحان خاص', 'SUPPLEMENTARY' => 'دور تكميلي', 'FAILED' => 'راسب', 'REPEAT' => 'راسب'];
 
-    private const ORDINALS = ['أولاً', 'ثانياً', 'ثالثاً', 'رابعاً', 'خامساً', 'سادساً'];
+    /** the lines of a student: the parts of the mark in the first round, the two rounds then the result in the second (owner 2026-12-23) */
+    private const LINES = [
+        'FIRST' => ['coursework' => 'الأعمال', 'exam' => 'الامتحان', 'sum' => 'المجموع'],
+        'SECOND' => ['first' => 'الدور الأول', 'second' => 'الدور الثاني', 'sum' => 'المجموع'],
+    ];
+
+    private const ORDINALS = ['أولاً', 'ثانياً', 'ثالثاً', 'رابعاً', 'خامساً', 'سادساً', 'سابعاً'];
 
     private const CELL_NOTES = [Mark::ABSENT_EXCUSED => 'غ', Mark::ABSENT_UNEXCUSED => 'غ', Mark::CHEATING => 'غش'];
 
@@ -97,8 +105,13 @@ final class YearResultsSheet
             $cols = [];
             if ($round === 'FIRST') {
                 foreach ($rule->terms as $term) {
-                    if ($rule->hasCell($term->key, 'coursework') || $rule->hasCell($term->key, 'exam')) {
-                        $cols[] = ['key' => $term->key, 'label' => $term->label, 'max' => $this->fmt(($term->maxCoursework ?? 0) + ($term->maxExam ?? 0))];
+                    $has = array_values(array_filter(['coursework', 'exam'], fn (string $part) => $rule->hasCell($term->key, $part)));
+                    if ($has !== []) {
+                        $cols[] = ['key' => $term->key, 'only' => match (true) { // no limit set for a part means the term does not have it
+                            count($has) === 1 => $has[0],
+                            $term->maxCoursework === null && $term->maxExam > 0 => 'exam',
+                            default => null,
+                        }, 'label' => $term->label, 'max' => $this->fmt(($term->maxCoursework ?? 0) + ($term->maxExam ?? 0))];
                     }
                 }
             } else {
@@ -107,7 +120,7 @@ final class YearResultsSheet
                 }
                 $cols[] = ['key' => 'exam', 'label' => 'الامتحان', 'max' => $this->fmt($rule->maxExam)];
             }
-            $cols[] = ['key' => 'total', 'label' => 'المجموع', 'max' => $this->fmt($rule->maxMark)];
+            $cols[] = ['key' => 'total', 'only' => $rule->maxCoursework > 0 ? null : 'exam', 'label' => 'المجموع', 'max' => $this->fmt($rule->maxMark)];
             foreach ($cols as $i => $c) { // a border opens each subject; its total is shaded
                 $cols[$i]['class'] = trim(($i === 0 ? 'edge ' : '') . ($c['key'] === 'total' ? 'sub-total' : ''));
             }
@@ -122,12 +135,13 @@ final class YearResultsSheet
             try {
                 $view = $this->results->forDocument((int) $e->id, $round);
             } catch (ResultsException) {
-                $row['cells'] = [];
+                $cells = [];
                 foreach ($subjects as $subject) {
                     foreach ($subject['cols'] as $col) {
-                        $row['cells'][] = ['value' => '—', 'class' => $col['class']];
+                        $cells[] = ['value' => '—', 'class' => $col['class']];
                     }
                 }
+                $row['lines'] = [['label' => '', 'cells' => $cells]];
                 $groups['pending'][] = $row + ['next' => '', 'mark' => '—', 'percentage' => '', 'grade' => '', 'result' => ''];
 
                 continue;
@@ -137,18 +151,26 @@ final class YearResultsSheet
             foreach ($view->subjects as $line) {
                 $lines[$line['subject_id']] = $line;
             }
-            $terms = []; // subject => term => [hundredths, note]
-            $resit = []; // subjects sat in this round
+            $terms = []; // subject => term => coursework / exam / sum => [hundredths, note]
+            $resit = []; // subject sat in this round => its exam mark, or the short note of an absent or cheating student
             foreach ($this->marks->approvedMarksFor((int) $e->id, $round) as $m) {
-                $resit[$m['subject_id']] = true;
-                [$term] = ResultComputationService::TERM_OF_PERIOD[$m['period_key']] ?? [null];
+                $resit[$m['subject_id']] = self::CELL_NOTES[$m['status']] ?? $this->fmt((int) round(($m['value'] ?? 0) * 100));
+                [$term, $part] = ResultComputationService::TERM_OF_PERIOD[$m['period_key']] ?? [null, null];
                 if ($term !== null) {
-                    $cell = $terms[$m['subject_id']][$term] ?? [0, null];
-                    $terms[$m['subject_id']][$term] = [$cell[0] + (int) round(($m['value'] ?? 0) * 100), self::CELL_NOTES[$m['status']] ?? $cell[1]];
+                    $value = (int) round(($m['value'] ?? 0) * 100);
+                    $terms[$m['subject_id']][$term][$part] = [$value, self::CELL_NOTES[$m['status']] ?? null];
+                    $terms[$m['subject_id']][$term]['sum'] = [($terms[$m['subject_id']][$term]['sum'][0] ?? 0) + $value, null];
                 }
             }
 
-            $cells = [];
+            $cells = array_fill_keys(array_keys(self::LINES[$round]), []);
+            $before = []; // the first round of the same student, on the second-round sheet
+            if ($round !== 'FIRST') {
+                try {
+                    $before = array_column($this->results->forDocument((int) $e->id, 'FIRST')->subjects, null, 'subject_id');
+                } catch (ResultsException) {
+                }
+            }
             $failing = [];
             foreach ($subjects as $id => $subject) {
                 $d = (array) ($lines[$id]['detail'] ?? []);
@@ -156,26 +178,54 @@ final class YearResultsSheet
                 if ($fail) {
                     $failing[] = $subject['name'];
                 }
+                if ($round === 'FIRST') {
+                    foreach ($subject['cols'] as $col) {
+                        $isTotal = $col['key'] === 'total';
+                        foreach (['coursework', 'exam'] as $part) {
+                            $cell = $terms[$id][$col['key']][$part] ?? null;
+                            $value = $isTotal ? (isset($d[$part]) ? $this->fmt((int) $d[$part]) : '') : ($cell === null ? '—' : ($cell[1] ?? $this->fmt($cell[0])));
+                            if ($col['only'] === null) {
+                                $cells[$part][] = ['value' => $value, 'class' => $col['class']];
+                            } elseif ($col['only'] === $part) { // one mark in this column: one cell over the two lines (owner 2026-12-23)
+                                $cells['coursework'][] = ['value' => $value, 'class' => $col['class'], 'rowspan' => 2];
+                            }
+                        }
+                        $cell = $terms[$id][$col['key']]['sum'] ?? null;
+                        $cells['sum'][] = $isTotal
+                            ? ['value' => $fail ? '' : $this->total($d, $lines[$id] ?? []), 'class' => $col['class'] . ($fail ? ' fail' : '')]
+                            : ['value' => $cell === null ? '—' : $this->fmt($cell[0]), 'class' => $col['class']];
+                    }
+
+                    continue;
+                }
+                $d1 = (array) ($before[$id]['detail'] ?? []);
+                $d1['coursework'] ??= $d['coursework'] ?? null; // kept from the first round, also for a student absent from its exam
+                $failedBefore = in_array($before[$id]['outcome'] ?? null, ['FAIL', 'ABSENT'], true);
+                $was = $lines[$id]['first_round_exam'] ?? [];
+                $note = ! empty($was['absence']) ? 'غ' : (! empty($was['cheating']) ? 'غش' : null);
                 foreach ($subject['cols'] as $col) {
-                    $value = match (true) {
-                        $col['key'] === 'total' => isset($d['mark']) ? $this->fmt((int) $d['mark']) : ResultLabels::subjectOutcome($lines[$id]['outcome'] ?? null),
-                        $round !== 'FIRST' => isset($d[$col['key']]) ? $this->fmt((int) $d[$col['key']]) : '—',
-                        isset($terms[$id][$col['key']]) => $terms[$id][$col['key']][1] ?? $this->fmt($terms[$id][$col['key']][0]),
-                        default => '—',
-                    };
-                    $cells[] = ['value' => $value, 'class' => $col['class'] . ($fail && $col['key'] === 'total' ? ' fail' : '') . ($round !== 'FIRST' && $col['key'] === 'exam' && isset($resit[$id]) ? ' resit' : '')];
+                    $key = $col['key'];
+                    $isTotal = $key === 'total';
+                    $cells['first'][] = [
+                        'value' => $isTotal ? ($failedBefore ? '' : $this->total($d1, $before[$id] ?? [])) : ($key === 'exam' ? $note : null) ?? (isset($d1[$key]) ? $this->fmt((int) $d1[$key]) : '—'),
+                        'class' => $col['class'] . ($isTotal && $failedBefore ? ' fail' : ''),
+                    ];
+                    $sat = $key === 'exam' && isset($resit[$id]);
+                    $cells['second'][] = ['value' => $sat ? $resit[$id] : '', 'class' => $col['class'] . ($sat ? ' resit' : '')];
+                    $cells['sum'][] = [
+                        'value' => $isTotal ? $this->total($d, $lines[$id] ?? []) : (isset($d[$key]) ? $this->fmt((int) $d[$key]) : '—'),
+                        'class' => $col['class'] . ($isTotal && $fail ? ' fail' : ''),
+                    ];
                 }
             }
 
             $group = self::GROUP_OF[$view->outcome] ?? 'failed';
             $stats['applicants']++;
-            $stats[$group]++;
-            if (in_array($view->row->stat_outcome, ['ABSENT', 'ABSENT_EXCUSED'], true)) {
-                $stats['absent']++;
-            }
+            $listed = in_array($view->row->stat_outcome, ['ABSENT', 'ABSENT_EXCUSED'], true) ? 'absent' : $group; // absent from every exam
+            $stats[$listed]++;
             $sat = array_values(array_map(fn ($id) => $subjects[$id]['name'], array_keys(array_intersect_key($subjects, $resit))));
-            $groups[$group][] = $row + [
-                'cells' => $cells,
+            $groups[$listed][] = $row + [
+                'lines' => array_map(fn ($part) => ['label' => self::LINES[$round][$part], 'cells' => $cells[$part]], array_keys($cells)),
                 'next' => isset(self::NEXT_ROUND[$group]) ? self::NEXT_ROUND[$group] . ': ' . implode('، ', $failing) : ($round !== 'FIRST' ? 'مقررات الدور الثاني: ' . implode('، ', $sat) : ''),
                 'mark' => $this->fmt((int) ($view->totals['total_mark'] ?? 0)),
                 'percentage' => $view->row->percentage === null ? '' : number_format($view->row->percentage, 2, '.', '') . '%',
@@ -192,7 +242,8 @@ final class YearResultsSheet
             usort($rows, fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name']));
             foreach ($rows as $i => &$r) {
                 $r['index'] = $i + 1;
-                $r['span'] = $r['next'] === '' ? 1 : 2; // the line of the next-round subjects sits under the marks
+                $r['line_count'] = count($r['lines']);
+                $r['span'] = $r['line_count'] + ($r['next'] === '' ? 0 : 1); // the line of the next-round subjects sits under the marks
             }
             unset($r);
             $out[] = ['key' => $key, 'title' => (self::ORDINALS[count($out)] ?? '') . ': ' . self::GROUPS[$key], 'rows' => $rows];
@@ -208,14 +259,23 @@ final class YearResultsSheet
         }
         $statRow[] = ['نسبة النجاح', $present > 0 ? round($stats['passed'] * 100 / $present, 2) . '%' : '—'];
 
+        $width = 1 + array_sum(array_map(fn ($s) => count($s['cols']), $subjects)) + 4; // without the number and the name
+
         return [
             'subjects' => array_values($subjects),
-            'columns' => 2 + array_sum(array_map(fn ($s) => count($s['cols']), $subjects)) + 4,
-            'next_colspan' => array_sum(array_map(fn ($s) => count($s['cols']), $subjects)) + 4,
+            'dense' => $width > 45, // the third year has four marks a subject
+            'columns' => 2 + $width,
+            'next_colspan' => $width,
             'stats_span' => count($statRow),
             'groups' => $out,
             'stats' => $statRow,
         ];
+    }
+
+    /** the total of a subject, or its outcome in words when it has no mark */
+    private function total(array $detail, array $line): string
+    {
+        return isset($detail['mark']) ? $this->fmt((int) $detail['mark']) : ResultLabels::subjectOutcome($line['outcome'] ?? null);
     }
 
     /** hundredths without trailing zeros: 1200 reads 12, 1250 reads 12.5 */

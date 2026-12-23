@@ -259,7 +259,11 @@ class RuleSetController extends Controller
         return view('academic.rule_version_print', [
             'version' => $version,
             'year' => $version->ruleSet->academicYear,
-            'instituteName' => (string) (\App\Services\AdminSettingsService::getInstituteProfile()['institute_name'] ?? 'المعهد التخصصي للعلوم الشرعية'),
+            'p' => [
+                'title' => 'قواعد التقويم - العام الدراسي ' . $version->ruleSet->academicYear->name, 'landscape' => false, 'signatories' => [],
+                'header' => \App\Services\AdminSettingsService::letterhead(),
+                'printed_by' => auth()->user()->name, 'printed_at' => now()->format('Y-m-d H:i'),
+            ],
             'bands' => \App\Support\AcademicLabels::bands((array) ($policy['grade_bands'] ?? [])),
             'expectedTotals' => \App\Support\AcademicLabels::expectedTotals((array) ($policy['expected_totals'] ?? [])),
             'policySections' => \App\Support\AcademicLabels::policySections($policy),

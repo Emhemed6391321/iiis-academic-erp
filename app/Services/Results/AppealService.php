@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Services\Academic\RuleSetResolver;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
+use App\Services\Marks\MarkInputValidator;
 use App\Services\Marks\UnlockRequestService;
 use App\Services\SecureFileVaultService;
 use App\Services\Safety\SerialNumberAllocator;
@@ -204,6 +205,9 @@ class AppealService
                     }
                     if (! isset($input['corrected_value']) || ! is_numeric($input['corrected_value']) || (float) $input['corrected_value'] < 0) {
                         throw $this->invalid('subjects', 'أدخل الدرجة الصحيحة المراد اعتمادها.');
+                    }
+                    if (fmod((float) $input['corrected_value'], 1.0) !== 0.0) {
+                        throw $this->invalid('subjects', MarkInputValidator::WHOLE_MESSAGE);
                     }
                     $corrected = number_format((float) $input['corrected_value'], 2, '.', '');
                 }

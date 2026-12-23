@@ -1,4 +1,4 @@
-@extends('teachers.print._sheet')
+@extends('documents._print_layout')
 
 @section('body')
 <table class="ctx"><tr><td><strong>الفرع:</strong> {{ $p['branch'] }}</td><td><strong>العام الدراسي:</strong> <span dir="auto">{{ $p['year'] }}</span></td></tr></table>

@@ -112,7 +112,7 @@ class DocumentIssuanceService
             $ruleVersionId = $this->ruleVersionId($type, $enrollment, $gate->round);
 
             $stored = $payload;
-            unset($stored['doc']['qr_svg']); // derivable from the uuid; the archive file carries the rendered QR
+            unset($stored['doc']['qr_svg'], $stored['student']['photo']); // the QR is derivable from the uuid; the archive file carries both pictures
             $snapshotJson = json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $snapshotSha = hash('sha256', $snapshotJson);
             $signature = hash_hmac('sha256', implode('|', [$document->document_uuid, $type->code, $document->serial_label, $fileSha, $snapshotSha]), $key);

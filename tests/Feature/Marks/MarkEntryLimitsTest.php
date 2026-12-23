@@ -34,11 +34,11 @@ class MarkEntryLimitsTest extends MarksTestCase
     {
         [$user, $sheet, $mark] = $this->setup1();
 
-        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 27.5, 'status' => 'VALUE', 'expected_version' => 1]]);
+        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 27, 'status' => 'VALUE', 'expected_version' => 1]]);
         $r->assertOk()->assertJson(['success' => true, 'data' => ['saved' => 1, 'cells' => [['mark_id' => $mark->id, 'version' => 2]]]]);
 
         $fresh = Mark::withoutGlobalScopes()->find($mark->id);
-        $this->assertSame('27.50', $fresh->raw_value);
+        $this->assertSame('27.00', $fresh->raw_value);
         $this->assertSame('VALUE', $fresh->entry_status);
         $this->assertSame($user->id, (int) $fresh->entered_by);
 
@@ -56,7 +56,7 @@ class MarkEntryLimitsTest extends MarksTestCase
     {
         [$user, $sheet, $mark] = $this->setup1();
 
-        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 28.01, 'expected_version' => 1]]);
+        $r = $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 29, 'expected_version' => 1]]);
         $r->assertStatus(422)->assertJson(['success' => false, 'code' => 'limit_exceeded']);
         $this->assertStringContainsString('28', $r->json('message') . json_encode($r->json('errors'), JSON_UNESCAPED_UNICODE));
         $this->assertSame('EMPTY', Mark::withoutGlobalScopes()->find($mark->id)->entry_status);
@@ -65,16 +65,16 @@ class MarkEntryLimitsTest extends MarksTestCase
         $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => 28, 'expected_version' => 1]])->assertOk();
     }
 
-    public function test_negative_non_numeric_and_three_decimals_are_rejected(): void
+    public function test_negative_non_numeric_and_fractional_marks_are_rejected(): void
     {
         [$user, $sheet, $mark] = $this->setup1();
 
-        foreach ([-1, 'abc', 10.123, '10.125', [], true] as $bad) {
+        foreach ([-1, 'abc', 10.5, '10.25', '7.5', [], true] as $bad) {
             $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => $bad, 'expected_version' => 1]])
                 ->assertStatus(422)->assertJson(['success' => false, 'code' => 'validation']);
         }
         $this->assertSame('EMPTY', Mark::withoutGlobalScopes()->find($mark->id)->entry_status);
-        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => '10.25', 'expected_version' => 1]])->assertOk();
+        $this->save($user, $sheet, [['mark_id' => $mark->id, 'value' => '10.00', 'expected_version' => 1]])->assertOk();
     }
 
     public function test_derived_fields_are_rejected_wherever_they_appear(): void

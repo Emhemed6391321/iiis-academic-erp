@@ -1,4 +1,4 @@
-@extends('teachers.print._sheet')
+@extends('documents._print_layout')
 
 @section('body')
 <table class="ctx"><tr><td><strong>الفرع:</strong> {{ $p['branch'] }}</td><td><strong>التاريخ:</strong> <span dir="ltr">{{ $p['date'] }}</span></td><td><strong>حصص الغائبين:</strong> {{ $p['summary']['total'] }}</td><td><strong>دون بديل:</strong> {{ $p['summary']['uncovered'] }}</td></tr></table>

@@ -165,6 +165,37 @@ class SecureFileVaultService
     }
 
     /**
+     * A small JPEG of a stored photo as a data URI, for sheets that print many photos (the signed link is limited per minute and
+     * writes one audit row per photo). Without the GD extension the photo is printed as stored, up to 1 MB. Null when there is no
+     * readable photo.
+     */
+    public function thumbnail(?string $path, int $width = 200): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+        $legacy = preg_replace('#^/?storage/#', '', str_replace('\\', '/', $path));
+        $binary = str_starts_with($path, 'secure_vault/') ? $this->retrieveDecrypted($path)
+            : (Storage::disk('public')->exists($legacy) ? Storage::disk('public')->get($legacy) : null);
+        $size = $binary ? @getimagesizefromstring($binary) : false;
+        if (!$size || $size[0] * $size[1] > 25_000_000) { // decoding needs 4 bytes a pixel: a larger photo could exhaust the memory
+            return null;
+        }
+        if (!function_exists('imagecreatefromstring')) {
+            return strlen($binary) <= 1_048_576 ? 'data:' . $size['mime'] . ';base64,' . base64_encode($binary) : null;
+        }
+        $image = @imagecreatefromstring($binary);
+        $small = $image ? imagescale($image, min($width, $size[0])) : false;
+        if (!$small) {
+            return null;
+        }
+        ob_start();
+        imagejpeg($small, null, 80);
+
+        return 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean());
+    }
+
+    /**
      * Generate a temporary signed download URL for authorized access.
      */
     public function generateSignedUrl(string $vaultPath, int $minutes = 30): string

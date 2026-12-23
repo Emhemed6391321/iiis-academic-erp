@@ -14,6 +14,7 @@ assert.deepStrictEqual(Object.keys(mixin.centralQ.filters).sort(), ['branch_id',
 
 const html = mixin.centralPrintHtml({
     decision: { decision_number: 'AD-2026-000001' },
+    letterhead: { institute_name: 'المعهد <i>', logo_url: '/images/logo.png"onerror="x' },
     text: 'نص <script>alert(1)</script>',
     signatories: { issued_by: { slot_label: 'مُصدِر', title: '<b>مدير</b>', name: 'أحمد & "سعيد"' } },
 });
@@ -23,4 +24,6 @@ assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 assert.ok(!html.includes('<b>مدير</b>'), 'signatory title must be escaped');
 assert.ok(html.includes('أحمد &amp; &quot;سعيد&quot;'));
 assert.ok(html.includes('AD-2026-000001'));
+assert.ok(html.includes('المعهد &lt;i&gt;'), 'the letterhead is printed, escaped');
+assert.ok(html.includes('src="/images/logo.png&quot;onerror=&quot;x"'), 'the logo address stays inside its attribute');
 console.log('central-requests core: ok');

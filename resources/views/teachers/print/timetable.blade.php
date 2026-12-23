@@ -1,4 +1,4 @@
-@extends('teachers.print._sheet')
+@extends('documents._print_layout')
 
 @section('body')
     @forelse ($p['sheets'] as $sheet)

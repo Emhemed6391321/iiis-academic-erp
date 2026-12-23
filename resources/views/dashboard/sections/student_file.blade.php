@@ -572,7 +572,7 @@
                                         <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-[#e8ebf2]'">
                                             <template x-for="rec in studentFile.attendance" :key="rec.id">
                                                 <tr class="hover:bg-blue-50/20 dark:hover:bg-slate-800/30 transition-colors">
-                                                    <td class="p-3 font-mono" x-text="rec.record_date"></td>
+                                                    <td class="p-3 font-mono" x-text="(rec.record_date || '').slice(0, 10)"></td>
                                                     <td class="p-3">
                                                         <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border inline-block"
                                                               :class="{

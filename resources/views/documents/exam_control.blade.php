@@ -21,15 +21,24 @@
     .cards { table-layout: fixed; border-collapse: separate; border-spacing: 3mm; }
     .cards > tbody > tr { break-inside: avoid; }
     .cards > tbody > tr > td { width: 50%; height: 64mm; padding: 0; vertical-align: top; }
-    .card { border: 1px solid #0284c7; border-radius: 3mm; height: 64mm; padding: 2.5mm 4mm; box-sizing: border-box; }
-    .card .top { border-bottom: 1px solid #bae6fd; padding-bottom: 1mm; margin-bottom: 1mm; font-size: 8.5pt; color: #0c4a6e; line-height: 1.5; }
-    .card .top b { font-size: 9.5pt; }
-    .card .who { font-size: 11pt; font-weight: 700; line-height: 1.4; }
-    .card .facts { font-size: 9pt; line-height: 1.55; }
+    .card { border: 1.2px solid #0284c7; border-radius: 2.5mm; height: 64mm; box-sizing: border-box; overflow: hidden; }
+    .card .top { background: #e0f2fe; border-bottom: 1.5px solid #0284c7; font-size: 7.5pt; color: #0c4a6e; line-height: 1.4; }
+    .card .top td { padding: 1mm 2mm; }
+    .card .top b { font-size: 9pt; }
+    .card .mini-logo { width: 10mm; height: 10mm; background: url("{{ \App\Support\DocumentLogo::dataUri() }}") center / contain no-repeat; }
+    .card .who { font-size: 11.5pt; font-weight: 700; line-height: 1.4; text-align: center; padding: 1.2mm 2mm 0.8mm; white-space: nowrap; overflow: hidden; }
+    .card .main > tbody > tr > td { padding: 0 1.5mm; vertical-align: middle; }
+    .card td.photo { width: 28mm; }
+    .card .photo img, .card .no-photo { width: 27mm; height: 36mm; object-fit: cover; border: 1px solid #7dd3fc; border-radius: 1mm; display: block; box-sizing: border-box; }
+    .card .no-photo { text-align: center; line-height: 35mm; font-size: 7.5pt; color: #94a3b8; }
+    .card .facts { font-size: 8.5pt; line-height: 1.65; }
     .card .facts td { padding: 0; }
-    .card .seat { font-size: 15pt; font-weight: 700; color: #075985; }
-    .card td.qr { width: 27mm; text-align: center; vertical-align: middle; }
-    .card .qr svg { width: 26mm; height: 26mm; display: block; }
+    .card .facts td:first-child { color: #64748b; width: 11mm; white-space: nowrap; padding-left: 1.5mm; }
+    .card .facts td:last-child { font-weight: 700; }
+    .card .seat { margin-top: 1mm; border: 1px solid #0284c7; border-radius: 1mm; background: #f0f9ff; text-align: center; font-size: 13pt; font-weight: 800; color: #075985; line-height: 1.35; }
+    .card .seat small { display: block; font-size: 7pt; font-weight: 500; color: #0c4a6e; }
+    .card td.qr { width: 20mm; }
+    .card .qr svg { width: 19mm; height: 19mm; display: block; }
 
     .cover { border: 2px solid #0284c7; border-radius: 4mm; padding: 6mm; margin-top: 6mm; }
     .cover td { font-size: 15pt; padding: 3.2mm 2mm; border-bottom: 0.8px solid #bae6fd; }

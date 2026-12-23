@@ -37,7 +37,7 @@ final class ResultLabels
         'FINAL' => 'النتيجة النهائية',
     ];
 
-    private const ENROLLMENT_TYPE = ['REGULAR' => 'انتظام', 'INTISAB' => 'انتساب'];
+    private const ENROLLMENT_TYPE = ['REGULAR' => 'نظامي', 'INTISAB' => 'انتساب'];
 
     private const SUGGESTION = [
         'INTISAB_CONVERSION' => 'اقتراح: التحويل إلى الانتساب',

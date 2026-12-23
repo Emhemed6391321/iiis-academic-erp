@@ -710,77 +710,28 @@
 
                     <!-- معاينة الكشف المعتمد الرسمي (A4 CONTAINER) -->
                     <template x-if="attendance.reports.payload">
-                        <div id="printableAttendanceReport" class="p-8 bg-white text-slate-900 rounded-2xl border-4 border-double border-slate-800 relative select-none print-page-layout">
-                            
-                            <!-- الترويسة الرسمية للمعهد المرتبطة بالإعدادات المركزية والشعار -->
-                            <div class="flex items-center justify-between pb-4 border-b-2 border-slate-900 mb-6">
-                                <div class="text-right space-y-0.5">
-                                    <div class="font-bold text-xs" x-text="adminSettings.profile.state_name || 'دولة ليبيا'">دولة ليبيا</div>
-                                    <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية'">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
-                                    <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة التعليم الأصيل</div>
-                                    <div class="font-black text-sm text-primary-dark" x-text="attendance.reports.payload.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'"></div>
-                                    <div class="text-[0.6875rem] font-bold text-amber-700" x-text="'فرع: ' + (attendance.reports.payload.branch_name || adminSettings.profile.branch_label || 'جميع الفروع')"></div>
-                                </div>
-
-                                <div class="flex flex-col items-center">
-                                    <div class="w-16 h-16 rounded-full border-2 border-slate-900 flex items-center justify-center p-1 bg-white overflow-hidden shadow-xs">
-                                        <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'" class="w-full h-full object-contain" alt="شعار المعهد">
-                                    </div>
-                                    <span class="text-[0.5625rem] font-mono mt-1 font-black text-slate-800" x-text="adminSettings.profile.header_title || 'إدارة الامتحانات وشؤون الطلاب'">إدارة الامتحانات وشؤون الطلاب</span>
-                                </div>
-
-                                <div class="text-left space-y-1 font-mono text-[0.6875rem]">
-                                    <div><strong>رقم الإشارة:</strong> <span class="text-slate-800 font-bold" x-text="attendance.reports.payload.ref_number"></span></div>
-                                    <div><strong>التاريخ:</strong> <span x-text="attendance.reports.payload.printed_at"></span></div>
-                                    <div x-show="attendance.reports.payload.date_info?.target_date"><strong>تاريخ الكشف:</strong> <span x-text="attendance.reports.payload.date_info?.target_date"></span></div>
-                                    <div><strong>العام الدراسي:</strong> <span x-text="attendance.reports.payload.academic_year"></span></div>
-                                </div>
-                            </div>
-
-                            <div class="text-center my-4">
-                                <h2 class="text-lg font-black tracking-wider text-slate-900 underline underline-offset-8" x-text="attendance.reports.payload.report_title"></h2>
-                            </div>
-
-                            <!-- جدول الكشف الرسمي -->
-                            <div class="my-6">
-                                <table class="w-full text-right text-xs border border-slate-800 divide-y divide-slate-800">
-                                    <thead>
-                                        <tr class="bg-slate-100 text-slate-900 font-black">
-                                            <th class="p-2 border-l border-slate-800 text-center w-10">ت</th>
-                                            <th class="p-2 border-l border-slate-800">رقم القيد</th>
-                                            <th class="p-2 border-l border-slate-800">اسم الطالب الرباعي</th>
-                                            <th class="p-2 border-l border-slate-800">الفرع / المرحلة</th>
-                                            <th class="p-2 border-l border-slate-800 text-center">حالة الحضور</th>
-                                            <th class="p-2 border-l border-slate-800 text-center">التأخير</th>
-                                            <th class="p-2 border-l border-slate-800">ملاحظات</th>
+                        <div id="printableAttendanceReport" class="house-sheet p-6 rounded-xl border border-slate-200">
+                            @include('dashboard.partials.sheet_head', ['title' => 'attendance.reports.payload.report_title', 'branch' => "'الفرع: ' + (attendance.reports.payload.branch_name || 'كل الفروع')",
+                                'meta' => ['رقم الكشف' => 'attendance.reports.payload.ref_number', 'العام الدراسي' => 'attendance.reports.payload.academic_year', 'تاريخ الكشف' => "attendance.reports.payload.date_info?.target_date || attendance.reports.payload.printed_at"]])
+                            <table class="grid small">
+                                <thead><tr><th>م</th><th>رقم القيد</th><th>اسم الطالب</th><th>الفرع</th><th>السنة الدراسية</th><th>الحضور</th><th>التأخير</th><th style="width: 22%;">ملاحظات</th></tr></thead>
+                                <tbody>
+                                    <template x-for="(row, idx) in attendance.reports.payload.rows" :key="idx">
+                                        <tr>
+                                            <td class="num" x-text="idx + 1"></td>
+                                            <td class="num" x-text="row.academic_number"></td>
+                                            <td x-text="row.full_name"></td>
+                                            <td x-text="row.branch_name || '—'"></td>
+                                            <td x-text="row.stage_name || '—'"></td>
+                                            <td class="center" x-text="row.status === 'PRESENT' ? 'حاضر' : (row.status === 'ABSENT' || row.status === 'ABSENT_UNEXCUSED' ? 'غائب' : (row.status === 'LATE' ? 'متأخر' : (row.status === 'EXCUSED' || row.status === 'ABSENT_EXCUSED' ? 'غياب بعذر' : (row.status === 'NOT_SET' ? 'لم يُرصد' : (row.status_label || '—')))))"></td>
+                                            <td class="center" x-text="row.late_minutes ? row.late_minutes + ' د' : '—'"></td>
+                                            <td class="wrap" x-text="row.absence_reason || row.departure_reason || '—'"></td>
                                         </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-800">
-                                        <template x-for="(row, idx) in attendance.reports.payload.rows" :key="idx">
-                                            <tr class="text-slate-900">
-                                                <td class="p-2 border-l border-slate-800 text-center font-mono font-bold" x-text="idx + 1"></td>
-                                                <td class="p-2 border-l border-slate-800 font-mono font-bold" x-text="row.academic_number"></td>
-                                                <td class="p-2 border-l border-slate-800 font-bold" x-text="row.full_name"></td>
-                                                <td class="p-2 border-l border-slate-800" x-text="(row.branch_name || '—') + ' / ' + (row.stage_name || '—')"></td>
-                                                <td class="p-2 border-l border-slate-800 text-center font-bold" x-text="row.status === 'PRESENT' ? 'حاضر' : (row.status === 'ABSENT' || row.status === 'ABSENT_UNEXCUSED' ? 'غائب' : (row.status === 'LATE' ? 'متأخر' : (row.status === 'EXCUSED' || row.status === 'ABSENT_EXCUSED' ? 'غياب بعذر' : (row.status === 'NOT_SET' ? 'لم يُرصد' : (row.status_label || '—')))))"></td>
-                                                <td class="p-2 border-l border-slate-800 text-center font-mono" x-text="row.late_minutes ? row.late_minutes + ' د' : '—'"></td>
-                                                <td class="p-2 border-l border-slate-800 text-[0.6875rem]" x-text="row.absence_reason || row.departure_reason || '—'"></td>
-                                            </tr>
-                                        </template>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <!-- التوقيعات والاعتماد الرسمي -->
-                            <div class="grid grid-cols-2 gap-8 pt-8 mt-12 border-t-2 border-slate-900 text-center">
-                                <template x-for="slot in ['prepared_by', 'approved_by']" :key="slot">
-                                    <div class="space-y-12">
-                                        <div class="font-bold text-xs" x-text="getSignatoryInfo('attendance_sheet', slot, '', '', attendance.reports.payload?.signatories).label"></div>
-                                        <div class="font-bold text-xs" x-text="getSignatoryInfo('attendance_sheet', slot, '', '', attendance.reports.payload?.signatories).name || getSignatoryInfo('attendance_sheet', slot, '', '', attendance.reports.payload?.signatories).title"></div>
-                                        <div class="font-mono text-xs text-slate-400">................................................</div>
-                                    </div>
-                                </template>
-                            </div>
+                                    </template>
+                                </tbody>
+                            </table>
+                            @include('dashboard.partials.sheet_signs', ['code' => 'attendance_sheet', 'signs' => 'attendance.reports.payload.signatories'])
+                            <div class="muted" x-text="'طُبع في: ' + attendance.reports.payload.printed_at"></div>
                         </div>
                     </template>
                 </div>

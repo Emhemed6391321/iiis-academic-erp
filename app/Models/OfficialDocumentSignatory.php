@@ -29,7 +29,7 @@ class OfficialDocumentSignatory extends Model
         'secret_report' => 'التقرير السري الشامل',
         'transfer_general_transcript' => 'الكشف العام لسنوات النقل',
         'transfer_pass_form' => 'استمارة نجاح سنوات النقل',
-        'transfer_transcript' => 'كشف درجات سنوات النقل',
+        'transfer_transcript' => 'بطاقة تقدير درجات سنوات النقل',
         'term_report_card' => 'بطاقة الفصل الدراسي الأول وبطاقتا الفترتين الأولى والثانية',
         'student_id_letter' => 'تعريف بطالب',
         'seat_numbers_list' => 'قائمة أرقام الجلوس',
@@ -40,6 +40,7 @@ class OfficialDocumentSignatory extends Model
         'grade3_pass_statement' => 'إفادة نجاح الصف الثالث',
         'grade3_transcript' => 'كشف درجات الصف الثالث',
         'grade_review_sheet' => 'كشف مراجعة الدرجات',
+        'term_marks_sheet' => 'كشف درجات الفصل والفترات',
         'year_results_sheet' => 'الكشف النهائي للعام الدراسي (الدور الأول والثاني)',
     ];
 

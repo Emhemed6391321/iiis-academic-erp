@@ -22,6 +22,8 @@ abstract class DocumentsTestCase extends AcademicTestCase
         parent::setUp();
         // the production directory of signature slots (existing codes such as conduct_cert); 006 adds its own codes by migration
         $this->seed(\Database\Seeders\OfficialSignatoriesSeeder::class);
+        // five types were cancelled by the 2027-04-04 migration (checked in DocumentReviewDecisionsTest); their code still prints old copies
+        DocumentType::query()->update(['is_active' => true]);
     }
 
     protected function openModule(): void

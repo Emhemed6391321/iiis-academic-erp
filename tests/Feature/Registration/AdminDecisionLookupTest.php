@@ -47,6 +47,8 @@ class AdminDecisionLookupTest extends RegistrationTestCase
 
         $res->assertJsonPath('decision.decision_number', $decision->decision_number)
             ->assertJsonPath('issuer.name', $this->gm->name);
+        $this->assertNotEmpty($res->json('letterhead.institute_name'), 'The print carries the letterhead from the server.');
+        $this->assertNotEmpty($res->json('letterhead.logo_url'));
         $text = (string) $res->json('text');
         $this->assertStringContainsString($decision->decision_number, $text, 'FR-026 / US4.9: the text carries the number.');
         $this->assertStringContainsString($decision->issued_at->format('Y-m-d'), $text, 'The text carries the date.');

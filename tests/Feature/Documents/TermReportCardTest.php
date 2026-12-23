@@ -274,7 +274,7 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringContainsString('طالب الانتساب لا بطاقة له', $r->json('message'));
     }
 
-    public function test_the_old_first_semester_pass_document_is_refused_and_points_at_the_card(): void
+    public function test_the_cancelled_pass_document_is_refused_for_a_term_too(): void
     {
         $this->ready();
         $e = $this->enrollmentFor($this->branchA);
@@ -283,8 +283,7 @@ class TermReportCardTest extends MarksTestCase
         $r = $this->actingAs($this->officer())->postJson('/api/v1/documents/issue', ['document_type' => 'TRANSFER_PASS_FORM', 'student_id' => $e->student_id, 'enrollment_id' => $e->id, 'term' => 'S1'])
             ->assertStatus(422);
 
-        $this->assertSame('TERM_NOT_SUPPORTED', $r->json('gate'));
-        $this->assertStringContainsString('بطاقة الفصل الدراسي الأول', $r->json('message'));
+        $this->assertSame('NO_TEMPLATE', $r->json('gate'));
         $this->assertSame(0, DB::table('issued_documents')->count());
     }
 

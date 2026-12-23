@@ -314,7 +314,7 @@
                                 </select>
                             </td>
                             <td class="num">
-                                <input class="val" type="text" inputmode="decimal" autocomplete="off" data-grid="1"
+                                <input class="val" type="text" inputmode="numeric" autocomplete="off" data-grid="1"
                                        :class="{ bad: cell.bad }" :title="cell.no_rule ? 'لا توجد قاعدة لصفة قيد هذا الطالب' : null"
                                        @paste="onPaste($event, cell)"
                                        x-model="cell.input" :disabled="!cell.editable || (cell.status !== 'VALUE' && cell.status !== 'EMPTY')"
@@ -405,7 +405,7 @@
                 <option value="ABSENT_UNEXCUSED">غائب بدون عذر</option>
                 <option value="CHEATING">غش</option>
             </select>
-            <input class="val" type="text" inputmode="decimal" autocomplete="off" x-model="unlockForm.value" x-show="unlockForm.status === 'VALUE'" placeholder="الدرجة">
+            <input class="val" type="text" inputmode="numeric" autocomplete="off" x-model="unlockForm.value" x-show="unlockForm.status === 'VALUE'" placeholder="الدرجة">
             <div style="margin-top:8px">
                 <label class="small" for="unlock-reason">سبب طلب فك الاعتماد</label>
                 <textarea id="unlock-reason" x-model="unlockForm.reason" maxlength="1000" style="width:100%;min-height:80px" placeholder="مثال: خطأ في نقل الدرجة من ورقة الإجابة"></textarea>
@@ -513,7 +513,7 @@ function marksSheetPage(sheetId) {
                 .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
                 .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
                 .replace(/[٫,،]/g, '.').replace(/\s+/g, '').replace(/\.$/, '');
-            return /^\d+(\.\d{1,2})?$/.test(n) ? { kind: 'value', value: n } : { kind: 'bad', raw: v };
+            return /^\d+(\.0*)?$/.test(n) ? { kind: 'value', value: n } : { kind: 'bad', raw: v };
         });
     }
     function planPaste(text, cells, startIdx) {
@@ -967,8 +967,8 @@ function marksSheetPage(sheetId) {
                 const r = this.checkCell(c, false);
                 if (r.error) { c.bad = true; c.message = r.error; }
             });
-            plan.bad.forEach(c => { c.dirty = true; c.bad = true; c.message = 'قيمة غير مفهومة.'; });
-            this.notice = 'لُصقت ' + plan.pasted + ' درجة.' + (plan.locked ? ' تُخطّيت ' + plan.locked + ' خانة مقفلة.' : '') + (plan.bad.length ? ' ' + plan.bad.length + ' قيمة غير مفهومة.' : '');
+            plan.bad.forEach(c => { c.dirty = true; c.bad = true; c.message = 'قيمة غير مقبولة. الدرجة رقم صحيح بلا كسور.'; });
+            this.notice = 'لُصقت ' + plan.pasted + ' درجة.' + (plan.locked ? ' تُخطّيت ' + plan.locked + ' خانة مقفلة.' : '') + (plan.bad.length ? ' ' + plan.bad.length + ' قيمة غير مقبولة (الدرجة رقم صحيح بلا كسور).' : '');
             if (plan.assign.length) { this.schedule(); }
         },
         // this page opens inside the dashboard frame: focus() and scrollIntoView() would also scroll the dashboard around it and
@@ -1054,7 +1054,7 @@ function marksSheetPage(sheetId) {
                     return {};
                 }
                 if (!final && String(cell.input).trim() === 'غ') { return {}; }
-                if (!/^\d+(\.\d{1,2})?$/.test(v)) { return { error: 'الدرجة رقم غير سالب بمنزلتين عشريتين كحد أقصى.' }; }
+                if (!/^\d+(\.0*)?$/.test(v)) { return { error: 'الدرجة يجب أن تكون رقماً صحيحاً بلا كسور.' }; }
                 if (cell.max_value !== null && cell.max_value !== undefined && Math.round(parseFloat(v) * 100) > Math.round(Number(cell.max_value) * 100)) {
                     return { error: 'الدرجة أكبر من الحد الأعلى (' + Number(cell.max_value) + ').' };
                 }

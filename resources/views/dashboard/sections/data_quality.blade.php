@@ -1,24 +1,8 @@
-<div x-show="currentSection === 'data_quality'" class="space-y-6">
+<div x-show="currentSection === 'data_quality'" class="space-y-6 print-wide print-house">
 
     <!-- Official Printable Header (Visible only when printing) -->
-    <div class="hidden print:block mb-8 pb-4 border-b-2 border-slate-900 text-center font-serif">
-        <div class="flex justify-between items-center px-4 mb-2">
-            <div class="text-right text-xs">
-                <p class="font-bold">دولة ليبيا</p>
-                <p>{{ \App\Services\AdminSettingsService::getInstituteProfile()['supervising_body'] }}</p>
-                <p>{{ \App\Services\AdminSettingsService::getInstituteProfile()['supervising_department'] }}</p>
-            </div>
-            <div class="text-center">
-                <h1 class="text-lg font-black text-slate-900">تقرير مراقبة وتدقيق جودة بيانات القيد والتنسيب والشخصية</h1>
-                <p class="text-xs text-slate-600 mt-1">كشف حصر نواقص سجلات وملفات الطلاب الرسمية</p>
-            </div>
-            <div class="text-left text-xs">
-                <p><span class="font-bold">التاريخ: </span><span x-text="new Date().toLocaleDateString('ar-LY')"></span></p>
-                <p><span class="font-bold">الحقول المفحوصة: </span><span x-text="dataQuality.summary.selected_fields_count"></span> حقلاً</p>
-                <p><span class="font-bold">إجمالي النواقص: </span><span x-text="dataQuality.summary.deficient_students_count"></span> طالباً</p>
-            </div>
-        </div>
-    </div>
+    @include('dashboard.partials.print_header', ['title' => 'كشف نواقص بيانات الطلاب'])
+    <p class="hidden print:block text-center text-xs font-bold text-slate-900">الحقول المفحوصة: <span x-text="dataQuality.summary.selected_fields_count"></span> - الطلاب ذوو النواقص: <span x-text="dataQuality.summary.deficient_students_count"></span></p>
 
     <!-- Screen Interactive Header (Hidden in Print) -->
     <div class="print:hidden flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
@@ -58,7 +42,8 @@
             </button>
 
             <!-- Print View -->
-            <button @click="window.print()"
+            {{-- shortcut: 1000 students print (92 pages), 2000 make the browser's print fail; when larger lists are needed, build the PDF on the server --}}
+            <button @click="filteredQualityStudents().length > 1000 ? showToast('الكشف كبير على الطباعة. اختر فرعاً، أو صدّره ملف CSV.') : window.print()"
                     class="px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center space-x-2 space-x-reverse bg-gradient-to-r from-primary to-primary-dark hover:opacity-95 text-white shadow-md shadow-blue-900/20">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -406,7 +391,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-right border-collapse text-xs">
+            <table class="print-tight w-full text-right border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-black">
                         <th class="py-3 px-4 w-12 text-center">#</th>
@@ -425,7 +410,7 @@
                             <td class="py-3 px-4 text-center font-bold text-slate-400" x-text="idx + 1"></td>
                             <td class="py-3 px-4">
                                 <div class="flex items-center space-x-2 space-x-reverse">
-                                    <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-black text-slate-700 dark:text-slate-300 text-xs">
+                                    <div class="print:hidden w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-black text-slate-700 dark:text-slate-300 text-xs">
                                         <span x-text="st.full_name ? st.full_name.charAt(0) : 'ط'"></span>
                                     </div>
                                     <div>
@@ -444,7 +429,9 @@
                                       x-text="st.missing_count"></span>
                             </td>
                             <td class="py-3 px-4">
-                                <div class="flex flex-wrap gap-1.5 max-w-xl">
+                                {{-- on paper the badges are one plain line: a hundred students would take thirty pages --}}
+                                <p class="hidden print:block text-slate-900" x-text="st.missing_fields.map(f => f.label).join('، ')"></p>
+                                <div class="print:hidden flex flex-wrap gap-1.5 max-w-xl">
                                     <template x-for="item in st.missing_fields" :key="item.key">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[0.625rem] font-bold border"
                                               :class="{
@@ -485,19 +472,9 @@
             </table>
         </div>
 
-        <!-- Official Print Signatures Footer (Visible only in print) -->
-        <div class="hidden print:block mt-12 pt-6 border-t-2 border-slate-900 text-xs">
-            <!-- Signature slots come from the central directory (مسميات التوقيعات), shown only when set there -->
-            <div class="grid grid-cols-3 text-center">
-                <template x-for="slot in ['prepared_by', 'verified_by', 'approved_by']" :key="slot">
-                    <div>
-                        <p class="font-bold" x-text="getSignatoryInfo('data_quality', slot, '', '', dataQuality.signatories).label"></p>
-                        <p class="text-[0.6875rem] font-bold" x-text="getSignatoryInfo('data_quality', slot, '', '', dataQuality.signatories).name || getSignatoryInfo('data_quality', slot, '', '', dataQuality.signatories).title"></p>
-                        <p class="mt-8 font-serif">......................................</p>
-                    </div>
-                </template>
-            </div>
-            <p class="text-center text-[0.625rem] text-slate-500 mt-6">تم استخراج هذا التقرير تلقائياً عبر البوابة الموحدة للمعهد التخصصي للدراسات الإسلامية (IIIS ERP)</p>
+        <!-- Signatures come from the signatures page, on paper only -->
+        <div class="hidden print:block house-sheet">
+            @include('dashboard.partials.sheet_signs', ['code' => 'data_quality', 'signs' => 'dataQuality.signatories'])
         </div>
     </div>
 

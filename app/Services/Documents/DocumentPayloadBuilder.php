@@ -10,6 +10,7 @@ use App\Services\AdminSettingsService;
 use App\Services\Documents\Payloads\PassFormPayload;
 use App\Services\Documents\Payloads\TermReportCard;
 use App\Services\Results\ResultLabels;
+use App\Services\SecureFileVaultService;
 use App\Support\Documents\HijriDate;
 use Carbon\CarbonInterface;
 
@@ -48,6 +49,9 @@ class DocumentPayloadBuilder
         $gender = strtoupper((string) $student->gender) === 'FEMALE' ? 'FEMALE' : 'MALE';
         $yearHijri = $this->yearHijri($year?->label_hijri);
         $yearGregorian = (string) ($year?->label_gregorian ?? '');
+        if ($type->code === 'TRANSFER_TRANSCRIPT') {
+            $yearGregorian = implode('-', array_reverse(explode('-', $yearGregorian))); // the owner reads it from the right: 2027-2026
+        }
 
         $replace = [
             '{level}' => (string) ($level?->name ?? ''),
@@ -89,6 +93,7 @@ class DocumentPayloadBuilder
             ],
             'enrollment' => [
                 'type' => (string) ($enrollment?->enrollment_type ?? ''),
+                'type_label' => $replace['{enrollment_type}'],
                 'level' => (string) ($level?->name ?? ''),
                 'section' => (string) ($student->department?->name ?? ''),
                 'year_hijri' => $yearHijri,
@@ -102,9 +107,16 @@ class DocumentPayloadBuilder
         ];
 
         if (isset(TermReportCard::TERMS[$type->code])) {
+            if ($branchName !== '' && ! str_starts_with($branchName, 'فرع')) {
+                $payload['header']['institute'] = $this->instituteLine((string) ($header['institute_line_template'] ?? ''), 'فرع ' . $branchName, false);
+            }
             $payload = $this->withReportCard($payload, $enrollment, TermReportCard::TERMS[$type->code]);
         } elseif (in_array($type->code, self::RESULT_TYPES, true) && $enrollment !== null) {
-            $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config);
+            $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config, $type->code !== 'DIPLOMA_PASS_FORM');
+        }
+
+        if ($type->code === 'DIPLOMA_PASS_FORM') {
+            $payload['student']['photo'] = app(SecureFileVaultService::class)->thumbnail($student->profile_photo_path, 300);
         }
 
         return $payload;
@@ -140,7 +152,8 @@ class DocumentPayloadBuilder
         return $payload;
     }
 
-    private function withPassForm(array $payload, StudentEnrollment $enrollment, string $round, array $config): array
+    /** @param  bool  $nameSystem  adds «انتساب» to the title; the diploma form prints the system in a box of its own */
+    private function withPassForm(array $payload, StudentEnrollment $enrollment, string $round, array $config, bool $nameSystem): array
     {
         $part = $this->passForms->build((int) $enrollment->id, $round, (string) $enrollment->enrollment_type, $config);
         $payload['rows'] = $part['rows'];
@@ -149,7 +162,7 @@ class DocumentPayloadBuilder
         $payload['unit_word'] = (string) ($config['unit_word'] ?? '');
         $payload['doc']['round'] = $round;
         $payload['doc']['round_label'] = ResultLabels::round($round);
-        if ($enrollment->enrollment_type === 'INTISAB' && ! str_contains($payload['doc']['title'], 'انتساب')) {
+        if ($nameSystem && $enrollment->enrollment_type === 'INTISAB' && ! str_contains($payload['doc']['title'], 'انتساب')) {
             $payload['doc']['title'] .= ' - انتساب';
         }
 
@@ -192,8 +205,8 @@ class DocumentPayloadBuilder
     private function genderForms(string $gender): array
     {
         return $gender === 'FEMALE'
-            ? ['student' => 'الطالبة', 'passed' => 'نجحت', 'son_of' => 'ابنة', 'born' => 'المولودة', 'enrolled' => 'مقيدة', 'conduct' => 'كانت حسنة السيرة والسلوك خلال فترة دراستها', 'to' => 'لها', 'request' => 'طلبها']
-            : ['student' => 'الطالب', 'passed' => 'نجح', 'son_of' => 'ابن', 'born' => 'المولود', 'enrolled' => 'مقيد', 'conduct' => 'كان حسن السيرة والسلوك خلال فترة دراسته', 'to' => 'له', 'request' => 'طلبه'];
+            ? ['student' => 'الطالبة', 'passed' => 'نجحت', 'son_of' => 'ابنة', 'born' => 'المولودة', 'enrolled' => 'مقيدة', 'conduct' => 'كانت حسنة السيرة والسلوك خلال فترة دراستها', 'to' => 'لها', 'request' => 'طلبها', 'mentioned' => 'المذكورة', 'examined' => 'امتحنت', 'obtained' => 'تحصلت']
+            : ['student' => 'الطالب', 'passed' => 'نجح', 'son_of' => 'ابن', 'born' => 'المولود', 'enrolled' => 'مقيد', 'conduct' => 'كان حسن السيرة والسلوك خلال فترة دراسته', 'to' => 'له', 'request' => 'طلبه', 'mentioned' => 'المذكور', 'examined' => 'امتحن', 'obtained' => 'تحصل'];
     }
 
     /** '1448-1449' (the academic year label) to its first Hijri year, in Latin digits. */

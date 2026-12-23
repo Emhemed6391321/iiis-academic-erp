@@ -88,7 +88,7 @@ class AppealCorrectionTest extends ResultsTestCase
     {
         $this->world();
         // another open request already holds the cell
-        $this->actingAs($this->filer())->postJson('/api/v1/marks/unlock-requests', ['mark_id' => $this->mark->id, 'requested_value' => (float) $this->mark->raw_value + 2, 'reason' => 'طلب سابق على الخانة نفسها'])->assertStatus(201);
+        $this->actingAs($this->filer())->postJson('/api/v1/marks/unlock-requests', ['mark_id' => $this->mark->id, 'requested_value' => floor((float) $this->mark->raw_value) + 2, 'reason' => 'طلب سابق على الخانة نفسها'])->assertStatus(201);
 
         $this->decide($this->appealId, 'CORRECTION')->assertStatus(422)->assertJsonPath('code', 'unlock_refused');
 
@@ -254,7 +254,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $other = Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->where('id', '!=', $this->mark->id)
             ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
         $this->mark = $other;
-        $id = (int) $this->actingAs($this->filer())->postJson('/api/v1/marks/unlock-requests', ['mark_id' => $other->id, 'requested_value' => (float) $other->raw_value - 1, 'reason' => 'تصحيح خطأ في النقل'])->assertStatus(201)->json('data.id');
+        $id = (int) $this->actingAs($this->filer())->postJson('/api/v1/marks/unlock-requests', ['mark_id' => $other->id, 'requested_value' => floor((float) $other->raw_value) - 1, 'reason' => 'تصحيح خطأ في النقل'])->assertStatus(201)->json('data.id');
         $before = $this->enrollmentResult();
 
         Event::fake([ResultsChanged::class]);

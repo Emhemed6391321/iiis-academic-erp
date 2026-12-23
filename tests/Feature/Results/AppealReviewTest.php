@@ -42,7 +42,8 @@ class AppealReviewTest extends ResultsTestCase
         [$id, $subject, $e] = $this->filed();
         $mark = $this->examMarkOf($e, $subject);
 
-        $r = $this->review($id, [$this->row($subject, ['inside_paper_value' => 10, 'outside_paper_value' => 12, 'teacher_sheet_value' => (float) $mark->raw_value, 'review_outcome' => 'CORRECTION', 'mark_id' => $mark->id, 'corrected_value' => (float) $mark->raw_value + 1])])->assertOk();
+        $this->review($id, [$this->row($subject, ['review_outcome' => 'CORRECTION', 'mark_id' => $mark->id, 'corrected_value' => 12.5])])->assertStatus(422); // whole marks only
+        $r = $this->review($id, [$this->row($subject, ['inside_paper_value' => 10, 'outside_paper_value' => 12, 'teacher_sheet_value' => (float) $mark->raw_value, 'review_outcome' => 'CORRECTION', 'mark_id' => $mark->id, 'corrected_value' => floor((float) $mark->raw_value) + 1])])->assertOk();
 
         $this->assertSame('UNDER_REVIEW', $r->json('data.status'));
         $line = $r->json('data.subjects.0');

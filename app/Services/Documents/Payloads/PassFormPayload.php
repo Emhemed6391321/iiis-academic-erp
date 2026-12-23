@@ -82,6 +82,7 @@ class PassFormPayload
         return [
             'mark' => $this->fmt($view->totals['total_mark'] ?? null),
             'max' => $this->fmt($view->totals['total_max'] ?? null),
+            'min' => $this->fmt(array_sum(array_map(fn ($line) => (int) ($line['detail']['min'] ?? 0), $view->subjects))), // the pass marks of the rules, not a result
             'percentage' => $row->percentage === null ? '' : number_format($row->percentage, Decimal::FRACTION_DIGITS, '.', ''),
             'band' => $this->bandLabel($row->academic_year_id, $row->band_code),
             'result' => $result === '-' ? '' : $result,

@@ -7,6 +7,7 @@ use App\Models\AdministrativeDecision;
 use App\Models\Student;
 use App\Services\AdminRequests\RequestTypeRegistry;
 use App\Services\AdminSettingsService;
+use App\Support\DocumentLogo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -92,6 +93,8 @@ class AdministrativeDecisionController extends Controller
             'branch' => $decision->branch ? ['id' => $decision->branch->id, 'name' => $decision->branch->name] : null,
             'issuer' => $decision->issuer ? ['id' => $decision->issuer->id, 'name' => $decision->issuer->name] : null,
             'text' => $this->renderText($decision, $student),
+            'letterhead' => array_intersect_key(AdminSettingsService::getInstituteProfile(), array_flip(['state_name', 'supervising_body', 'supervising_department', 'institute_name']))
+                + ['logo_url' => DocumentLogo::dataUri()],
             'signatories' => AdminSettingsService::getSignatoriesFor('administrative_decision', $decision->branch_id ? (int) $decision->branch_id : null),
         ]);
     }

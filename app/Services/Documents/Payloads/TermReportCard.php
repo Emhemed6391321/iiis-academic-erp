@@ -196,6 +196,16 @@ class TermReportCard
         return $band->key === 'FAIL' || $band->fromBp === 0 ? self::FOLLOW_UP : $band->label;
     }
 
+    /** The grade of a sum of subjects, by the bands of the year. */
+    public function overallGrade(int $yearId, float $mark, float $max): string
+    {
+        try {
+            return $this->grade($this->rules->effectiveFor($yearId)->policy, $this->hundredths($mark), $this->hundredths($max));
+        } catch (NoEffectiveRuleSet) {
+            return '';
+        }
+    }
+
     /** The maximum the cell was entered against (frozen on the cell); the rule answers for a cell that predates the frozen limit. */
     private function cap(array $cell, SubjectRuleSnapshot $rule, string $term, string $field): int
     {

@@ -2,14 +2,14 @@
 @section('context')
 <table class="ctx">
     <tr>
-        <td>المادة: <strong>{{ $p['context']['subject'] }}</strong></td>
+        <td>المقرر: <strong>{{ $p['context']['subject'] }}</strong></td>
         <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
     </tr>
     <tr>
         <td>الفرع: {{ $p['context']['branch'] }}</td>
         <td>{{ $p['context']['period'] }}</td>
-        <td>مدرس المادة: {{ $p['context']['teacher'] }}</td>
+        <td>مدرس المقرر: {{ $p['context']['teacher'] }}</td>
     </tr>
 </table>
 <p style="margin-top: 6px;">يملأ المدرس هذا الكشف، ثم يُرصد {{ $p['context']['work_label'] }} وحده في المنظومة.</p>

@@ -1,4 +1,4 @@
-@extends('teachers.print._sheet')
+@extends('documents._print_layout')
 
 @section('body')
 @php $m = $p['row']; @endphp

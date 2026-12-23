@@ -46,6 +46,17 @@ class YearEndSheetTest extends ResultsTestCase
         }
         $this->assertStringContainsString('>ناجح<', $html);
         $this->assertStringContainsString('sub-total fail', $html, 'a failed subject is marked');
+        // 2.30.0: three lines a student, no total for a failed subject, and the second round before those who failed
+        $students = substr_count($html, 'data-row="student"');
+        $this->assertGreaterThanOrEqual(2, $students);
+        foreach (['الأعمال', 'الامتحان', 'المجموع'] as $line) {
+            $this->assertSame($students, substr_count($html, '<td class="part-name">' . $line . '</td>'), $line);
+        }
+        $this->assertMatchesRegularExpression('/<td class="num [^"]*sub-total fail"[^>]*><\/td>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<td class="num [^"]*sub-total fail"[^>]*>[^<]/', $html);
+        preg_match_all('/class="band band-(\w+)"/', $html, $bands);
+        $order = ['passed', 'second', 'special', 'supplementary', 'failed', 'absent', 'pending'];
+        $this->assertSame(array_values(array_intersect($order, $bands[1])), array_values(array_unique($bands[1])));
         $this->assertStringContainsString('الإحصائية العامة للدور الأول', $html);
         foreach (['مدير مكتب الدراسة والامتحانات', 'المدير العام'] as $title) {
             $this->assertStringContainsString($title, $html);
@@ -72,6 +83,12 @@ class YearEndSheetTest extends ResultsTestCase
         $this->assertStringNotContainsString('(' . $this->number($s['pass']) . ')', $html, 'a student who passed the first round is not on it');
         $this->assertStringContainsString('أولاً: الناجحون', $html);
         $this->assertStringContainsString('resit', $html, 'the second-round exam is marked');
+        // 2.30.0: the first round, then the second, then the total, for every student
+        $students = substr_count($html, 'data-row="student"');
+        foreach (['الدور الأول', 'الدور الثاني', 'المجموع'] as $line) {
+            $this->assertSame($students, substr_count($html, '<td class="part-name">' . $line . '</td>'), $line);
+        }
+        $this->assertSame(1, preg_match_all('/<td class="num [^"]*resit"[^>]*>[\d.]+<\/td>/', $html), 'the one subject sat again, in its own line');
         $this->assertStringContainsString('الإحصائية العامة للدور الثاني', $html);
     }
 }

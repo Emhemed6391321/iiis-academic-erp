@@ -202,7 +202,7 @@
                                                         @endforeach
                                                     </select>
                                                 </label>
-                                                <label>الدرجة الصحيحة <input type="number" step="0.01" min="0" class="v-corrected" value="{{ $s['corrected_value'] }}"></label>
+                                                <label>الدرجة الصحيحة <input type="number" step="1" min="0" class="v-corrected" value="{{ $s['corrected_value'] === null ? '' : (float) $s['corrected_value'] }}"></label>
                                             </div>
                                         </div>
                                     @endforeach

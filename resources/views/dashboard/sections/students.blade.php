@@ -1919,71 +1919,33 @@
             <div x-show="officialRegistryPrintModal.loading" class="text-center py-8 text-slate-400 font-bold no-print">جارٍ تجهيز السجل الرسمي…</div>
 
             <!-- وثيقة السجل الرسمي المطبوعة: الصفوف والتوقيعات من الخادم، والنص يُعرض بـ x-text فقط -->
-            <div id="printableOfficialRegistry" x-show="!officialRegistryPrintModal.loading" class="bg-white text-slate-900 p-4 rounded-xl border border-slate-200 space-y-4" dir="rtl">
-                <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
-                    <div>
-                        <div class="font-black text-sm" x-text="officialRegistryPrintModal.institute?.institute_name || 'المعهد التخصصي للعلوم الشرعية'"></div>
-                        <div class="text-[0.6875rem] font-bold text-slate-500" x-text="officialRegistryPrintModal.institute?.supervising_body || ''"></div>
-                    </div>
-                    <div class="text-left text-[0.6875rem] font-bold space-y-0.5">
-                        <div><strong>الفرع:</strong> <span x-text="officialRegistryPrintModal.branchName"></span></div>
-                        <div><strong>العام الدراسي:</strong> <span x-text="officialRegistryPrintModal.academicYear"></span></div>
-                        <div><strong>تاريخ الطباعة:</strong> <span x-text="officialRegistryPrintModal.printedAt"></span></div>
-                    </div>
-                </div>
-
-                <h2 class="text-center font-black text-base underline underline-offset-8" x-text="officialRegistryPrintModal.title"></h2>
-
-                <p x-show="officialRegistryPrintModal.truncated" class="text-[0.6875rem] font-bold text-rose-700">
+            <div id="printableOfficialRegistry" x-show="!officialRegistryPrintModal.loading" class="house-sheet p-4 rounded-xl border border-slate-200" dir="rtl">
+                @include('dashboard.partials.sheet_head', ['title' => 'officialRegistryPrintModal.title', 'branch' => "'الفرع: ' + officialRegistryPrintModal.branchName",
+                    'meta' => ['العام الدراسي' => 'officialRegistryPrintModal.academicYear', 'التاريخ' => 'officialRegistryPrintModal.printedAt']])
+                <p style="margin: 0 0 4px;" x-show="officialRegistryPrintModal.truncated">
                     يعرض هذا الكشف أول <span x-text="officialRegistryPrintModal.limit"></span> طالب من أصل <span x-text="officialRegistryPrintModal.total"></span>. للسجل الكامل استخدم تصدير CSV.
                 </p>
-                <p x-show="!officialRegistryPrintModal.truncated" class="text-[0.6875rem] font-bold text-slate-500">
-                    عدد الطلاب في الكشف: <span x-text="officialRegistryPrintModal.total"></span>
-                </p>
-
-                <table class="w-full text-[0.625rem] border-collapse">
-                    <thead class="bg-slate-100">
-                        <tr>
-                            <th class="border border-slate-300 p-1.5">#</th>
-                            <th class="border border-slate-300 p-1.5">رقم القيد</th>
-                            <th class="border border-slate-300 p-1.5">اسم الطالب الرباعي</th>
-                            <th class="border border-slate-300 p-1.5">الهوية</th>
-                            <th class="border border-slate-300 p-1.5">الفرع</th>
-                            <th class="border border-slate-300 p-1.5">المرحلة</th>
-                            <th class="border border-slate-300 p-1.5">الشعبة</th>
-                            <th class="border border-slate-300 p-1.5">نوع القيد</th>
-                            <th class="border border-slate-300 p-1.5">الحالة</th>
-                        </tr>
-                    </thead>
+                <p style="margin: 0 0 4px;" x-show="!officialRegistryPrintModal.truncated">عدد الطلبة: <span x-text="officialRegistryPrintModal.total"></span></p>
+                <table class="grid small tiny">
+                    <thead><tr><th>م</th><th>رقم القيد</th><th>اسم الطالب</th><th>رقم الهوية</th><th>الفرع</th><th>السنة الدراسية</th><th>الشعبة</th><th>صفة القيد</th><th>الحالة</th></tr></thead>
                     <tbody>
                         <template x-for="(row, idx) in officialRegistryPrintModal.rows" :key="idx">
                             <tr>
-                                <td class="border border-slate-300 p-1.5 text-center" x-text="idx + 1"></td>
-                                <td class="border border-slate-300 p-1.5 font-mono" x-text="row.academic_number || '—'"></td>
-                                <td class="border border-slate-300 p-1.5 font-bold" x-text="row.full_name"></td>
-                                <td class="border border-slate-300 p-1.5 font-mono" x-text="row.national_id || '—'"></td>
-                                <td class="border border-slate-300 p-1.5" x-text="row.branch || '—'"></td>
-                                <td class="border border-slate-300 p-1.5" x-text="row.stage || '—'"></td>
-                                <td class="border border-slate-300 p-1.5" x-text="row.section || '—'"></td>
-                                <td class="border border-slate-300 p-1.5" x-text="row.study_type || '—'"></td>
-                                <td class="border border-slate-300 p-1.5" x-text="row.status || '—'"></td>
+                                <td class="num" x-text="idx + 1"></td>
+                                <td class="num" x-text="row.academic_number || '—'"></td>
+                                <td class="wrap" x-text="row.full_name"></td>
+                                <td class="num" x-text="row.national_id || '—'"></td>
+                                <td class="wrap" x-text="row.branch || '—'"></td>
+                                <td x-text="row.stage || '—'"></td>
+                                <td class="wrap" x-text="(row.section || '—').replace(/^شعبة\s+/, '')"></td>
+                                <td class="center" x-text="row.study_type || '—'"></td>
+                                <td class="center" x-text="row.status || '—'"></td>
                             </tr>
                         </template>
                     </tbody>
                 </table>
-
-                <!-- التوقيعات والاعتماد: الصفة والاسم من إعدادات التوقيعات المركزية -->
-                <div class="grid grid-cols-3 gap-6 text-center text-xs font-bold pt-4 border-t-2 border-slate-900">
-                    <template x-for="slot in ['prepared_by', 'verified_by', 'approved_by']" :key="slot">
-                        <div class="space-y-6">
-                            <div>
-                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).label"></div>
-                                <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).name || getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).title"></div>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-                <p class="text-[0.5625rem] text-slate-400 text-left" x-text="'طُبع بواسطة: ' + (officialRegistryPrintModal.printedBy || '—')"></p>
+                <!-- التوقيعات من إعدادات التوقيعات المركزية -->
+                @include('dashboard.partials.sheet_signs', ['code' => 'student_registry', 'signs' => 'officialRegistryPrintModal.signatories', 'print' => "officialRegistryPrintModal.printedBy || '—'"])
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 no-print">
@@ -2344,229 +2306,57 @@
 
             <!-- محتوى التقرير السري الشامل المطبوع -->
             <template x-if="confidentialReportModal.report">
-                <div id="printableConfidentialReport" class="p-8 bg-white text-slate-900 rounded-2xl border-2 border-rose-900 space-y-6 relative select-none print-page-layout">
-                    
-                    <!-- العلامة المائية البارزة "سري" في خلفية الصفحة المطبوعة -->
-                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-5 select-none z-0">
-                        <span class="text-8xl font-black text-rose-900 transform -rotate-45 tracking-widest">سري للغاية</span>
-                    </div>
+                <div id="printableConfidentialReport" class="house-sheet p-6 rounded-xl border border-slate-200">
+                    @include('dashboard.partials.sheet_head', ['title' => "'التقرير السري للطالب'", 'branch' => "'الفرع: ' + (confidentialReportModal.report?.academic_data.branch_name || '—')",
+                        'meta' => ['رقم التقرير' => 'confidentialReportModal.report?.header.report_code', 'التاريخ' => 'confidentialReportModal.report?.header.extracted_at']])
+                    <p class="center" style="margin: 0 0 4px; font-weight: 700; color: #b91c1c;">سري: لا يُتداول إلا بين المخولين</p>
 
-                    <!-- الترويسة الأمنية للتقرير المرتبطة بالإعدادات الإدارية وشعار المعهد -->
-                    <div class="flex items-center justify-between pb-3 border-b-2 border-rose-900 relative z-10">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-xl border border-rose-800 bg-white p-1 overflow-hidden shadow-xs flex-shrink-0">
-                                <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'" 
-                                     class="w-full h-full object-contain" 
-                                     alt="شعار المعهد">
-                            </div>
-                            <div class="space-y-0.5">
-                                <div class="font-bold text-xs" x-text="(adminSettings.profile.state_name || 'دولة ليبيا') + ' • ' + (adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية')">دولة ليبيا • الهيئة العامة للأوقاف والشؤون الإسلامية</div>
-                                <div class="font-bold text-xs" x-text="(adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل') + ' • ' + (adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية')">إدارة التعليم الأصيل • المعهد التخصصي للدراسات الإسلامية</div>
-                                <div class="font-black text-sm text-rose-950" x-text="adminSettings.profile.header_title || 'الإدارة العامة للرقابة والتفتيش الأكاديمي وشؤون الطلاب'">الإدارة العامة للرقابة والتفتيش الأكاديمي وشؤون الطلاب</div>
-                            </div>
-                        </div>
+                    <h2>بيانات الطالب</h2>
+                    <table class="grid facts">
+                        <tr>
+                            <th>الاسم</th><td x-text="confidentialReportModal.report?.personal_data.full_name"></td>
+                            <th>رقم القيد</th><td><span class="num" x-text="confidentialReportModal.report?.academic_data.academic_number"></span></td>
+                            <td rowspan="6" style="width: 27mm; padding: 1mm; text-align: center;">
+                                <template x-if="confidentialReportModal.report?.personal_data.profile_photo_url"><img :src="confidentialReportModal.report?.personal_data.profile_photo_url" alt="صورة الطالب" style="width: 25mm; max-width: none; height: 32mm; object-fit: cover; display: block; margin: 0 auto;"></template>
+                                <template x-if="!confidentialReportModal.report?.personal_data.profile_photo_url"><span class="muted">لا توجد صورة</span></template>
+                            </td>
+                        </tr>
+                        <tr><th>اسم الأم</th><td x-text="confidentialReportModal.report?.personal_data.mother_name"></td><th>الرقم الوطني</th><td x-text="confidentialReportModal.report?.personal_data.national_id"></td></tr>
+                        <tr><th>الجنس والعمر</th><td x-text="confidentialReportModal.report?.personal_data.gender + ' - ' + confidentialReportModal.report?.personal_data.age + ' سنة'"></td><th>الميلاد</th><td x-text="confidentialReportModal.report?.personal_data.birth_place + ' - ' + confidentialReportModal.report?.personal_data.birth_date"></td></tr>
+                        <tr><th>الجنسية والديانة</th><td x-text="confidentialReportModal.report?.personal_data.nationality + ' / ' + confidentialReportModal.report?.personal_data.religion"></td><th>جواز السفر</th><td x-text="confidentialReportModal.report?.personal_data.passport_number"></td></tr>
+                        <tr><th>رقم المنظومة</th><td x-text="confidentialReportModal.report?.personal_data.ministry_student_id"></td><th>هاتف الطالب</th><td x-text="confidentialReportModal.report?.personal_data.phone"></td></tr>
+                        <tr><th>ولي الأمر</th><td x-text="confidentialReportModal.report?.personal_data.guardian_name"></td><th>هاتف ولي الأمر</th><td x-text="confidentialReportModal.report?.personal_data.guardian_phone"></td></tr>
+                        <tr><th>العنوان</th><td colspan="4" x-text="confidentialReportModal.report?.personal_data.address"></td></tr>
+                    </table>
 
-                        <div class="text-center">
-                            <div class="px-4 py-1 rounded-lg border-2 border-rose-800 bg-rose-50 text-rose-900 font-black text-sm tracking-widest inline-block">
-                                سري ومكتوم
-                            </div>
-                            <div class="text-[0.5625rem] font-mono text-slate-500 mt-1" x-text="confidentialReportModal.report?.header.report_code"></div>
-                        </div>
+                    <h2>القيد</h2>
+                    <table class="grid facts">
+                        <tr><th>السنة الدراسية</th><td x-text="confidentialReportModal.report?.academic_data.study_year_name"></td><th>الشعبة</th><td x-text="confidentialReportModal.report?.academic_data.department_name"></td></tr>
+                        <tr><th>صفة القيد</th><td x-text="confidentialReportModal.report?.academic_data.study_type"></td><th>حالة القيد</th><td x-text="confidentialReportModal.report?.academic_data.academic_status"></td></tr>
+                        <tr><th>عام الالتحاق</th><td x-text="confidentialReportModal.report?.academic_data.enrolled_year_name"></td><th>اعتمد القيد</th><td x-text="confidentialReportModal.report?.academic_data.approved_by_name + ' - ' + confidentialReportModal.report?.academic_data.approved_at"></td></tr>
+                    </table>
 
-                        <div class="text-left font-mono text-[0.625rem] space-y-0.5">
-                            <div><strong>تاريخ الاستخراج:</strong> <span x-text="confidentialReportModal.report?.header.extracted_at"></span></div>
-                            <div><strong>الموظف المستخرج:</strong> <span class="font-bold text-rose-900" x-text="confidentialReportModal.report?.header.extracted_by"></span></div>
-                            <div><strong>الصفة:</strong> <span x-text="confidentialReportModal.report?.header.extracted_by_role"></span></div>
-                        </div>
-                    </div>
+                    <h2>الحالة الصحية</h2>
+                    <table class="grid facts">
+                        <tr><th>الحالة العامة</th><td x-text="confidentialReportModal.report?.health_and_disability.health_status"></td><th>فصيلة الدم</th><td x-text="confidentialReportModal.report?.health_and_disability.blood_type"></td></tr>
+                        <tr><th>أمراض مزمنة</th><td x-text="confidentialReportModal.report?.health_and_disability.chronic_diseases"></td><th>حساسية</th><td x-text="confidentialReportModal.report?.health_and_disability.allergies"></td></tr>
+                        <tr><th>إعاقة أو رعاية خاصة</th><td colspan="3" x-text="confidentialReportModal.report?.health_and_disability.has_disability ? 'نعم - ' + confidentialReportModal.report?.health_and_disability.disability_type : 'لا يوجد'"></td></tr>
+                    </table>
 
-                    <!-- 1. البيانات الشخصية والمدنية + الصورة -->
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
-                        <h4 class="font-black text-xs text-rose-900 pb-2 border-b border-slate-200 mb-3 flex items-center justify-between">
-                            <span>أولاً: البيانات الشخصية والمدنية وهوية الطالب</span>
-                            <span class="font-mono text-[0.625rem] text-slate-500" x-text="'الرقم الوطني: ' + confidentialReportModal.report?.personal_data.national_id"></span>
-                        </h4>
+                    <h2>الحضور</h2>
+                    <table class="grid">
+                        <thead><tr><th>نسبة الحضور</th><th>أيام الحضور</th><th>غياب بدون عذر</th><th>غياب بعذر</th><th>مرات التأخير</th></tr></thead>
+                        <tbody><tr><td class="num" x-text="confidentialReportModal.report?.attendance_summary.RATE + '%'"></td><td class="num" x-text="confidentialReportModal.report?.attendance_summary.PRESENT"></td><td class="num" x-text="confidentialReportModal.report?.attendance_summary.ABSENT"></td><td class="num" x-text="confidentialReportModal.report?.attendance_summary.EXCUSED"></td><td class="num" x-text="confidentialReportModal.report?.attendance_summary.LATE"></td></tr></tbody>
+                    </table>
 
-                        <div class="flex items-start gap-4">
-                            <!-- الصورة -->
-                            <div class="w-24 h-28 rounded-lg border-2 border-slate-300 overflow-hidden bg-white flex-shrink-0 flex items-center justify-center p-1">
-                                <template x-if="confidentialReportModal.report?.personal_data.profile_photo_url">
-                                    <img :src="confidentialReportModal.report?.personal_data.profile_photo_url" class="w-full h-full object-cover">
-                                </template>
-                                <template x-if="!confidentialReportModal.report?.personal_data.profile_photo_url">
-                                    <span class="text-slate-400 text-[0.625rem] text-center">لا توجد صورة</span>
-                                </template>
-                            </div>
-
-                            <!-- شبكة البيانات الشخصية -->
-                            <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[0.6875rem]">
-                                <div><span class="text-slate-400 block text-[0.5625rem]">الاسم الرباعي:</span><strong class="font-black text-slate-900" x-text="confidentialReportModal.report?.personal_data.full_name"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">اسم الأم:</span><strong class="font-bold text-slate-800" x-text="confidentialReportModal.report?.personal_data.mother_name"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">الجنس / السن:</span><strong x-text="confidentialReportModal.report?.personal_data.gender + ' (' + confidentialReportModal.report?.personal_data.age + ' سنة)'"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">الميلاد:</span><strong x-text="confidentialReportModal.report?.personal_data.birth_place + ' - ' + confidentialReportModal.report?.personal_data.birth_date"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">الجنسية والديانة:</span><strong x-text="confidentialReportModal.report?.personal_data.nationality + ' / ' + confidentialReportModal.report?.personal_data.religion"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">رقم جواز السفر:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.passport_number"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">رقم المنظومة الوزارية:</span><strong class="font-mono text-primary" x-text="confidentialReportModal.report?.personal_data.ministry_student_id"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">فصيلة الدم:</span><strong class="font-mono" x-text="confidentialReportModal.report?.health_and_disability.blood_type"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">هاتف الطالب:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.phone"></strong></div>
-                                <div><span class="text-slate-400 block text-[0.5625rem]">ولي الأمر وهاتفه:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.guardian_name + ' (' + confidentialReportModal.report?.personal_data.guardian_phone + ')'"></strong></div>
-                                <div class="col-span-2"><span class="text-slate-400 block text-[0.5625rem]">عنوان السكن والإقامة:</span><strong x-text="confidentialReportModal.report?.personal_data.address"></strong></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 2. السجل الدراسي وحالة القيد والاعتماد -->
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
-                        <h4 class="font-black text-xs text-slate-900 pb-2 border-b border-slate-200 mb-3 flex items-center justify-between">
-                            <span>ثانياً: بيانات القيد والتنسيب ومسار القيد والاعتماد</span>
-                            <span class="font-mono text-[0.625rem] text-emerald-700 font-bold" x-text="'رقم القيد الرسمي: ' + confidentialReportModal.report?.academic_data.academic_number"></span>
-                        </h4>
-
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[0.6875rem]">
-                            <div><span class="text-slate-400 block text-[0.5625rem]">الفرع التعليمي:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.branch_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">المرحلة الدراسية:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.study_year_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">الشعبة / التخصص:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.department_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">صفة القيد:</span><strong class="font-bold text-indigo-700" x-text="confidentialReportModal.report?.academic_data.study_type"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">العام الدراسي للالتحاق:</span><strong class="font-mono" x-text="confidentialReportModal.report?.academic_data.enrolled_year_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">حالة القيد الحالية:</span><strong class="font-bold text-emerald-700" x-text="confidentialReportModal.report?.academic_data.academic_status"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">المعتمد بواسطة:</span><strong x-text="confidentialReportModal.report?.academic_data.approved_by_name + ' (' + confidentialReportModal.report?.academic_data.approved_at + ')'"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">مدقق البيانات:</span><strong x-text="confidentialReportModal.report?.academic_data.data_verified_by + ' (' + confidentialReportModal.report?.academic_data.data_verified_at + ')'"></strong></div>
-                        </div>
-                    </div>
-
-                    <!-- 3. الملف الصحي والاحتياجات الخاصة -->
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
-                        <h4 class="font-black text-xs text-slate-900 pb-2 border-b border-slate-200 mb-2">ثالثاً: الملف الصحي والاحتياجات الخاصة والإعاقة</h4>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[0.6875rem]">
-                            <div><span class="text-slate-400 block text-[0.5625rem]">الحالة الصحية العامة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.health_status"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">الأمراض المزمنة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.chronic_diseases"></strong></div>
-                            <div><span class="text-slate-400 block text-[0.5625rem]">الحساسية الدوائية/الغذائية:</span><strong x-text="confidentialReportModal.report?.health_and_disability.allergies"></strong></div>
-                            <div>
-                                <span class="text-slate-400 block text-[0.5625rem]">الإعاقة / الرعاية الخاصة:</span>
-                                <strong x-text="confidentialReportModal.report?.health_and_disability.has_disability ? ('نعم - ' + confidentialReportModal.report?.health_and_disability.disability_type) : 'لا يوجد'"></strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 4. سجل الحضور والانضباط + السلوكيات + الأعذار في شبكة مقسمة -->
-                    <div class="space-y-2 relative z-10">
-                        <h4 class="font-black text-xs text-slate-900 pb-1 border-b border-slate-200">رابعاً: سجل الحضور والانضباط والسلوكيات والأعذار المعتمدة</h4>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <!-- إحصائيات الحضور -->
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل الحضور والغياب</h5>
-                                <div class="space-y-1.5 text-[0.625rem]">
-                                    <div class="flex justify-between"><span>نسبة الحضور:</span><strong class="text-emerald-700 font-mono font-black" x-text="confidentialReportModal.report?.attendance_summary.RATE + '%'"></strong></div>
-                                    <div class="flex justify-between"><span>أيام الحضور:</span><strong class="font-mono" x-text="confidentialReportModal.report?.attendance_summary.PRESENT"></strong></div>
-                                    <div class="flex justify-between"><span>أيام الغياب بدون عذر:</span><strong class="text-rose-700 font-mono" x-text="confidentialReportModal.report?.attendance_summary.ABSENT"></strong></div>
-                                    <div class="flex justify-between"><span>الغياب بعذر معتمد:</span><strong class="text-amber-700 font-mono" x-text="confidentialReportModal.report?.attendance_summary.EXCUSED"></strong></div>
-                                    <div class="flex justify-between"><span>مرات التأخير:</span><strong class="font-mono" x-text="confidentialReportModal.report?.attendance_summary.LATE"></strong></div>
-                                </div>
-                            </div>
-
-                            <!-- سجل السلوكيات والمخالفات -->
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل المخالفات التأديبية</h5>
-                                <template x-if="confidentialReportModal.report?.behaviors_record.length === 0">
-                                    <div class="text-slate-400 text-[0.625rem] text-center py-4">سجل سلوكي نظيف (لا توجد مخالفات) ✅</div>
-                                </template>
-                                <div class="space-y-1 max-h-24 overflow-y-auto">
-                                    <template x-for="b in confidentialReportModal.report?.behaviors_record" :key="b.date">
-                                        <div class="p-1.5 rounded bg-rose-50 border border-rose-200 text-[0.5625rem]">
-                                            <div class="font-bold text-rose-900" x-text="b.date + ' • ' + b.type"></div>
-                                            <div class="text-slate-600" x-text="b.action_taken"></div>
-                                        </div>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <!-- سجل الأعذار والإجازات -->
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">الأعذار والإجازات المعتمدة</h5>
-                                <template x-if="confidentialReportModal.report?.excuses_record.length === 0">
-                                    <div class="text-slate-400 text-[0.625rem] text-center py-4">لا توجد طلبات أعذار مسجلة</div>
-                                </template>
-                                <div class="space-y-1 max-h-24 overflow-y-auto">
-                                    <template x-for="e in confidentialReportModal.report?.excuses_record" :key="e.start_date">
-                                        <div class="p-1.5 rounded bg-amber-50 border border-amber-200 text-[0.5625rem]">
-                                            <div class="font-bold text-amber-900" x-text="e.start_date + ' إلى ' + e.end_date"></div>
-                                            <div class="text-slate-600" x-text="e.reason + ' (' + (e.status === 'APPROVED' ? 'معتمد' : 'قيد المراجعة') + ')'"></div>
-                                        </div>
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 5. التنقلات والوثائق المعتمدة والملاحظات -->
-                    <div class="space-y-2 relative z-10">
-                        <h4 class="font-black text-xs text-slate-900 pb-1 border-b border-slate-200">خامساً: الأرشيف والمستندات الثبوتية وسجل التنقلات</h4>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <!-- سجل الوثائق والمستندات المعتمدة -->
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">الأرشيف والمستندات الثبوتية المعتمدة</h5>
-                            <div class="space-y-1 max-h-24 overflow-y-auto text-[0.625rem]">
-                                <template x-for="doc in confidentialReportModal.report?.documents_archive" :key="doc.id">
-                                    <div class="flex items-center justify-between p-1 rounded bg-white border border-slate-200">
-                                        <span class="font-bold text-slate-800" x-text="docTypeLabel(doc.type)"></span>
-                                        <span class="text-[0.5625rem] text-slate-500 num" x-text="'تاريخ الرفع: ' + (doc.uploaded_at || '—')"></span>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-
-                        <!-- سجل التنقلات وحالات تغيير القيد -->
-                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                            <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل التنقلات وتغيير حالة القيد</h5>
-                            <div class="space-y-1 max-h-24 overflow-y-auto text-[0.625rem]">
-                                <template x-if="confidentialReportModal.report?.transfers_record.length === 0 && confidentialReportModal.report?.status_history_record.length === 0">
-                                    <div class="text-slate-400 text-center py-4">لم تسجل أي عمليات نقل أو إيقاف قيد سابقة</div>
-                                </template>
-                                <template x-for="t in confidentialReportModal.report?.transfers_record" :key="t.transfer_date">
-                                    <div class="p-1 rounded bg-blue-50 border border-blue-200 text-[0.5625rem]">
-                                        <strong class="text-primary" x-text="'نقل من ' + t.from_branch + ' إلى ' + t.to_branch"></strong>
-                                        <span class="text-slate-500 font-mono" x-text="' (' + t.transfer_date + ')'"></span>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-
-                    </div>
-                    </div>
-
-                    <!-- التذييل الأمني والتوقيعات والاعتماد الرسمي -->
-                    <div class="mt-8 pt-4 border-t-2 border-rose-900 grid grid-cols-3 gap-6 text-center text-xs font-bold relative z-10">
-                        
-                        <div class="space-y-6">
-                            <div>
-                                <div class="text-slate-500 text-[0.625rem]">اسم مستخرج التقرير السري:</div>
-                                <div class="font-black text-rose-900 mt-1" x-text="confidentialReportModal.report?.header.extracted_by"></div>
-                                <div class="text-[0.5625rem] text-slate-400 font-mono" x-text="confidentialReportModal.report?.header.extracted_at"></div>
-                            </div>
-                        </div>
-
-                        <div class="space-y-6">
-                            <div>
-                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).label"></div>
-                                <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).name || getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).title"></div>
-                            </div>
-                        </div>
-
-                        <div class="space-y-6">
-                            <div>
-                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).label"></div>
-                                <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).name || getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).title"></div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- شريط الرقابة الأمنية السري -->
-                    <div class="mt-6 pt-2 border-t border-rose-300 flex items-center justify-between text-[0.5625rem] font-mono text-slate-400 relative z-10">
-                        <span class="text-rose-800 font-bold">⚠️ تحذير: هذه الوثيقة سرية للغاية ولا يجوز تداولها أو إفشاؤها لغير المخولين تحت طائلة المسؤولية القانونية</span>
-                        <span class="font-bold">رمز التتبع الأمني: <strong class="text-rose-900" x-text="confidentialReportModal.report?.header.report_code"></strong></span>
-                    </div>
-
+                    <h2>السجل</h2>
+                    <table class="grid facts">
+                        <tr><th>المخالفات</th><td style="width: 83%;" x-text="(confidentialReportModal.report?.behaviors_record || []).map(b => b.date + ' ' + b.type + (b.action_taken ? ' (' + b.action_taken + ')' : '')).join('، ') || 'لا توجد'"></td></tr>
+                        <tr><th>الأعذار</th><td style="width: 83%;" x-text="(confidentialReportModal.report?.excuses_record || []).map(e => e.start_date + ' إلى ' + e.end_date + ' ' + e.reason + ' (' + (e.status === 'APPROVED' ? 'معتمد' : 'قيد المراجعة') + ')').join('، ') || 'لا توجد'"></td></tr>
+                        <tr><th>التنقلات</th><td style="width: 83%;" x-text="(confidentialReportModal.report?.transfers_record || []).map(t => 'من ' + t.from_branch + ' إلى ' + t.to_branch + ' (' + t.transfer_date + ')').join('، ') || 'لا توجد'"></td></tr>
+                        <tr><th>المستندات</th><td style="width: 83%;" x-text="(confidentialReportModal.report?.documents_archive || []).map(doc => docTypeLabel(doc.type)).join('، ') || 'لا توجد'"></td></tr>
+                    </table>
+                    @include('dashboard.partials.sheet_signs', ['code' => 'secret_report', 'signs' => 'confidentialReportModal.report?.signatories', 'print' => "confidentialReportModal.report?.header.extracted_by + ' - ' + confidentialReportModal.report?.header.extracted_by_role"])
                 </div>
             </template>
         </div>
@@ -2778,154 +2568,56 @@
 
             <!-- بطاقة الطالب المطبوعة المعتمدة (OFFICIAL WHITE A6 PRINTABLE ID CARD) -->
             <template x-if="studentCardModal.card">
-                <div id="printableStudentCardWrapper" class="space-y-6 max-w-xl mx-auto">
-                    
-                    <!-- 1. وجه البطاقة الأمامي (FRONT FACE - A6 STANDARD) -->
-                    <div class="w-full bg-white text-slate-900 rounded-2xl border-2 border-slate-800 shadow-xl relative p-5 select-none print-card-front overflow-hidden">
-                        
-                        <!-- إطار داخلي رفيع رسمي -->
-                        <div class="absolute inset-1.5 border border-slate-300 rounded-xl pointer-events-none"></div>
-
-                        <!-- رأس البطاقة الرسمي المرتبط بالإعدادات والشعار -->
-                        <div class="flex items-center justify-between pb-3 border-b-2 border-slate-800 relative z-10">
-                            <div class="flex items-center gap-3">
-                                <div class="w-12 h-12 rounded-xl bg-white p-1 flex items-center justify-center border border-slate-400 shadow-xs overflow-hidden flex-shrink-0">
-                                    <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'" 
-                                         class="w-full h-full object-contain" 
-                                         alt="شعار المعهد">
-                                </div>
-                                <div class="text-right space-y-0.5">
-                                    <div class="text-[0.625rem] font-bold text-slate-700 tracking-wide" x-text="(adminSettings.profile.state_name || 'دولة ليبيا') + ' • ' + (adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية')">دولة ليبيا • الهيئة العامة للأوقاف والشؤون الإسلامية</div>
-                                    <div class="text-xs font-black text-slate-900" x-text="(adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل') + ' • ' + (adminSettings.profile.institute_name || 'المعهد التخصصي للعلوم الشرعية')">إدارة التعليم الأصيل • المعهد التخصصي للعلوم الشرعية</div>
-                                    <div class="text-[0.6875rem] font-bold text-emerald-800" x-text="'فرع: ' + (studentCardModal.card.branch_name || 'الفرع الرئيسي')"></div>
-                                </div>
-                            </div>
-                            <div class="text-left flex flex-col items-end gap-1">
-                                <span class="px-2.5 py-0.5 rounded-lg text-[0.625rem] font-extrabold bg-slate-100 text-slate-900 border border-slate-300 font-mono" x-text="studentCardModal.card.academic_year || '2026/2027'"></span>
-                                <span class="text-[0.5625rem] font-bold text-slate-500 uppercase">بطاقة طالب معتمدة</span>
-                            </div>
-                        </div>
-
-                        <!-- محتوى البطاقة الأمامي -->
-                        <div class="flex items-center gap-4 pt-3.5 relative z-10">
-                            
-                            <!-- صورة الطالب الرسمية مع إطار رسمي واضح -->
-                            <div class="flex-shrink-0">
-                                <div class="w-24 h-32 rounded-xl border-2 border-slate-800 bg-slate-50 overflow-hidden flex items-center justify-center shadow-xs relative p-0.5">
-                                    <template x-if="studentCardModal.card.profile_photo_url">
-                                        <img :src="studentCardModal.card.profile_photo_url" class="w-full h-full object-cover rounded-lg">
-                                    </template>
-                                    <template x-if="!studentCardModal.card.profile_photo_url">
-                                        <div class="flex flex-col items-center justify-center text-slate-400 text-center">
-                                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                            <span class="text-[0.5rem] font-bold mt-1">صورة رسمية</span>
-                                        </div>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <!-- البيانات الأساسية المنظمة والواضحة بعالية التباين -->
-                            <div class="flex-1 space-y-2 text-xs">
-                                <div>
-                                    <span class="text-[0.5625rem] text-slate-500 block font-semibold">اسم الطالب الرباعي:</span>
-                                    <div class="font-black text-sm text-slate-950 leading-tight" x-text="studentCardModal.card.full_name"></div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2 pt-0.5">
-                                    <div>
-                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">رقم القيد الأكاديمي:</span>
-                                        <div class="font-mono font-black text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-300 inline-block" x-text="studentCardModal.card.academic_number"></div>
-                                    </div>
-                                    <div>
-                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">الرقم الوطني:</span>
-                                        <div class="font-mono font-bold text-[0.6875rem] text-slate-900 bg-slate-50 px-1 py-0.5 rounded border border-slate-200 inline-block" x-text="studentCardModal.card.national_id"></div>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2 pt-0.5 text-[0.6875rem]">
-                                    <div>
-                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">المرحلة والتخصص:</span>
-                                        <div class="font-bold text-slate-800" x-text="(studentCardModal.card.stage_name || 'السنة الأولى') + ' - ' + (studentCardModal.card.section_name || studentCardModal.card.department_name || 'عام')"></div>
-                                    </div>
-                                    <div>
-                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">صفة القيد:</span>
-                                        <div class="font-bold text-emerald-800" x-text="studentCardModal.card.study_type_label || 'نظامي'"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- شريط التوثيق السفلي للوجه -->
-                        <div class="mt-3.5 pt-2 border-t border-slate-300 flex items-center justify-between relative z-10 text-[0.625rem]">
-                            <div class="flex items-center gap-3">
-                                <span class="text-slate-600 font-semibold">الفرع: <strong class="text-slate-900" x-text="studentCardModal.card.branch_name || 'الفرع الرئيسي'"></strong></span>
-                                <span x-show="studentCardModal.card.blood_type && studentCardModal.card.blood_type !== '—'" class="text-slate-600">فصيلة الدم: <strong class="text-slate-900 font-mono" x-text="studentCardModal.card.blood_type"></strong></span>
-                            </div>
-                            <span class="text-[0.5625rem] text-slate-500 font-mono">وثيقة رسمية معتمدة لإثبات الهوية</span>
+                <div id="printableStudentCardWrapper" class="house-sheet id-card">
+                    @php($letterhead = \App\Services\AdminSettingsService::letterhead())
+                    <div class="id-frame">
+                        <table class="id-head">
+                            <tr>
+                                <td style="width: 17mm;"><img src="{{ asset('images/document-logo.png') }}" alt="الشعار"></td>
+                                <td>
+                                    <div>{{ $letterhead['gov'] }} - {{ $letterhead['ministry'] }}</div>
+                                    <div>{{ $letterhead['department'] }}</div>
+                                    <div class="inst">{{ $letterhead['institute'] }}</div>
+                                    <div x-text="'الفرع: ' + (studentCardModal.card.branch_name || '—')"></div>
+                                </td>
+                            </tr>
+                        </table>
+                        <div class="id-title">بطاقة طالب</div>
+                        <div class="id-name" x-text="studentCardModal.card.full_name"></div>
+                        <table>
+                            <tr>
+                                <td class="id-photo">
+                                    <template x-if="studentCardModal.card.profile_photo_url"><img :src="studentCardModal.card.profile_photo_url" alt="صورة الطالب"></template>
+                                    <template x-if="!studentCardModal.card.profile_photo_url"><div class="none">صورة الطالب</div></template>
+                                </td>
+                                <td style="vertical-align: top; padding: 0 0 0 3mm;">
+                                    <table class="id-facts">
+                                        <tr><td>رقم القيد</td><td><span class="num" x-text="studentCardModal.card.academic_number || '—'"></span></td></tr>
+                                        <tr><td>الرقم الوطني</td><td><span class="num" x-text="studentCardModal.card.national_id || '—'"></span></td></tr>
+                                        <tr><td>السنة</td><td x-text="studentCardModal.card.stage_name || studentCardModal.card.study_year_name || '—'"></td></tr>
+                                        <tr><td>الشعبة</td><td x-text="studentCardModal.card.section_name || studentCardModal.card.department_name || '—'"></td></tr>
+                                        <tr><td>صفة القيد</td><td x-text="studentCardModal.card.study_type_label || '—'"></td></tr>
+                                        <tr><td>فصيلة الدم</td><td><span class="num" x-text="studentCardModal.card.blood_type || '—'"></span></td></tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                        <div class="id-foot">
+                            <table style="table-layout: fixed;">
+                                <tr>
+                                    <td>توقيع الطالب
+                                        <div class="hand"><template x-if="studentCardModal.card.signature_url"><img :src="studentCardModal.card.signature_url" alt="توقيع الطالب"></template></div>
+                                    </td>
+                                    <td>مدير الفرع والختم<div class="hand"></div></td>
+                                    <td class="qr">
+                                        <img x-show="studentCardModal.card.qr_svg" :src="studentCardModal.card.qr_svg" alt="رمز التحقق">
+                                        <div style="font-size: 6.5pt;" x-text="'صدرت في ' + (studentCardModal.card.issued_date || '')"></div>
+                                    </td>
+                                </tr>
+                            </table>
+                            <p class="id-note">تُبرز البطاقة عند دخول قاعات الامتحانات، ولا يستعملها غير صاحبها. من فقدها يبلغ إدارة الفرع.</p>
                         </div>
                     </div>
-
-                    <!-- 2. ظهر البطاقة الأمني (BACK FACE - A6 STANDARD) -->
-                    <div class="w-full bg-white text-slate-900 rounded-2xl border-2 border-slate-800 shadow-md p-5 space-y-3 relative print-card-back select-none overflow-hidden">
-                        
-                        <!-- إطار داخلي رفيع رسمي -->
-                        <div class="absolute inset-1.5 border border-slate-300 rounded-xl pointer-events-none"></div>
-
-                        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2 text-[0.625rem] font-bold relative z-10">
-                            <span class="text-slate-900">الإدارة العامة للامتحانات وشؤون الطلاب • بطاقة الطالب</span>
-                            <span class="font-mono text-[0.5625rem] text-slate-500" x-text="'تاريخ الإصدار: ' + (studentCardModal.card.issued_date || new Date().toISOString().split('T')[0])"></span>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-3 items-center relative z-10">
-                            <!-- رمز التحقق الذكي QR -->
-                            <div class="p-2 bg-slate-50 rounded-xl border border-slate-300 flex flex-col items-center justify-center text-center shadow-2xs">
-                                <div class="w-16 h-16 bg-white rounded border border-slate-300 flex items-center justify-center p-1">
-                                    <img x-show="studentCardModal.card.qr_svg" :src="studentCardModal.card.qr_svg"
-                                         class="w-full h-full object-contain"
-                                         alt="QR Code">
-                                    <span x-show="!studentCardModal.card.qr_svg" class="text-[0.5rem] font-mono text-slate-600 break-all" x-text="studentCardModal.card.academic_number"></span>
-                                </div>
-                                <span class="text-[0.5rem] font-mono font-bold text-slate-600 mt-1">رمز التحقق الإلكتروني</span>
-                            </div>
-
-                            <!-- تعليمات البطاقة المختصرة والأكاديمية -->
-                            <div class="col-span-2 text-[0.625rem] text-slate-700 space-y-1.5 leading-relaxed pr-1">
-                                <div class="flex items-start gap-1">
-                                    <span class="text-emerald-700 font-bold">•</span>
-                                    <span>تعتبر هذه البطاقة وثيقة دراسية رسمية خاصة بحاملها ويجب إبرازها عند دخول قاعات الامتحانات ولجان التقييم.</span>
-                                </div>
-                                <div class="flex items-start gap-1">
-                                    <span class="text-emerald-700 font-bold">•</span>
-                                    <span>في حال فقدان البطاقة يرجى إبلاغ إدارة شؤون الطلاب بفرع المعهد فوراً لتجميدها وإصدار بدل فاقد.</span>
-                                </div>
-                                <div class="flex items-start gap-1">
-                                    <span class="text-emerald-700 font-bold">•</span>
-                                    <span>يحظر التنازل عن هذه البطاقة أو استخدامها من قبل شخص آخر تحت طائلة المساءلة القانونية.</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- توقيع الطالب واعتماد ومدير الفرع -->
-                        <div class="flex items-center justify-between pt-3 border-t-2 border-slate-800 text-[0.625rem] relative z-10">
-                            <div class="text-center w-1/2">
-                                <span class="text-slate-500 text-[0.5625rem] block">توقيع الطالب المعتمد:</span>
-                                <template x-if="studentCardModal.card.signature_url">
-                                    <img :src="studentCardModal.card.signature_url" class="h-7 object-contain mt-0.5 mx-auto">
-                                </template>
-                                <template x-if="!studentCardModal.card.signature_url">
-                                    <span class="text-[0.5625rem] text-slate-400 block mt-1">........................</span>
-                                </template>
-                            </div>
-
-                            <div class="text-center w-1/2 border-r border-slate-300">
-                                <span class="text-slate-500 text-[0.5625rem] block">ختم واعتماد مدير الفرع:</span>
-                                <span class="font-black text-xs text-slate-900 block mt-0.5" x-text="studentCardModal.card.branch_name || 'إدارة الفرع'">إدارة الفرع</span>
-                                <span class="text-[0.5rem] text-slate-400">الختم والتوقيع الرسمي</span>
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
             </template>
 
@@ -2936,7 +2628,7 @@
                 </button>
                 <button @click="printStudentCard()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:brightness-110 text-white font-black shadow-md flex items-center gap-2 transition-all cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>طباعة بطاقة الطالب المعتمدة (A4 / PVC)</span>
+                    <span>طباعة بطاقة الطالب (A6)</span>
                 </button>
             </div>
         </div>

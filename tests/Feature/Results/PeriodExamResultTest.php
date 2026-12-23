@@ -11,6 +11,8 @@ use App\Services\Results\ResultComputationService;
 /** Grade 3: the exam of a period is year coursework in the result; a rule without the split asks for no such cell. */
 class PeriodExamResultTest extends ResultsTestCase
 {
+    use BuildsAppeals;
+
     private const CODE = 3101;
 
     /** period key => [term, field, sheet component] */
@@ -65,6 +67,22 @@ class PeriodExamResultTest extends ResultsTestCase
     private function evaluate(StudentEnrollment $e): Evaluation|Incomplete
     {
         return app(ResultComputationService::class)->evaluate($e->fresh(), 'FIRST');
+    }
+
+    public function test_the_year_sheet_prints_the_final_exam_in_one_cell_over_the_coursework_and_exam_lines(): void
+    {
+        $this->publishRulesFor($this->yearId, $this->split());
+        $e = $this->enrollIn($this->yearId, $this->branchA, 'REGULAR', 3);
+        $this->approveLevelThree($e, ['P1_COURSEWORK' => 7, 'P1_EXAM' => 6, 'P2_COURSEWORK' => 5, 'P2_EXAM' => 8, 'DIPLOMA_FINAL' => 30]);
+        app(ResultComputationService::class)->computeForEnrollment($e->id, 'FIRST');
+        $this->announce($this->branchA, $this->yearId);
+        \App\Support\Modules\FeatureSwitch::set('official_documents', true);
+
+        $html = $this->actingAs($this->superAdmin())->get('/api/v1/documents/sheets/term-marks?' . http_build_query([
+            'sheet' => 'YEAR', 'year' => $this->yearId, 'level' => $e->study_year_id, 'branch_id' => $this->branchA->id,
+        ]))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<td class="num "\s+rowspan="2"\s*>30<\/td>/', $html);
     }
 
     public function test_with_the_split_the_period_exams_are_coursework_and_the_final_alone_is_the_exam(): void

@@ -25,18 +25,18 @@ class MarkWriterValidationTest extends TestCase
         return 'none';
     }
 
-    public function test_values_are_normalised_to_two_decimal_strings(): void
+    public function test_whole_numbers_are_stored_as_two_decimal_strings(): void
     {
-        $this->assertSame(['status' => 'VALUE', 'value' => '37.50'], $this->ok(['value' => 37.5, 'expected_version' => 1]));
+        $this->assertSame(['status' => 'VALUE', 'value' => '37.00'], $this->ok(['value' => 37.0, 'expected_version' => 1]));
         $this->assertSame(['status' => 'VALUE', 'value' => '0.00'], $this->ok(['value' => 0, 'status' => 'VALUE', 'expected_version' => 1]));
-        $this->assertSame(['status' => 'VALUE', 'value' => '12.30'], $this->ok(['value' => '12.3', 'expected_version' => 1]));
+        $this->assertSame(['status' => 'VALUE', 'value' => '12.00'], $this->ok(['value' => '12.00', 'expected_version' => 1]));
         $this->assertSame(['status' => 'EMPTY', 'value' => null], $this->ok(['value' => null, 'expected_version' => 1]));
         $this->assertSame(['status' => 'CHEATING', 'value' => null], $this->ok(['status' => 'CHEATING', 'expected_version' => 1]));
     }
 
     public function test_bad_shapes_are_rejected(): void
     {
-        foreach ([-1, -0.01, 'abc', '', '1e3', '10.123', 10.125, [], true, '1,5'] as $bad) {
+        foreach ([-1, -0.01, 'abc', '', '1e3', '10.123', 10.125, 37.5, '12.3', '7.01', "7\n8", [], true, '1,5'] as $bad) {
             $this->assertSame('validation', $this->code(['value' => $bad, 'status' => 'VALUE', 'expected_version' => 1]), json_encode($bad));
         }
         $this->assertSame('validation', $this->code(['value' => 5, 'status' => 'ABSENT_EXCUSED', 'expected_version' => 1]));

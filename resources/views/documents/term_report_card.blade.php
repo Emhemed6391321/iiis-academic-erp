@@ -20,15 +20,14 @@
     .c { text-align: center; }
 
     .page { width: 210mm; height: 297mm; margin: 8mm auto; padding: 9mm; background: #ffffff; box-shadow: 0 2px 12px rgba(0,0,0,.25); position: relative; overflow: hidden; }
-    .frame { border: 2.5px solid #1e3a5f; padding: 1.5mm; height: 279mm; }
+    .frame { border: 2.5px solid #1e3a5f; padding: 0.6mm; height: 279mm; }
     .inner { border: 1px solid #b08d57; height: 100%; padding: 5mm 8mm; position: relative; }
 
     .head img { width: 22mm; height: 22mm; }
     .gov { font-family: 'Amiri', serif; font-size: 12pt; font-weight: 700; color: #1e3a5f; line-height: 1.35; }
     .inst { font-family: 'Amiri', serif; font-size: 13.5pt; font-weight: 700; color: #1e3a5f; line-height: 1.5; }
     .meta { font-size: 9.5pt; color: #4b5563; line-height: 1.8; }
-    .orn { text-align: center; color: #b08d57; font-size: 10pt; letter-spacing: 6px; margin: 1mm 0 0; line-height: 1.2; }
-    .title { text-align: center; margin: 1mm 0 4mm; font-family: 'Amiri', serif; font-size: 21pt; font-weight: 700; color: #1e3a5f; }
+    .title { text-align: center; margin: 4mm 0 5mm; font-family: 'Amiri', serif; font-size: 21pt; font-weight: 700; color: #1e3a5f; }
 
     .info td { padding: 4px; font-size: 11.5pt; border-bottom: 1px dotted #b08d57; }
     .info .k { color: #8a6d3b; font-weight: 600; width: 16%; }
@@ -81,7 +80,6 @@
         </td>
     </tr>
 </table>
-<div class="orn">◆ ◆ ◆</div>
 <div class="title">{{ $p['doc']['title'] }}</div>
 
 <table class="info">

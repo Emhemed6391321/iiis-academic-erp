@@ -3,7 +3,9 @@
 namespace App\Services\Reports\Exporters;
 
 use App\Exceptions\Reports\ReportException;
+use App\Models\Branch;
 use App\Models\User;
+use App\Services\AdminSettingsService;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Reports\ReportResult;
 use RuntimeException;
@@ -11,8 +13,8 @@ use RuntimeException;
 /**
  * PDF and printable HTML of a report, from the same ReportTable as the Excel file. PDF goes through feature 006's PdfRenderer
  * (default renderer is `html`, so PDF is offered only when available()); the printable HTML page is the fallback and works with no
- * PDF library. Tables only (no flex / grid), A4, landscape above 8 columns, header repeated on every page, footer with the filters,
- * the generation line and page n of N.
+ * PDF library. Tables only (no flex / grid), A4, landscape above 8 columns, header repeated on every page, page n of N
+ * at the foot.
  */
 class PdfExporter
 {
@@ -46,11 +48,17 @@ class PdfExporter
     /** The printable page (also the PDF source). */
     public function html(ReportResult $result, User $user, bool $forPdf = false): string
     {
+        $branchId = $result->meta['filters']['branch_id'] ?? null;
+
         return view('reports.print', [
-            'title' => $result->title, 'meta' => ReportTable::metaLines($result, $user), 'header' => ReportTable::header($result),
+            'p' => [
+                'title' => $result->title, 'landscape' => $this->orientation($result) === 'L', 'pdf' => $forPdf, 'signatories' => [],
+                'header' => AdminSettingsService::letterhead($branchId ? Branch::withoutGlobalScopes()->whereKey($branchId)->value('name') : null),
+                'printed_by' => $user->name, 'printed_at' => now()->format('Y-m-d H:i'),
+            ],
+            // the title, the date and the user of the export are in the page itself
+            'meta' => [ReportTable::metaLines($result, $user)[1], ReportTable::approvalLine($result)], 'header' => ReportTable::header($result),
             'rows' => ReportTable::rows($result, true), 'totals' => ReportTable::totals($result, true), 'notes' => ReportTable::notes($result),
-            'landscape' => $this->orientation($result) === 'L', 'forPdf' => $forPdf,
-            'footer' => ReportTable::filtersLine((array) ($result->meta['filters'] ?? [])) . ' - ' . now()->format('Y-m-d H:i') . ' - ' . $user->name,
         ])->render();
     }
 }

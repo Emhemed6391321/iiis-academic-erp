@@ -1,58 +1,81 @@
-{{-- Term marks of a branch level (S1, P1, or P1 and P2): one row per student by name, the subject totals of the term report card.
-     Prints values only: every cell, header and span comes from OperationalSheetService::termMarks. --}}
+{{-- Term marks of a branch level (S1, P1, or P1 and P2), A3 landscape: students by name, under each subject the coursework, the exam and
+     the total. Prints values only: every cell and span comes from OperationalSheetService::termMarks. --}}
 @extends('documents._sheet_layout')
 @section('context')
 <style>
-    @page { size: A4 landscape; margin: 10mm 10mm; }
-    .marks td, .marks th { font-size: 8.5pt; padding: 1px 3px; }
-    .marks .who { white-space: nowrap; font-size: 8pt; }
-    .marks .follow { color: #9a3412; font-weight: 700; }
+    @page { size: A3 landscape; margin: 9mm 8mm 11mm; }
+    .marks { table-layout: fixed; }
+    .marks td, .marks th { font-size: 8pt; padding: 1.5px 0; line-height: 1.45; text-align: center; }
+    .marks thead th { font-size: 7.5pt; line-height: 1.3; border-color: #7dd3fc; }
+    .marks thead tr + tr th { background: #e0f2fe; color: #0c4a6e; font-size: 7pt; border-color: #bae6fd; }
+    .marks td.name { text-align: right; padding: 1.5px 5px; font-weight: 600; }
+    .marks .edge { border-right: 1.4px solid #0284c7; }
+    .marks td.tot { font-weight: 700; background: #e0f2fe !important; }
+    .marks td.follow { color: #b91c1c; }
+    .marks td.grand { font-weight: 800; font-size: 9pt; color: #075985; }
+    .marks tr.sum td { background: #f0f9ff; font-weight: 700; }
+    .marks tbody { page-break-inside: avoid; }
+    .marks tbody tr:nth-child(even) td { background: transparent; }
+    .marks tbody:nth-of-type(even) td { background: #f8fcff; }
 </style>
 <table class="ctx">
     <tr>
         <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
-        <td>الفرع: {{ $p['context']['branch'] }}</td>
+        <td>الفرع: <strong>{{ $p['context']['branch'] }}</strong></td>
+        <td>عدد الطلبة: <strong>{{ $p['total'] }}</strong></td>
     </tr>
 </table>
 @endsection
 @section('body')
-<table class="grid marks" style="margin-top: 8px;">
+<table class="grid marks">
+    <colgroup>
+        <col style="width: 8mm;"><col style="width: 48mm;"><col style="width: 16mm;">
+        @if ($p['split'])<col style="width: 13mm;">@endif
+        @foreach ($p['heads'] as $head)<col><col><col>@endforeach
+        <col style="width: 14mm;"><col style="width: 11mm;"><col style="width: 23mm;">
+    </colgroup>
     <thead>
         <tr>
-            <th rowspan="{{ $p['head_rows'] }}" style="width: 28px;">م</th>
-            <th rowspan="{{ $p['head_rows'] }}">اسم الطالب</th>
-            <th rowspan="{{ $p['head_rows'] }}">رقم القيد</th>
+            <th rowspan="2">م</th>
+            <th rowspan="2">اسم الطالب</th>
+            <th rowspan="2">رقم القيد</th>
+            @if ($p['split'])<th rowspan="2">الفترة</th>@endif
             @foreach ($p['heads'] as $head)
-                <th colspan="{{ $head['span'] }}">{{ $head['name'] }} <span class="num">{{ $head['max'] }}</span></th>
+                <th colspan="3" class="edge">{{ $head['name'] }}@if ($head['max'] !== '') <span class="num">({{ $head['max'] }})</span>@endif</th>
             @endforeach
-            <th rowspan="{{ $p['head_rows'] }}">المجموع</th>
-            <th rowspan="{{ $p['head_rows'] }}">النسبة</th>
+            <th rowspan="2" class="edge">المجموع</th>
+            <th rowspan="2">النسبة</th>
+            <th rowspan="2">التقدير</th>
         </tr>
-        @if ($p['sub_heads'])
-            <tr>
-                @foreach ($p['sub_heads'] as $head)
-                    <th>{{ $head['label'] }} <span class="num">{{ $head['max'] }}</span></th>
-                @endforeach
-            </tr>
-        @endif
+        <tr>
+            @foreach ($p['heads'] as $head)
+                <th class="edge">أعمال</th><th>امتحان</th><th>مجموع</th>
+            @endforeach
+        </tr>
     </thead>
-    <tbody>
-        @forelse ($p['rows'] as $row)
-            <tr data-row="student">
-                <td class="num">{{ $row['index'] }}</td>
-                <td class="who">{{ $row['name'] }}</td>
-                <td class="num">{{ $row['number'] }}</td>
-                @foreach ($row['cells'] as $cell)
-                    <td class="num {{ $cell['follow_up'] ? 'follow' : '' }}">{{ $cell['value'] }}</td>
+    @forelse ($p['rows'] as $row)
+        <tbody>
+        @foreach ($row['lines'] as $line)
+            <tr class="{{ $line['class'] }}" @if ($loop->first) data-row="student" @endif>
+                @if ($loop->first)
+                    <td rowspan="{{ $row['line_count'] }}">{{ $row['index'] }}</td>
+                    <td rowspan="{{ $row['line_count'] }}" class="name">{{ $row['name'] }}</td>
+                    <td rowspan="{{ $row['line_count'] }}" class="num">{{ $row['number'] }}</td>
+                @endif
+                @if ($p['split'])<td>{{ $line['label'] }}</td>@endif
+                @foreach ($line['cells'] as $cell)
+                    <td class="num {{ $cell['class'] }}">{{ $cell['value'] }}</td>
                 @endforeach
-                <td class="num"><b>{{ $row['mark'] }}</b></td>
-                <td class="num">{{ $row['percentage'] }}</td>
+                <td class="num grand edge">{{ $line['mark'] }}</td>
+                <td class="num">{{ $line['percentage'] }}</td>
+                <td>{{ $line['grade'] }}</td>
             </tr>
-        @empty
-            <tr><td colspan="{{ $p['columns'] }}" class="center">لا يوجد طلبة مقيدون لهذه المرحلة.</td></tr>
-        @endforelse
-    </tbody>
+        @endforeach
+        </tbody>
+    @empty
+        <tbody><tr><td colspan="{{ $p['columns'] }}">لا يوجد طلبة مقيدون لهذه المرحلة.</td></tr></tbody>
+    @endforelse
 </table>
-<p style="margin-top: 6px;">عدد الطلبة: {{ $p['total'] }}.@if (($p['intisab'] ?? 0) > 0) طلبة الانتساب ({{ $p['intisab'] }}) لا تظهر أسماؤهم لأن لهم امتحان نهاية العام فقط.@endif تظهر الدرجات المعتمدة فقط، و«—» تعني أن كشف المقرر لم يُعتمد بعد. الدرجة باللون البرتقالي: يحتاج إلى متابعة.</p>
+<p class="muted" style="margin: 6px 0 0;">@if (($p['intisab'] ?? 0) > 0)طلبة الانتساب ({{ $p['intisab'] }}) لا تظهر أسماؤهم لأن لهم امتحان نهاية العام فقط. @endif تظهر الدرجات المعتمدة فقط، و«—» تعني أن كشف المقرر لم يُعتمد بعد. «غ»: غائب، «غ ع»: غائب بعذر. المجموع الأحمر: يحتاج إلى متابعة.</p>
 @endsection

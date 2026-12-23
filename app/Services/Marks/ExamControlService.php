@@ -126,7 +126,7 @@ class ExamControlService
             ->map(fn ($e) => [
                 'enrollment_id' => (int) $e->id, 'seating_id' => $places->get($e->id)?->id,
                 'name' => $students[$e->student_id]->full_name, 'academic_number' => $students[$e->student_id]->academic_number,
-                'gender' => $students[$e->student_id]->gender,
+                'gender' => $students[$e->student_id]->gender, 'photo_path' => $students[$e->student_id]->profile_photo_path,
                 'level_id' => (int) $e->study_year_id, 'level_name' => $levels[$e->study_year_id]['level_name'], 'level_order' => $levels[$e->study_year_id]['level_order'],
                 'seat_number' => $seats->get($e->id)?->seat_number, 'sequence' => $seats->get($e->id)?->sequence ?? PHP_INT_MAX,
                 'hall_id' => $places->get($e->id)?->exam_hall_id, 'place' => $places->get($e->id)?->place,
@@ -158,7 +158,7 @@ class ExamControlService
                 'level_id' => $rows[0]['level_id'], 'level_name' => $rows[0]['level_name'], 'total' => $rows->count(),
                 'without_number' => $rows->whereNull('seat_number')->count(), 'seated' => $rows->whereNotNull('hall_id')->count(),
             ])->values(),
-            'students' => $students->map(fn ($s) => collect($s)->except(['sequence', 'level_order', 'seating_id']))->values(),
+            'students' => $students->map(fn ($s) => collect($s)->except(['sequence', 'level_order', 'seating_id', 'photo_path']))->values(),
             'mixed' => $students->pluck('gender')->unique()->count() > 1,
             'subjects' => $this->subjects($yearId, $season),
             'committees' => $this->committees($branchId, $yearId, $season)->map(fn ($c) => $c->only(['id', 'kind', 'name', 'subject_id', 'members', 'is_active']))->values(),

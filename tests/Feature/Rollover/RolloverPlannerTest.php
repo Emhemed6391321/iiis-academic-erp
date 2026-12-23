@@ -282,7 +282,7 @@ class RolloverPlannerTest extends RolloverTestCase
         $manager = $this->filer();
         $fresh = Mark::withoutGlobalScopes()->findOrFail($mark->id);
         $this->actingAs($manager)->postJson("/api/v1/marks/sheets/{$mark->mark_sheet_id}/marks", [
-            'batch_uuid' => (string) Str::uuid(), 'cells' => [['mark_id' => $fresh->id, 'value' => (float) $mark->raw_value + 1, 'expected_version' => $fresh->version]],
+            'batch_uuid' => (string) Str::uuid(), 'cells' => [['mark_id' => $fresh->id, 'value' => floor((float) $mark->raw_value) + 1, 'expected_version' => $fresh->version]],
         ])->assertOk();
         $this->actingAs($manager)->postJson("/api/v1/marks/sheets/{$mark->mark_sheet_id}/reapprove", ['version' => MarkSheet::withoutGlobalScopes()->find($mark->mark_sheet_id)->version])->assertOk();
 

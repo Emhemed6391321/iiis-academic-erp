@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <title>{{ $p['title'] }}</title>
 @include('documents._style')
+<style>@page { @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 8pt 'IBM Plex Sans Arabic', sans-serif; color: #64748b; } }</style>
 </head>
 <body>
 @include('documents._header')
@@ -16,7 +17,7 @@
     <tr>
         @if (array_key_exists('teacher', $p['context'] ?? []))
             <td class="center" data-signature="teacher">
-                <div class="who">توقيع مدرس المادة</div>
+                <div class="who">توقيع مدرس المقرر</div>
                 <div class="name">{{ $p['context']['teacher'] ?? '' }}</div>
                 <div class="line"></div>
             </td>

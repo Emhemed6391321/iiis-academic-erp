@@ -27,7 +27,8 @@ class TransferTranscriptTest extends PassFormTestCase
         $id = $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $this->body($e, 'TRANSFER_TRANSCRIPT'))->assertStatus(201)->json('data.id');
         $html = \Storage::disk('issued_documents')->get(IssuedDocument::withoutGlobalScopes()->findOrFail($id)->file_path);
 
-        $this->assertStringContainsString('كشف درجات', $html);
+        $this->assertStringContainsString('بطاقة تقدير الدرجات', $html);
+        $this->assertStringContainsString('المقرر', $html);
         $this->assertStringContainsString('مادة رقم 12', $html);
         $this->assertLessThan(strpos($html, 'data-signature="approved_by"'), strpos($html, 'data-signature="prepared_by"'));
         $this->assertStringContainsString('TTR', (string) IssuedDocument::withoutGlobalScopes()->findOrFail($id)->serial_label);

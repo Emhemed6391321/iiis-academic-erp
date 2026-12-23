@@ -157,9 +157,9 @@
                         return;
                     }
                     win.document.write(this.centralPrintHtml(data));
+                    // print once the logo and the font have arrived
+                    win.onload = function () { win.focus(); win.print(); };
                     win.document.close();
-                    win.focus();
-                    win.print();
                 } catch (e) {
                     this.centralQ.message = 'تعذر الاتصال بالخادم للطباعة.';
                 }
@@ -169,18 +169,26 @@
             centralPrintHtml(data) {
                 var d = data.decision || {};
                 var signs = data.signatories || {};
-                var rows = Object.keys(signs).map(function (key) {
+                var head = data.letterhead || {};
+                var css = typeof document !== 'undefined' && document.getElementById && document.getElementById('house-sheet-css'); // the look of the printed documents
+                var line = function (cls, text) { return text ? '<div class="' + cls + '">' + escapeHtml(text) + '</div>' : ''; };
+                var signed = Object.keys(signs).map(function (key) {
                     var s = signs[key] || {};
-                    return '<td style="padding:24px 8px;text-align:center">' + escapeHtml(s.slot_label || '') + '<br>'
-                        + escapeHtml(s.title || '') + '<br><strong>' + escapeHtml(s.name || '') + '</strong></td>';
+                    return '<td class="center">' + line('who', s.title || s.slot_label) + line('name', s.name) + '<div class="line"></div><div class="stamp"></div><div class="stamp-label">الختم</div></td>';
                 }).join('');
 
                 return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'
-                    + escapeHtml(d.decision_number || 'قرار') + '</title></head><body style="font-family:sans-serif;padding:32px">'
-                    + '<h2 style="text-align:center">قرار إداري رقم ' + escapeHtml(d.decision_number || '') + '</h2>'
-                    + '<p style="line-height:2">' + escapeHtml(data.text || '') + '</p>'
-                    + '<table style="width:100%;margin-top:40px"><tr>' + rows + '</tr></table>'
-                    + '</body></html>';
+                    + escapeHtml(d.decision_number || 'قرار') + '</title><link rel="stylesheet" href="/css/fonts.css"><style>@page{size:A4;margin:12mm 15mm}body{margin:0}'
+                    + (css ? css.textContent : '') + '</style></head><body class="house-sheet"><div class="letter">'
+                    + '<table class="doc-head"><tr><td class="center" style="width:38%">' + line('gov', head.state_name) + line('gov', head.supervising_body)
+                    + line('gov', head.supervising_department) + '</td><td class="center" style="width:24%">'
+                    + (head.logo_url ? '<img src="' + escapeHtml(head.logo_url) + '" alt="الشعار">' : '') + '</td><td class="center" style="width:38%">'
+                    + line('inst', head.institute_name) + line('gov', data.branch && data.branch.name) + '</td></tr></table>'
+                    + '<div class="rule"></div><div class="rule-thin"></div>'
+                    + '<div class="title"><span>قرار إداري رقم <span class="num" style="all:unset;direction:ltr;unicode-bidi:isolate">' + escapeHtml(d.decision_number || '') + '</span></span></div>'
+                    + '<p class="prose">' + escapeHtml(data.text || '') + '</p>'
+                    + '<table class="sign"><tr>' + signed + '</tr></table>'
+                    + '</div></body></html>';
             },
         };
     }

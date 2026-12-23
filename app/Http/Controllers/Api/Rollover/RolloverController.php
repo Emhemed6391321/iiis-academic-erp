@@ -116,9 +116,16 @@ class RolloverController extends Controller implements \Illuminate\Routing\Contr
         $run = RolloverRun::findOrFail($id);
         $report = $run->reconciliation ?? $this->reporter->build($run);
         if ($request->boolean('print')) {
+            $branchName = Branch::withoutGlobalScopes()->whereKey($run->branch_id)->value('name');
+
             return response()->view('results.rollover-reconciliation', [
+                'p' => [
+                    'title' => 'تقرير مطابقة الترحيل السنوي', 'landscape' => false, 'signatories' => [],
+                    'header' => \App\Services\AdminSettingsService::letterhead($branchName),
+                    'printed_by' => $request->user()->name, 'printed_at' => now()->format('Y-m-d H:i'),
+                ],
                 'run' => $run, 'report' => $report, 'labels' => ReconciliationReporter::LABELS,
-                'branchName' => Branch::withoutGlobalScopes()->whereKey($run->branch_id)->value('name'),
+                'branchName' => $branchName,
                 'fromName' => \App\Models\AcademicYear::withoutGlobalScopes()->whereKey($run->from_year_id)->value('name'),
                 'toName' => \App\Models\AcademicYear::withoutGlobalScopes()->whereKey($run->to_year_id)->value('name'),
                 'stored' => $run->reconciliation !== null,

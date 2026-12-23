@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
 use App\Services\Documents\OperationalSheetService;
 use App\Services\Qr\LocalQrService;
+use App\Services\SecureFileVaultService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 
@@ -31,6 +32,7 @@ class ExamControlSheets
         private readonly ExamControlService $control,
         private readonly OperationalSheetService $sheets,
         private readonly LocalQrService $qr,
+        private readonly SecureFileVaultService $vault,
     ) {}
 
     /**
@@ -75,7 +77,11 @@ class ExamControlSheets
     /** @return list<array<string, mixed>> */
     private function cards(Collection $seated): array
     {
-        return $seated->map(fn ($s) => $s + ['qr' => $this->qr->svg(self::cardUrl($s['seating_id']), 240, 'L')])
+        if ((int) ini_get('max_execution_time') > 0) { // a command line has no limit, and one set here would outlive the sheet
+            set_time_limit(300);
+        } // shortcut: every photo is read and reduced on each print, keep the small copies if a branch passes 1000 cards
+
+        return $seated->map(fn ($s) => $s + ['qr' => $this->qr->svg(self::cardUrl($s['seating_id']), 240, 'L'), 'photo' => $this->vault->thumbnail($s['photo_path'])])
             ->chunk(self::CARDS_PER_PAGE)->map(fn ($cards) => ['cards' => $cards->values()->all()])->values()->all();
     }
 

@@ -42,7 +42,7 @@ class TemplatePreview
         $payload['unit_word'] = (string) ($config['unit_word'] ?? '');
         $payload['columns'] = (array) ($config['visible_columns'] ?? []);
         $payload['rows'] = $payload['columns'] === [] ? [] : $this->sampleRows();
-        $payload['totals'] = ['mark' => '0.00', 'max' => '0.00', 'percentage' => '0.00', 'band' => 'تقدير', 'result' => 'نتيجة'];
+        $payload['totals'] = ['mark' => '0.00', 'max' => '0.00', 'min' => '0.00', 'percentage' => '0.00', 'band' => 'تقدير', 'result' => 'نتيجة'];
         if (isset($payload['card'])) {
             $payload['rows'] = array_map(fn (int $i) => ['no' => $i, 'subject' => 'مقرر تجريبي', 'coursework' => '00.00', 'exam' => '00.00', 'total' => '00.00', 'max' => '00.00', 'grade' => 'تقدير'], range(1, 8));
         }
