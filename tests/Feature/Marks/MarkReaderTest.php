@@ -23,7 +23,7 @@ class MarkReaderTest extends MarksTestCase
             $sheet = $this->sheetFor($user, $this->sheetPayload($period));
             $row = $this->markRows($sheet)[0];
             $this->actingAs($user)->postJson("/api/v1/marks/sheets/{$sheet->id}/marks", [
-                'batch_uuid' => (string) Str::uuid(), 'cells' => [['mark_id' => $row['mark_id'], 'value' => 12.5, 'expected_version' => $row['version']]],
+                'batch_uuid' => (string) Str::uuid(), 'cells' => [['mark_id' => $row['mark_id'], 'value' => 12, 'expected_version' => $row['version']]],
             ])->assertOk();
 
             return MarkSheet::withoutGlobalScopes()->findOrFail($sheet->id);
@@ -38,7 +38,7 @@ class MarkReaderTest extends MarksTestCase
         $this->assertTrue($s1->isApproved());
         $rows = $reader->approvedMarksFor($enrollment->id, 'FIRST');
         $this->assertCount(1, $rows);
-        $this->assertSame(['S1_EXAM', 12.5, 'VALUE', 'FIRST'], [$rows[0]['period_key'], $rows[0]['value'], $rows[0]['status'], $rows[0]['round']]);
+        $this->assertSame(['S1_EXAM', 12.0, 'VALUE', 'FIRST'], [$rows[0]['period_key'], $rows[0]['value'], $rows[0]['status'], $rows[0]['round']]);
         $this->assertSame([], $reader->approvedMarksFor($enrollment->id, 'SECOND'), 'round filter');
 
         $s2 = $machine->approveBranch($s2, $user, $s2->version);

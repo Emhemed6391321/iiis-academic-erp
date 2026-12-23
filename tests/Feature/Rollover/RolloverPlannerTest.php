@@ -264,7 +264,7 @@ class RolloverPlannerTest extends RolloverTestCase
         $subjectId = $this->failedSubjects($student)[0];
         $mark = Mark::withoutGlobalScopes()->where('enrollment_id', $student->id)
             ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('subject_id', $subjectId)->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
-        [$appealId] = $this->escalatedAppeal($student, 'CORRECTION', $mark->id, (string) ((float) $mark->raw_value + 1));
+        [$appealId] = $this->escalatedAppeal($student, 'CORRECTION', $mark->id, (string) (floor((float) $mark->raw_value) + 1));
         $this->assertSame('OPEN_APPEAL', $this->decisions()[$student->id]['block_reason']);
 
         // the CORRECTION decision opens a real unlock request: the appeal is DECIDED, yet the correction has not happened

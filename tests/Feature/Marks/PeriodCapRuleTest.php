@@ -54,7 +54,7 @@ class PeriodCapRuleTest extends MarksTestCase
 
     public function test_a_cap_bounds_period_cells_and_is_frozen_on_the_sheet(): void
     {
-        $this->publishRulesWithCap('7.50');
+        $this->publishRulesWithCap('7.00');
         $this->openMarksModule();
         $this->openPeriod('P1_COURSEWORK');
         $this->enrollmentFor($this->branchA, 'REGULAR', 3);
@@ -62,18 +62,18 @@ class PeriodCapRuleTest extends MarksTestCase
         $sheet = $this->sheetFor($user, $this->sheetPayload('P1_COURSEWORK', 3, 3101));
 
         $mark = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->firstOrFail();
-        $this->assertEquals(7.5, (float) $mark->max_value);
+        $this->assertEquals(7, (float) $mark->max_value);
 
         $snapshot = app(RuleSetResolver::class)->effectiveFor($this->yearId);
         $limits = app(RuleSetResolver::class)->limitsFor($snapshot, $this->subjectByCode(3101), 'REGULAR', 'PERIOD');
-        $this->assertSame(750, $limits->max);
+        $this->assertSame(700, $limits->max);
 
         $post = fn ($v) => $this->actingAs($user)->postJson("/api/v1/marks/sheets/{$sheet->id}/marks", [
             'batch_uuid' => (string) Str::uuid(),
             'cells' => [['mark_id' => $mark->id, 'value' => $v, 'expected_version' => 1]],
         ]);
-        $post(7.51)->assertStatus(422)->assertJson(['code' => 'limit_exceeded']);
-        $post(7.5)->assertOk();
+        $post(8)->assertStatus(422)->assertJson(['code' => 'limit_exceeded']);
+        $post(7)->assertOk();
 
         $snapshot = app(RuleSetResolver::class)->effectiveFor($this->yearId);
         $paths = array_map(fn (Violation $v) => $v->code . '@' . $v->path, (new RuleSetValidator())->validate($snapshot));

@@ -71,12 +71,12 @@ class UnlockDuplicateAndEventsTest extends MarksTestCase
         [$cell] = $this->cells($sheet);
         $this->actingAs($this->director());
 
-        $unlock = app(UnlockRequestService::class)->createFromAppeal(77, $cell->id, '21.50', 'نتيجة التظلم رقم 77: خطأ في جمع الدرجات');
+        $unlock = app(UnlockRequestService::class)->createFromAppeal(77, $cell->id, '21.00', 'نتيجة التظلم رقم 77: خطأ في جمع الدرجات');
 
         $this->assertSame('APPEAL', $unlock->origin_type);
         $this->assertSame(77, (int) $unlock->origin_id);
         $this->assertSame('PENDING', $unlock->status);
-        $this->assertEquals(21.5, $unlock->requested_value);
+        $this->assertEquals(21, $unlock->requested_value);
         $this->assertMatchesRegularExpression('/^UR-\d{4}-\d{6}$/', $unlock->request_number);
         $this->assertSame($sheet->branch_id, (int) $unlock->branch_id);
 

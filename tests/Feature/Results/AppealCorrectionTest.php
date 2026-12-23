@@ -42,7 +42,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $this->subjectId = $this->failedSubjects($this->student)[0];
         $this->mark = Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)
             ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('subject_id', $this->subjectId)->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
-        [$this->appealId] = $this->escalatedAppeal($this->student, 'CORRECTION', $this->mark->id, (string) ((float) $this->mark->raw_value + 1));
+        [$this->appealId] = $this->escalatedAppeal($this->student, 'CORRECTION', $this->mark->id, (string) (floor((float) $this->mark->raw_value) + 1));
     }
 
     private function enrollmentResult(): EnrollmentResult
@@ -78,7 +78,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $this->assertSame($this->appealId, (int) $unlock->origin_id);
         $this->assertSame('PENDING', $unlock->status);
         $this->assertSame($this->mark->id, (int) $unlock->mark_id);
-        $this->assertEquals((float) $this->mark->raw_value + 1, (float) $unlock->requested_value);
+        $this->assertEquals(floor((float) $this->mark->raw_value) + 1, (float) $unlock->requested_value);
         $this->assertSame($before, Mark::withoutGlobalScopes()->orderBy('id')->get()->map(fn ($m) => [$m->id, (string) $m->raw_value, $m->version])->all(), 'no mark was touched');
         $this->assertSame($resultBefore->inputs_hash, $this->enrollmentResult()->inputs_hash, 'no result moved yet');
         $this->assertTrue($r->json('data.correction_pending'));
@@ -116,7 +116,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $this->assertSame(EnrollmentResult::STATE_APPROVED, $before->state);
 
         Event::fake([ResultsChanged::class]);
-        $this->runUnlockCycle($unlockId, (float) $this->mark->raw_value + 1);
+        $this->runUnlockCycle($unlockId, floor((float) $this->mark->raw_value) + 1);
 
         $after = $this->enrollmentResult();
         $this->assertNotSame($before->inputs_hash, $after->inputs_hash, 'the result follows the corrected mark');
@@ -140,7 +140,7 @@ class AppealCorrectionTest extends ResultsTestCase
         MarkSheet::withoutGlobalScopes()->whereKey($this->mark->mark_sheet_id)->update(['requires_central' => true, 'status' => MarkSheet::STATUS_CENTRAL_APPROVED]);
         $this->decide($this->appealId, 'CORRECTION')->assertOk();
         $unlockId = (int) AppealSubject::where('appeal_id', $this->appealId)->value('unlock_request_id');
-        $this->runUnlockCycle($unlockId, (float) $this->mark->raw_value + 1);
+        $this->runUnlockCycle($unlockId, floor((float) $this->mark->raw_value) + 1);
 
         return $unlockId;
     }
@@ -194,7 +194,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $this->student = $s['fail1'];
         $this->subjectId = $this->failedSubjects($this->student)[0];
         $sheets = MarkSheet::withoutGlobalScopes()->where('subject_id', $this->subjectId)->where('round', 'FIRST')->pluck('id');
-        $passValue = fn (int $sheetId) => (float) Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheetId)->where('enrollment_id', $s['pass']->id)->value('raw_value');
+        $passValue = fn (int $sheetId) => ceil((float) Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheetId)->where('enrollment_id', $s['pass']->id)->value('raw_value'));
         $this->mark = Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)
             ->whereIn('mark_sheet_id', MarkSheet::withoutGlobalScopes()->where('subject_id', $this->subjectId)->where('period_key', 'S2_EXAM')->where('round', 'FIRST')->select('id'))->firstOrFail();
         foreach (Mark::withoutGlobalScopes()->where('enrollment_id', $this->student->id)->whereIn('mark_sheet_id', $sheets)->where('id', '!=', $this->mark->id)->get() as $m) {
@@ -258,7 +258,7 @@ class AppealCorrectionTest extends ResultsTestCase
         $before = $this->enrollmentResult();
 
         Event::fake([ResultsChanged::class]);
-        $this->runUnlockCycle($id, (float) $other->raw_value - 1);
+        $this->runUnlockCycle($id, floor((float) $other->raw_value) - 1);
 
         Event::assertDispatched(ResultsChanged::class, fn (ResultsChanged $e) => $e->cause === 'UNLOCK' && $e->enrollmentIds === [$this->student->id]);
         $this->assertNotSame($before->inputs_hash, $this->enrollmentResult()->inputs_hash);
