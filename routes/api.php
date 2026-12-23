@@ -267,8 +267,6 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/settings/update-year-dates', [\App\Http\Controllers\Api\SettingsController::class, 'updateYearDates'])->middleware('permission:windows.manage');
     Route::post('/settings/calendar-event', [\App\Http\Controllers\Api\SettingsController::class, 'addCalendarEvent'])->middleware('permission:windows.manage');
     Route::delete('/settings/calendar-event/{id}', [\App\Http\Controllers\Api\SettingsController::class, 'deleteCalendarEvent'])->middleware('permission:windows.manage');
-    Route::post('/settings/schedule-event', [\App\Http\Controllers\Api\SettingsController::class, 'addScheduleEvent'])->middleware('permission:windows.manage');
-    Route::delete('/settings/schedule-event/{id}', [\App\Http\Controllers\Api\SettingsController::class, 'deleteScheduleEvent'])->middleware('permission:windows.manage');
     Route::post('/settings/set-active-year', [\App\Http\Controllers\Api\SettingsController::class, 'setActiveYear'])->middleware('permission:windows.manage');
     Route::post('/settings/create-year', [\App\Http\Controllers\Api\SettingsController::class, 'createYear'])->middleware('permission:windows.manage');
     Route::post('/settings/academic-years', [\App\Http\Controllers\Api\SettingsController::class, 'createYear'])->middleware('permission:windows.manage');
@@ -293,13 +291,6 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/settings/progression/simulate', [\App\Http\Controllers\Api\SettingsController::class, 'simulateStudentProgression'])->middleware('permission:windows.manage');
     Route::post('/settings/progression/execute', [\App\Http\Controllers\Api\SettingsController::class, 'executeStudentProgression'])->middleware('permission:windows.manage');
     Route::get('/settings/progression/logs', [\App\Http\Controllers\Api\SettingsController::class, 'getRolloverLogs'])->middleware('permission:windows.view|windows.manage');
-
-    Route::post('/settings/student-services', [\App\Http\Controllers\Api\SettingsController::class, 'saveStudentServices'])->middleware('permission:windows.manage');
-    Route::post('/settings/admin-periods', [\App\Http\Controllers\Api\SettingsController::class, 'saveAdminPeriods'])->middleware('permission:windows.manage');
-    Route::post('/settings/results-gateways', [\App\Http\Controllers\Api\SettingsController::class, 'updateResultsGateways'])->middleware('permission:windows.manage');
-    Route::post('/settings/positions', [\App\Http\Controllers\Api\SettingsController::class, 'addPosition'])->middleware('permission:admin_settings.manage');
-    Route::put('/settings/positions/{id}', [\App\Http\Controllers\Api\SettingsController::class, 'updatePosition'])->middleware('permission:admin_settings.manage');
-    Route::delete('/settings/positions/{id}', [\App\Http\Controllers\Api\SettingsController::class, 'deletePosition'])->middleware('permission:admin_settings.manage');
 
     // 13. Study and Examinations Department (قسم الدراسة والامتحانات)
     Route::middleware(\App\Http\Middleware\ShieldedFeatureMiddleware::class)->get('/study-and-exams/dashboard', [\App\Http\Controllers\Api\StudyAndExamsController::class, 'getDashboardData'])->middleware('module.closed:study_and_exams')->middleware('permission:grades.view');

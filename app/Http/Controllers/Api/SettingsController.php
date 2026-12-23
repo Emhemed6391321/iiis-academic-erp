@@ -14,7 +14,6 @@ use App\Models\StudentGrade;
 use App\Models\StudyYear;
 use App\Models\Branch;
 use App\Models\Course;
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -96,48 +95,6 @@ class SettingsController extends Controller
         $netStudyDays = max(0, $totalDays - $weekendCount - $officialHolidays);
         $studyPercentage = $totalDays > 0 ? round(($netStudyDays / $totalDays) * 100, 1) : 0;
 
-        // Schedules
-        $schedules = DB::table('academic_schedules')
-            ->where('academic_year_id', $activeYearId)
-            ->orderBy('start_date', 'asc')
-            ->get();
-
-        // Student services
-        $servicesSetting = DB::table('system_central_settings')->where('setting_key', 'student_services_config')->value('setting_value');
-        $studentServices = $servicesSetting ? json_decode($servicesSetting, true) : [];
-
-        // Admin periods
-        $periodsSetting = DB::table('system_central_settings')->where('setting_key', 'admin_periods_config')->value('setting_value');
-        $adminPeriods = $periodsSetting ? json_decode($periodsSetting, true) : [];
-
-        // Results gateways
-        $gateTransport = DB::table('system_central_settings')->where('setting_key', 'gate_transport_first_round')->value('setting_value') ?: 'closed';
-        $gateSecond = DB::table('system_central_settings')->where('setting_key', 'gate_second_round_all')->value('setting_value') ?: 'closed';
-        $gateDiplomaManual = DB::table('system_central_settings')->where('setting_key', 'gate_diploma_first_round_manual')->value('setting_value') ?: 'closed';
-        $gateDiplomaAuto = DB::table('system_central_settings')->where('setting_key', 'gate_diploma_first_round_auto')->value('setting_value') ?: '0';
-        $diplomaOpenAt = DB::table('system_central_settings')->where('setting_key', 'gate_diploma_open_at')->value('setting_value') ?: '2026-09-20T09:00';
-        $diplomaCloseAt = DB::table('system_central_settings')->where('setting_key', 'gate_diploma_close_at')->value('setting_value') ?: '2026-09-30T18:00';
-
-        $nowIso = date('Y-m-d\TH:i');
-        $diplomaEffectiveOpen = false;
-        if ($gateDiplomaManual === 'open') {
-            $diplomaEffectiveOpen = true;
-        } elseif ($gateDiplomaAuto === '1') {
-            if ($nowIso >= $diplomaOpenAt && $nowIso <= $diplomaCloseAt) {
-                $diplomaEffectiveOpen = true;
-            }
-        }
-
-        // Organizational positions
-        $positions = DB::table('organizational_positions as p')
-            ->leftJoin('users as u', 'p.user_id', '=', 'u.id')
-            ->leftJoin('roles as r', 'u.role_id', '=', 'r.id')
-            ->select('p.*', 'u.name as user_name', 'u.email as user_email', 'r.display_name as role_display')
-            ->orderBy('p.admin_code', 'asc')
-            ->get();
-
-        $users = User::select('id', 'name', 'email')->orderBy('name', 'asc')->get();
-
         // إحصائيات الأعوام الدراسية
         $yearStats = $activeYear ? $activeYear->getStats() : [];
         $canEdit = $activeYear && !$activeYear->is_locked;
@@ -158,20 +115,6 @@ class SettingsController extends Controller
                     'weekends' => $weekends,
                 ],
                 'calendar_events' => $events,
-                'schedules' => $schedules,
-                'student_services' => $studentServices,
-                'admin_periods' => $adminPeriods,
-                'results_gateways' => [
-                    'transport_first_round' => $gateTransport,
-                    'second_round_all' => $gateSecond,
-                    'diploma_manual' => $gateDiplomaManual,
-                    'diploma_auto' => $gateDiplomaAuto,
-                    'diploma_open_at' => $diplomaOpenAt,
-                    'diploma_close_at' => $diplomaCloseAt,
-                    'diploma_effective_open' => $diplomaEffectiveOpen,
-                ],
-                'positions' => $positions,
-                'users' => $users,
             ]
         ]);
     }
@@ -679,185 +622,12 @@ class SettingsController extends Controller
         return response()->json(['status' => 'success', 'message' => 'تم حذف الفعالية من التقويم بنجاح.']);
     }
 
-    public function addScheduleEvent(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'year_id'         => 'required|exists:academic_years,id',
-            'title'           => 'required|string|max:150',
-            'schedule_type'   => 'required|string|in:single,extended',
-            'round_type'      => 'required|string|in:first,second',
-            'start_date'      => 'required|date',
-            'end_date'        => 'nullable|date|after_or_equal:start_date',
-            'target_sections' => 'nullable|string',
-            'target_levels'   => 'nullable|string',
-            'notes'           => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
-        }
-
-        if ($lockedResponse = $this->lockedYearResponse($request->year_id)) {
-            return $lockedResponse;
-        }
-
-        $duration = 1;
-        if ($request->schedule_type === 'extended' && $request->end_date) {
-            $duration = (int)((strtotime($request->end_date) - strtotime($request->start_date)) / 86400) + 1;
-        }
-
-        DB::table('academic_schedules')->insert([
-            'academic_year_id' => $request->year_id,
-            'title'            => $request->title,
-            'schedule_type'    => $request->schedule_type,
-            'round_type'       => $request->round_type,
-            'start_date'       => $request->start_date,
-            'end_date'         => $request->schedule_type === 'extended' ? $request->end_date : null,
-            'target_sections'  => $request->target_sections ?: 'كافة الشُعب التخصصية',
-            'target_levels'    => $request->target_levels ?: 'كافة المراحل',
-            'duration_days'    => $duration,
-            'notes'            => $request->notes,
-            'created_at'       => now(),
-            'updated_at'       => now(),
-        ]);
-
-        return response()->json(['status' => 'success', 'message' => 'تم إدراج موعد الفعالية والامتحان بنجاح.']);
-    }
-
-    public function deleteScheduleEvent($id)
-    {
-        $yearId = DB::table('academic_schedules')->where('id', $id)->value('academic_year_id');
-        if ($lockedResponse = $this->lockedYearResponse($yearId)) {
-            return $lockedResponse;
-        }
-        DB::table('academic_schedules')->where('id', $id)->delete();
-        return response()->json(['status' => 'success', 'message' => 'تم حذف الموعد المجدول بنجاح.']);
-    }
-
     /**
      * @deprecated use activateYear() instead — kept for backward compatibility
      */
     public function setActiveYear(Request $request)
     {
         return $this->activateYear($request);
-    }
-
-    public function saveStudentServices(Request $request)
-    {
-        $services = $request->input('services', []);
-        DB::table('system_central_settings')->updateOrInsert(
-            ['setting_key' => 'student_services_config'],
-            ['setting_value' => json_encode($services, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]
-        );
-        return response()->json(['status' => 'success', 'message' => 'تم حفظ فترات ومواعيد الخدمات الطلابية بنجاح.']);
-    }
-
-    public function saveAdminPeriods(Request $request)
-    {
-        $periods = $request->input('periods', []);
-        DB::table('system_central_settings')->updateOrInsert(
-            ['setting_key' => 'admin_periods_config'],
-            ['setting_value' => json_encode($periods, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]
-        );
-        return response()->json(['status' => 'success', 'message' => 'تم حفظ وضبط الفترات الإدارية ونوافذ الطعون بنجاح.']);
-    }
-
-    public function updateResultsGateways(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'transport_first_round' => 'sometimes|nullable|in:open,closed',
-            'second_round_all'      => 'sometimes|nullable|in:open,closed',
-            'diploma_manual'        => 'sometimes|nullable|in:open,closed',
-            'diploma_auto'          => 'sometimes|nullable|boolean',
-            'diploma_open_at'       => 'sometimes|nullable|date_format:Y-m-d\TH:i',
-            'diploma_close_at'      => 'sometimes|nullable|date_format:Y-m-d\TH:i|after_or_equal:diploma_open_at',
-        ], [
-            'in' => 'القيمة غير صحيحة. اختر مفتوحة أو مغلقة.',
-            'date_format' => 'صيغة التاريخ غير صحيحة.',
-            'after_or_equal' => 'وقت الإغلاق يجب ألا يسبق وقت الفتح.',
-            'diploma_auto.boolean' => 'قيمة الجدولة الآلية غير صحيحة.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
-        }
-
-        // يُحفظ فقط ما أُرسل فعلاً؛ الحقل الغائب أو الفارغ يبقى كما هو
-        $map = [
-            'transport_first_round' => 'gate_transport_first_round',
-            'second_round_all'      => 'gate_second_round_all',
-            'diploma_manual'        => 'gate_diploma_first_round_manual',
-            'diploma_open_at'       => 'gate_diploma_open_at',
-            'diploma_close_at'      => 'gate_diploma_close_at',
-        ];
-        foreach ($map as $field => $key) {
-            if ($request->filled($field)) {
-                DB::table('system_central_settings')->updateOrInsert(['setting_key' => $key], ['setting_value' => (string) $request->input($field), 'updated_at' => now()]);
-            }
-        }
-        if ($request->input('diploma_auto') !== null) {
-            DB::table('system_central_settings')->updateOrInsert(['setting_key' => 'gate_diploma_first_round_auto'], ['setting_value' => $request->boolean('diploma_auto') ? '1' : '0', 'updated_at' => now()]);
-        }
-
-        return response()->json(['status' => 'success', 'message' => 'تم تحديث حالات بوابات إعلان النتائج بنجاح.']);
-    }
-
-    public function addPosition(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'admin_code' => ['required', 'regex:/^\d{4}$/', 'unique:organizational_positions,admin_code'],
-            'title'      => 'required|string|max:150',
-            'department' => 'required|string|max:150',
-            'user_id'    => 'nullable|exists:users,id',
-        ], [
-            'admin_code.regex'  => 'رمز الصفة الإداري يجب أن يتكون من 4 أرقام عددية تماماً.',
-            'admin_code.unique' => 'الرمز الإداري مستخدم مسبقاً لصفة أخرى.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
-        }
-
-        DB::table('organizational_positions')->insert([
-            'admin_code' => $request->admin_code,
-            'title'      => $request->title,
-            'department' => $request->department,
-            'user_id'    => $request->user_id,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return response()->json(['status' => 'success', 'message' => 'تم تعريف المسمى الوظيفي الإداري بنجاح.']);
-    }
-
-    public function updatePosition(Request $request, $id)
-    {
-        $validator = Validator::make($request->all(), [
-            'admin_code' => ['required', 'regex:/^\d{4}$/', 'unique:organizational_positions,admin_code,' . $id],
-            'title'      => 'required|string|max:150',
-            'department' => 'required|string|max:150',
-            'user_id'    => 'nullable|exists:users,id',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
-        }
-
-        DB::table('organizational_positions')->where('id', $id)->update([
-            'admin_code' => $request->admin_code,
-            'title'      => $request->title,
-            'department' => $request->department,
-            'user_id'    => $request->user_id,
-            'updated_at' => now(),
-        ]);
-
-        return response()->json(['status' => 'success', 'message' => 'تم تحديث بيانات الصفة ونقل التكليف بنجاح.']);
-    }
-
-    public function deletePosition($id)
-    {
-        DB::table('organizational_positions')->where('id', $id)->delete();
-        return response()->json(['status' => 'success', 'message' => 'تم حذف المسمى الوظيفي بنجاح.']);
     }
 
     // ===================================================================

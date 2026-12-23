@@ -17,10 +17,9 @@
                                 </div>
                                 <h3 class="font-extrabold text-lg md:text-xl text-slate-800 dark:text-slate-100 flex items-center gap-2 mt-1">
                                     الإعدادات المركزية والتقويم الدراسي الموحد
-                                    <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary dark:text-sky-400 border border-primary/20">7 وحدات تشغيلية</span>
                                 </h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    إدارة التقويم واحتساب أيام الدراسة الفعلي، الجداول والامتحانات، فترات التسجيل والطعون، بوابات النتائج، والمناصب
+                                    التقويم، والعطل الرسمية، وعدد أيام الدراسة الفعلي
                                 </p>
                             </div>
                         </div>
@@ -78,41 +77,6 @@
                                 :class="settingsTab === 'calendar' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span>التقويم وإحصائيات أيام الدراسة</span>
-                        </button>
-
-                        <button @click="settingsTab = 'schedules'; loadSettingsData();"
-                                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'schedules' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                            <span>جدولة الدراسة والامتحانات</span>
-                        </button>
-
-                        <button @click="settingsTab = 'services'; loadSettingsData();"
-                                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'services' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                            <span>الخدمات الطلابية والتسجيل</span>
-                        </button>
-
-                        <button @click="settingsTab = 'admin_periods'; loadSettingsData();"
-                                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'admin_periods' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>الفترات الإدارية والطعون</span>
-                        </button>
-
-                        <button @click="settingsTab = 'results_gateways'; loadSettingsData();"
-                                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'results_gateways' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                            <span>بوابات إعلان النتائج</span>
-                        </button>
-
-                        <button @click="settingsTab = 'positions'; loadSettingsData();"
-                                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap"
-                                :class="settingsTab === 'positions' ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md' : (darkMode ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-600')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                            <span>الهيكل التنظيمي والمناصب</span>
                         </button>
                     </div>
 
@@ -197,54 +161,6 @@
                         </div>
                     </div>
 
-                    <!-- [الوحدة 2]: جدولة مواعيد الدراسة والامتحانات -->
-                    <div x-show="settingsTab === 'schedules'" class="space-y-6">
-                        <div class="flex items-center justify-between">
-                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">سجل مواعيد الدراسة والامتحانات الرسمية</h4>
-                            <div class="flex items-center gap-2">
-                                <button @click="openScheduleModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                                    <span>+ إضافة موعد جديد</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="overflow-x-auto rounded-[16px] border" :class="darkMode ? 'border-slate-700' : 'border-[#e8ebf2]'">
-                            <table class="w-full text-right text-xs">
-                                <thead class="border-b" :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-400' : 'bg-slate-50 border-[#e8ebf2] text-slate-600'">
-                                    <tr>
-                                        <th class="py-2.5 px-3">الفعالية والامتحان</th>
-                                        <th class="py-2.5 px-3">الدور</th>
-                                        <th class="py-2.5 px-3">النوع والمدة</th>
-                                        <th class="py-2.5 px-3">تاريخ الانطلاق</th>
-                                        <th class="py-2.5 px-3">الانتهاء</th>
-                                        <th class="py-2.5 px-3">الشعبة</th>
-                                        <th class="py-2.5 px-3">المراحل</th>
-                                        <th class="py-2.5 px-3 text-center">حذف</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y" :class="darkMode ? 'divide-slate-700' : 'divide-[#e8ebf2]'">
-                                    <template x-for="sch in (settingsData.schedules || [])" :key="sch.id">
-                                        <tr class="hover:bg-slate-500/5">
-                                            <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100" x-text="sch.title"></td>
-                                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[0.625rem] font-bold" :class="sch.round_type === 'first' ? 'bg-amber-500/10 text-amber-500' : 'bg-purple-500/10 text-purple-500'" x-text="sch.round_type === 'first' ? 'الدور الأول' : 'الدور الثاني'"></span></td>
-                                            <td class="py-2.5 px-3 text-slate-500" x-text="sch.schedule_type === 'extended' ? ('فترة (' + sch.duration_days + ' أيام)') : 'يوم واحد'"></td>
-                                            <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-300 font-mono" x-text="sch.start_date"></td>
-                                            <td class="py-2.5 px-3 text-slate-500 font-mono" x-text="sch.end_date || '-'"></td>
-                                            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300" x-text="sch.target_sections"></td>
-                                            <td class="py-2.5 px-3 text-slate-400" x-text="sch.target_levels"></td>
-                                            <td class="py-2.5 px-3 text-center">
-                                                <button @click="deleteScheduleEvent(sch.id)" class="text-rose-500 hover:text-rose-700 p-1" title="حذف">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
                     <!-- [الوحدة 1]: دورة حياة الأعوام الدراسية ومحرك القفل والاعتماد -->
                     <div x-show="settingsTab === 'years' && {{ $yearsMoved ? 'false' : 'true' }}" class="space-y-6">
                         
@@ -261,10 +177,6 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button @click="openDuplicateCoursesModal = true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 shadow-sm transition flex items-center gap-1.5">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                                    <span>نسخ المقررات بين الأعوام</span>
-                                </button>
                                 <button @click="openCreateYearModal = true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary-dark shadow-sm transition flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                     <span>إنشاء عام دراسي جديد</span>
@@ -316,14 +228,6 @@
                                                     title="تعديل بيانات العام">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                 <span>تعديل</span>
-                                            </button>
-
-                                            <button x-show="!y.is_locked"
-                                                    @click="openLockModal(y)"
-                                                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1"
-                                                    title="قفل العام نهائياً">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                                <span>قفل</span>
                                             </button>
 
                                             <!-- زر حذف العام الدراسي (متاح فقط للأعوام غير المفعلة وغير المقفلة نهائياً) -->
@@ -410,9 +314,6 @@
                                                 <span>استثناءات الفروع المعتمدة:</span>
                                                 <span class="text-[0.625rem] px-1.5 py-0.2 rounded-full bg-blue-100 text-primary dark:bg-blue-950 dark:text-blue-300 font-mono" x-text="win.exceptions ? win.exceptions.length : 0"></span>
                                             </span>
-                                            <button @click="openExceptionModal(win)" class="text-[0.6875rem] text-primary dark:text-sky-400 hover:underline flex items-center gap-1">
-                                                <span>+ منح تمديد لفرع</span>
-                                            </button>
                                         </div>
 
                                         <div x-show="win.exceptions && win.exceptions.length > 0" class="space-y-1.5">
@@ -433,172 +334,6 @@
 
                                 </div>
                             </template>
-                        </div>
-                    </div>
-
-                    <!-- [الوحدة 4]: فترات التسجيل والخدمات الطلابية -->
-                    <div x-show="settingsTab === 'services'" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <template x-for="(srv, key) in (settingsData.student_services || {})" :key="key">
-                                <div class="p-4 rounded-[16px] border space-y-3" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                    <div class="flex items-center justify-between">
-                                        <h5 class="font-extrabold text-xs text-slate-800 dark:text-slate-100" x-text="srv.name"></h5>
-                                        <span class="text-[0.625rem] text-slate-400 font-mono font-bold" x-text="srv.code || key"></span>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-2 text-xs">
-                                        <div>
-                                            <span class="text-[0.625rem] text-slate-400 block mb-1">تاريخ ووقت البدء:</span>
-                                            <input type="datetime-local" x-model="srv.start" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
-                                        </div>
-                                        <div>
-                                            <span class="text-[0.625rem] text-slate-400 block mb-1">تاريخ ووقت الإغلاق:</span>
-                                            <input type="datetime-local" x-model="srv.end" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                        <div class="flex justify-end pt-2">
-                            <button @click="saveStudentServicesConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
-                                حفظ مواعيد الخدمات الطلابية
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- [الوحدة 5]: الفترات الإدارية والطعون -->
-                    <div x-show="settingsTab === 'admin_periods'" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <template x-for="(prd, key) in (settingsData.admin_periods || {})" :key="key">
-                                <div class="p-4 rounded-[16px] border space-y-3" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                    <div class="flex items-center justify-between">
-                                        <h5 class="font-extrabold text-xs text-slate-800 dark:text-slate-100" x-text="prd.title"></h5>
-                                        <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-bold cursor-pointer">
-                                            <input type="checkbox" x-model="prd.is_active" class="rounded text-primary">
-                                            فترة نشطة
-                                        </label>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-2 text-xs">
-                                        <div>
-                                            <span class="text-[0.625rem] text-slate-400 block mb-1">البدء:</span>
-                                            <input type="datetime-local" x-model="prd.start" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
-                                        </div>
-                                        <div>
-                                            <span class="text-[0.625rem] text-slate-400 block mb-1">الإغلاق:</span>
-                                            <input type="datetime-local" x-model="prd.end" class="w-full text-xs rounded-lg p-2 border font-mono" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#e8ebf2]'">
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                        <div class="flex justify-end pt-2">
-                            <button @click="saveAdminPeriodsConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
-                                حفظ مواعيد الفترات الإدارية
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- [الوحدة 6]: بوابات إعلان النتائج -->
-                    <div x-show="settingsTab === 'results_gateways'" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="p-5 rounded-[16px] border space-y-3" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <h5 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">نتائج الدور الأول لسنوات النقل</h5>
-                                <div class="flex items-center gap-4 text-xs font-bold pt-1">
-                                    <label class="flex items-center gap-1.5 cursor-pointer">
-                                        <input type="radio" value="open" x-model="settingsData.results_gateways.transport_first_round" class="text-emerald-500">
-                                        مفتوحة ومتاحة للطلاب
-                                    </label>
-                                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-500">
-                                        <input type="radio" value="closed" x-model="settingsData.results_gateways.transport_first_round" class="text-rose-500">
-                                        مغلقة ومحجوبة
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div class="p-5 rounded-[16px] border space-y-3" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <h5 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">نتائج الدور الثاني لكافة المراحل</h5>
-                                <div class="flex items-center gap-4 text-xs font-bold pt-1">
-                                    <label class="flex items-center gap-1.5 cursor-pointer">
-                                        <input type="radio" value="open" x-model="settingsData.results_gateways.second_round_all" class="text-emerald-500">
-                                        مفتوحة ومتاحة للطلاب
-                                    </label>
-                                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-500">
-                                        <input type="radio" value="closed" x-model="settingsData.results_gateways.second_round_all" class="text-rose-500">
-                                        مغلقة ومحجوبة
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- بطاقة متقدمة لنتائج الدبلوم والتخرج -->
-                        <div class="p-5 rounded-[16px] border space-y-3 border-primary/30" :class="darkMode ? 'bg-slate-900 border-primary/30' : 'bg-blue-50/50 border-blue-200'">
-                            <div class="flex items-center justify-between">
-                                <h5 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">نتائج الدور الأول لطلبة الدبلوم (تحكم يدوي + جدولة تلقائية)</h5>
-                                <span class="text-xs font-black px-2.5 py-0.5 rounded-full"
-                                      :class="settingsData.results_gateways.diploma_effective_open ? 'bg-emerald-500 text-white' : 'bg-rose-500/20 text-rose-400'"
-                                      x-text="settingsData.results_gateways.diploma_effective_open ? 'البوابة مفتوحة حالياً' : 'البوابة مغلقة'"></span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-4 text-xs font-bold pt-1">
-                                <label class="flex items-center gap-1.5 cursor-pointer">
-                                    <input type="radio" value="open" x-model="settingsData.results_gateways.diploma_manual" class="text-emerald-500">
-                                    فتح يدوي فوري
-                                </label>
-                                <label class="flex items-center gap-1.5 text-slate-500 cursor-pointer">
-                                    <input type="radio" value="closed" x-model="settingsData.results_gateways.diploma_manual" class="text-rose-500">
-                                    إغلاق يدوي
-                                </label>
-                                <label class="flex items-center gap-1.5 mr-4 cursor-pointer">
-                                    <input type="checkbox" x-model="settingsData.results_gateways.diploma_auto" class="rounded text-primary">
-                                    تفعيل الجدولة الآلية بالتاريخ والساعة
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="flex justify-end pt-2">
-                            <button @click="updateResultsGatewaysConfig()" class="px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-md hover:brightness-110 transition">
-                                حفظ ضبط بوابات النتائج
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- [الوحدة 7]: الهيكل التنظيمي والمسميات الوظيفية -->
-                    <div x-show="settingsTab === 'positions'" class="space-y-6">
-                        <div class="flex items-center justify-between">
-                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">قائمة المسميات الوظيفية والتكليفات الإدارية</h4>
-                            <button @click="openPositionModal = true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90 shadow-sm flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                                <span>+ إضافة مسمى وظيفي جديد</span>
-                            </button>
-                        </div>
-
-                        <div class="overflow-x-auto rounded-[16px] border" :class="darkMode ? 'border-slate-700' : 'border-[#e8ebf2]'">
-                            <table class="w-full text-right text-xs">
-                                <thead class="border-b" :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-400' : 'bg-slate-50 border-[#e8ebf2] text-slate-600'">
-                                    <tr>
-                                        <th class="py-2.5 px-3">الرمز الإداري (4 أرقام)</th>
-                                        <th class="py-2.5 px-3">الرتبة أو الصفة</th>
-                                        <th class="py-2.5 px-3">القسم أو المكتب</th>
-                                        <th class="py-2.5 px-3">الموظف المكلف</th>
-                                        <th class="py-2.5 px-3 text-center">إجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y" :class="darkMode ? 'divide-slate-700' : 'divide-[#e8ebf2]'">
-                                    <template x-for="p in (settingsData.positions || [])" :key="p.id">
-                                        <tr class="hover:bg-slate-500/5">
-                                            <td class="py-2.5 px-3 font-mono font-bold text-primary dark:text-sky-400" x-text="p.admin_code"></td>
-                                            <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100" x-text="p.title"></td>
-                                            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400" x-text="p.department"></td>
-                                            <td class="py-2.5 px-3">
-                                                <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="p.user_name || 'شاغر (غير مكلف)'"></span>
-                                            </td>
-                                            <td class="py-2.5 px-3 text-center">
-                                                <button @click="deletePosition(p.id)" class="text-rose-500 hover:text-rose-700 p-1" title="حذف">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
                         </div>
                     </div>
 
@@ -667,68 +402,6 @@
                             <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <button type="button" @click="openCalendarEventModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
                                 <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إضافة</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- 2. Modal إضافة موعد دراسة أو امتحان -->
-                <div x-show="openScheduleModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0"
-                     x-transition:enter-end="opacity-100"
-                     x-transition:leave="transition ease-in duration-150"
-                     x-transition:leave-start="opacity-100"
-                     x-transition:leave-end="opacity-0">
-                    <div class="w-full max-w-md rounded-[24px] border p-6 space-y-5 shadow-2xl"
-                         :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'"
-                         @click.outside="openScheduleModal = false">
-                        <div class="flex items-center justify-between pb-3 border-b" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                            <h3 class="font-black text-sm">إضافة موعد دراسة أو امتحان رسمي</h3>
-                            <button @click="openScheduleModal = false" class="text-slate-400 hover:text-rose-500">✕</button>
-                        </div>
-                        <form @submit.prevent="saveScheduleEvent()" class="space-y-3.5 text-xs">
-                            <div>
-                                <label class="block font-bold mb-1">الفعالية أو الامتحان *</label>
-                                <input type="text" x-model="newScheduleForm.title" required placeholder="مثال: امتحانات نهاية الفصل الأول..."
-                                       class="w-full p-2.5 rounded-xl border outline-none font-bold"
-                                       :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                            </div>
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block font-bold mb-1">الدور</label>
-                                    <select x-model="newScheduleForm.round_type" class="w-full p-2 rounded-xl border outline-none font-bold"
-                                            :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                        <option value="first">الدور الأول</option>
-                                        <option value="second">الدور الثاني</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block font-bold mb-1">النوع</label>
-                                    <select x-model="newScheduleForm.schedule_type" class="w-full p-2 rounded-xl border outline-none font-bold"
-                                            :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                        <option value="extended">فترة زمنية ممتدة</option>
-                                        <option value="single">يوم واحد</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block font-bold mb-1">تاريخ الانطلاق *</label>
-                                    <input type="date" x-model="newScheduleForm.start_date" required
-                                           class="w-full p-2 rounded-xl border outline-none font-mono font-bold"
-                                           :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                </div>
-                                <div x-show="newScheduleForm.schedule_type === 'extended'">
-                                    <label class="block font-bold mb-1">تاريخ الانتهاء</label>
-                                    <input type="date" x-model="newScheduleForm.end_date"
-                                           class="w-full p-2 rounded-xl border outline-none font-mono font-bold"
-                                           :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                </div>
-                            </div>
-                            <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                                <button type="button" @click="openScheduleModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إدراج</button>
                             </div>
                         </form>
                     </div>
@@ -848,60 +521,6 @@
                                     <span x-show="editYearSubmitting" class="animate-spin text-xs">🌀</span>
                                     <span>حفظ التعديلات</span>
                                 </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- 4. Modal إضافة مسمى وظيفي -->
-                <div x-show="openPositionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0"
-                     x-transition:enter-end="opacity-100"
-                     x-transition:leave="transition ease-in duration-150"
-                     x-transition:leave-start="opacity-100"
-                     x-transition:leave-end="opacity-0">
-                    <div class="w-full max-w-md rounded-[24px] border p-6 space-y-5 shadow-2xl"
-                         :class="darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'"
-                         @click.outside="openPositionModal = false">
-                        <div class="flex items-center justify-between pb-3 border-b" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                            <h3 class="font-black text-sm">إضافة مسمى وظيفي بالهيكل</h3>
-                            <button @click="openPositionModal = false" class="text-slate-400 hover:text-rose-500">✕</button>
-                        </div>
-                        <form @submit.prevent="saveNewPosition()" class="space-y-3.5 text-xs">
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block font-bold mb-1">الرمز الإداري (4 أرقام) *</label>
-                                    <input type="text" x-model="newPositionForm.admin_code" required placeholder="مثال: 1005"
-                                           class="w-full p-2 rounded-xl border outline-none font-mono font-bold"
-                                           :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                </div>
-                                <div>
-                                    <label class="block font-bold mb-1">الرتبة أو الصفة *</label>
-                                    <input type="text" x-model="newPositionForm.title" required placeholder="مثال: رئيس قسم الامتحانات..."
-                                           class="w-full p-2 rounded-xl border outline-none font-bold"
-                                           :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-bold mb-1">القسم أو المكتب *</label>
-                                <input type="text" x-model="newPositionForm.department" required placeholder="مثال: إدارة الكنترول والامتحانات..."
-                                       class="w-full p-2 rounded-xl border outline-none font-bold"
-                                       :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                            </div>
-                            <div>
-                                <label class="block font-bold mb-1">الموظف المكلف (اختياري)</label>
-                                <select x-model="newPositionForm.user_id" class="w-full p-2 rounded-xl border outline-none font-bold"
-                                        :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'">
-                                    <option value="">شاغر (بدون تكليف)</option>
-                                    <template x-for="u in (settingsData.users || [])" :key="u.id">
-                                        <option :value="u.id" x-text="u.name + ' (' + u.email + ')'"></option>
-                                    </template>
-                                </select>
-                            </div>
-                            <div class="flex justify-end gap-2 pt-3 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                                <button type="button" @click="openPositionModal = false" class="px-4 py-2 rounded-xl border">إلغاء</button>
-                                <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-primary text-white">إضافة</button>
                             </div>
                         </form>
                     </div>

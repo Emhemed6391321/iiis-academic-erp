@@ -280,7 +280,7 @@
                         </div>
 
                         <!-- Gateway 8: Settings & Control Deadlines -->
-                        <div @click="currentSection = 'settings'; settingsTab = 'admin_periods'; loadSettingsData();"
+                        <div @click="currentSection = 'settings'; settingsTab = 'calendar'; loadSettingsData();"
                              class="p-4 rounded-[20px] border cursor-pointer group transition-all duration-300 hover:scale-[1.02] relative overflow-hidden"
                              :class="darkMode ? 'bg-slate-900/80 hover:bg-slate-800/90 border-slate-800 hover:border-amber-500/50' : 'bg-white hover:bg-amber-50/50 border-slate-200 hover:border-amber-400'">
                             <div class="flex items-start justify-between mb-3">
@@ -290,13 +290,13 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
                                 </div>
-                                <span class="px-2 py-0.5 text-[0.625rem] font-bold rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/20">فترات الكنترول</span>
+                                <span class="px-2 py-0.5 text-[0.625rem] font-bold rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/20">التقويم</span>
                             </div>
                             <h3 class="text-sm font-black group-hover:text-amber-500 transition-colors" :class="darkMode ? 'text-white' : 'text-slate-900'">
-                                إعدادات التقويم وفترات الكنترول
+                                إعدادات التقويم
                             </h3>
                             <p class="text-[0.6875rem] font-medium mt-1" :class="darkMode ? 'text-slate-400' : 'text-slate-600'">
-                                ضبط مواعيد قفل الشيت، فترات الطعون، وبوابات إعلان نتائج النقل والدبلوم.
+                                العطل الرسمية وعدد أيام الدراسة في العام.
                             </p>
                         </div>
                     </div>

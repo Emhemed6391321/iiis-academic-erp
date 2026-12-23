@@ -791,38 +791,22 @@
                     }
                 },
 
-                // Central Settings & Academic Calendar State (7 Units)
+                // Central Settings & Academic Calendar State
                 settingsTab: 'years',
                 openCalendarEventModal: false,
-                openScheduleModal: false,
                 openCreateYearModal: false,
                 openEditYearModal: false,
-                openPositionModal: false,
                 settingsYears: JSON.parse(JSON.stringify(dashBoot.years)),
                 settingsData: {
                     academic_years: JSON.parse(JSON.stringify(dashBoot.years)),
                     active_year: dashBoot.activeYear,
                     kpis: { total_days: 0, weekend_days: 0, official_holidays: 0, net_study_days: 0, study_percentage: 0 },
-                    calendar_events: [],
-                    schedules: [],
-                    student_services: {},
-                    admin_periods: {},
-                    results_gateways: {
-                        transport_first_round: 'closed',
-                        second_round_all: 'closed',
-                        diploma_manual: 'closed',
-                        diploma_auto: false,
-                        diploma_effective_open: false
-                    },
-                    positions: [],
-                    users: []
+                    calendar_events: []
                 },
                 newEventForm: { title: '', event_date: '', end_date: '', event_type: 'عطلة رسمية', is_holiday: true, notes: '' },
-                newScheduleForm: { title: '', schedule_type: 'extended', round_type: 'first', start_date: '', end_date: '', target_sections: '', target_levels: '' },
                 newYearForm: { code: '', name: '', start_date: '', end_date: '', copy_courses: true },
                 editYearForm: { id: null, code: '', name: '', start_date: '', end_date: '', notes: '' },
                 editYearSubmitting: false,
-                newPositionForm: { admin_code: '', title: '', department: '', user_id: '' },
 
                 // ==========================================
                 // ACADEMIC STRUCTURE & STAGES & DEPARTMENTS STATE
@@ -7106,29 +7090,6 @@ async loadBranchOperations() {
                 // 1. CENTRAL SETTINGS, UNIFIED ACADEMIC CALENDAR & PROGRESSION ENGINE
                 // =========================================================================
                 operationalWindowsList: [],
-                openLockYearModal: false,
-                openBranchExceptionModal: false,
-                openDuplicateCoursesModal: false,
-                targetLockYear: null,
-                targetExceptionWindow: null,
-                lockReason: '',
-                branchExceptionForm: { window_id: null, branch_id: '', extended_until: '', reason: '' },
-
-                saveStudentServicesConfig() {
-                    return this.saveStudentServices();
-                },
-
-                saveAdminPeriodsConfig() {
-                    return this.saveAdminPeriods();
-                },
-
-                updateResultsGatewaysConfig() {
-                    return this.saveResultsGateways();
-                },
-
-                saveNewPosition() {
-                    return this.createPosition();
-                },
 
                 saveNewAcademicYear() {
                     return this.createAcademicYear();
@@ -7136,43 +7097,6 @@ async loadBranchOperations() {
 
                 saveCalendarEvent() {
                     return this.createCalendarEvent();
-                },
-
-                saveScheduleEvent() {
-                    return this.createCalendarSchedule();
-                },
-
-                deleteScheduleEvent(id) {
-                    return this.deleteCalendarSchedule(id);
-                },
-
-                openLockModal(year) {
-                    this.targetLockYear = year;
-                    this.lockReason = '';
-                    this.openLockYearModal = true;
-                },
-
-                async submitLockYear() {
-                    if (!this.lockReason || this.lockReason.length < 5) {
-                        this.showToast('يرجى إدخال سبب كافٍ لقفل العام الدراسي');
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/v1/settings/lock-year', {
-                            method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                year_id: this.targetLockYear.id,
-                                lock_reason: this.lockReason
-                            })
-                        });
-                        const resJson = await res.json();
-                        this.showToast(resJson.message || 'تم قفل العام الدراسي بنجاح');
-                        this.openLockYearModal = false;
-                        await this.loadSettingsData();
-                    } catch (e) {
-                        this.showToast('تعذر قفل العام الدراسي');
-                    }
                 },
 
                 async loadOperationalWindows() {
@@ -7201,37 +7125,6 @@ async loadBranchOperations() {
                         await this.loadOperationalWindows();
                     } catch (e) {
                         this.showToast('تعذر تغيير حالة النافذة التشغيلية');
-                    }
-                },
-
-                openExceptionModal(win) {
-                    this.targetExceptionWindow = win;
-                    this.branchExceptionForm = {
-                        window_id: win.id,
-                        branch_id: '',
-                        extended_until: '',
-                        reason: ''
-                    };
-                    this.openBranchExceptionModal = true;
-                },
-
-                async submitBranchException() {
-                    if (!this.branchExceptionForm.branch_id || !this.branchExceptionForm.extended_until || !this.branchExceptionForm.reason) {
-                        this.showToast('يرجى إكمال كافة حقول الاستثناء الزمني');
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/v1/settings/operational-windows/exception', {
-                            method: 'POST',
-                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify(this.branchExceptionForm)
-                        });
-                        const resJson = await res.json();
-                        this.showToast(resJson.message || 'تم منح الاستثناء بنجاح');
-                        this.openBranchExceptionModal = false;
-                        await this.loadOperationalWindows();
-                    } catch (e) {
-                        this.showToast('تعذر حفظ الاستثناء الزمني');
                     }
                 },
 
@@ -8122,24 +8015,14 @@ async loadBranchOperations() {
                         if (res.ok && d && !d.message) {
                             this.settingsData = {
                                 ...this.settingsData,
-                                ...d,
-                                results_gateways: {
-                                    ...(this.settingsData.results_gateways || {}),
-                                    ...(d.results_gateways || {}),
-                                    diploma_auto: ['1', 1, true].includes((d.results_gateways || {}).diploma_auto)
-                                }
+                                ...d
                             };
                             this.settingsYears = d.academic_years || [];
                             this.selectedAcademicYearId = (d.active_year ? d.active_year.id : null) || d.selected_year_id || targetYearId;
                             this.settingsKPIs = d.kpis || this.settingsKPIs;
                             this.currentYearData = d.active_year || d.current_year || this.currentYearData;
                             this.calendarEvents = d.calendar_events || d.events || [];
-                            this.calendarSchedules = d.schedules || [];
                             this.systemCentralSettings = d.central_settings || {};
-                            this.studentServicesList = d.student_services || {};
-                            this.adminPeriodsList = d.admin_periods || [];
-                            this.resultsGateways = d.results_gateways || [];
-                            this.orgPositions = d.positions || d.organizational_positions || [];
                         }
                     } catch (e) {
                         console.error('Error loading settings data:', e);
@@ -8583,53 +8466,6 @@ async loadBranchOperations() {
                         }
                     } catch (e) {
                         this.showToast('تعذر حذف الحدث');
-                    }
-                },
-
-                async createCalendarSchedule() {
-                    if (!this.newScheduleForm.title || !this.newScheduleForm.start_date) {
-                        this.showToast('يرجى إدخال مسمى الأسبوع وتاريخ البداية');
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/v1/settings/schedule-event', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                year_id: this.selectedAcademicYearId,
-                                ...this.newScheduleForm
-                            })
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تمت جدولة الأسبوع بنجاح');
-                        if (isOk) {
-                            this.newScheduleForm = { title: '', schedule_type: 'extended', round_type: 'first', start_date: '', end_date: '', target_sections: '', target_levels: '' };
-                            await this.loadSettingsData(this.selectedAcademicYearId);
-                        }
-                    } catch (e) {
-                        this.showToast('تعذر حفظ الجدولة');
-                    }
-                },
-
-                async deleteCalendarSchedule(id) {
-                    if (!confirm('هل أنت متأكد من حذف هذا الأسبوع من الخطة الزمنية؟')) return;
-                    try {
-                        const res = await fetch(`/api/v1/settings/schedule-event/${id}`, {
-                            method: 'DELETE',
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تم حذف الأسبوع');
-                        if (isOk) {
-                            await this.loadSettingsData(this.selectedAcademicYearId);
-                        }
-                    } catch (e) {
-                        this.showToast('تعذر الحذف');
                     }
                 },
 
@@ -9374,136 +9210,6 @@ async loadBranchOperations() {
                         this.showToast('تعذر حفظ الإعدادات');
                     } finally {
                         this.isSaving = false;
-                    }
-                },
-
-                async saveStudentServices() {
-                    this.isSaving = true;
-                    try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/settings/student-services', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': csrf
-                            },
-                            body: JSON.stringify({ services: this.studentServicesList })
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تم حفظ بوابات الخدمات الطلابية');
-                    } catch (e) {
-                        this.showToast('تعذر الحفظ');
-                    } finally {
-                        this.isSaving = false;
-                    }
-                },
-
-                async saveAdminPeriods() {
-                    this.isSaving = true;
-                    try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/settings/admin-periods', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': csrf
-                            },
-                            body: JSON.stringify({ periods: this.adminPeriodsList })
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تم تحديث فترات العمل الإدارية');
-                    } catch (e) {
-                        this.showToast('تعذر الحفظ');
-                    } finally {
-                        this.isSaving = false;
-                    }
-                },
-
-                async saveResultsGateways() {
-                    this.isSaving = true;
-                    try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/settings/results-gateways', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': csrf
-                            },
-                            body: JSON.stringify((() => {
-                                const g = this.settingsData.results_gateways || {};
-                                const body = {
-                                    transport_first_round: g.transport_first_round,
-                                    second_round_all: g.second_round_all,
-                                    diploma_manual: g.diploma_manual,
-                                    diploma_auto: !!g.diploma_auto
-                                };
-                                if (g.diploma_open_at) body.diploma_open_at = g.diploma_open_at;
-                                if (g.diploma_close_at) body.diploma_close_at = g.diploma_close_at;
-                                return body;
-                            })())
-                        });
-                        const resJson = await res.json();
-                        const isOk = res.ok && (resJson.status === 'success' || resJson.success);
-                        this.showToast(isOk ? (resJson.message || 'تم ضبط بوابات إعلان النتائج') : (resJson.message || 'تعذر الحفظ'));
-                    } catch (e) {
-                        this.showToast('تعذر الحفظ');
-                    } finally {
-                        this.isSaving = false;
-                    }
-                },
-
-                async createPosition() {
-                    if (!this.newPositionForm.title || !this.newPositionForm.admin_code) {
-                        this.showToast('يرجى إدخال مسمى المنصب والكود الإداري');
-                        return;
-                    }
-                    try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/settings/positions', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': csrf
-                            },
-                            body: JSON.stringify(this.newPositionForm)
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تمت إضافة المنصب بنجاح');
-                        if (isOk) {
-                            this.newPositionForm = { admin_code: '', title: '', department: '', user_name: '', notes: '' };
-                            await this.loadSettingsData(this.selectedAcademicYearId);
-                        }
-                    } catch (e) {
-                        this.showToast('تعذر إضافة المنصب');
-                    }
-                },
-
-                async deletePosition(id) {
-                    if (!confirm('هل أنت متأكد من حذف هذا المنصب الإداري؟')) return;
-                    try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch(`/api/v1/settings/positions/${id}`, {
-                            method: 'DELETE',
-                            headers: { 
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrf
-                            }
-                        });
-                        const resJson = await res.json();
-                        const isOk = resJson.status === 'success' || resJson.success;
-                        this.showToast(resJson.message || 'تم حذف المنصب');
-                        if (isOk) {
-                            await this.loadSettingsData(this.selectedAcademicYearId);
-                        }
-                    } catch (e) {
-                        this.showToast('تعذر الحذف');
                     }
                 },
 
