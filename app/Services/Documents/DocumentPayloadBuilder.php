@@ -80,7 +80,7 @@ class DocumentPayloadBuilder
                 'full_name' => (string) $student->full_name,
                 'mother_name' => (string) $student->mother_name,
                 'gender' => $gender,
-                'nationality' => (string) $student->nationality,
+                'nationality' => $this->nationality((string) $student->nationality, $gender),
                 'birth_date' => $student->birth_date ? $student->birth_date->format('Y-m-d') : '',
                 // a passport number stands in when there is no national id, so the field is never printed empty
                 'national_or_passport' => (string) ($student->national_id ?: $student->passport_number ?: ''),
@@ -180,6 +180,12 @@ class DocumentPayloadBuilder
         }
 
         return $out;
+    }
+
+    /** The nationality list holds masculine adjectives (ليبي); a female student's document prints ليبية. */
+    private function nationality(string $value, string $gender): string
+    {
+        return $gender === 'FEMALE' && str_ends_with($value, 'ي') ? $value . 'ة' : $value;
     }
 
     /** @return array<string, string> grammar forms of the student's gender (printed, never computed in the template) */

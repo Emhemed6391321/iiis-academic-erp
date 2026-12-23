@@ -53,6 +53,16 @@ class ActiveEnrollmentDocsTest extends ArchiveTestCase
         $this->assertSame(0, DB::table('issued_documents')->count());
     }
 
+    public function test_a_suspended_student_gets_neither_letter(): void
+    {
+        $e = $this->approvedEnrollment();
+        DB::table('students')->where('id', $e->student_id)->update(['academic_status' => 'SUSPENDED']);
+        foreach (['CONDUCT_CERTIFICATE', 'STUDENT_ID_LETTER'] as $code) {
+            $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $this->body($e, $code))->assertStatus(422)->assertJson(['gate' => 'NOT_ENROLLED']);
+        }
+        $this->assertSame(0, DB::table('issued_documents')->count());
+    }
+
     public function test_a_student_without_any_enrollment_is_refused(): void
     {
         $loose = $this->enrollStudent($this->branchA);

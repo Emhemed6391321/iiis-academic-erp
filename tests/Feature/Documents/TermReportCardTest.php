@@ -464,6 +464,7 @@ class TermReportCardTest extends MarksTestCase
         $this->termSheets($zaid, 'P1', 3);
         $this->termSheets($zaid, 'P2', 3, 0.5);
         $this->enrollmentFor($this->branchB, 'REGULAR', 3, ['first_name' => 'ياسر']);
+        $this->enrollmentFor($this->branchA, 'INTISAB', 3, ['first_name' => 'منتسب']);
         $url = fn (string $sheet, int $level = 3) => '/api/v1/documents/sheets/term-marks?' . http_build_query(['sheet' => $sheet, 'year' => $this->yearId, 'level' => $this->level($level)->id]);
         $manager = $this->branchUser('branch_manager');
 
@@ -471,6 +472,8 @@ class TermReportCardTest extends MarksTestCase
         $this->assertStringContainsString('كشف درجات الفترة الأولى والثانية', $html);
         $this->assertLessThan(strpos($html, 'زيد'), strpos($html, 'أحمد'), 'alphabetical order');
         $this->assertStringNotContainsString('ياسر', $html, 'own branch only');
+        $this->assertStringNotContainsString('منتسب', $html, 'no term mark, so no row with a zero');
+        $this->assertStringContainsString('طلبة الانتساب (1)', $html);
         $this->assertStringContainsString('ف1', $html);
         $this->assertStringContainsString('ف2', $html);
         $this->assertStringContainsString('">—</td>', $html, 'Ahmad has no approved row');

@@ -38,7 +38,7 @@ class FakeResultsReadModel implements ResultsReadModel
             throw ResultsException::notApproved();
         }
 
-        return $this->views[$enrollmentId . '|' . $round];
+        return $this->views[$enrollmentId . '|' . $round] ?? throw ResultsException::notApproved(); // approved round, no result of this student
     }
 
     public function slice(int $yearId, ?int $branchId, ?int $levelId, string $round): iterable

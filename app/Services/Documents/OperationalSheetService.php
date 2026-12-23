@@ -17,6 +17,7 @@ use App\Services\AdminSettingsService;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Documents\Exceptions\DocumentActionRefused;
+use App\Services\Marks\SeatNumberGenerator;
 use App\Services\Marks\SectionScope;
 use App\Services\Marks\SheetReviewPrintBuilder;
 
@@ -220,12 +221,17 @@ class OperationalSheetService
             }
             $student = $students[$enrollment->student_id] ?? null;
             $rows[] = [
-                'index' => count($rows) + 1, 'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
+                'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
                 'seat_number' => $enrollment->seat_number,
                 'mark' => SheetReviewPrintBuilder::markText($m),
                 'note' => SheetReviewPrintBuilder::NOTES[$m->entry_status] ?? '',
             ];
         }
+        usort($rows, fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name'])); // the order of the entry screen
+        foreach ($rows as $i => &$row) {
+            $row = ['index' => $i + 1] + $row;
+        }
+        unset($row);
 
         $branch = Branch::withoutGlobalScopes()->find($sheet->branch_id);
         $payload = [
@@ -281,7 +287,7 @@ class OperationalSheetService
                 $rows[] = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'enrollment_type' => \App\Services\Results\ResultLabels::enrollmentType($e->enrollment_type)];
             }
         }
-        usort($rows, fn ($a, $b) => strcmp((string) $a['name'], (string) $b['name']));
+        usort($rows, fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name']));
         foreach ($rows as $i => &$row) {
             $row = ['index' => $i + 1] + $row;
         }
@@ -346,9 +352,14 @@ class OperationalSheetService
 
         $subjects = []; // subject name => term => max, in rule order
         $rows = [];
+        $intisab = 0; // they sit the year-end exam only: no term mark, so they are counted under the table and not listed with a zero
         foreach ($enrollments as $e) {
             $student = $students[$e->student_id] ?? null;
             if ($student === null) {
+                continue;
+            }
+            if ($e->enrollment_type === 'INTISAB') {
+                $intisab++;
                 continue;
             }
             $row = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'cells' => [], 'mark' => 0.0, 'max' => 0.0];
@@ -366,7 +377,7 @@ class OperationalSheetService
             }
             $rows[] = $row;
         }
-        usort($rows, fn ($a, $b) => \App\Services\Marks\SeatNumberGenerator::compareNames($a['name'], $b['name']));
+        usort($rows, fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name']));
         $fmt = fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
         $labels = ['S1' => 'الفصل', 'P1' => 'ف1', 'P2' => 'ف2'];
         $split = count($terms) > 1;
@@ -399,7 +410,7 @@ class OperationalSheetService
             'header' => $this->header($type, $branch?->name),
             'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
             'heads' => $heads, 'sub_heads' => $subHeads, 'head_rows' => $split ? 2 : 1, 'columns' => 5 + count($subHeads ?: $heads),
-            'rows' => $rows, 'total' => count($rows),
+            'rows' => $rows, 'total' => count($rows), 'intisab' => $intisab,
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
             'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
         ];
@@ -502,7 +513,7 @@ class OperationalSheetService
         // roll call goes by seat number; the teacher's sheet by name
         usort($rows, $kind === 'roll_call'
             ? fn ($a, $b) => [(string) $a['seat_number'], (string) $a['name']] <=> [(string) $b['seat_number'], (string) $b['name']]
-            : fn ($a, $b) => strcmp((string) $a['name'], (string) $b['name']));
+            : fn ($a, $b) => SeatNumberGenerator::compareNames($a['name'], $b['name']));
         foreach ($rows as $i => &$row) {
             $row = ['index' => $i + 1] + $row;
         }

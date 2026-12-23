@@ -92,12 +92,14 @@ class OperationalSheetsTest extends MarksTestCase
     {
         $this->ready();
         $this->named($this->branchA, 'خالد');
+        $this->named($this->branchA, 'أحمد');
         $manager = $this->branchUser('branch_manager');
         $sheet = $this->sheetFor($manager, $this->sheetPayload('S1_EXAM'));
 
         $html = $this->actingAs($manager)->get('/api/v1/documents/sheets/mark-sheet/' . $sheet->id)->assertOk()->getContent();
         $this->assertStringContainsString('كشف رصد الدرجات', $html);
         $this->assertStringContainsString('خالد', $html);
+        $this->assertLessThan(strpos($html, 'خالد'), strpos($html, 'أحمد'), 'alphabetical order');
         $this->assertStringNotContainsString('النتيجة العامة', $html);
         $this->assertStringNotContainsString('data-qr', $html);
         $this->assertSame(1, $this->printAudit());

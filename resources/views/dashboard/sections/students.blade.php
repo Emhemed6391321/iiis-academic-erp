@@ -2508,8 +2508,8 @@
                             <div class="space-y-1 max-h-24 overflow-y-auto text-[10px]">
                                 <template x-for="doc in confidentialReportModal.report?.documents_archive" :key="doc.id">
                                     <div class="flex items-center justify-between p-1 rounded bg-white border border-slate-200">
-                                        <span class="font-bold text-slate-800" x-text="'📄 ' + doc.type"></span>
-                                        <span class="text-[9px] text-emerald-700 font-mono">✔️ معتمد وموثق</span>
+                                        <span class="font-bold text-slate-800" x-text="docTypeLabel(doc.type)"></span>
+                                        <span class="text-[9px] text-slate-500 num" x-text="'تاريخ الرفع: ' + (doc.uploaded_at || '—')"></span>
                                     </div>
                                 </template>
                             </div>
@@ -2914,7 +2914,7 @@
                                     <img :src="studentCardModal.card.signature_url" class="h-7 object-contain mt-0.5 mx-auto">
                                 </template>
                                 <template x-if="!studentCardModal.card.signature_url">
-                                    <span class="text-[9px] font-mono italic text-slate-400 block mt-1">توقيع إلكتروني مسجل</span>
+                                    <span class="text-[9px] text-slate-400 block mt-1">........................</span>
                                 </template>
                             </div>
 

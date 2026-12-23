@@ -762,7 +762,7 @@
                                                 <td class="p-2 border-l border-slate-800 font-mono font-bold" x-text="row.academic_number"></td>
                                                 <td class="p-2 border-l border-slate-800 font-bold" x-text="row.full_name"></td>
                                                 <td class="p-2 border-l border-slate-800" x-text="(row.branch_name || '—') + ' / ' + (row.stage_name || '—')"></td>
-                                                <td class="p-2 border-l border-slate-800 text-center font-bold" x-text="row.status === 'PRESENT' ? 'حاضر' : (row.status === 'ABSENT' || row.status === 'ABSENT_UNEXCUSED' ? 'غائب' : (row.status === 'LATE' ? 'متأخر' : (row.status === 'EXCUSED' || row.status === 'ABSENT_EXCUSED' ? 'غياب بعذر' : row.status_label || 'حاضر')))"></td>
+                                                <td class="p-2 border-l border-slate-800 text-center font-bold" x-text="row.status === 'PRESENT' ? 'حاضر' : (row.status === 'ABSENT' || row.status === 'ABSENT_UNEXCUSED' ? 'غائب' : (row.status === 'LATE' ? 'متأخر' : (row.status === 'EXCUSED' || row.status === 'ABSENT_EXCUSED' ? 'غياب بعذر' : (row.status === 'NOT_SET' ? 'لم يُرصد' : (row.status_label || '—')))))"></td>
                                                 <td class="p-2 border-l border-slate-800 text-center font-mono" x-text="row.late_minutes ? row.late_minutes + ' د' : '—'"></td>
                                                 <td class="p-2 border-l border-slate-800 text-[11px]" x-text="row.absence_reason || row.departure_reason || '—'"></td>
                                             </tr>

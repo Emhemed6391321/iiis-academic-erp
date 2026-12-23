@@ -2385,6 +2385,11 @@
                                 printedBy: data.printed_by || '',
                                 printedAt: data.printed_at || ''
                             });
+                            // a branch user has no branch filter: the rows say which branch it is
+                            const names = [...new Set(this.officialRegistryPrintModal.rows.map(r => r.branch))];
+                            if (names.length === 1 && names[0] && !data.truncated) {
+                                this.officialRegistryPrintModal.branchName = names[0];
+                            }
                         } else {
                             this.showToast(data.message || 'تعذر تجهيز السجل الرسمي للطباعة');
                         }
@@ -3257,7 +3262,7 @@
                     // الشهادتان تُطبعان على ورقة A4 كاملة: الإطار على حدود الورقة (هامش 5مم يتحمله كل طابعة)
                     // والتوقيعات والتذييل في أسفل الصفحة.
                     const isFullPageCert = elementId === 'printableEnrollmentCertificate' || elementId === 'printableGoodConductCertificate';
-                    let pageSizeCss = isCard ? 'size: A6 portrait; margin: 4mm;' : 'size: A4 portrait; margin: 8mm;';
+                    let pageSizeCss = isCard ? 'size: 105mm 148mm; margin: 4mm;' : 'size: A4 portrait; margin: 8mm;';
                     let pagePadding = isCard ? 'padding: 2mm;' : 'padding: 8mm;';
                     let fullPageCss = '';
                     if (isFullPageCert) {
@@ -3289,11 +3294,11 @@
                         <head>
                             <meta charset="UTF-8">
                             <title>${docTitle || 'طباعة وثيقة رسمية'}</title>
-                            <script src="https://cdn.tailwindcss.com"><\/script>
-                            <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+                            <script src="${location.origin}/js/tailwind.min.js"><\/script>
+                            <link href="${location.origin}/css/fonts.css" rel="stylesheet">
                             <style>
                                 body { 
-                                    font-family: 'Cairo', 'IBM Plex Sans Arabic', sans-serif; 
+                                    font-family: 'IBM Plex Sans Arabic', sans-serif; 
                                     -webkit-print-color-adjust: exact !important; 
                                     print-color-adjust: exact !important;
                                     margin: 0;
@@ -3306,6 +3311,9 @@
                                 ${fullPageCss}
                                 table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
                                 tr { page-break-inside: avoid; page-break-after: auto; }
+                                /* a list that scrolls on the screen prints whole, and a box is not cut between two pages */
+                                .overflow-y-auto { max-height: none !important; overflow: visible !important; }
+                                .rounded-xl { page-break-inside: avoid; }
                                 .print-card-front, .print-card-back {
                                     background-color: #ffffff !important;
                                     color: #0f172a !important;
@@ -3322,14 +3330,20 @@
                     `);
                     frameDoc.close();
 
-                    setTimeout(() => {
+                    // print once the styles have arrived (a slow line used to print the page unformatted), or after 8 seconds at most
+                    let printed = false;
+                    const printFrame = () => {
+                        if (printed) return;
+                        printed = true;
                         try {
                             iframe.contentWindow.focus();
                             iframe.contentWindow.print();
                         } catch (err) {
                             console.error('Print iframe trigger error:', err);
                         }
-                    }, 450);
+                    };
+                    iframe.contentWindow.addEventListener('load', () => setTimeout(printFrame, 450));
+                    setTimeout(printFrame, 8000);
                 },
 
                 openArchiveStudentModal(st) {

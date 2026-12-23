@@ -2,7 +2,7 @@
 @section('context')
 <table class="ctx">
     <tr>
-        <td>المرحلة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
+        <td>السنة الدراسية: <strong>{{ $p['context']['level'] }}</strong></td>
         <td>العام الدراسي: <strong>{{ $p['context']['year'] }}</strong></td>
         <td>{{ $p['context']['branch'] ? 'الفرع: ' . $p['context']['branch'] : $p['context']['scope'] }}</td>
     </tr>

@@ -2,7 +2,7 @@
 @extends('documents._layout')
 @section('body')
 <p class="prose">
-    {{ $p['header']['institute'] }} تشهد بأن {{ $p['doc']['gender_forms']['student'] }} <strong>{{ $p['student']['full_name'] }}</strong>
+    {{ $p['header']['institute'] }} يشهد بأن {{ $p['doc']['gender_forms']['student'] }} <strong>{{ $p['student']['full_name'] }}</strong>
     {{ $p['doc']['gender_forms']['son_of'] }} <strong>{{ $p['student']['mother_name'] }}</strong>،
     رقم القيد <span class="num">{{ $p['student']['academic_number'] }}</span>،
     {{ $p['doc']['gender_forms']['enrolled'] }} بالمعهد في {{ $p['enrollment']['level'] }} للعام الدراسي

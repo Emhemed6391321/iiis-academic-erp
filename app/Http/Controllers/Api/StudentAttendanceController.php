@@ -1453,6 +1453,7 @@ class StudentAttendanceController extends Controller
                 'notes' => $validated['notes'] ?? '',
                 'barcode' => $slipNumber,
                 'institute_name' => 'المعهد التخصصي للدراسات الإسلامية',
+                'supervising_body' => \App\Services\AdminSettingsService::getInstituteProfile()['supervising_body'],
                 'management_title' => 'إدارة شؤون الطلاب والانضباط الأكاديمي',
             ]
         ]);

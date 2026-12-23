@@ -25,6 +25,21 @@ class IssuanceGateTest extends PassFormTestCase
         $this->assertNothingConsumed();
     }
 
+    /** An approved second round holds no result of a student who passed the first: refused before a serial, also by the preflight. */
+    public function test_a_round_without_a_result_of_the_student_is_refused_without_a_serial(): void
+    {
+        $this->openModule();
+        $this->fillSignatories(['transfer_transcript']);
+        $e = $this->approvedEnrollment();
+        $this->results->approved[] = $e->id . '|SECOND';
+        $body = $this->body($e, 'TRANSFER_TRANSCRIPT', ['round' => 'SECOND']);
+        $r = $this->actingAs($this->issuer())->postJson('/api/v1/documents/issue', $body);
+        $r->assertStatus(422)->assertJson(['gate' => 'NO_RESULT_IN_ROUND']);
+        $this->assertStringContainsString('الدور الثاني', $r->json('message'));
+        $this->postJson('/api/v1/documents/preflight', $body)->assertJson(['data' => ['allowed' => false]]);
+        $this->assertNothingConsumed();
+    }
+
     public function test_the_result_gate_is_the_only_approval_check_and_is_asked_first(): void
     {
         $this->openModule();
