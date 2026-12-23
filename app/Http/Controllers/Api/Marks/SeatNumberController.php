@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Marks;
 
+use App\Http\Controllers\Api\Marks\Concerns\ResolvesBranch;
 use App\Http\Controllers\Controller;
-use App\Models\Branch;
 use App\Models\Marks\SeatNumber;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
@@ -20,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SeatNumberController extends Controller
 {
+    use ResolvesBranch;
+
     public function __construct(private readonly SeatNumberGenerator $generator) {}
 
     public function generate(Request $request): JsonResponse
@@ -147,24 +149,6 @@ class SeatNumberController extends Controller
     private function assertHq(Request $request): void
     {
         abort_unless($request->user()->hasGlobalAccessScope(), 403, 'هذه العملية للإدارة العامة فقط.');
-    }
-
-    /** A branch user always works in their own branch (naming another one is a 404); HQ must name the branch. */
-    private function resolveBranch(Request $request, mixed $requested): int
-    {
-        $user = $request->user();
-        if (! $user->hasGlobalAccessScope()) {
-            if ($requested !== null && (int) $requested !== (int) $user->branch_id) {
-                abort(404);
-            }
-
-            return (int) $user->branch_id;
-        }
-        if ($requested === null || ! Branch::withoutGlobalScopes()->whereKey((int) $requested)->exists()) {
-            throw ValidationException::withMessages(['branch_id' => 'حدّد الفرع.']);
-        }
-
-        return (int) $requested;
     }
 
     private function messages(): array

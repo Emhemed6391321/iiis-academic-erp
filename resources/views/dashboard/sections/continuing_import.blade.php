@@ -91,7 +91,7 @@
 <div x-show="currentSection === 'continuing_import'" x-cloak data-continuing-import class="space-y-6" x-data="continuingImport()">
     <div class="p-6 md:p-8 rounded-[20px] border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.05)]'">
         <div class="pb-5 border-b" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
-            <span class="px-2.5 py-0.5 rounded-[6px] text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">مؤقت - للمدير العام</span>
+            <span class="px-2.5 py-0.5 rounded-[6px] text-[0.625rem] font-black bg-amber-100 text-amber-800 border border-amber-200">مؤقت - للمدير العام</span>
             <h3 class="text-xl md:text-2xl font-black tracking-tight mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">إضافة طلاب السنتين الثانية والثالثة ومعيدي الأولى</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 leading-relaxed">أضف طلاب السنتين الثانية والثالثة ومعيدي السنة الأولى من ملف واحد، بشروط التسجيل نفسها. يأخذ كل طالب رقم قيد ويُقيَّد في العام الدراسي الحالي، فيظهر في كشوف رصد الدرجات. اكتب «معيد» في عمود «حالة القيد» للطالب المعيد. المستجدون في السنة الأولى والطلاب غير الليبيين يُسجَّلون من استمارة التسجيل.</p>
         </div>
@@ -102,9 +102,9 @@
         {{-- 1. القالب --}}
         <div class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'border-slate-800 bg-slate-950/40' : 'border-[#e8ebf2] bg-slate-50'">
             <h4 class="font-black text-sm">1. نزّل القالب وعبّئه</h4>
-            <p class="text-[11px] text-slate-500 leading-relaxed">في القالب ورقة «الطلاب» بأسماء الأعمدة كما في النظام، وورقة «التعليمات»، وورقة «القوائم» فيها أسماء الفروع والشعب والسنوات كما تُكتب. ملف المثال فيه طالبان معبآن للاسترشاد؛ احذفهما قبل إدخال الطلاب.</p>
+            <p class="text-[0.6875rem] text-slate-500 leading-relaxed">في القالب ورقة «الطلاب» بأسماء الأعمدة كما في النظام، وورقة «التعليمات»، وورقة «القوائم» فيها أسماء الفروع والشعب والسنوات كما تُكتب. ملف المثال فيه طالبان معبآن للاسترشاد؛ احذفهما قبل إدخال الطلاب.</p>
             <div class="flex flex-wrap gap-2">
-                <a :href="templateUrl('xlsx', false)" data-ci-template class="px-4 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold">القالب (Excel)</a>
+                <a :href="templateUrl('xlsx', false)" data-ci-template class="px-4 py-2 rounded-xl bg-primary-dark text-white text-xs font-bold">القالب (Excel)</a>
                 <a :href="templateUrl('xlsx', true)" data-ci-example class="px-4 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700' : 'border-slate-300 bg-white'">مثال فيه طالبان (Excel)</a>
                 <a :href="templateUrl('csv', false)" class="px-4 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700' : 'border-slate-300 bg-white'">القالب (CSV)</a>
                 <a :href="templateUrl('csv', true)" class="px-4 py-2 rounded-xl border text-xs font-bold" :class="darkMode ? 'border-slate-700' : 'border-slate-300 bg-white'">المثال (CSV)</a>
@@ -116,10 +116,10 @@
             <h4 class="font-black text-sm">2. ارفع الملف وافحصه</h4>
             <div class="flex flex-wrap gap-3 items-center">
                 <input type="file" x-ref="fileInput" @change="pick($event)" accept=".xlsx,.csv,.xls" data-ci-file class="block text-xs">
-                <button type="button" @click="runCheck()" :disabled="busy || !file" data-ci-check class="px-5 py-2 rounded-xl bg-[#14268d] text-white text-xs font-bold disabled:opacity-50">فحص الملف</button>
+                <button type="button" @click="runCheck()" :disabled="busy || !file" data-ci-check class="px-5 py-2 rounded-xl bg-primary-dark text-white text-xs font-bold disabled:opacity-50">فحص الملف</button>
                 <span x-show="busy" x-cloak class="text-xs font-bold text-slate-500">جارٍ العمل، لا تغلق الصفحة...</span>
             </div>
-            <p class="text-[11px] text-slate-500">الفحص لا يحفظ شيئاً. صحّح الأخطاء في الملف نفسه ثم اختره وافحصه مرة أخرى.</p>
+            <p class="text-[0.6875rem] text-slate-500">الفحص لا يحفظ شيئاً. صحّح الأخطاء في الملف نفسه ثم اختره وافحصه مرة أخرى.</p>
         </div>
 
         {{-- نتيجة الفحص --}}
@@ -131,10 +131,10 @@
             </div>
 
             <div class="flex flex-wrap gap-2 items-center">
-                <button type="button" @click="filter = 'all'" class="px-3 py-1 rounded-lg border text-[11px] font-bold" :class="filter === 'all' ? 'bg-[#14268d] text-white border-[#14268d]' : ''">الكل</button>
-                <button type="button" @click="filter = 'bad'" class="px-3 py-1 rounded-lg border text-[11px] font-bold" :class="filter === 'bad' ? 'bg-rose-600 text-white border-rose-600' : ''">فيها أخطاء</button>
-                <button type="button" @click="filter = 'ok'" class="px-3 py-1 rounded-lg border text-[11px] font-bold" :class="filter === 'ok' ? 'bg-emerald-600 text-white border-emerald-600' : ''">سليمة</button>
-                <button type="button" x-show="check && check.invalid > 0" @click="exportRejected()" class="px-3 py-1 rounded-lg border text-[11px] font-bold">تنزيل الأخطاء</button>
+                <button type="button" @click="filter = 'all'" class="px-3 py-1 rounded-lg border text-[0.6875rem] font-bold" :class="filter === 'all' ? 'bg-primary-dark text-white border-primary-dark' : ''">الكل</button>
+                <button type="button" @click="filter = 'bad'" class="px-3 py-1 rounded-lg border text-[0.6875rem] font-bold" :class="filter === 'bad' ? 'bg-rose-600 text-white border-rose-600' : ''">فيها أخطاء</button>
+                <button type="button" @click="filter = 'ok'" class="px-3 py-1 rounded-lg border text-[0.6875rem] font-bold" :class="filter === 'ok' ? 'bg-emerald-600 text-white border-emerald-600' : ''">سليمة</button>
+                <button type="button" x-show="check && check.invalid > 0" @click="exportRejected()" class="px-3 py-1 rounded-lg border text-[0.6875rem] font-bold">تنزيل الأخطاء</button>
             </div>
 
             <div class="overflow-x-auto rounded-2xl border max-h-[480px] overflow-y-auto" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
@@ -152,7 +152,7 @@
                                 <td class="px-3 py-2" x-text="r.study_year || '—'"></td>
                                 <td class="px-3 py-2" x-text="r.study_type || '—'"></td>
                                 <td class="px-3 py-2">
-                                    <span x-show="r.ok" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">سليم</span>
+                                    <span x-show="r.ok" class="px-2 py-0.5 rounded-full text-[0.625rem] font-black bg-emerald-100 text-emerald-800">سليم</span>
                                     <ul x-show="!r.ok" class="space-y-0.5 text-rose-700 font-bold list-disc pr-4">
                                         <template x-for="(e, i) in r.errors" :key="i"><li x-text="e"></li></template>
                                     </ul>
@@ -195,7 +195,7 @@
                         <template x-for="r in (result ? result.imported : [])" :key="r.student_id">
                             <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
                                 <td class="px-3 py-2 font-mono" x-text="r.line"></td>
-                                <td class="px-3 py-2 font-mono font-black text-[#14268d]" x-text="r.academic_number"></td>
+                                <td class="px-3 py-2 font-mono font-black text-primary-dark" x-text="r.academic_number"></td>
                                 <td class="px-3 py-2 font-bold" x-text="r.name"></td>
                                 <td class="px-3 py-2 font-mono" x-text="r.national_id"></td>
                                 <td class="px-3 py-2" x-text="r.branch"></td>
@@ -208,7 +208,7 @@
             <div x-show="result && result.rejected.length" class="space-y-2">
                 <div class="flex items-center gap-2">
                     <h5 class="font-black text-xs">لم يُضافوا</h5>
-                    <button type="button" @click="exportRejected()" class="px-3 py-1 rounded-lg border text-[11px] font-bold">تنزيل الأخطاء</button>
+                    <button type="button" @click="exportRejected()" class="px-3 py-1 rounded-lg border text-[0.6875rem] font-bold">تنزيل الأخطاء</button>
                 </div>
                 <ul class="text-xs space-y-1">
                     <template x-for="r in (result ? result.rejected : [])" :key="r.line">

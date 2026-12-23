@@ -23,7 +23,7 @@
     .page-guide summary { cursor: pointer; font-weight: 500; color: #4b5565; list-style: none; display: flex; align-items: center; gap: 8px; }
     .page-guide summary::-webkit-details-marker { display: none; }
     .page-guide summary::before { content: '؟'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #9aa5b5; color: #4b5565; font-size: 12px; }
-    .page-guide summary::after { content: 'إخفاء'; margin-inline-start: auto; font-size: 13px; font-weight: 400; color: #14268d; }
+    .page-guide summary::after { content: 'إخفاء'; margin-inline-start: auto; font-size: 13px; font-weight: 400; color: var(--primary-dark); }
     .page-guide:not([open]) summary::after { content: 'عرض'; }
     .page-guide ol { margin: 8px 0 4px; padding-inline-start: 24px; line-height: 1.8; }
     .page-guide-tips { margin: 4px 0; padding-inline-start: 20px; color: #4b5565; font-size: 13px; line-height: 1.8; }

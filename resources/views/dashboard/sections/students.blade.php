@@ -7,9 +7,9 @@
                     <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div>
                             <div class="flex items-center gap-2.5">
-                                <span class="w-3 h-7 rounded-full bg-gradient-to-b from-[#2b78a5] to-[#14268d]"></span>
+                                <span class="w-3 h-7 rounded-full bg-gradient-to-b from-primary to-primary-dark"></span>
                                 <h3 class="font-black text-lg text-slate-900 dark:text-white">سجل الطلاب</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-500/15 text-[#2b78a5] dark:text-blue-400"
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-500/15 text-primary dark:text-blue-400"
                                       x-text="'إجمالي ' + (studentRegistry.pagination.total || 0) + ' طالب'"></span>
                             </div>
                             <p class="text-xs text-slate-400 mt-1">سجل مركزي رسمي قابل للبحث المتعدد، التصفية المجمعة، الفرز، تخصيص الأعمدة، والطباعة الرسمية</p>
@@ -21,13 +21,13 @@
                             <button @click="registryColumnModal.open = true"
                                     class="px-3.5 py-2 rounded-[12px] text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700 hover:bg-slate-100'">
-                                <svg class="w-4 h-4 text-[#2b78a5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                                 <span>تخصيص الأعمدة ⚙️</span>
                             </button>
 
                             <!-- الطباعة الرسمية للسجل -->
                             <button @click="openOfficialRegistryPrint()"
-                                    class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                    class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                 <span>الطباعة الرسمية للسجل 🖨️</span>
                             </button>
@@ -41,7 +41,7 @@
 
                             <!-- إضافة طالب جديد -->
                             <button @click="openCreateStudentModal()"
-                                    class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                    class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                 <span>إضافة طالب جديد</span>
                             </button>
@@ -65,7 +65,7 @@
                         <button @click="applyRegistryPreset('all')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'all'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             📋 سجل البيانات الرسمية العام
                         </button>
@@ -73,7 +73,7 @@
                         <button @click="applyRegistryPreset('by_branch')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_branch'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             🏛️ سجل الطلاب حسب الفرع
                         </button>
@@ -81,7 +81,7 @@
                         <button @click="applyRegistryPreset('by_stage')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_stage'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             🎓 سجل الطلاب حسب المرحلة
                         </button>
@@ -89,7 +89,7 @@
                         <button @click="applyRegistryPreset('by_study_type')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_study_type'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             📑 سجل الطلاب حسب صفة القيد
                         </button>
@@ -97,7 +97,7 @@
                         <button @click="applyRegistryPreset('by_academic_year')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_academic_year'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             📅 سجل الطلاب حسب العام الدراسي
                         </button>
@@ -105,7 +105,7 @@
                         <button @click="applyRegistryPreset('by_department')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_department'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             📚 سجل الطلاب حسب الشعبة
                         </button>
@@ -113,7 +113,7 @@
                         <button @click="applyRegistryPreset('by_gender')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'by_gender'
-                                    ? 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')">
                             🚻 سجل الطلاب حسب الجنس
                         </button>
@@ -121,7 +121,7 @@
                         <button @click="applyRegistryPreset('archived')"
                                 class="px-3 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition-all"
                                 :class="studentRegistry.activePreset === 'archived'
-                                    ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-sm'
+                                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-sm'
                                     : (darkMode ? 'bg-slate-800 text-amber-400 hover:bg-slate-700' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100')">
                             📦 الأرشيف الأكاديمي (المؤرشفون)
                         </button>
@@ -132,13 +132,13 @@
                         
                         <!-- 1. البحث النصي -->
                         <div class="lg:col-span-1">
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">بحث متعدد المعايير</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">بحث متعدد المعايير</label>
                             <div class="relative">
                                 <input type="text" 
                                        x-model="studentRegistry.filters.search"
                                        @input.debounce.350ms="loadRegistry(1)"
                                        placeholder="الاسم، رقم القيد..." 
-                                       class="w-full text-xs px-3 py-2 pr-8 rounded-[10px] border outline-none transition-all focus:border-[#2b78a5] focus:ring-1 focus:ring-[#2b78a5]"
+                                       class="w-full text-xs px-3 py-2 pr-8 rounded-[10px] border outline-none transition-all focus:border-primary focus:ring-1 focus:ring-primary"
                                        :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-200 placeholder-slate-500' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800 placeholder-slate-400'">
                                 <svg class="w-3.5 h-3.5 absolute right-2.5 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </div>
@@ -146,10 +146,10 @@
 
                         <!-- 2. الفرع -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">الفرع التعليمي</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">الفرع التعليمي</label>
                             <select x-model="studentRegistry.filters.branch_id"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">كافة الفروع</option>
                                 <template x-for="b in studentRegistry.meta.branches" :key="b.id">
@@ -160,10 +160,10 @@
 
                         <!-- 3. المرحلة الدراسية -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">المرحلة الدراسية</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">المرحلة الدراسية</label>
                             <select x-model="studentRegistry.filters.study_year_id"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">كافة المراحل</option>
                                 <template x-for="sy in studentRegistry.meta.study_years" :key="sy.id">
@@ -174,10 +174,10 @@
 
                         <!-- 4. الشعبة / القسم -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">الشعبة / التخصص</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">الشعبة / التخصص</label>
                             <select x-model="studentRegistry.filters.department_id"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">كافة الشُعب</option>
                                 <template x-for="d in studentRegistry.meta.departments" :key="d.id">
@@ -188,10 +188,10 @@
 
                         <!-- 5. صفة القيد -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">صفة القيد</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">صفة القيد</label>
                             <select x-model="studentRegistry.filters.study_type"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">الكل (نظامي/انتساب)</option>
                                 <option value="REGULAR">نظامي</option>
@@ -201,10 +201,10 @@
 
                         <!-- 5b. الجنس (بلاغ #32) -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">الجنس</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">الجنس</label>
                             <select x-model="studentRegistry.filters.gender" data-registry-gender-filter
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">الكل (ذكور/إناث)</option>
                                 <option value="MALE">ذكور</option>
@@ -214,10 +214,10 @@
 
                         <!-- 6. حالة القيد -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">حالة القيد</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">حالة القيد</label>
                             <select x-model="studentRegistry.filters.academic_status"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">كافة الحالات</option>
                                 <option value="ENROLLED_ACTIVE">مقيد نشط</option>
@@ -233,10 +233,10 @@
 
                         <!-- 7. العام الدراسي -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">العام الدراسي</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">العام الدراسي</label>
                             <select x-model="studentRegistry.filters.academic_year_id"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="all">كافة الأعوام</option>
                                 <template x-for="ay in studentRegistry.meta.academic_years" :key="ay.id">
@@ -247,10 +247,10 @@
 
                         <!-- 8. حالة الأرشفة -->
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">الأرشفة الأكاديمية</label>
+                            <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">الأرشفة الأكاديمية</label>
                             <select x-model="studentRegistry.filters.is_archived"
                                     @change="loadRegistry(1)"
-                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-[#2b78a5]"
+                                    class="w-full text-xs px-2.5 py-2 rounded-[10px] border outline-none font-semibold transition-all focus:border-primary"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-700'">
                                 <option value="0">النشطون (غير مؤرشف)</option>
                                 <option value="1">📦 الأرشيف فقط</option>
@@ -263,7 +263,7 @@
                     <!-- شريط الإحصائيات السريعة والملخص التجميعي للسجل -->
                     <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2.5 py-1 rounded-[8px] font-bold bg-blue-500/10 text-[#2b78a5] dark:text-blue-400 border border-blue-500/20"
+                            <span class="px-2.5 py-1 rounded-[8px] font-bold bg-blue-500/10 text-primary dark:text-blue-400 border border-blue-500/20"
                                   x-text="'الإجمالي: ' + (studentRegistry.stats.total || 0)"></span>
                             <span class="px-2.5 py-1 rounded-[8px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
                                   x-text="'الذكور: ' + (studentRegistry.stats.male || 0)"></span>
@@ -281,12 +281,12 @@
 
                         <div class="flex items-center gap-3">
                             <button @click="resetRegistryFilters()"
-                                    class="text-[11px] font-bold text-rose-500 hover:text-rose-600 dark:text-rose-400 flex items-center gap-1 cursor-pointer">
+                                    class="text-[0.6875rem] font-bold text-rose-500 hover:text-rose-600 dark:text-rose-400 flex items-center gap-1 cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 <span>إعادة ضبط الفلاتر</span>
                             </button>
                             
-                            <div class="flex items-center gap-1.5 text-slate-500 text-[11px]">
+                            <div class="flex items-center gap-1.5 text-slate-500 text-[0.6875rem]">
                                 <span>عرض:</span>
                                 <select x-model="studentRegistry.pagination.per_page"
                                         @change="loadRegistry(1)"
@@ -307,8 +307,8 @@
                         <!-- حالة التحميل -->
                         <div x-show="studentRegistry.loading"
                              class="absolute inset-0 z-10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xs flex items-center justify-center">
-                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-slate-800 shadow-md border text-xs font-bold text-[#2b78a5]">
-                                <svg class="w-4 h-4 animate-spin text-[#2b78a5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-slate-800 shadow-md border text-xs font-bold text-primary">
+                                <svg class="w-4 h-4 animate-spin text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 <span>جاري استرجاع سجل الطلاب...</span>
                             </div>
                         </div>
@@ -317,8 +317,8 @@
                             <thead :class="darkMode ? 'bg-slate-800/90 text-slate-300' : 'bg-[#f6f7fb] text-slate-700'">
                                 <tr>
                                     <th x-show="studentRegistry.columns.seq" class="p-3 font-black text-center w-12">#</th>
-                                    <th x-show="studentRegistry.columns.academic_number" class="p-3 font-bold cursor-pointer hover:text-[#2b78a5]" @click="studentRegistry.filters.sort_by = 'academic_number'; loadRegistry()">رقم القيد ⬍</th>
-                                    <th x-show="studentRegistry.columns.full_name" class="p-3 font-bold cursor-pointer hover:text-[#2b78a5]" @click="studentRegistry.filters.sort_by = 'first_name'; loadRegistry()">اسم الطالب الرباعي ⬍</th>
+                                    <th x-show="studentRegistry.columns.academic_number" class="p-3 font-bold cursor-pointer hover:text-primary" @click="studentRegistry.filters.sort_by = 'academic_number'; loadRegistry()">رقم القيد ⬍</th>
+                                    <th x-show="studentRegistry.columns.full_name" class="p-3 font-bold cursor-pointer hover:text-primary" @click="studentRegistry.filters.sort_by = 'first_name'; loadRegistry()">اسم الطالب الرباعي ⬍</th>
                                     <th x-show="studentRegistry.columns.national_id" class="p-3 font-bold">الرقم الوطني</th>
                                     <th x-show="studentRegistry.columns.gender" class="p-3 font-bold">الجنس</th>
                                     <th x-show="studentRegistry.columns.birth_date" class="p-3 font-bold">الميلاد (السن)</th>
@@ -354,13 +354,13 @@
                                         <td x-show="studentRegistry.columns.seq" class="p-3 font-mono text-center text-slate-400" x-text="((studentRegistry.pagination.current_page - 1) * studentRegistry.pagination.per_page) + idx + 1"></td>
 
                                         <!-- رقم القيد -->
-                                        <td x-show="studentRegistry.columns.academic_number" class="p-3 font-mono font-bold text-[#2b78a5] dark:text-blue-400 whitespace-nowrap" x-text="st.academic_number || ('قيد الإصدار ' + st.id)"></td>
+                                        <td x-show="studentRegistry.columns.academic_number" class="p-3 font-mono font-bold text-primary dark:text-blue-400 whitespace-nowrap" x-text="st.academic_number || ('قيد الإصدار ' + st.id)"></td>
 
                                         <!-- اسم الطالب -->
                                         <td x-show="studentRegistry.columns.full_name" class="p-3 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                                             <div class="flex items-center gap-2">
                                                 <span x-text="st.full_name"></span>
-                                                <span x-show="st.is_special_needs || st.has_disability" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">رعاية خاصة</span>
+                                                <span x-show="st.is_special_needs || st.has_disability" class="px-1.5 py-0.5 rounded text-[0.5625rem] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">رعاية خاصة</span>
                                             </div>
                                         </td>
 
@@ -369,7 +369,7 @@
 
                                         <!-- الجنس -->
                                         <td x-show="studentRegistry.columns.gender" class="p-3">
-                                            <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-bold"
+                                            <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold"
                                                   :class="st.gender === 'MALE' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'"
                                                   x-text="st.gender === 'MALE' ? 'ذكر' : 'أنثى'"></span>
                                         </td>
@@ -394,7 +394,7 @@
 
                                         <!-- صفة القيد -->
                                         <td x-show="studentRegistry.columns.study_type" class="p-3">
-                                            <span class="px-2 py-0.5 rounded-[6px] text-[10px] font-bold border"
+                                            <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold border"
                                                   :class="st.study_type === 'INTISAB' ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'"
                                                   x-text="st.study_type === 'INTISAB' ? 'انتساب' : 'نظامي'"></span>
                                         </td>
@@ -402,7 +402,7 @@
                                         <!-- حالة القيد والأرشفة -->
                                         <td x-show="studentRegistry.columns.academic_status" class="p-3 whitespace-nowrap">
                                             <div class="flex items-center gap-1">
-                                                <span class="px-2 py-0.5 rounded-[8px] text-[10px] font-bold border inline-block"
+                                                <span class="px-2 py-0.5 rounded-[8px] text-[0.625rem] font-bold border inline-block"
                                                       :class="{
                                                           'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': ['ENROLLED_ACTIVE','ACTIVE'].includes(st.academic_status),
                                                           'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': st.academic_status === 'PENDING_HQ',
@@ -414,7 +414,7 @@
                                                       }"
                                                       x-text="st.status_label || st.academic_status">
                                                 </span>
-                                                <span x-show="st.is_archived" class="px-2 py-0.5 rounded-[8px] text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                                                <span x-show="st.is_archived" class="px-2 py-0.5 rounded-[8px] text-[0.625rem] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
                                                     📦 مؤرشف
                                                 </span>
                                             </div>
@@ -436,49 +436,49 @@
                                                 <!-- تعريف طالب -->
                                                 <button @click="openEnrollmentCertModal(st)"
                                                         title="طباعة تعريف طالب رسمي"
-                                                        class="px-2 py-1 rounded-[8px] bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-[#2b78a5] dark:text-blue-300 hover:bg-blue-100 text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-primary dark:text-blue-300 hover:bg-blue-100 text-[0.625rem] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
                                                     <span>📜 تعريف طالب</span>
                                                 </button>
 
                                                 <!-- حسن سيرة وسلوك -->
                                                 <button @click="openGoodConductCertModal(st)"
                                                         title="طباعة شهادة حسن سيرة وسلوك"
-                                                        class="px-2 py-1 rounded-[8px] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[0.625rem] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
                                                     <span>🎖️ حسن سلوك</span>
                                                 </button>
 
                                                 <!-- التقرير السري -->
                                                 <button @click="openConfidentialReportModal(st)"
                                                         title="استخراج التقرير التفصيلي السري للطالب"
-                                                        class="px-2 py-1 rounded-[8px] bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[0.625rem] font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer">
                                                     <span>🔒 سري</span>
                                                 </button>
 
                                                 <!-- بطاقة الطالب -->
                                                 <button @click="openStudentCardModal(st)"
                                                         title="بطاقة الطالب المعتمدة"
-                                                        class="px-2 py-1 rounded-[8px] bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-[10px] font-bold transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-[0.625rem] font-bold transition-all shadow-xs cursor-pointer">
                                                     <span>🪪</span>
                                                 </button>
 
                                                 <!-- سجل الحضور -->
                                                 <button @click="openStudentAttendanceHistoryModal(st)"
                                                         title="سجل الحضور والغياب التاريخي"
-                                                        class="px-2 py-1 rounded-[8px] bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-[10px] font-bold transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-[0.625rem] font-bold transition-all shadow-xs cursor-pointer">
                                                     <span>⏱️ الحضور</span>
                                                 </button>
 
                                                 <!-- فتح الملف -->
                                                 <button @click="openStudentFile(st.id)"
                                                         title="فتح ملف الطالب الكامل"
-                                                        class="px-2.5 py-1 rounded-[8px] bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white text-[10px] font-bold transition-all shadow-xs cursor-pointer">
+                                                        class="px-2.5 py-1 rounded-[8px] bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white text-[0.625rem] font-bold transition-all shadow-xs cursor-pointer">
                                                     <span>الملف</span>
                                                 </button>
 
                                                 <!-- تعديل -->
                                                 <button @click="openEditStudentModal(st)"
                                                         title="تعديل بيانات الطالب"
-                                                        class="px-2 py-1 rounded-[8px] bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-[10px] font-bold transition-all shadow-xs cursor-pointer">
+                                                        class="px-2 py-1 rounded-[8px] bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-[0.625rem] font-bold transition-all shadow-xs cursor-pointer">
                                                     ✏️
                                                 </button>
 
@@ -486,14 +486,14 @@
                                                 <template x-if="st.is_archived">
                                                     <button @click="restoreStudentFromArchive(st)"
                                                             title="استرجاع الطالب من الأرشيف الأكاديمي"
-                                                            class="px-2 py-1 rounded-[8px] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[10px] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
+                                                            class="px-2 py-1 rounded-[8px] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[0.625rem] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
                                                         <span>♻️</span>
                                                     </button>
                                                 </template>
                                                 <template x-if="!st.is_archived">
                                                     <button @click="openArchiveStudentModal(st)"
                                                             title="أرشفة الطالب ونقله للأرشيف الأكاديمي"
-                                                            class="px-2 py-1 rounded-[8px] bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-[10px] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
+                                                            class="px-2 py-1 rounded-[8px] bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-[0.625rem] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
                                                         <span>📦</span>
                                                     </button>
                                                 </template>
@@ -502,7 +502,7 @@
                                                 <template x-if="isSuperAdmin">
                                                     <button @click="openDeleteStudentModal(st)"
                                                             title="حذف الطالب نهائياً من المنظومة (صلاحية المدير العام)"
-                                                            class="px-2 py-1 rounded-[8px] bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[10px] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
+                                                            class="px-2 py-1 rounded-[8px] bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[0.625rem] font-bold flex items-center gap-0.5 transition-all shadow-xs cursor-pointer">
                                                         <span>🗑️</span>
                                                     </button>
                                                 </template>
@@ -523,7 +523,7 @@
                             إلى 
                             <span class="font-bold text-slate-800 dark:text-slate-200" x-text="studentRegistry.pagination.to || 0"></span>
                             من إجمالي 
-                            <span class="font-bold text-[#2b78a5] dark:text-blue-400" x-text="studentRegistry.pagination.total || 0"></span>
+                            <span class="font-bold text-primary dark:text-blue-400" x-text="studentRegistry.pagination.total || 0"></span>
                             طالب مقيد (بمعدل <span class="font-bold" x-text="studentRegistry.pagination.per_page"></span> طالب/صفحة)
                         </div>
 
@@ -545,7 +545,7 @@
                             </button>
 
                             <!-- مؤشر الصفحة الحالية -->
-                            <span class="px-3 py-1.5 rounded-[8px] font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-xs"
+                            <span class="px-3 py-1.5 rounded-[8px] font-black bg-gradient-to-r from-primary to-primary-dark text-white shadow-xs"
                                   x-text="'صفحة ' + studentRegistry.pagination.current_page + ' من ' + (studentRegistry.pagination.last_page || 1)"></span>
 
                             <!-- التالي -->
@@ -581,13 +581,13 @@
             <!-- Modal Header -->
             <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-l from-blue-50/50 via-white to-transparent dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2b78a5] to-[#14268d] text-white flex items-center justify-center shadow-lg shadow-blue-900/25 border border-white/20">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center shadow-lg shadow-blue-900/25 border border-white/20">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="font-black text-base text-slate-900 dark:text-white">تسجيل طالب</h3>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-300 border border-[#2b78a5]/20 font-mono">النموذج الرسمي v2.6</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-primary/10 text-primary dark:text-sky-300 border border-primary/20 font-mono">النموذج الرسمي v2.6</span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تسجيل بيانات الطالب الشاملة، التقاط الصورة بالكاميرا، التوقيع الرقمي، وإصدار بطاقة الطالب</p>
                     </div>
@@ -618,54 +618,54 @@
                     <!-- رقم القيد المتوقع تلقائياً -->
                     <div class="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800/80 dark:to-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-[#2b78a5] text-white flex items-center justify-center font-bold text-sm shadow-md">
+                            <div class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-sm shadow-md">
                                 #
                             </div>
                             <div>
                                 <h4 class="font-extrabold text-xs text-slate-900 dark:text-white">توليد رقم القيد تلقائياً عند الحفظ</h4>
                                 @php($acNoYear = app(\App\Services\AcademicNumberGeneratorService::class)->yearCode(\App\Models\AcademicYear::where('is_current', true)->first()))
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">الصيغة: رقم الجنس (1 ذكر / 2 أنثى) + كود العام ({{ $acNoYear }}) + رقم تسلسلي (4 خانات) مثل: <strong class="text-[#2b78a5] font-mono">1{{ $acNoYear }}0001</strong></p>
+                                <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">الصيغة: رقم الجنس (1 ذكر / 2 أنثى) + كود العام ({{ $acNoYear }}) + رقم تسلسلي (4 خانات) مثل: <strong class="text-primary font-mono">1{{ $acNoYear }}0001</strong></p>
                             </div>
                         </div>
                         <div class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 shadow-sm">
-                            <span class="text-[10px] text-slate-400 block">معاينة البادئة:</span>
-                            <span class="font-mono font-black text-sm text-[#2b78a5] dark:text-sky-400" x-text="(createStudentModal.form.gender === 'FEMALE' ? '2' : '1') + '{{ $acNoYear }}XXXX'"></span>
+                            <span class="text-[0.625rem] text-slate-400 block">معاينة البادئة:</span>
+                            <span class="font-mono font-black text-sm text-primary dark:text-sky-400" x-text="(createStudentModal.form.gender === 'FEMALE' ? '2' : '1') + '{{ $acNoYear }}XXXX'"></span>
                         </div>
                     </div>
 
                     <!-- الاسم الرباعي الرسمي -->
                     <div class="space-y-3">
                         <h4 class="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#2b78a5]"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
                             <span>الاسم الرباعي الرسمي واسم الأم</span>
                         </h4>
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الاسم الأول <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.first_name" required placeholder="مثال: محمد"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأب <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.father_name" required placeholder="مثال: عبد الله"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الجد <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.grandfather_name" required placeholder="مثال: أحمد"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اللقب / العائلة <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.family_name" required placeholder="مثال: الفيتوري"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                         </div>
 
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأم بالكامل <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="createStudentModal.form.mother_name" required placeholder="مثال: خديجة مفتاح الورفلي"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
 
@@ -681,7 +681,7 @@
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تصنيف الجنسية <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.nationality_category"
                                         @change="onNationalityCategoryChange(createStudentModal.form, $event.target.value)"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <option value="LIBYAN">ليبي</option>
                                     <option value="LIBYAN_NO_NATIONAL_ID">ليبي بدون رقم وطني</option>
                                     <option value="OTHER">أخرى (باقي الجنسيات)</option>
@@ -693,34 +693,34 @@
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم الوطني (12 خانة) <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.national_id" maxlength="12" inputmode="numeric" placeholder="119950000000"
                                        @input="syncGenderFromNationalId(createStudentModal.form, createStudentModal.form.nationality_category, $event.target.value)"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div x-show="createStudentModal.form.nationality_category === 'LIBYAN_NO_NATIONAL_ID'">
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم الإداري <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.administrative_number" maxlength="50"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div x-show="createStudentModal.form.nationality_category === 'OTHER'">
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">رقم جواز السفر <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.passport_number" maxlength="50"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                             </div>
 
                             <!-- حقل رقم قيد وزارة التعليم المستقل -->
                             <div>
                                 <div class="flex items-center justify-between mb-1">
                                     <label class="font-bold text-slate-700 dark:text-slate-300">رقم قيد وزارة التعليم (يدوياً)</label>
-                                    <span class="text-[10px] text-[#2b78a5] font-bold bg-[#2b78a5]/10 px-1.5 py-0.2 rounded">المنظومة العامة</span>
+                                    <span class="text-[0.625rem] text-primary font-bold bg-primary/10 px-1.5 py-0.2 rounded">المنظومة العامة</span>
                                 </div>
                                 <input type="text" x-model="createStudentModal.form.ministry_student_id" placeholder="مثال: MOE-2026-98124"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                             </div>
 
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الجنس <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.gender" required
                                         :disabled="createStudentModal.form.nationality_category === 'LIBYAN'"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none disabled:opacity-70">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none disabled:opacity-70">
                                     <option value="" disabled>يُحدَّد من أول رقم في الرقم الوطني</option>
                                     <option value="MALE">ذكر (طالب) - بادئة 1</option>
                                     <option value="FEMALE">أنثى (طالبة) - بادئة 2</option>
@@ -732,18 +732,18 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تاريخ الميلاد (السن >= 15) <span class="text-rose-500">*</span></label>
                                 <input type="date" x-model="createStudentModal.form.birth_date" required placeholder="يوم/شهر/سنة"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">مكان القيد / الميلاد <span class="text-rose-500">*</span></label>
                                 <input type="text" x-model="createStudentModal.form.birth_place" required placeholder="مثال: طرابلس المركز"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الجنسية</label>
                                 <select x-model="createStudentModal.form.nationality" required
                                         :disabled="isLibyanNationalityCategory(createStudentModal.form.nationality_category)"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none disabled:opacity-70">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none disabled:opacity-70">
                                     <option value="" disabled>اختر الجنسية</option>
                                     @foreach (array_merge([\App\Models\Student::LIBYAN_NATIONALITY], \App\Models\Nationality::activeNames()) as $nationalityOption)
                                         @if ($nationalityOption === \App\Models\Student::LIBYAN_NATIONALITY)
@@ -774,7 +774,7 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الفرع التعليمي <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.branch_id" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <template x-for="b in admissionOptions.branches" :key="b.id">
                                         <option :value="b.id" x-text="b.name"></option>
                                     </template>
@@ -783,7 +783,7 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">القسم والشعبة <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.department_id" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <template x-for="d in admissionOptions.departments" :key="d.id">
                                         <option :value="d.id" x-text="d.name"></option>
                                     </template>
@@ -792,7 +792,7 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المرحلة الدراسية <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.current_study_year_id" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <template x-for="sy in admissionOptions.study_years" :key="sy.id">
                                         <option :value="sy.id" x-text="sy.name"></option>
                                     </template>
@@ -801,7 +801,7 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صفة القيد <span class="text-rose-500">*</span></label>
                                 <select x-model="createStudentModal.form.study_type" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                     <option value="REGULAR">نظامي (طالب متفرغ)</option>
                                     <option value="INTISAB">انتساب (تعليم غير متفرغ)</option>
                                 </select>
@@ -820,12 +820,12 @@
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">هاتف الطالب <span class="text-rose-500">*</span></label>
                                 <input type="tel" x-model="createStudentModal.form.phone" required placeholder="0910000000"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">هاتف ولي الأمر / الطوارئ <span class="text-rose-500">*</span></label>
                                 <input type="tel" x-model="createStudentModal.form.guardian_phone" required placeholder="0920000000"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                             </div>
                         </div>
 
@@ -836,7 +836,7 @@
                                 <span>درس الطالب خارج ليبيا (يُطلب بدل شهادة التعليم الأساسي: معادلة المؤهل)</span>
                             </label>
                             <input type="text" x-model="createStudentModal.form.address" placeholder="المدينة، المنطقة، أقرب نقطة دالة..."
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
                 </div>
@@ -855,12 +855,12 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
                                     <span>صورة الطالب الرسمية (الكاميرا المباشرة)</span>
                                 </h4>
-                                <span class="text-[10px] text-slate-400 font-mono">JPG / PNG</span>
+                                <span class="text-[0.625rem] text-slate-400 font-mono">JPG / PNG</span>
                             </div>
 
                             <!-- منطقة عرض الكاميرا أو الصورة الملتقطة -->
                             <div class="flex flex-col items-center justify-center">
-                                <div class="w-48 h-56 rounded-2xl border-2 border-dashed border-[#2b78a5]/40 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden relative shadow-inner">
+                                <div class="w-48 h-56 rounded-2xl border-2 border-dashed border-primary/40 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden relative shadow-inner">
                                     
                                     <!-- كاميرا حية نشطة -->
                                     <video id="studentCameraVideo" x-show="cameraActive" autoplay playsinline class="w-full h-full object-cover"></video>
@@ -874,13 +874,13 @@
                                     <template x-if="!cameraActive && !createStudentModal.form.profile_photo_base64">
                                         <div class="text-center p-4 text-slate-400 space-y-2">
                                             <svg class="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                            <span class="text-[11px] block">لم يتم التقاط صورة بعد</span>
+                                            <span class="text-[0.6875rem] block">لم يتم التقاط صورة بعد</span>
                                         </div>
                                     </template>
                                 </div>
 
                                 <!-- رسائل خطأ الكاميرا إن وجدت -->
-                                <div x-show="cameraError" class="mt-2 text-[11px] text-rose-500 text-center font-bold" x-text="cameraError"></div>
+                                <div x-show="cameraError" class="mt-2 text-[0.6875rem] text-rose-500 text-center font-bold" x-text="cameraError"></div>
                             </div>
 
                             <!-- أزرار التحكم بالكاميرا -->
@@ -888,7 +888,7 @@
                                 <div class="flex items-center gap-2">
                                     <button type="button" x-show="!cameraActive && !createStudentModal.form.profile_photo_base64"
                                             @click="startCamera()"
-                                            class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md hover:brightness-110 transition-all">
+                                            class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md hover:brightness-110 transition-all">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                         <span>فتح كاميرا الجهاز 📷</span>
                                     </button>
@@ -915,7 +915,7 @@
 
                                 <!-- خيار الرفع كملف كبديل واضح -->
                                 <div class="pt-1">
-                                    <label class="cursor-pointer flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-dashed border-[#2b78a5]/50 dark:border-blue-500/50 hover:bg-blue-50/60 dark:hover:bg-slate-800 text-[#2b78a5] dark:text-sky-300 font-bold text-xs transition-all shadow-sm">
+                                    <label class="cursor-pointer flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-dashed border-primary/50 dark:border-blue-500/50 hover:bg-blue-50/60 dark:hover:bg-slate-800 text-primary dark:text-sky-300 font-bold text-xs transition-all shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                                         <span>📁 أو رفع صورة مباشرة من ملفات الجهاز</span>
                                         <input type="file" accept="image/*" class="hidden" @change="handlePhotoFileUpload($event)">
@@ -991,10 +991,10 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
                                     <span>لوحة توقيع الطالب الإلكتروني ✍️</span>
                                 </h4>
-                                <span class="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">يدعم اللمس والفأرة</span>
+                                <span class="text-[0.625rem] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">يدعم اللمس والفأرة</span>
                             </div>
 
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">قم بأخذ توقيع الطالب إلكترونياً داخل المربع أدناه لاعتماده بملفه وبطاقة الطالب المعتمدة:</p>
+                            <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">قم بأخذ توقيع الطالب إلكترونياً داخل المربع أدناه لاعتماده بملفه وبطاقة الطالب المعتمدة:</p>
 
                             <!-- لوحة Canvas للرسم الحي -->
                             <div class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 shadow-inner flex flex-col items-center">
@@ -1021,7 +1021,7 @@
                                     <span>مسح وإعادة التوقيع</span>
                                 </button>
 
-                                <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-[#2b78a5] dark:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-bold text-primary dark:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                                     <span>📤 رفع صورة التوقيع</span>
                                     <input type="file" accept="image/*" class="hidden" @change="handleSignatureFileUpload($event)">
                                 </label>
@@ -1041,7 +1041,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">فصيلة الدم (Blood Type)</label>
                             <select x-model="createStudentModal.form.blood_type"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold font-mono focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold font-mono focus:ring-2 focus:ring-primary outline-none">
                                 <option value="">— غير محددة —</option>
                                 <option value="A+">A+ (موجب)</option>
                                 <option value="A-">A- (سالب)</option>
@@ -1056,7 +1056,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الحالة الصحية العامة</label>
                             <select x-model="createStudentModal.form.health_status"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-[#2b78a5] outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <option value="سليم ومعافى">سليم ومعافى ولله الحمد</option>
                                 <option value="أمراض مزمنة">يعاني من أمراض مزمنة (تحت المتابعة)</option>
                                 <option value="ذوي الاحتياجات والإعاقة">من ذوي الهمم والإعاقة</option>
@@ -1074,7 +1074,7 @@
                                     <span class="w-2.5 h-2.5 rounded-full" :class="createStudentModal.form.has_disability ? 'bg-amber-500' : 'bg-slate-400'"></span>
                                     <span>هل يعاني الطالب من أي نوع من أنواع الإعاقة؟</span>
                                 </h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">تفعيل هذا الخيار يتيح إرفاق التقرير الطبي المعتمد لتقديم التسهيلات الدراسية والامتحانية</p>
+                                <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">تفعيل هذا الخيار يتيح إرفاق التقرير الطبي المعتمد لتقديم التسهيلات الدراسية والامتحانية</p>
                             </div>
 
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -1089,7 +1089,7 @@
                                 <div>
                                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الإعاقة الرئيسية <span class="text-rose-500">*</span></label>
                                     <select x-model="createStudentModal.form.disability_type"
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                         <option value="بصرية / كف بصر">إعاقة بصرية / كف بصر (ضعف بصري شديد)</option>
                                         <option value="حركية / فقد أطراف">إعاقة حركية / فقد أطراف / شلل</option>
                                         <option value="سمعية / نطقية">إعاقة سمعية / صمم وبكم</option>
@@ -1119,7 +1119,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                                 <span>قائمة الأمراض والحالات الصحية المعروفة (حدد كل ما ينطبق)</span>
                             </h4>
-                            <span class="text-[10px] text-slate-400 font-mono" x-text="createStudentModal.form.chronic_diseases_list.length + ' حالة محددة'"></span>
+                            <span class="text-[0.625rem] text-slate-400 font-mono" x-text="createStudentModal.form.chronic_diseases_list.length + ' حالة محددة'"></span>
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -1192,7 +1192,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="text-base font-black text-slate-900 dark:text-white">تعديل بيانات الطالب</h3>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="editStudentModal.form.academic_number || 'قيد غير مرقم'"></span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="editStudentModal.form.academic_number || 'قيد غير مرقم'"></span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تعديل البيانات الشخصية والمدنية والأكاديمية والصحية وفق الصلاحيات الممنوحة</p>
                     </div>
@@ -1251,23 +1251,23 @@
                 <template x-if="editStudentModal.coreLock">
                     <div data-core-lock class="p-4 rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/10 text-amber-900 dark:text-amber-200 space-y-3">
                         <div class="font-black text-sm" x-text="editStudentModal.coreLock.code === 'REASON_REQUIRED' ? 'تعديل بيانات أساسية لطالب معتمد يتطلب سبباً' : 'البيانات الأساسية مقفلة بعد الاعتماد'"></div>
-                        <p class="text-[12px] font-bold" x-text="editStudentModal.coreLock.message"></p>
-                        <ul class="list-disc pr-5 text-[12px]">
+                        <p class="text-[0.75rem] font-bold" x-text="editStudentModal.coreLock.message"></p>
+                        <ul class="list-disc pr-5 text-[0.75rem]">
                             <template x-for="(field, i) in editStudentModal.coreLock.fields" :key="i">
                                 <li x-text="coreFieldLabel(field)"></li>
                             </template>
                         </ul>
                         <div>
-                            <label class="block font-bold mb-1 text-[12px]">سبب التعديل <span class="text-rose-500">*</span></label>
+                            <label class="block font-bold mb-1 text-[0.75rem]">سبب التعديل <span class="text-rose-500">*</span></label>
                             <textarea rows="2" maxlength="2000" x-model="editStudentModal.coreLock.reason" data-core-reason
-                                      class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-[12px] outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                                      class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-[0.75rem] outline-none focus:ring-2 focus:ring-primary"></textarea>
                         </div>
                         <div x-show="editStudentModal.coreLock.code === 'CORE_DATA_LOCKED'">
-                            <label class="block font-bold mb-1 text-[12px]">مرفقات الإثبات <span class="text-slate-500 font-normal">(حتى 5 ملفات)</span></label>
-                            <input type="file" multiple accept="application/pdf,image/*" data-core-proofs class="block w-full text-[12px]"
+                            <label class="block font-bold mb-1 text-[0.75rem]">مرفقات الإثبات <span class="text-slate-500 font-normal">(حتى 5 ملفات)</span></label>
+                            <input type="file" multiple accept="application/pdf,image/*" data-core-proofs class="block w-full text-[0.75rem]"
                                    @change="editStudentModal.coreLock.proofs = Array.from($event.target.files || [])">
                         </div>
-                        <p class="text-[12px] font-bold text-rose-600" x-show="editStudentModal.coreLock.error" x-text="editStudentModal.coreLock.error"></p>
+                        <p class="text-[0.75rem] font-bold text-rose-600" x-show="editStudentModal.coreLock.error" x-text="editStudentModal.coreLock.error"></p>
                         <div class="flex items-center gap-3">
                             <button type="button" x-show="editStudentModal.coreLock.code === 'CORE_DATA_LOCKED'" @click="submitCoreChangeRequest()"
                                     :disabled="editStudentModal.coreLock.submitting" data-core-request
@@ -1293,22 +1293,22 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الاسم الأول <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.first_name" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأب <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.father_name" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الجد <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.grandfather_name" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اللقب / العائلة <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.family_name" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
 
@@ -1316,13 +1316,13 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الأم الكامل <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.mother_name" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تصنيف الجنسية <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.nationality_category" required
                                     @change="onNationalityCategoryChange(editStudentModal.form, $event.target.value)"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <option value="LIBYAN">ليبي</option>
                                 <option value="LIBYAN_NO_NATIONAL_ID">ليبي بدون رقم وطني</option>
                                 <option value="OTHER">أخرى (باقي الجنسيات)</option>
@@ -1333,18 +1333,18 @@
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم الوطني (12 خانة) <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.national_id" maxlength="12" inputmode="numeric"
                                    @input="syncGenderFromNationalId(editStudentModal.form, editStudentModal.form.nationality_category, $event.target.value)"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div x-show="editStudentModal.form.nationality_category === 'LIBYAN_NO_NATIONAL_ID'">
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم الإداري <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.administrative_number" maxlength="50"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">رقم قيد المنظومة الوزارية</label>
                             <input type="text" x-model="editStudentModal.form.ministry_student_id" placeholder="مثال: MIN-2026-XXXX"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
 
@@ -1353,7 +1353,7 @@
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الجنس <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.gender" required
                                     :disabled="editStudentModal.form.nationality_category === 'LIBYAN'"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none disabled:opacity-70">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none disabled:opacity-70">
                                 <option value="" disabled>يُحدَّد من أول رقم في الرقم الوطني</option>
                                 <option value="MALE">ذكر (طالب)</option>
                                 <option value="FEMALE">أنثى (طالبة)</option>
@@ -1362,18 +1362,18 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تاريخ الميلاد <span class="text-rose-500">*</span></label>
                             <input type="date" x-model="editStudentModal.form.birth_date" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">مكان الميلاد <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.birth_place" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الجنسية</label>
                             <select x-model="editStudentModal.form.nationality" required
                                     :disabled="isLibyanNationalityCategory(editStudentModal.form.nationality_category)"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none disabled:opacity-70">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none disabled:opacity-70">
                                 <option value="" disabled>اختر الجنسية</option>
                                 <option value="{{ \App\Models\Student::LIBYAN_NATIONALITY }}" :disabled="!isLibyanNationalityCategory(editStudentModal.form.nationality_category)">{{ \App\Models\Student::LIBYAN_NATIONALITY }}</option>
                                 {{-- A deactivated nationality stays listed but disabled, so a file that already has it keeps its value and no new choice can pick it. --}}
@@ -1388,17 +1388,17 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">رقم جواز السفر (إن وجد)</label>
                             <input type="text" x-model="editStudentModal.form.passport_number" placeholder="مثال: C1234567"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">هاتف الطالب <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.phone" required placeholder="09X-XXXXXXX"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">هاتف ولي الأمر <span class="text-rose-500">*</span></label>
                             <input type="text" x-model="editStudentModal.form.guardian_phone" required placeholder="09X-XXXXXXX"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
 
@@ -1406,17 +1406,17 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم ولي الأمر / الوصي</label>
                             <input type="text" x-model="editStudentModal.form.guardian_name" placeholder="اسم ولي الأمر الرباعي"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صلة القرابة</label>
                             <input type="text" x-model="editStudentModal.form.guardian_relationship" placeholder="أب / أم / أخ / عم..."
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">جهة الاتصال في الطوارئ</label>
                             <input type="text" x-model="editStudentModal.form.emergency_contact" placeholder="رقم هاتف بديل للطوارئ"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
 
@@ -1424,12 +1424,12 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عنوان السكن بالتفصيل</label>
                             <input type="text" x-model="editStudentModal.form.address" placeholder="المدينة، الحي، الشارع، أقرب نقطة دالة"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">البريد الإلكتروني (إن وجد)</label>
                             <input type="email" x-model="editStudentModal.form.email" placeholder="student@example.com"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
                 </div>
@@ -1442,17 +1442,17 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الفرع التعليمي <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.branch_id"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <template x-for="b in admissionOptions.branches" :key="b.id">
                                     <option :value="b.id" x-text="b.name"></option>
                                 </template>
                             </select>
-                            <p class="text-[10px] text-slate-400 mt-1">يخضع تغيير الفرع لصلاحيات الإدارة العامة وإجراءات النقل الرسمية.</p>
+                            <p class="text-[0.625rem] text-slate-400 mt-1">يخضع تغيير الفرع لصلاحيات الإدارة العامة وإجراءات النقل الرسمية.</p>
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">القسم / التخصص <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.department_id" required
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <template x-for="d in admissionOptions.departments" :key="d.id">
                                     <option :value="d.id" x-text="d.name"></option>
                                 </template>
@@ -1461,7 +1461,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">السنة الدراسية المقيد بها <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.current_study_year_id" required
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <template x-for="sy in admissionOptions.study_years" :key="sy.id">
                                     <option :value="sy.id" x-text="sy.name"></option>
                                 </template>
@@ -1473,7 +1473,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صفة القيد <span class="text-rose-500">*</span></label>
                             <select x-model="editStudentModal.form.study_type" required
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <option value="REGULAR">نظامي (حضور يومي)</option>
                                 <option value="INTISAB">انتساب (امتحانات فقط)</option>
                             </select>
@@ -1510,11 +1510,11 @@
                                     <span>📸</span>
                                     <span>الصورة الشخصية الرسمية</span>
                                 </h4>
-                                <span class="text-[10px] text-slate-400">خلفية بيضاء</span>
+                                <span class="text-[0.625rem] text-slate-400">خلفية بيضاء</span>
                             </div>
 
                             <!-- منطقة عرض الصورة / الكاميرا -->
-                            <div class="relative w-44 h-52 mx-auto rounded-2xl border-2 border-dashed border-[#2b78a5]/40 dark:border-blue-500/40 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-inner">
+                            <div class="relative w-44 h-52 mx-auto rounded-2xl border-2 border-dashed border-primary/40 dark:border-blue-500/40 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-inner">
                                 <!-- فيديو الكاميرا الحية -->
                                 <video id="editStudentCameraVideo" autoplay playsinline class="w-full h-full object-cover" x-show="editCameraActive"></video>
 
@@ -1527,7 +1527,7 @@
                                 <template x-if="!editCameraActive && !editStudentModal.form.profile_photo_base64 && !editStudentModal.form.profile_photo_url">
                                     <div class="text-center p-3 text-slate-400">
                                         <svg class="w-12 h-12 mx-auto mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                        <span class="text-[10px]">لا توجد صورة</span>
+                                        <span class="text-[0.625rem]">لا توجد صورة</span>
                                     </div>
                                 </template>
                             </div>
@@ -1537,7 +1537,7 @@
                                 <div class="flex gap-2">
                                     <button type="button" x-show="!editCameraActive"
                                             @click="startEditCamera()"
-                                            class="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md hover:brightness-110 transition-all">
+                                            class="flex-1 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md hover:brightness-110 transition-all">
                                         <span>📷 فتح الكاميرا</span>
                                     </button>
                                     <button type="button" x-show="editCameraActive"
@@ -1566,11 +1566,11 @@
                                     <span>✍️</span>
                                     <span>التوقيع الإلكتروني المعتمد</span>
                                 </h4>
-                                <span class="text-[10px] text-slate-400">باليد أو باللمس</span>
+                                <span class="text-[0.625rem] text-slate-400">باليد أو باللمس</span>
                             </div>
 
                             <!-- مساحة التوقيع Canvas -->
-                            <div class="relative h-44 rounded-2xl border-2 border-dashed border-[#14268d]/40 dark:border-indigo-500/40 bg-white dark:bg-slate-900 overflow-hidden shadow-inner flex items-center justify-center">
+                            <div class="relative h-44 rounded-2xl border-2 border-dashed border-primary-dark/40 dark:border-indigo-500/40 bg-white dark:bg-slate-900 overflow-hidden shadow-inner flex items-center justify-center">
                                 <canvas id="editStudentSignatureCanvas" class="w-full h-full cursor-crosshair touch-none"></canvas>
                             </div>
 
@@ -1586,7 +1586,7 @@
                                         💾 تثبيت التوقيع
                                     </button>
                                 </div>
-                                <label class="cursor-pointer text-[11px] font-bold text-[#2b78a5] dark:text-blue-400 hover:underline">
+                                <label class="cursor-pointer text-[0.6875rem] font-bold text-primary dark:text-blue-400 hover:underline">
                                     <span>رفع صورة التوقيع</span>
                                     <input type="file" accept="image/*" class="hidden" @change="handleEditSignatureUpload($event)">
                                 </label>
@@ -1604,7 +1604,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">فصيلة الدم</label>
                             <select x-model="editStudentModal.form.blood_type"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold font-mono focus:ring-2 focus:ring-primary outline-none">
                                 <option value="O+">O+ (موجب)</option>
                                 <option value="O-">O- (سالب)</option>
                                 <option value="A+">A+ (موجب)</option>
@@ -1618,7 +1618,7 @@
                         <div>
                             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الحالة الصحية العامة</label>
                             <select x-model="editStudentModal.form.health_status"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                 <option value="سليم">سليم لائق صحياً</option>
                                 <option value="تحت المتابعة">تحت المتابعة الطبية</option>
                                 <option value="حالة خاصة">حالة صحية خاصة</option>
@@ -1634,7 +1634,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full" :class="editStudentModal.form.has_disability ? 'bg-amber-500' : 'bg-slate-400'"></span>
                                 <div>
                                     <div class="font-bold text-slate-900 dark:text-white text-xs">هل الطالب من ذوي الإعاقة أو الاحتياجات الخاصة؟</div>
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">لتوفير التسهيلات اللازمة بالقاعات ولجان الامتحانات</div>
+                                    <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">لتوفير التسهيلات اللازمة بالقاعات ولجان الامتحانات</div>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -1649,7 +1649,7 @@
                                 <div>
                                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الإعاقة</label>
                                     <select x-model="editStudentModal.form.disability_type"
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-primary outline-none">
                                         <option value="حركية">إعاقة حركية</option>
                                         <option value="بصرية">إعاقة بصرية / كف بصر</option>
                                         <option value="سمعية / نطقية">إعاقة سمعية / صمم وبكم</option>
@@ -1679,7 +1679,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                                 <span>قائمة الأمراض والحالات الصحية المعروفة</span>
                             </h4>
-                            <span class="text-[10px] text-slate-400 font-mono" x-text="editStudentModal.form.chronic_diseases_list.length + ' حالة محددة'"></span>
+                            <span class="text-[0.625rem] text-slate-400 font-mono" x-text="editStudentModal.form.chronic_diseases_list.length + ' حالة محددة'"></span>
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -1738,7 +1738,7 @@
                             إلغاء
                         </button>
                         <button type="submit" :disabled="editStudentModal.submitting"
-                                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white font-black shadow-lg shadow-amber-900/25 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+                                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white font-black shadow-lg shadow-amber-900/25 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer">
                             <svg x-show="editStudentModal.submitting" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             <span x-text="editStudentModal.submitting ? 'جاري حفظ التعديلات...' : '💾 حفظ وتحديث بيانات الطالب'"></span>
                         </button>
@@ -1763,12 +1763,12 @@
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-[#2b78a5] flex items-center justify-center text-lg font-bold">
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-primary flex items-center justify-center text-lg font-bold">
                         ⚙️
                     </div>
                     <div>
                         <h3 class="font-bold text-sm text-slate-900 dark:text-white">تخصيص أعمدة سجل الطلاب</h3>
-                        <p class="text-[11px] text-slate-400">حدد الأعمدة والبيانات التي ترغب بظهورها في الكشف والطباعة</p>
+                        <p class="text-[0.6875rem] text-slate-400">حدد الأعمدة والبيانات التي ترغب بظهورها في الكشف والطباعة</p>
                     </div>
                 </div>
                 <button @click="registryColumnModal.open = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
@@ -1777,15 +1777,15 @@
             <!-- أزرار الاختيار السريع -->
             <div class="flex items-center gap-2 pb-2">
                 <button type="button" @click="setAllColumns(true)"
-                        class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#2b78a5] dark:text-blue-400 font-bold text-[11px] hover:bg-blue-100">
+                        class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-primary dark:text-blue-400 font-bold text-[0.6875rem] hover:bg-blue-100">
                     تحديد الكل
                 </button>
                 <button type="button" @click="setDefaultColumns()"
-                        class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[11px] hover:bg-slate-200">
+                        class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[0.6875rem] hover:bg-slate-200">
                     الوضع الافتراضي
                 </button>
                 <button type="button" @click="setAllColumns(false)"
-                        class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-[11px] hover:bg-rose-100">
+                        class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-[0.6875rem] hover:bg-rose-100">
                     إلغاء التحديد
                 </button>
             </div>
@@ -1793,74 +1793,74 @@
             <!-- شبكة الأعمدة القابلة للتخصيص -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto p-1 scrollbar-thin">
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.seq" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.seq" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">م (التسلسل)</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.academic_number" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.academic_number" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">رقم القيد / السجل الدراسي</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.full_name" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.full_name" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">اسم الطالب الرباعي</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.national_id" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.national_id" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">الرقم الوطني</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.gender" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.gender" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">الجنس (ذكر/أنثى)</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.birth_date" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.birth_date" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">تاريخ الميلاد والسن</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.birth_place" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.birth_place" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">مكان الميلاد</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.nationality" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.nationality" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">الجنسية</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.branch" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.branch" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">الفرع التعليمي</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.stage" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.stage" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">المرحلة الدراسية</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.section" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.section" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">الشعبة / التخصص</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.study_type" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.study_type" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">صفة القيد (نظامي/انتساب)</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.academic_status" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.academic_status" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">حالة القيد والاعتماد</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.academic_year" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.academic_year" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">العام الدراسي</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.phone" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.phone" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">رقم الهاتف</span>
                 </label>
                 <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                    <input type="checkbox" x-model="studentRegistry.columns.guardian_phone" class="rounded text-[#2b78a5] focus:ring-[#2b78a5]">
+                    <input type="checkbox" x-model="studentRegistry.columns.guardian_phone" class="rounded text-primary focus:ring-primary">
                     <span class="font-bold text-slate-800 dark:text-slate-200">هاتف ولي الأمر</span>
                 </label>
             </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
                 <button type="button" @click="registryColumnModal.open = false"
-                        class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white font-bold cursor-pointer shadow-sm">
+                        class="px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white font-bold cursor-pointer shadow-sm">
                     حفظ وتطبيق الأعمدة
                 </button>
             </div>
@@ -1886,13 +1886,13 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-sm text-slate-900 dark:text-white">منظومة الطباعة الرسمية للسجلات والكشوفات</h3>
-                        <p class="text-[11px] text-slate-400">توليد كشف رسمي معتمد متوافق مع معايير الأرشفة والطباعة الحكومية</p>
+                        <p class="text-[0.6875rem] text-slate-400">توليد كشف رسمي معتمد متوافق مع معايير الأرشفة والطباعة الحكومية</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <button @click="printOfficialRegistryDoc()"
-                            class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white font-black flex items-center gap-1.5 shadow-md cursor-pointer transition-all">
+                            class="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white font-black flex items-center gap-1.5 shadow-md cursor-pointer transition-all">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>طباعة الكشف الرسمي الآن 🖨️</span>
                     </button>
@@ -1905,14 +1905,14 @@
             <!-- إعدادات عنوان الكشف -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 no-print">
                 <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-bold text-slate-500 mb-1">عنوان الكشف الرسمي المطبوع</label>
+                    <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">عنوان الكشف الرسمي المطبوع</label>
                     <input type="text" x-model="officialRegistryPrintModal.title"
-                           class="w-full text-xs px-3 py-2 rounded-lg border outline-none font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:border-amber-600">
+                           class="w-full text-xs px-3 py-2 rounded-lg border outline-none font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:border-primary">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-500 mb-1">العام الدراسي للكشف</label>
+                    <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">العام الدراسي للكشف</label>
                     <input type="text" x-model="officialRegistryPrintModal.academicYear"
-                           class="w-full text-xs px-3 py-2 rounded-lg border outline-none font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:border-amber-600">
+                           class="w-full text-xs px-3 py-2 rounded-lg border outline-none font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:border-primary">
                 </div>
             </div>
 
@@ -1923,9 +1923,9 @@
                 <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
                     <div>
                         <div class="font-black text-sm" x-text="officialRegistryPrintModal.institute?.institute_name || 'المعهد التخصصي للعلوم الشرعية'"></div>
-                        <div class="text-[11px] font-bold text-slate-500" x-text="officialRegistryPrintModal.institute?.supervising_body || ''"></div>
+                        <div class="text-[0.6875rem] font-bold text-slate-500" x-text="officialRegistryPrintModal.institute?.supervising_body || ''"></div>
                     </div>
-                    <div class="text-left text-[11px] font-bold space-y-0.5">
+                    <div class="text-left text-[0.6875rem] font-bold space-y-0.5">
                         <div><strong>الفرع:</strong> <span x-text="officialRegistryPrintModal.branchName"></span></div>
                         <div><strong>العام الدراسي:</strong> <span x-text="officialRegistryPrintModal.academicYear"></span></div>
                         <div><strong>تاريخ الطباعة:</strong> <span x-text="officialRegistryPrintModal.printedAt"></span></div>
@@ -1934,14 +1934,14 @@
 
                 <h2 class="text-center font-black text-base underline underline-offset-8" x-text="officialRegistryPrintModal.title"></h2>
 
-                <p x-show="officialRegistryPrintModal.truncated" class="text-[11px] font-bold text-rose-700">
+                <p x-show="officialRegistryPrintModal.truncated" class="text-[0.6875rem] font-bold text-rose-700">
                     يعرض هذا الكشف أول <span x-text="officialRegistryPrintModal.limit"></span> طالب من أصل <span x-text="officialRegistryPrintModal.total"></span>. للسجل الكامل استخدم تصدير CSV.
                 </p>
-                <p x-show="!officialRegistryPrintModal.truncated" class="text-[11px] font-bold text-slate-500">
+                <p x-show="!officialRegistryPrintModal.truncated" class="text-[0.6875rem] font-bold text-slate-500">
                     عدد الطلاب في الكشف: <span x-text="officialRegistryPrintModal.total"></span>
                 </p>
 
-                <table class="w-full text-[10px] border-collapse">
+                <table class="w-full text-[0.625rem] border-collapse">
                     <thead class="bg-slate-100">
                         <tr>
                             <th class="border border-slate-300 p-1.5">#</th>
@@ -1977,13 +1977,13 @@
                     <template x-for="slot in ['prepared_by', 'verified_by', 'approved_by']" :key="slot">
                         <div class="space-y-6">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).name || getSignatoryInfo('student_registry', slot, '', '', officialRegistryPrintModal.signatories).title"></div>
                             </div>
                         </div>
                     </template>
                 </div>
-                <p class="text-[9px] text-slate-400 text-left" x-text="'طُبع بواسطة: ' + (officialRegistryPrintModal.printedBy || '—')"></p>
+                <p class="text-[0.5625rem] text-slate-400 text-left" x-text="'طُبع بواسطة: ' + (officialRegistryPrintModal.printedBy || '—')"></p>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 no-print">
@@ -2004,25 +2004,25 @@
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 no-print">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-[#2b78a5] flex items-center justify-center text-lg font-bold">
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-primary flex items-center justify-center text-lg font-bold">
                         📜
                     </div>
                     <div>
                         <h3 class="font-bold text-sm text-slate-900 dark:text-white">شهادة تعريف وقيد طالب معتمدة</h3>
-                        <p class="text-[11px] text-slate-400">وثيقة أكاديمية رسمية معتمدة وموجهة للجهات والمؤسسات ذات العلاقة</p>
+                        <p class="text-[0.6875rem] text-slate-400">وثيقة أكاديمية رسمية معتمدة وموجهة للجهات والمؤسسات ذات العلاقة</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <!-- خيار إظهار / إخفاء الصورة -->
-                    <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer font-bold text-[11px] text-slate-700 dark:text-slate-300">
-                        <input type="checkbox" x-model="enrollmentCertModal.showPhoto" class="rounded text-[#2b78a5]">
+                    <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer font-bold text-[0.6875rem] text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" x-model="enrollmentCertModal.showPhoto" class="rounded text-primary">
                         <span>إظهار الصورة الشخصية 📷</span>
                     </label>
 
                     <button @click="printEnrollmentCertDoc()"
                             :disabled="enrollmentCertModal.loading || !enrollmentCertModal.cert"
-                            class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-[#2b78a5] hover:brightness-110 text-white font-black flex items-center gap-1.5 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                            class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-primary hover:brightness-110 text-white font-black flex items-center gap-1.5 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>طباعة الشهادة الرسمية 🖨️</span>
                     </button>
@@ -2032,7 +2032,7 @@
 
             <!-- حالة جاري التحميل -->
             <div x-show="enrollmentCertModal.loading" class="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
-                <svg class="w-8 h-8 text-[#2b78a5] animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                <svg class="w-8 h-8 text-primary animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 <span class="text-xs font-bold text-slate-600 dark:text-slate-300">جاري استخراج بيانات شهادة القيد المعتمدة...</span>
             </div>
 
@@ -2049,8 +2049,8 @@
                             <div class="font-bold text-xs" x-text="adminSettings.profile.state_name || 'دولة ليبيا'">دولة ليبيا</div>
                             <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية'">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
                             <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة التعليم الأصيل</div>
-                            <div class="font-black text-sm text-[#14268d]" x-text="enrollmentCertModal.cert?.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للعلوم الشرعية'"></div>
-                            <div class="text-[11px] font-bold text-amber-700" x-text="'فرع: ' + (enrollmentCertModal.cert?.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')"></div>
+                            <div class="font-black text-sm text-primary-dark" x-text="enrollmentCertModal.cert?.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للعلوم الشرعية'"></div>
+                            <div class="text-[0.6875rem] font-bold text-amber-700" x-text="'فرع: ' + (enrollmentCertModal.cert?.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')"></div>
                         </div>
 
                         <!-- شعار المعهد المركزي المعتمد -->
@@ -2060,10 +2060,10 @@
                                      class="w-full h-full object-contain" 
                                      alt="شعار المعهد المركزي">
                             </div>
-                            <span class="text-[9px] font-mono mt-1 font-black tracking-widest text-slate-800" x-text="adminSettings.profile.header_title || 'إدارة شؤون الطلاب والامتحانات'">إدارة شؤون الطلاب والامتحانات</span>
+                            <span class="text-[0.5625rem] font-mono mt-1 font-black tracking-widest text-slate-800" x-text="adminSettings.profile.header_title || 'إدارة شؤون الطلاب والامتحانات'">إدارة شؤون الطلاب والامتحانات</span>
                         </div>
 
-                        <div class="text-left space-y-1 font-mono text-[11px]">
+                        <div class="text-left space-y-1 font-mono text-[0.6875rem]">
                             <div><strong>الرقم الإشاري:</strong> <span class="text-slate-800 font-bold" x-text="enrollmentCertModal.cert?.ref_number"></span></div>
                             <div><strong>التاريخ الميلادي:</strong> <span x-text="enrollmentCertModal.cert?.issued_date"></span></div>
                             <div><strong>العام الدراسي:</strong> <span x-text="enrollmentCertModal.cert?.student.academic_year"></span></div>
@@ -2074,7 +2074,7 @@
                     <div class="text-center my-6 relative z-10">
                         <div class="inline-block px-10 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-50 shadow-xs">
                             <h1 class="text-xl font-black tracking-wider text-slate-900">شهادة تعريف وقيد طالب معتمدة</h1>
-                            <div class="text-[9px] font-mono tracking-widest text-slate-500 uppercase mt-0.5">OFFICIAL ENROLLMENT CERTIFICATE</div>
+                            <div class="text-[0.5625rem] font-mono tracking-widest text-slate-500 uppercase mt-0.5">OFFICIAL ENROLLMENT CERTIFICATE</div>
                         </div>
                     </div>
 
@@ -2089,7 +2089,7 @@
                                 <template x-if="!enrollmentCertModal.cert?.student.photo_url">
                                     <div class="flex flex-col items-center text-slate-400">
                                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                        <span class="text-[8px] mt-1 font-bold">صورة الطالب</span>
+                                        <span class="text-[0.5rem] mt-1 font-bold">صورة الطالب</span>
                                     </div>
                                 </template>
                             </div>
@@ -2098,31 +2098,31 @@
                         <!-- جدول بيانات الطالب -->
                         <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl bg-slate-50/80 border border-slate-300 text-xs">
                             <div class="col-span-2">
-                                <span class="text-slate-500 block text-[10px]">اسم الطالب الرباعي:</span>
-                                <strong class="text-slate-950 font-black text-[13px]" x-text="enrollmentCertModal.cert?.student.full_name"></strong>
+                                <span class="text-slate-500 block text-[0.625rem]">اسم الطالب الرباعي:</span>
+                                <strong class="text-slate-950 font-black text-[0.8125rem]" x-text="enrollmentCertModal.cert?.student.full_name"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">الرقم الوطني:</span>
+                                <span class="text-slate-500 block text-[0.625rem]">الرقم الوطني:</span>
                                 <strong class="font-mono text-slate-900" x-text="enrollmentCertModal.cert?.student.national_id"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">رقم القيد:</span>
-                                <strong class="font-mono text-[#14268d] font-black" x-text="enrollmentCertModal.cert?.student.academic_number"></strong>
+                                <span class="text-slate-500 block text-[0.625rem]">رقم القيد:</span>
+                                <strong class="font-mono text-primary-dark font-black" x-text="enrollmentCertModal.cert?.student.academic_number"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">تاريخ ومكان الميلاد:</span>
+                                <span class="text-slate-500 block text-[0.625rem]">تاريخ ومكان الميلاد:</span>
                                 <strong class="text-slate-800" x-text="(enrollmentCertModal.cert?.student.birth_place || 'ليبيا') + ' - ' + (enrollmentCertModal.cert?.student.birth_date || '—')"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">الجنسية:</span>
+                                <span class="text-slate-500 block text-[0.625rem]">الجنسية:</span>
                                 <strong class="text-slate-800" x-text="enrollmentCertModal.cert?.student.nationality || 'ليبي'"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">المرحلة الدراسية:</span>
+                                <span class="text-slate-500 block text-[0.625rem]">المرحلة الدراسية:</span>
                                 <strong class="text-slate-800" x-text="enrollmentCertModal.cert?.student.stage_name"></strong>
                             </div>
                             <div>
-                                <span class="text-slate-500 block text-[10px]">الشعبة / التخصص:</span>
+                                <span class="text-slate-500 block text-[0.625rem]">الشعبة / التخصص:</span>
                                 <strong class="text-slate-800" x-text="enrollmentCertModal.cert?.student.section_name"></strong>
                             </div>
                         </div>
@@ -2132,7 +2132,7 @@
                     <div class="my-6 space-y-4 text-justify leading-loose text-sm font-semibold text-slate-800 relative z-10">
                         <p class="text-base font-black text-slate-900">إلى من يهمه الأمر،،،</p>
                         
-                        <p class="leading-loose text-[13.5px] indent-6 text-justify" x-text="enrollmentCertModal.cert?.official_text"></p>
+                        <p class="leading-loose text-[0.84375rem] indent-6 text-justify" x-text="enrollmentCertModal.cert?.official_text"></p>
 
                         <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-950 flex items-center gap-2">
                             <span>📌 هذا التعريف ساري المفعول للفصل الدراسي المسجل به الطالب خلال العام الدراسي المذكور أعلاه، وصادر لتقديمه للجهات الرسمية دون أدنى مسؤولية مالية أو قانونية على المعهد.</span>
@@ -2144,21 +2144,21 @@
                         
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('enrollment_cert', 'issued_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('enrollment_cert', 'issued_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('enrollment_cert', 'issued_by', '', '', enrollmentCertModal.cert?.signatories).name || getSignatoryInfo('enrollment_cert', 'issued_by', '', '', enrollmentCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('enrollment_cert', 'prepared_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('enrollment_cert', 'prepared_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('enrollment_cert', 'prepared_by', '', '', enrollmentCertModal.cert?.signatories).name || getSignatoryInfo('enrollment_cert', 'prepared_by', '', '', enrollmentCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('enrollment_cert', 'approved_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('enrollment_cert', 'approved_by', '', '', enrollmentCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('enrollment_cert', 'approved_by', '', '', enrollmentCertModal.cert?.signatories).name || getSignatoryInfo('enrollment_cert', 'approved_by', '', '', enrollmentCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
@@ -2166,7 +2166,7 @@
                     </div>
 
                     <!-- باركود التحقق الرقمي والرمز المشفر -->
-                    <div class="mt-6 pt-3 border-t border-slate-300 flex items-center justify-between text-[9px] font-mono text-slate-400 relative z-10">
+                    <div class="mt-6 pt-3 border-t border-slate-300 flex items-center justify-between text-[0.5625rem] font-mono text-slate-400 relative z-10">
                         <span>شهادة رسمية صادرة إلكترونياً ومسجلة بالسجل الإلكتروني العام للمعهد التخصصي</span>
                         <span>رمز التحقق: <strong class="text-slate-700" x-text="enrollmentCertModal.cert?.ref_number"></strong></span>
                     </div>
@@ -2194,7 +2194,7 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-sm text-slate-900 dark:text-white">شهادة حسن سيرة وسلوك وانضباط أكاديمي</h3>
-                        <p class="text-[11px] text-slate-400">إفادة رسمية بانضباط الطالب وخلو سجله من أي مخالفات تأديبية</p>
+                        <p class="text-[0.6875rem] text-slate-400">إفادة رسمية بانضباط الطالب وخلو سجله من أي مخالفات تأديبية</p>
                     </div>
                 </div>
 
@@ -2225,7 +2225,7 @@
                             <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية'">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
                             <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة التعليم الأصيل</div>
                             <div class="font-black text-sm text-emerald-950" x-text="goodConductCertModal.cert.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'"></div>
-                            <div class="text-[11px] font-bold text-emerald-700" x-text="'فرع: ' + (goodConductCertModal.cert.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')"></div>
+                            <div class="text-[0.6875rem] font-bold text-emerald-700" x-text="'فرع: ' + (goodConductCertModal.cert.student.branch_name || adminSettings.profile.branch_label || 'الفرع الرئيسي')"></div>
                         </div>
 
                         <div class="flex flex-col items-center">
@@ -2234,10 +2234,10 @@
                                      class="w-full h-full object-contain" 
                                      alt="شعار المعهد المركزي">
                             </div>
-                            <span class="text-[9px] font-mono mt-1 font-black tracking-widest text-emerald-900" x-text="adminSettings.profile.header_title || 'شؤون الطلاب والرعاية التربوية'">شؤون الطلاب والرعاية التربوية</span>
+                            <span class="text-[0.5625rem] font-mono mt-1 font-black tracking-widest text-emerald-900" x-text="adminSettings.profile.header_title || 'شؤون الطلاب والرعاية التربوية'">شؤون الطلاب والرعاية التربوية</span>
                         </div>
 
-                        <div class="text-left space-y-1 font-mono text-[11px]">
+                        <div class="text-left space-y-1 font-mono text-[0.6875rem]">
                             <div><strong>الرقم الإشاري:</strong> <span class="text-slate-800 font-bold" x-text="goodConductCertModal.cert.ref_number"></span></div>
                             <div><strong>التاريخ:</strong> <span x-text="goodConductCertModal.cert.issued_date"></span></div>
                             <div><strong>العام الدراسي:</strong> <span x-text="goodConductCertModal.cert.student.academic_year"></span></div>
@@ -2253,17 +2253,17 @@
 
                     <!-- صندوق بيانات الطالب المميز -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200 text-xs my-5">
-                        <div><span class="text-slate-500 block text-[10px]">اسم الطالب:</span><strong class="text-slate-900" x-text="goodConductCertModal.cert.student.full_name"></strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">رقم القيد:</span><strong class="font-mono text-emerald-800" x-text="goodConductCertModal.cert.student.academic_number"></strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">الرقم الوطني:</span><strong class="font-mono text-slate-800" x-text="goodConductCertModal.cert.student.national_id"></strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">المرحلة والشعبة:</span><strong class="text-slate-800" x-text="goodConductCertModal.cert.student.stage_name + ' / ' + goodConductCertModal.cert.student.section_name"></strong></div>
+                        <div><span class="text-slate-500 block text-[0.625rem]">اسم الطالب:</span><strong class="text-slate-900" x-text="goodConductCertModal.cert.student.full_name"></strong></div>
+                        <div><span class="text-slate-500 block text-[0.625rem]">رقم القيد:</span><strong class="font-mono text-emerald-800" x-text="goodConductCertModal.cert.student.academic_number"></strong></div>
+                        <div><span class="text-slate-500 block text-[0.625rem]">الرقم الوطني:</span><strong class="font-mono text-slate-800" x-text="goodConductCertModal.cert.student.national_id"></strong></div>
+                        <div><span class="text-slate-500 block text-[0.625rem]">المرحلة والشعبة:</span><strong class="text-slate-800" x-text="goodConductCertModal.cert.student.stage_name + ' / ' + goodConductCertModal.cert.student.section_name"></strong></div>
                     </div>
 
                     <!-- النص الرسمي لشهادة حسن السيرة والسلوك -->
                     <div class="my-6 space-y-4 text-justify leading-loose text-sm font-semibold text-slate-800">
                         <p class="text-base font-black text-slate-900">إلى من يهمه الأمر،،،</p>
                         
-                        <p class="leading-loose text-[13px] indent-6" x-text="goodConductCertModal.cert.official_text"></p>
+                        <p class="leading-loose text-[0.8125rem] indent-6" x-text="goodConductCertModal.cert.official_text"></p>
 
                         <div class="p-3 rounded-xl bg-emerald-100/50 border border-emerald-300 text-xs font-bold text-emerald-900 flex items-center gap-2">
                             <span>✅ تفيد إدارة المعهد بأن السجل السلوكي والدراسي للطالب المذكور نظيف تماماً وخالٍ من أي عقوبات أو مخالفات للوائح المعهد المعمول بها.</span>
@@ -2275,28 +2275,28 @@
                         
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('conduct_cert', 'issued_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('conduct_cert', 'issued_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('conduct_cert', 'issued_by', '', '', goodConductCertModal.cert?.signatories).name || getSignatoryInfo('conduct_cert', 'issued_by', '', '', goodConductCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('conduct_cert', 'prepared_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('conduct_cert', 'prepared_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('conduct_cert', 'prepared_by', '', '', goodConductCertModal.cert?.signatories).name || getSignatoryInfo('conduct_cert', 'prepared_by', '', '', goodConductCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6 relative">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('conduct_cert', 'approved_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('conduct_cert', 'approved_by', '', '', goodConductCertModal.cert?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('conduct_cert', 'approved_by', '', '', goodConductCertModal.cert?.signatories).name || getSignatoryInfo('conduct_cert', 'approved_by', '', '', goodConductCertModal.cert?.signatories).title"></div>
                             </div>
                         </div>
 
                     </div>
 
-                    <div class="mt-6 pt-3 border-t border-slate-300 flex items-center justify-between text-[9px] font-mono text-slate-400">
+                    <div class="mt-6 pt-3 border-t border-slate-300 flex items-center justify-between text-[0.5625rem] font-mono text-slate-400">
                         <span>شهادة رسمية صادرة إلكترونياً وموثقة بسجلات المعهد</span>
                         <span>الرقم المرجعي: <strong class="text-emerald-900" x-text="goodConductCertModal.cert.ref_number"></strong></span>
                     </div>
@@ -2326,9 +2326,9 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="font-black text-sm text-slate-900 dark:text-white">التقرير التفصيلي الشامل لملف الطالب</h3>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white tracking-widest animate-pulse">سري وشخصي 🔒</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-black bg-rose-600 text-white tracking-widest animate-pulse">سري وشخصي 🔒</span>
                         </div>
-                        <p class="text-[11px] text-slate-400">ملف إداري ودراسي شامل 360° - مقيد الصلاحيات ومسجل بسجل التدقيق الأمني</p>
+                        <p class="text-[0.6875rem] text-slate-400">ملف إداري ودراسي شامل 360° - مقيد الصلاحيات ومسجل بسجل التدقيق الأمني</p>
                     </div>
                 </div>
 
@@ -2370,10 +2370,10 @@
                             <div class="px-4 py-1 rounded-lg border-2 border-rose-800 bg-rose-50 text-rose-900 font-black text-sm tracking-widest inline-block">
                                 سري ومكتوم
                             </div>
-                            <div class="text-[9px] font-mono text-slate-500 mt-1" x-text="confidentialReportModal.report?.header.report_code"></div>
+                            <div class="text-[0.5625rem] font-mono text-slate-500 mt-1" x-text="confidentialReportModal.report?.header.report_code"></div>
                         </div>
 
-                        <div class="text-left font-mono text-[10px] space-y-0.5">
+                        <div class="text-left font-mono text-[0.625rem] space-y-0.5">
                             <div><strong>تاريخ الاستخراج:</strong> <span x-text="confidentialReportModal.report?.header.extracted_at"></span></div>
                             <div><strong>الموظف المستخرج:</strong> <span class="font-bold text-rose-900" x-text="confidentialReportModal.report?.header.extracted_by"></span></div>
                             <div><strong>الصفة:</strong> <span x-text="confidentialReportModal.report?.header.extracted_by_role"></span></div>
@@ -2384,7 +2384,7 @@
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
                         <h4 class="font-black text-xs text-rose-900 pb-2 border-b border-slate-200 mb-3 flex items-center justify-between">
                             <span>أولاً: البيانات الشخصية والمدنية وهوية الطالب</span>
-                            <span class="font-mono text-[10px] text-slate-500" x-text="'الرقم الوطني: ' + confidentialReportModal.report?.personal_data.national_id"></span>
+                            <span class="font-mono text-[0.625rem] text-slate-500" x-text="'الرقم الوطني: ' + confidentialReportModal.report?.personal_data.national_id"></span>
                         </h4>
 
                         <div class="flex items-start gap-4">
@@ -2394,23 +2394,23 @@
                                     <img :src="confidentialReportModal.report?.personal_data.profile_photo_url" class="w-full h-full object-cover">
                                 </template>
                                 <template x-if="!confidentialReportModal.report?.personal_data.profile_photo_url">
-                                    <span class="text-slate-400 text-[10px] text-center">لا توجد صورة</span>
+                                    <span class="text-slate-400 text-[0.625rem] text-center">لا توجد صورة</span>
                                 </template>
                             </div>
 
                             <!-- شبكة البيانات الشخصية -->
-                            <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
-                                <div><span class="text-slate-400 block text-[9px]">الاسم الرباعي:</span><strong class="font-black text-slate-900" x-text="confidentialReportModal.report?.personal_data.full_name"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">اسم الأم:</span><strong class="font-bold text-slate-800" x-text="confidentialReportModal.report?.personal_data.mother_name"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">الجنس / السن:</span><strong x-text="confidentialReportModal.report?.personal_data.gender + ' (' + confidentialReportModal.report?.personal_data.age + ' سنة)'"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">الميلاد:</span><strong x-text="confidentialReportModal.report?.personal_data.birth_place + ' - ' + confidentialReportModal.report?.personal_data.birth_date"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">الجنسية والديانة:</span><strong x-text="confidentialReportModal.report?.personal_data.nationality + ' / ' + confidentialReportModal.report?.personal_data.religion"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">رقم جواز السفر:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.passport_number"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">رقم المنظومة الوزارية:</span><strong class="font-mono text-[#2b78a5]" x-text="confidentialReportModal.report?.personal_data.ministry_student_id"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">فصيلة الدم:</span><strong class="font-mono" x-text="confidentialReportModal.report?.health_and_disability.blood_type"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">هاتف الطالب:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.phone"></strong></div>
-                                <div><span class="text-slate-400 block text-[9px]">ولي الأمر وهاتفه:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.guardian_name + ' (' + confidentialReportModal.report?.personal_data.guardian_phone + ')'"></strong></div>
-                                <div class="col-span-2"><span class="text-slate-400 block text-[9px]">عنوان السكن والإقامة:</span><strong x-text="confidentialReportModal.report?.personal_data.address"></strong></div>
+                            <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[0.6875rem]">
+                                <div><span class="text-slate-400 block text-[0.5625rem]">الاسم الرباعي:</span><strong class="font-black text-slate-900" x-text="confidentialReportModal.report?.personal_data.full_name"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">اسم الأم:</span><strong class="font-bold text-slate-800" x-text="confidentialReportModal.report?.personal_data.mother_name"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">الجنس / السن:</span><strong x-text="confidentialReportModal.report?.personal_data.gender + ' (' + confidentialReportModal.report?.personal_data.age + ' سنة)'"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">الميلاد:</span><strong x-text="confidentialReportModal.report?.personal_data.birth_place + ' - ' + confidentialReportModal.report?.personal_data.birth_date"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">الجنسية والديانة:</span><strong x-text="confidentialReportModal.report?.personal_data.nationality + ' / ' + confidentialReportModal.report?.personal_data.religion"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">رقم جواز السفر:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.passport_number"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">رقم المنظومة الوزارية:</span><strong class="font-mono text-primary" x-text="confidentialReportModal.report?.personal_data.ministry_student_id"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">فصيلة الدم:</span><strong class="font-mono" x-text="confidentialReportModal.report?.health_and_disability.blood_type"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">هاتف الطالب:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.phone"></strong></div>
+                                <div><span class="text-slate-400 block text-[0.5625rem]">ولي الأمر وهاتفه:</span><strong class="font-mono" x-text="confidentialReportModal.report?.personal_data.guardian_name + ' (' + confidentialReportModal.report?.personal_data.guardian_phone + ')'"></strong></div>
+                                <div class="col-span-2"><span class="text-slate-400 block text-[0.5625rem]">عنوان السكن والإقامة:</span><strong x-text="confidentialReportModal.report?.personal_data.address"></strong></div>
                             </div>
                         </div>
                     </div>
@@ -2419,30 +2419,30 @@
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
                         <h4 class="font-black text-xs text-slate-900 pb-2 border-b border-slate-200 mb-3 flex items-center justify-between">
                             <span>ثانياً: بيانات القيد والتنسيب ومسار القيد والاعتماد</span>
-                            <span class="font-mono text-[10px] text-emerald-700 font-bold" x-text="'رقم القيد الرسمي: ' + confidentialReportModal.report?.academic_data.academic_number"></span>
+                            <span class="font-mono text-[0.625rem] text-emerald-700 font-bold" x-text="'رقم القيد الرسمي: ' + confidentialReportModal.report?.academic_data.academic_number"></span>
                         </h4>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
-                            <div><span class="text-slate-400 block text-[9px]">الفرع التعليمي:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.branch_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">المرحلة الدراسية:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.study_year_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">الشعبة / التخصص:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.department_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">صفة القيد:</span><strong class="font-bold text-indigo-700" x-text="confidentialReportModal.report?.academic_data.study_type"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">العام الدراسي للالتحاق:</span><strong class="font-mono" x-text="confidentialReportModal.report?.academic_data.enrolled_year_name"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">حالة القيد الحالية:</span><strong class="font-bold text-emerald-700" x-text="confidentialReportModal.report?.academic_data.academic_status"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">المعتمد بواسطة:</span><strong x-text="confidentialReportModal.report?.academic_data.approved_by_name + ' (' + confidentialReportModal.report?.academic_data.approved_at + ')'"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">مدقق البيانات:</span><strong x-text="confidentialReportModal.report?.academic_data.data_verified_by + ' (' + confidentialReportModal.report?.academic_data.data_verified_at + ')'"></strong></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[0.6875rem]">
+                            <div><span class="text-slate-400 block text-[0.5625rem]">الفرع التعليمي:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.branch_name"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">المرحلة الدراسية:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.study_year_name"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">الشعبة / التخصص:</span><strong class="font-bold text-slate-900" x-text="confidentialReportModal.report?.academic_data.department_name"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">صفة القيد:</span><strong class="font-bold text-indigo-700" x-text="confidentialReportModal.report?.academic_data.study_type"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">العام الدراسي للالتحاق:</span><strong class="font-mono" x-text="confidentialReportModal.report?.academic_data.enrolled_year_name"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">حالة القيد الحالية:</span><strong class="font-bold text-emerald-700" x-text="confidentialReportModal.report?.academic_data.academic_status"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">المعتمد بواسطة:</span><strong x-text="confidentialReportModal.report?.academic_data.approved_by_name + ' (' + confidentialReportModal.report?.academic_data.approved_at + ')'"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">مدقق البيانات:</span><strong x-text="confidentialReportModal.report?.academic_data.data_verified_by + ' (' + confidentialReportModal.report?.academic_data.data_verified_at + ')'"></strong></div>
                         </div>
                     </div>
 
                     <!-- 3. الملف الصحي والاحتياجات الخاصة -->
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 relative z-10">
                         <h4 class="font-black text-xs text-slate-900 pb-2 border-b border-slate-200 mb-2">ثالثاً: الملف الصحي والاحتياجات الخاصة والإعاقة</h4>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                            <div><span class="text-slate-400 block text-[9px]">الحالة الصحية العامة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.health_status"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">الأمراض المزمنة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.chronic_diseases"></strong></div>
-                            <div><span class="text-slate-400 block text-[9px]">الحساسية الدوائية/الغذائية:</span><strong x-text="confidentialReportModal.report?.health_and_disability.allergies"></strong></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[0.6875rem]">
+                            <div><span class="text-slate-400 block text-[0.5625rem]">الحالة الصحية العامة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.health_status"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">الأمراض المزمنة:</span><strong x-text="confidentialReportModal.report?.health_and_disability.chronic_diseases"></strong></div>
+                            <div><span class="text-slate-400 block text-[0.5625rem]">الحساسية الدوائية/الغذائية:</span><strong x-text="confidentialReportModal.report?.health_and_disability.allergies"></strong></div>
                             <div>
-                                <span class="text-slate-400 block text-[9px]">الإعاقة / الرعاية الخاصة:</span>
+                                <span class="text-slate-400 block text-[0.5625rem]">الإعاقة / الرعاية الخاصة:</span>
                                 <strong x-text="confidentialReportModal.report?.health_and_disability.has_disability ? ('نعم - ' + confidentialReportModal.report?.health_and_disability.disability_type) : 'لا يوجد'"></strong>
                             </div>
                         </div>
@@ -2455,7 +2455,7 @@
                             <!-- إحصائيات الحضور -->
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                                 <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل الحضور والغياب</h5>
-                                <div class="space-y-1.5 text-[10px]">
+                                <div class="space-y-1.5 text-[0.625rem]">
                                     <div class="flex justify-between"><span>نسبة الحضور:</span><strong class="text-emerald-700 font-mono font-black" x-text="confidentialReportModal.report?.attendance_summary.RATE + '%'"></strong></div>
                                     <div class="flex justify-between"><span>أيام الحضور:</span><strong class="font-mono" x-text="confidentialReportModal.report?.attendance_summary.PRESENT"></strong></div>
                                     <div class="flex justify-between"><span>أيام الغياب بدون عذر:</span><strong class="text-rose-700 font-mono" x-text="confidentialReportModal.report?.attendance_summary.ABSENT"></strong></div>
@@ -2468,11 +2468,11 @@
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                                 <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل المخالفات التأديبية</h5>
                                 <template x-if="confidentialReportModal.report?.behaviors_record.length === 0">
-                                    <div class="text-slate-400 text-[10px] text-center py-4">سجل سلوكي نظيف (لا توجد مخالفات) ✅</div>
+                                    <div class="text-slate-400 text-[0.625rem] text-center py-4">سجل سلوكي نظيف (لا توجد مخالفات) ✅</div>
                                 </template>
                                 <div class="space-y-1 max-h-24 overflow-y-auto">
                                     <template x-for="b in confidentialReportModal.report?.behaviors_record" :key="b.date">
-                                        <div class="p-1.5 rounded bg-rose-50 border border-rose-200 text-[9px]">
+                                        <div class="p-1.5 rounded bg-rose-50 border border-rose-200 text-[0.5625rem]">
                                             <div class="font-bold text-rose-900" x-text="b.date + ' • ' + b.type"></div>
                                             <div class="text-slate-600" x-text="b.action_taken"></div>
                                         </div>
@@ -2484,11 +2484,11 @@
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                                 <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">الأعذار والإجازات المعتمدة</h5>
                                 <template x-if="confidentialReportModal.report?.excuses_record.length === 0">
-                                    <div class="text-slate-400 text-[10px] text-center py-4">لا توجد طلبات أعذار مسجلة</div>
+                                    <div class="text-slate-400 text-[0.625rem] text-center py-4">لا توجد طلبات أعذار مسجلة</div>
                                 </template>
                                 <div class="space-y-1 max-h-24 overflow-y-auto">
                                     <template x-for="e in confidentialReportModal.report?.excuses_record" :key="e.start_date">
-                                        <div class="p-1.5 rounded bg-amber-50 border border-amber-200 text-[9px]">
+                                        <div class="p-1.5 rounded bg-amber-50 border border-amber-200 text-[0.5625rem]">
                                             <div class="font-bold text-amber-900" x-text="e.start_date + ' إلى ' + e.end_date"></div>
                                             <div class="text-slate-600" x-text="e.reason + ' (' + (e.status === 'APPROVED' ? 'معتمد' : 'قيد المراجعة') + ')'"></div>
                                         </div>
@@ -2505,11 +2505,11 @@
                             <!-- سجل الوثائق والمستندات المعتمدة -->
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                                 <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">الأرشيف والمستندات الثبوتية المعتمدة</h5>
-                            <div class="space-y-1 max-h-24 overflow-y-auto text-[10px]">
+                            <div class="space-y-1 max-h-24 overflow-y-auto text-[0.625rem]">
                                 <template x-for="doc in confidentialReportModal.report?.documents_archive" :key="doc.id">
                                     <div class="flex items-center justify-between p-1 rounded bg-white border border-slate-200">
                                         <span class="font-bold text-slate-800" x-text="docTypeLabel(doc.type)"></span>
-                                        <span class="text-[9px] text-slate-500 num" x-text="'تاريخ الرفع: ' + (doc.uploaded_at || '—')"></span>
+                                        <span class="text-[0.5625rem] text-slate-500 num" x-text="'تاريخ الرفع: ' + (doc.uploaded_at || '—')"></span>
                                     </div>
                                 </template>
                             </div>
@@ -2518,13 +2518,13 @@
                         <!-- سجل التنقلات وحالات تغيير القيد -->
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                             <h5 class="font-black text-xs text-slate-900 pb-1.5 border-b border-slate-200 mb-2">سجل التنقلات وتغيير حالة القيد</h5>
-                            <div class="space-y-1 max-h-24 overflow-y-auto text-[10px]">
+                            <div class="space-y-1 max-h-24 overflow-y-auto text-[0.625rem]">
                                 <template x-if="confidentialReportModal.report?.transfers_record.length === 0 && confidentialReportModal.report?.status_history_record.length === 0">
                                     <div class="text-slate-400 text-center py-4">لم تسجل أي عمليات نقل أو إيقاف قيد سابقة</div>
                                 </template>
                                 <template x-for="t in confidentialReportModal.report?.transfers_record" :key="t.transfer_date">
-                                    <div class="p-1 rounded bg-blue-50 border border-blue-200 text-[9px]">
-                                        <strong class="text-[#2b78a5]" x-text="'نقل من ' + t.from_branch + ' إلى ' + t.to_branch"></strong>
+                                    <div class="p-1 rounded bg-blue-50 border border-blue-200 text-[0.5625rem]">
+                                        <strong class="text-primary" x-text="'نقل من ' + t.from_branch + ' إلى ' + t.to_branch"></strong>
                                         <span class="text-slate-500 font-mono" x-text="' (' + t.transfer_date + ')'"></span>
                                     </div>
                                 </template>
@@ -2539,22 +2539,22 @@
                         
                         <div class="space-y-6">
                             <div>
-                                <div class="text-slate-500 text-[10px]">اسم مستخرج التقرير السري:</div>
+                                <div class="text-slate-500 text-[0.625rem]">اسم مستخرج التقرير السري:</div>
                                 <div class="font-black text-rose-900 mt-1" x-text="confidentialReportModal.report?.header.extracted_by"></div>
-                                <div class="text-[9px] text-slate-400 font-mono" x-text="confidentialReportModal.report?.header.extracted_at"></div>
+                                <div class="text-[0.5625rem] text-slate-400 font-mono" x-text="confidentialReportModal.report?.header.extracted_at"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).name || getSignatoryInfo('secret_report', 'prepared_by', '', '', confidentialReportModal.report?.signatories).title"></div>
                             </div>
                         </div>
 
                         <div class="space-y-6">
                             <div>
-                                <div class="text-slate-500 text-[10px]" x-text="getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).label"></div>
+                                <div class="text-slate-500 text-[0.625rem]" x-text="getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).label"></div>
                                 <div class="font-black text-slate-900 mt-1" x-text="getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).name || getSignatoryInfo('secret_report', 'approved_by', '', '', confidentialReportModal.report?.signatories).title"></div>
                             </div>
                         </div>
@@ -2562,7 +2562,7 @@
                     </div>
 
                     <!-- شريط الرقابة الأمنية السري -->
-                    <div class="mt-6 pt-2 border-t border-rose-300 flex items-center justify-between text-[9px] font-mono text-slate-400 relative z-10">
+                    <div class="mt-6 pt-2 border-t border-rose-300 flex items-center justify-between text-[0.5625rem] font-mono text-slate-400 relative z-10">
                         <span class="text-rose-800 font-bold">⚠️ تحذير: هذه الوثيقة سرية للغاية ولا يجوز تداولها أو إفشاؤها لغير المخولين تحت طائلة المسؤولية القانونية</span>
                         <span class="font-bold">رمز التتبع الأمني: <strong class="text-rose-900" x-text="confidentialReportModal.report?.header.report_code"></strong></span>
                     </div>
@@ -2590,7 +2590,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">أرشفة قيد الطالب</h3>
-                        <p class="text-[11px] text-slate-500">نقل ملف الطالب للأرشيف الأكاديمي مع إمكانية استرجاعه لاحقاً</p>
+                        <p class="text-[0.6875rem] text-slate-500">نقل ملف الطالب للأرشيف الأكاديمي مع إمكانية استرجاعه لاحقاً</p>
                     </div>
                 </div>
                 <button @click="archiveStudentModal.open = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">✕</button>
@@ -2602,19 +2602,19 @@
                     <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
                         <div>
                             <div class="font-bold text-slate-800 dark:text-slate-100 text-sm" x-text="archiveStudentModal.student.full_name"></div>
-                            <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                                <span class="font-mono font-semibold text-[#2b78a5]" x-text="archiveStudentModal.student.academic_number || archiveStudentModal.student.id"></span>
+                            <div class="text-[0.6875rem] text-slate-500 flex items-center gap-2 mt-0.5">
+                                <span class="font-mono font-semibold text-primary" x-text="archiveStudentModal.student.academic_number || archiveStudentModal.student.id"></span>
                                 <span>•</span>
                                 <span x-text="archiveStudentModal.student.branch ? archiveStudentModal.student.branch.name : (archiveStudentModal.student.branch_name || 'الفرع')"></span>
                             </div>
                         </div>
-                        <span class="px-2.5 py-1 rounded-[8px] bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-bold text-[10px]">
+                        <span class="px-2.5 py-1 rounded-[8px] bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-bold text-[0.625rem]">
                             سيتم نقله للأرشيف
                         </span>
                     </div>
 
                     <!-- Informational Alert -->
-                    <div class="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 text-[11px] flex gap-2">
+                    <div class="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 text-[0.6875rem] flex gap-2">
                         <span class="text-base">ℹ️</span>
                         <div>
                             <strong>ملاحظة إدارية:</strong> عند أرشفة الطالب سيتم استثناؤه من الكشوفات والقوائم النشطة اليومية، وستبقى كافة سجلاته الأكاديمية والوثائقية محفوظة بالكامل ويمكن استرجاعه بأي وقت.
@@ -2623,13 +2623,13 @@
 
                     <!-- Archive Reason -->
                     <div class="space-y-1.5">
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 text-[11px]">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 text-[0.6875rem]">
                             سبب الأرشفة / ملاحظات إدارية (اختياري):
                         </label>
                         <textarea x-model="archiveStudentModal.reason"
                                   rows="3"
                                   placeholder="اكتب سبب الأرشفة (مثال: تخرج الطالب، انسحاب برغبة ولي الأمر، انتقال خارج البلاد...)"
-                                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none font-medium transition-all focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20"
+                                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none font-medium transition-all focus:border-primary focus:ring-1 focus:ring-primary/20"
                                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-300 text-slate-800'"></textarea>
                     </div>
 
@@ -2643,7 +2643,7 @@
                         <button type="button"
                                 @click="submitArchiveStudent()"
                                 :disabled="archiveStudentModal.loading"
-                                class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white font-bold transition-all shadow-md shadow-amber-900/20 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+                                class="px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white font-bold transition-all shadow-md shadow-amber-900/20 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
                             <span x-show="archiveStudentModal.loading" class="animate-spin inline-block">⏳</span>
                             <span>تأكيد أرشفة الطالب 📦</span>
                         </button>
@@ -2671,7 +2671,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-black text-red-600 dark:text-red-400">حذف الطالب نهائياً من المنظومة</h3>
-                        <p class="text-[11px] text-slate-500">صلاحية سيادية مقيدة بالمدير العام فقط (SUPER_ADMIN)</p>
+                        <p class="text-[0.6875rem] text-slate-500">صلاحية سيادية مقيدة بالمدير العام فقط (SUPER_ADMIN)</p>
                     </div>
                 </div>
                 <button @click="deleteStudentModal.open = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">✕</button>
@@ -2685,7 +2685,7 @@
                             <span>🚨</span>
                             <span>تحذير أمني وإداري مشدد:</span>
                         </div>
-                        <p class="text-[11px] leading-relaxed">
+                        <p class="text-[0.6875rem] leading-relaxed">
                             أنت على وشك حذف الطالب <strong class="underline font-bold" x-text="deleteStudentModal.student?.full_name"></strong> بشكل <strong>نهائي لا رجعة فيه</strong>.
                             سيؤدي هذا الإجراء إلى مسح كافة سجلات الحضور، الوثائق المرفوعة، التقييمات، والبيانات الأكاديمية للطالب نهائياً وتوثيق العملية في سجل التدقيق الأمني السيادي.
                         </p>
@@ -2693,9 +2693,9 @@
 
                     <!-- Student Info Summary -->
                     <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <div class="grid grid-cols-2 gap-2 text-[0.6875rem]">
                             <div>اسم الطالب: <strong class="font-bold text-slate-900 dark:text-white" x-text="deleteStudentModal.student?.full_name"></strong></div>
-                            <div>رقم القيد: <strong class="font-mono font-bold text-[#2b78a5]" x-text="deleteStudentModal.student.academic_number || deleteStudentModal.student.id"></strong></div>
+                            <div>رقم القيد: <strong class="font-mono font-bold text-primary" x-text="deleteStudentModal.student.academic_number || deleteStudentModal.student.id"></strong></div>
                             <div>الفرع: <span x-text="deleteStudentModal.student.branch ? deleteStudentModal.student.branch.name : (deleteStudentModal.student.branch_name || 'الفرع')"></span></div>
                             <div>الرقم الوطني: <span class="font-mono" x-text="deleteStudentModal.student.national_id || '—'"></span></div>
                         </div>
@@ -2703,7 +2703,7 @@
 
                     <!-- Safety confirmation input -->
                     <div class="space-y-1.5">
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 text-[11px]">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 text-[0.6875rem]">
                             لتأكيد الحذف النهائي، اكتب اسم الطالب كاملاً كما هو أدناه:
                         </label>
                         <div class="font-mono font-bold text-red-600 dark:text-red-400 text-xs p-1.5 bg-red-50 dark:bg-red-950/30 rounded border border-red-200 dark:border-red-900 select-all"
@@ -2758,9 +2758,9 @@
                     <div>
                         <h3 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
                             <span>بطاقة الطالب الرسمية المعتمدة</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">وثيقة إلكترونية موثقة</span>
+                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">وثيقة إلكترونية موثقة</span>
                         </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">معتمدة للإبراز ودخول الامتحانات ولجان التقييم بالفرع</p>
+                        <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">معتمدة للإبراز ودخول الامتحانات ولجان التقييم بالفرع</p>
                     </div>
                 </div>
 
@@ -2795,14 +2795,14 @@
                                          alt="شعار المعهد">
                                 </div>
                                 <div class="text-right space-y-0.5">
-                                    <div class="text-[10px] font-bold text-slate-700 tracking-wide" x-text="(adminSettings.profile.state_name || 'دولة ليبيا') + ' • ' + (adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية')">دولة ليبيا • الهيئة العامة للأوقاف والشؤون الإسلامية</div>
+                                    <div class="text-[0.625rem] font-bold text-slate-700 tracking-wide" x-text="(adminSettings.profile.state_name || 'دولة ليبيا') + ' • ' + (adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية')">دولة ليبيا • الهيئة العامة للأوقاف والشؤون الإسلامية</div>
                                     <div class="text-xs font-black text-slate-900" x-text="(adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل') + ' • ' + (adminSettings.profile.institute_name || 'المعهد التخصصي للعلوم الشرعية')">إدارة التعليم الأصيل • المعهد التخصصي للعلوم الشرعية</div>
-                                    <div class="text-[11px] font-bold text-emerald-800" x-text="'فرع: ' + (studentCardModal.card.branch_name || 'الفرع الرئيسي')"></div>
+                                    <div class="text-[0.6875rem] font-bold text-emerald-800" x-text="'فرع: ' + (studentCardModal.card.branch_name || 'الفرع الرئيسي')"></div>
                                 </div>
                             </div>
                             <div class="text-left flex flex-col items-end gap-1">
-                                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-100 text-slate-900 border border-slate-300 font-mono" x-text="studentCardModal.card.academic_year || '2026/2027'"></span>
-                                <span class="text-[9px] font-bold text-slate-500 uppercase">بطاقة طالب معتمدة</span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-[0.625rem] font-extrabold bg-slate-100 text-slate-900 border border-slate-300 font-mono" x-text="studentCardModal.card.academic_year || '2026/2027'"></span>
+                                <span class="text-[0.5625rem] font-bold text-slate-500 uppercase">بطاقة طالب معتمدة</span>
                             </div>
                         </div>
 
@@ -2818,7 +2818,7 @@
                                     <template x-if="!studentCardModal.card.profile_photo_url">
                                         <div class="flex flex-col items-center justify-center text-slate-400 text-center">
                                             <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                            <span class="text-[8px] font-bold mt-1">صورة رسمية</span>
+                                            <span class="text-[0.5rem] font-bold mt-1">صورة رسمية</span>
                                         </div>
                                     </template>
                                 </div>
@@ -2827,28 +2827,28 @@
                             <!-- البيانات الأساسية المنظمة والواضحة بعالية التباين -->
                             <div class="flex-1 space-y-2 text-xs">
                                 <div>
-                                    <span class="text-[9px] text-slate-500 block font-semibold">اسم الطالب الرباعي:</span>
+                                    <span class="text-[0.5625rem] text-slate-500 block font-semibold">اسم الطالب الرباعي:</span>
                                     <div class="font-black text-sm text-slate-950 leading-tight" x-text="studentCardModal.card.full_name"></div>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-2 pt-0.5">
                                     <div>
-                                        <span class="text-[9px] text-slate-500 block font-semibold">رقم القيد الأكاديمي:</span>
+                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">رقم القيد الأكاديمي:</span>
                                         <div class="font-mono font-black text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-300 inline-block" x-text="studentCardModal.card.academic_number"></div>
                                     </div>
                                     <div>
-                                        <span class="text-[9px] text-slate-500 block font-semibold">الرقم الوطني:</span>
-                                        <div class="font-mono font-bold text-xs text-slate-900 bg-slate-50 px-2 py-0.5 rounded border border-slate-200 inline-block" x-text="studentCardModal.card.national_id"></div>
+                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">الرقم الوطني:</span>
+                                        <div class="font-mono font-bold text-[0.6875rem] text-slate-900 bg-slate-50 px-1 py-0.5 rounded border border-slate-200 inline-block" x-text="studentCardModal.card.national_id"></div>
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px]">
+                                <div class="grid grid-cols-2 gap-2 pt-0.5 text-[0.6875rem]">
                                     <div>
-                                        <span class="text-[9px] text-slate-500 block font-semibold">المرحلة والتخصص:</span>
+                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">المرحلة والتخصص:</span>
                                         <div class="font-bold text-slate-800" x-text="(studentCardModal.card.stage_name || 'السنة الأولى') + ' - ' + (studentCardModal.card.section_name || studentCardModal.card.department_name || 'عام')"></div>
                                     </div>
                                     <div>
-                                        <span class="text-[9px] text-slate-500 block font-semibold">صفة القيد:</span>
+                                        <span class="text-[0.5625rem] text-slate-500 block font-semibold">صفة القيد:</span>
                                         <div class="font-bold text-emerald-800" x-text="studentCardModal.card.study_type_label || 'نظامي'"></div>
                                     </div>
                                 </div>
@@ -2857,12 +2857,12 @@
                         </div>
 
                         <!-- شريط التوثيق السفلي للوجه -->
-                        <div class="mt-3.5 pt-2 border-t border-slate-300 flex items-center justify-between relative z-10 text-[10px]">
+                        <div class="mt-3.5 pt-2 border-t border-slate-300 flex items-center justify-between relative z-10 text-[0.625rem]">
                             <div class="flex items-center gap-3">
                                 <span class="text-slate-600 font-semibold">الفرع: <strong class="text-slate-900" x-text="studentCardModal.card.branch_name || 'الفرع الرئيسي'"></strong></span>
                                 <span x-show="studentCardModal.card.blood_type && studentCardModal.card.blood_type !== '—'" class="text-slate-600">فصيلة الدم: <strong class="text-slate-900 font-mono" x-text="studentCardModal.card.blood_type"></strong></span>
                             </div>
-                            <span class="text-[9px] text-slate-500 font-mono">وثيقة رسمية معتمدة لإثبات الهوية</span>
+                            <span class="text-[0.5625rem] text-slate-500 font-mono">وثيقة رسمية معتمدة لإثبات الهوية</span>
                         </div>
                     </div>
 
@@ -2872,9 +2872,9 @@
                         <!-- إطار داخلي رفيع رسمي -->
                         <div class="absolute inset-1.5 border border-slate-300 rounded-xl pointer-events-none"></div>
 
-                        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2 text-[10px] font-bold relative z-10">
+                        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2 text-[0.625rem] font-bold relative z-10">
                             <span class="text-slate-900">الإدارة العامة للامتحانات وشؤون الطلاب • بطاقة الطالب</span>
-                            <span class="font-mono text-[9px] text-slate-500" x-text="'تاريخ الإصدار: ' + (studentCardModal.card.issued_date || new Date().toISOString().split('T')[0])"></span>
+                            <span class="font-mono text-[0.5625rem] text-slate-500" x-text="'تاريخ الإصدار: ' + (studentCardModal.card.issued_date || new Date().toISOString().split('T')[0])"></span>
                         </div>
 
                         <div class="grid grid-cols-3 gap-3 items-center relative z-10">
@@ -2884,13 +2884,13 @@
                                     <img x-show="studentCardModal.card.qr_svg" :src="studentCardModal.card.qr_svg"
                                          class="w-full h-full object-contain"
                                          alt="QR Code">
-                                    <span x-show="!studentCardModal.card.qr_svg" class="text-[8px] font-mono text-slate-600 break-all" x-text="studentCardModal.card.academic_number"></span>
+                                    <span x-show="!studentCardModal.card.qr_svg" class="text-[0.5rem] font-mono text-slate-600 break-all" x-text="studentCardModal.card.academic_number"></span>
                                 </div>
-                                <span class="text-[8px] font-mono font-bold text-slate-600 mt-1">رمز التحقق الإلكتروني</span>
+                                <span class="text-[0.5rem] font-mono font-bold text-slate-600 mt-1">رمز التحقق الإلكتروني</span>
                             </div>
 
                             <!-- تعليمات البطاقة المختصرة والأكاديمية -->
-                            <div class="col-span-2 text-[10px] text-slate-700 space-y-1.5 leading-relaxed pr-1">
+                            <div class="col-span-2 text-[0.625rem] text-slate-700 space-y-1.5 leading-relaxed pr-1">
                                 <div class="flex items-start gap-1">
                                     <span class="text-emerald-700 font-bold">•</span>
                                     <span>تعتبر هذه البطاقة وثيقة دراسية رسمية خاصة بحاملها ويجب إبرازها عند دخول قاعات الامتحانات ولجان التقييم.</span>
@@ -2907,21 +2907,21 @@
                         </div>
 
                         <!-- توقيع الطالب واعتماد ومدير الفرع -->
-                        <div class="flex items-center justify-between pt-3 border-t-2 border-slate-800 text-[10px] relative z-10">
+                        <div class="flex items-center justify-between pt-3 border-t-2 border-slate-800 text-[0.625rem] relative z-10">
                             <div class="text-center w-1/2">
-                                <span class="text-slate-500 text-[9px] block">توقيع الطالب المعتمد:</span>
+                                <span class="text-slate-500 text-[0.5625rem] block">توقيع الطالب المعتمد:</span>
                                 <template x-if="studentCardModal.card.signature_url">
                                     <img :src="studentCardModal.card.signature_url" class="h-7 object-contain mt-0.5 mx-auto">
                                 </template>
                                 <template x-if="!studentCardModal.card.signature_url">
-                                    <span class="text-[9px] text-slate-400 block mt-1">........................</span>
+                                    <span class="text-[0.5625rem] text-slate-400 block mt-1">........................</span>
                                 </template>
                             </div>
 
                             <div class="text-center w-1/2 border-r border-slate-300">
-                                <span class="text-slate-500 text-[9px] block">ختم واعتماد مدير الفرع:</span>
+                                <span class="text-slate-500 text-[0.5625rem] block">ختم واعتماد مدير الفرع:</span>
                                 <span class="font-black text-xs text-slate-900 block mt-0.5" x-text="studentCardModal.card.branch_name || 'إدارة الفرع'">إدارة الفرع</span>
-                                <span class="text-[8px] text-slate-400">الختم والتوقيع الرسمي</span>
+                                <span class="text-[0.5rem] text-slate-400">الختم والتوقيع الرسمي</span>
                             </div>
                         </div>
                     </div>
@@ -2961,7 +2961,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="font-black text-base text-slate-900 dark:text-white">استيراد وقيد دفعة طلاب جديدة (Excel .xlsx Batch Import)</h3>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">استمارة القبول الموحدة v2.6</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">استمارة القبول الموحدة v2.6</span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">رفع وتدقيق ملفات الإكسل، مطابقة الفروع بدليل المقرات، وقيد الطلاب وتوليد أرقام القيد الرسمية آلياً</p>
                     </div>
@@ -2984,7 +2984,7 @@
                         <div class="text-2xl mt-0.5">📥</div>
                         <div>
                             <h4 class="text-xs font-black text-slate-900 dark:text-white">تحميل نماذج استمارة القبول الموحدة:</h4>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">قم بتحميل نموذج Excel المعتمد بأسماء الأعمدة المعتمدة والمطابقة لمنظومة شؤون الطلاب ودليل الفروع.</p>
+                            <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">قم بتحميل نموذج Excel المعتمد بأسماء الأعمدة المعتمدة والمطابقة لمنظومة شؤون الطلاب ودليل الفروع.</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -3041,7 +3041,7 @@
                                 <div class="text-xs font-bold text-slate-700 dark:text-slate-300">
                                     انقر لاختيار ملف Excel أو اسحبه وأفلته هنا
                                 </div>
-                                <p class="text-[11px] text-slate-400">ملفات Excel (.xlsx / .xls) أو CSV تدعم اللغة العربية بالكامل</p>
+                                <p class="text-[0.6875rem] text-slate-400">ملفات Excel (.xlsx / .xls) أو CSV تدعم اللغة العربية بالكامل</p>
                             </div>
 
                             <div x-show="batchImportModal.file" class="space-y-2 pointer-events-none" x-cloak>
@@ -3049,7 +3049,7 @@
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                 </div>
                                 <div class="text-xs font-black text-emerald-600 dark:text-emerald-400" x-text="batchImportModal.fileName"></div>
-                                <div class="text-[11px] text-slate-400" x-text="'الحجم: ' + batchImportModal.fileSizeText"></div>
+                                <div class="text-[0.6875rem] text-slate-400" x-text="'الحجم: ' + batchImportModal.fileSizeText"></div>
                             </div>
                         </div>
                     </div>
@@ -3060,26 +3060,26 @@
                             <span class="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                                 <span>📊 ملخص قراءة الملف المرفوع:</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600" x-text="(batchImportModal.fileSummary ? batchImportModal.fileSummary.totalRows : 0) + ' صف طالب'"></span>
+                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-600" x-text="(batchImportModal.fileSummary ? batchImportModal.fileSummary.totalRows : 0) + ' صف طالب'"></span>
                         </div>
                         <div class="grid grid-cols-3 gap-2 text-center text-xs">
                             <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
-                                <span class="text-[10px] text-slate-400 block">إجمالي الطلاب</span>
+                                <span class="text-[0.625rem] text-slate-400 block">إجمالي الطلاب</span>
                                 <span class="font-black font-mono text-slate-800 dark:text-slate-200" x-text="batchImportModal.fileSummary ? batchImportModal.fileSummary.totalRows : 0"></span>
                             </div>
                             <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
-                                <span class="text-[10px] text-slate-400 block">ذكور 👦</span>
+                                <span class="text-[0.625rem] text-slate-400 block">ذكور 👦</span>
                                 <span class="font-black font-mono text-blue-600 dark:text-blue-400" x-text="batchImportModal.fileSummary ? batchImportModal.fileSummary.maleCount : 0"></span>
                             </div>
                             <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
-                                <span class="text-[10px] text-slate-400 block">إناث 👧</span>
+                                <span class="text-[0.625rem] text-slate-400 block">إناث 👧</span>
                                 <span class="font-black font-mono text-pink-600 dark:text-pink-400" x-text="batchImportModal.fileSummary ? batchImportModal.fileSummary.femaleCount : 0"></span>
                             </div>
                         </div>
 
                         <!-- Mini preview table -->
                         <div x-show="batchImportModal.filePreviewRows && batchImportModal.filePreviewRows.length > 0" class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                            <table class="w-full text-right text-[11px]">
+                            <table class="w-full text-right text-[0.6875rem]">
                                 <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">
                                     <tr>
                                         <th class="p-2">#</th>
@@ -3113,13 +3113,13 @@
                             <span class="flex items-center gap-1.5">
                                 <span>⚙️ الإعدادات الافتراضية (في حال عدم تحديدها داخل كل صف في ملف الإكسل):</span>
                             </span>
-                            <span class="text-[10px] text-emerald-600 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md">مرتبط بدليل الفروع المعتمد</span>
+                            <span class="text-[0.625rem] text-emerald-600 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md">مرتبط بدليل الفروع المعتمد</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                             <!-- Branch from Branches Directory -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">الفرع التعليمي الافتراضي:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">الفرع التعليمي الافتراضي:</label>
                                 <select x-model="batchImportModal.defaultBranchId"
                                         class="w-full px-3 py-2 rounded-xl border text-xs font-semibold outline-none"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'">
@@ -3131,7 +3131,7 @@
 
                             <!-- Study Year -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">السنة الدراسية المقيدين بها:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">السنة الدراسية المقيدين بها:</label>
                                 <select x-model="batchImportModal.defaultStudyYearId"
                                         class="w-full px-3 py-2 rounded-xl border text-xs font-semibold outline-none"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'">
@@ -3143,7 +3143,7 @@
 
                             <!-- Study Type -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">نظام القيد:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">نظام القيد:</label>
                                 <select x-model="batchImportModal.defaultStudyType"
                                         class="w-full px-3 py-2 rounded-xl border text-xs font-semibold outline-none"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'">
@@ -3153,14 +3153,14 @@
                             </div>
                         </div>
 
-                        <div class="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 text-[11px] text-blue-700 dark:text-blue-300 flex items-start gap-2">
+                        <div class="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 text-[0.6875rem] text-blue-700 dark:text-blue-300 flex items-start gap-2">
                             <span class="text-sm">🏢</span>
                             <span><strong>إمكانية إضافة فروع تلقائياً:</strong> في حال احتوى ملف الإكسل على اسم فرع جديد غير موجود بدليل الفروع، سيقوم النظام تلقائياً بإنشاء ملف الفرع وإدراجه ضمن دليل الفروع والمقرات والتقييم الميداني الشامل.</span>
                         </div>
                     </div>
 
                     <!-- Rules Checklist -->
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pr-1">
+                    <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 space-y-1 pr-1">
                         <div class="font-bold text-slate-700 dark:text-slate-300">قواعد التدقيق وتوليد أرقام القيد:</div>
                         <div>• توليد رقم القيد الأكاديمي الرسمي تلقائياً لكل طالب مقبول بصيغة [الجنس 1/2][العام 26][التسلسل 0001].</div>
                         <div>• التحقق من الرقم الوطني (12 خانة رقمية) وعدم التكرار محلياً ومركزياً.</div>
@@ -3228,7 +3228,7 @@
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                     <template x-for="st in (batchImportModal.results ? batchImportModal.results.imported_students : [])" :key="st.id">
                                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                            <td class="p-2.5 font-mono font-black text-[#2b78a5] dark:text-sky-400" x-text="st.academic_number"></td>
+                                            <td class="p-2.5 font-mono font-black text-primary dark:text-sky-400" x-text="st.academic_number"></td>
                                             <td class="p-2.5 font-bold" x-text="st.full_name"></td>
                                             <td class="p-2.5 font-mono text-slate-500" x-text="st.national_id"></td>
                                             <td class="p-2.5 text-slate-700 dark:text-slate-300 font-semibold" x-text="st.branch_name"></td>
@@ -3266,7 +3266,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="mt-1.5 text-[11px] font-bold text-slate-500" data-import-errors-count
+                        <div class="mt-1.5 text-[0.6875rem] font-bold text-slate-500" data-import-errors-count
                              x-show="batchImportModal.results && batchImportModal.results.errors && batchImportModal.results.errors_count > batchImportModal.results.errors.length"
                              x-text="batchImportModal.results && batchImportModal.results.errors ? ('عرض ' + batchImportModal.results.errors.length + ' من ' + batchImportModal.results.errors_count + ' صف مرفوض') : ''"></div>
                     </div>

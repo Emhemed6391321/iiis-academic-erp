@@ -14,7 +14,7 @@
                 @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acLoadRuleSets()'])
                 @if($canEditRules)
                 <button type="button" data-ac-write="version-create" @click="ac.newVersion.open = !ac.newVersion.open" :disabled="!ac.ruleSetYearId"
-                        class="px-4 py-2.5 rounded-lg bg-[#14268d] text-white text-xs font-medium disabled:opacity-50">إنشاء إصدار جديد</button>
+                        class="px-4 py-2.5 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">إنشاء إصدار جديد</button>
                 @endif
             </div>
         </div>

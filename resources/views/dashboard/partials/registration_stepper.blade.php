@@ -11,7 +11,7 @@
                 @click="regGoStep(step.n)"
                 @keydown="regKeyGuard($event, step.n)"
                 class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                :class="regTabIndex() === step.n ? 'bg-[#2b78a5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
+                :class="regTabIndex() === step.n ? 'bg-primary text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'">
             <span x-text="step.label"></span>
             <span x-show="step.done && step.n < 5" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span x-show="step.n > regMaxUnlocked()" aria-hidden="true">🔒</span>

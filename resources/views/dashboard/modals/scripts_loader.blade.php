@@ -33,6 +33,10 @@
         'userBranchId'       => ($bootUser->branch_id ?? null) === null ? null : (int) $bootUser->branch_id,
         'userPermissions'    => $bootUser ? $bootUser->getAllPermissionsList() : [],
         'profile'            => $instituteProfile ?? \App\Services\AdminSettingsService::getInstituteProfile(),
+        'appearance'         => [
+            'current' => \App\Services\AppearanceService::current(),
+            'options' => \Illuminate\Support\Arr::only(config('appearance'), ['default', 'colors', 'fonts', 'sizes']),
+        ],
         'minReason'          => (int) config('audit.min_reason_length', 5),
     ];
 @endphp

@@ -48,6 +48,14 @@ return [
         'IMPORT_REJECTED',
         'IMPORT_ROLLED_BACK',
         'IMPORT_CODE_CHANGED',
+        // feature 010 (teachers affairs)
+        'TEACHER_UPDATED',
+        'TEACHER_SERVICE_ENDED',
+        'TEACHER_NOTE_CANCELLED',
+        'TEACHER_MOVEMENT_REQUESTED',
+        'TEACHER_MOVEMENT_CANCELLED',
+        'TEACHING_ASSIGNMENT_ENDED',
+        'TEACHING_ASSIGNMENT_REPLACED',
     ],
 
     // Events that must name the approving user.
@@ -70,6 +78,31 @@ return [
     ],
 
     'events' => [
+        // feature 010 (teachers affairs)
+        'TEACHER_CREATED',
+        'TEACHER_UPDATED',
+        'TEACHER_VERIFIED',
+        'TEACHER_SERVICE_ENDED',
+        'TEACHER_REINSTATED',
+        'TEACHER_DOCUMENT_ADDED',
+        'TEACHER_NOTE_ADDED',
+        'TEACHER_NOTE_CANCELLED',
+        'TEACHERS_IMPORTED',
+        'TEACHERS_LIST_EXPORTED',
+        'TEACHER_MOVEMENT_REQUESTED',
+        'TEACHER_MOVEMENT_DECIDED',
+        'TEACHER_MOVEMENT_COMPLETED',
+        'TEACHER_MOVEMENT_CANCELLED',
+        'TEACHING_PERIODS_CHANGED',
+        'TEACHING_CLASS_SAVED',
+        'TEACHING_ASSIGNMENT_SAVED',
+        'TEACHING_ASSIGNMENT_ENDED',
+        'TEACHING_ASSIGNMENT_REPLACED',
+        'TIMETABLE_CHANGED',
+        'RESERVE_DUTY_CHANGED',
+        'TEACHER_ATTENDANCE_SAVED',
+        'TEACHER_SUBSTITUTION_SAVED',
+        'TEACHERS_SETTINGS_CHANGED',
         // feature 008 (reports and statistics)
         'REPORT_NAMED_LIST_EXPORTED',
         'REPORT_SETTING_CHANGED',
@@ -155,6 +188,10 @@ return [
         'UNLOCK_REJECTED',
         'CELL_RELOCKED',
         'SEAT_ISSUED',
+        // feature 011 (exam control)
+        'EXAM_HALL_SAVED',
+        'EXAM_SEATING_CHANGED',
+        'EXAM_COMMITTEE_SAVED',
         'CONFIDENTIAL_SET',
         'PERIOD_OVERRIDE_USED',
         // feature 004 US2: roster sync of an open sheet (late enrollments, exits)

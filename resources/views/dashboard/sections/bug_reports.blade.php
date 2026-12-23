@@ -240,22 +240,22 @@
                             <div class="px-4 py-2.5 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all" @click="bugsFilterStatus=''; bugsPage=1; loadBugs()"
                                  :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200 shadow-sm'">
                                 <div class="text-2xl font-black font-mono text-slate-800 dark:text-white" x-text="bugsStats.total">0</div>
-                                <div class="text-[10px] text-slate-400 font-bold">إجمالي<br>البلاغات</div>
+                                <div class="text-[0.625rem] text-slate-400 font-bold">إجمالي<br>البلاغات</div>
                             </div>
                             <div class="px-4 py-2.5 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all" @click="bugsFilterStatus='pending'; bugsPage=1; loadBugs()"
                                  :class="darkMode ? 'bg-amber-950/20 border-amber-800/50' : 'bg-amber-50 border-amber-200 shadow-sm'">
                                 <div class="text-2xl font-black font-mono text-amber-600 dark:text-amber-400" x-text="bugsStats.pending">0</div>
-                                <div class="text-[10px] text-amber-700 dark:text-amber-400 font-bold">قيد<br>الانتظار</div>
+                                <div class="text-[0.625rem] text-amber-700 dark:text-amber-400 font-bold">قيد<br>الانتظار</div>
                             </div>
                             <div class="px-4 py-2.5 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all" @click="bugsFilterStatus='in_progress'; bugsPage=1; loadBugs()"
                                  :class="darkMode ? 'bg-blue-950/20 border-blue-800/50' : 'bg-blue-50 border-blue-200 shadow-sm'">
                                 <div class="text-2xl font-black font-mono text-blue-600 dark:text-blue-400" x-text="bugsStats.in_progress">0</div>
-                                <div class="text-[10px] text-blue-700 dark:text-blue-400 font-bold">تحت<br>المعالجة</div>
+                                <div class="text-[0.625rem] text-blue-700 dark:text-blue-400 font-bold">تحت<br>المعالجة</div>
                             </div>
                             <div class="px-4 py-2.5 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all" @click="bugsFilterStatus='resolved'; bugsPage=1; loadBugs()"
                                  :class="darkMode ? 'bg-emerald-950/20 border-emerald-800/50' : 'bg-emerald-50 border-emerald-200 shadow-sm'">
                                 <div class="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400" x-text="bugsStats.resolved">0</div>
-                                <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold">تمت<br>المعالجة</div>
+                                <div class="text-[0.625rem] text-emerald-700 dark:text-emerald-400 font-bold">تمت<br>المعالجة</div>
                             </div>
                         </div>
                     </div>
@@ -267,10 +267,10 @@
                     <div class="flex-1 relative">
                         <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input x-model="bugsSearch" type="text" placeholder="البحث في البلاغات..."
-                               class="w-full pr-9 pl-3 py-2 text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-rose-500/30 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
+                               class="w-full pr-9 pl-3 py-2 text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary/30 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
                     </div>
                     <select x-model="bugsFilterStatus"
-                            class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+                            class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/30">
                         <option value="">جميع الحالات</option>
                         <option value="pending">قيد الانتظار</option>
                         <option value="in_progress">تحت المعالجة</option>
@@ -278,7 +278,7 @@
                         <option value="dismissed">مرفوض</option>
                     </select>
                     <select x-model="bugsFilterCategory"
-                            class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+                            class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/30">
                         <option value="">جميع التصنيفات</option>
                         <option value="ui">واجهة المستخدم</option>
                         <option value="data">بيانات غير صحيحة</option>
@@ -326,42 +326,42 @@
                                         <td class="px-4 py-4 font-mono text-slate-400" x-text="bug.id"></td>
                                         <td class="px-4 py-4 max-w-xs">
                                             <div class="font-bold text-slate-800 dark:text-slate-200 truncate" x-text="bug.title"></div>
-                                            <div class="text-slate-400 mt-0.5 text-[11px] line-clamp-2" x-text="bug.description"></div>
-                                            <div class="text-slate-300 dark:text-slate-600 mt-1 text-[10px]" x-text="bug.reporter ? bug.reporter.name : 'مجهول'"></div>
+                                            <div class="text-slate-400 mt-0.5 text-[0.6875rem] line-clamp-2" x-text="bug.description"></div>
+                                            <div class="text-slate-300 dark:text-slate-600 mt-1 text-[0.625rem]" x-text="bug.reporter ? bug.reporter.name : 'مجهول'"></div>
                                         </td>
                                         <td class="px-4 py-4 whitespace-nowrap">
                                             <div class="font-medium text-slate-700 dark:text-slate-300" x-text="bug.section_name"></div>
-                                            <div class="text-slate-400 text-[10px] font-mono" x-text="bug.created_at ? bug.created_at.substring(0,10) : ''"></div>
+                                            <div class="text-slate-400 text-[0.625rem] font-mono" x-text="bug.created_at ? bug.created_at.substring(0,10) : ''"></div>
                                         </td>
                                         <td class="px-4 py-4 whitespace-nowrap">
                                             <div class="text-amber-500 tracking-tighter text-sm font-bold" x-text="ratingStars(bug.rating)"></div>
-                                            <div class="text-slate-400 text-[10px]" x-text="bug.rating + '/5'"></div>
+                                            <div class="text-slate-400 text-[0.625rem]" x-text="bug.rating + '/5'"></div>
                                         </td>
                                         <td class="px-4 py-4 whitespace-nowrap">
-                                            <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold"
+                                            <span class="px-2 py-0.5 rounded-lg border text-[0.6875rem] font-bold"
                                                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'"
                                                   x-text="getCatLabel(bug.category)"></span>
                                         </td>
                                         <td class="px-4 py-4 whitespace-nowrap">
-                                            <span class="px-2.5 py-1 rounded-full border text-[11px] font-bold"
+                                            <span class="px-2.5 py-1 rounded-full border text-[0.6875rem] font-bold"
                                                   :class="getStatusClass(bug.status)"
                                                   x-text="getStatusLabel(bug.status)"></span>
                                         </td>
                                         <td class="px-4 py-4 whitespace-nowrap">
                                             <div class="flex items-center gap-1.5 mb-2">
                                                 <button @click="openBugDetail(bug)" type="button"
-                                                        class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 transition-all"
+                                                        class="px-2.5 py-1.5 rounded-lg border text-[0.6875rem] font-bold flex items-center gap-1 transition-all"
                                                         :class="darkMode ? 'border-rose-800 text-rose-300 hover:bg-rose-950/40' : 'border-rose-200 text-rose-600 hover:bg-rose-50'">
                                                     🔍 التفاصيل
                                                     <span x-show="bug.diagnostics" class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="يتضمن تشخيصاً تلقائياً"></span>
                                                 </button>
                                                 <button @click="copyFullError(bug)" type="button" title="نسخ الخطأ والتشخيص كاملاً"
-                                                        class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all"
+                                                        class="px-2 py-1.5 rounded-lg border text-[0.6875rem] font-bold transition-all"
                                                         :class="darkMode ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-700 hover:bg-slate-100'">
                                                     📋 نسخ
                                                 </button>
                                                 <button @click="logBugToConsole(bug)" type="button" title="رصد وطباعة في الكونسول (F12)"
-                                                        class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all text-amber-500 hover:bg-amber-500/10"
+                                                        class="px-2 py-1.5 rounded-lg border text-[0.6875rem] font-bold transition-all text-amber-500 hover:bg-amber-500/10"
                                                         :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
                                                     🖥️
                                                 </button>
@@ -369,7 +369,7 @@
                                             <select @change="updateStatus(bug.id, $event.target.value)"
                                                     :disabled="bugsUpdatingId === bug.id || !hasPermission('system.monitor')"
                                                     :value="bug.status"
-                                                    class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:opacity-50">
+                                                    class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50">
                                                 <option value="pending">قيد الانتظار</option>
                                                 <option value="in_progress">تحت المعالجة</option>
                                                 <option value="resolved">تمت المعالجة</option>
@@ -391,7 +391,7 @@
                             <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                 <div class="min-w-0">
                                     <div class="font-black text-sm truncate" x-text="bugDetail ? bugDetail.title : ''"></div>
-                                    <div class="text-[11px] text-slate-400" x-text="bugDetail ? ('#' + bugDetail.id + ' • ' + bugDetail.section_name + ' • ' + (bugDetail.reporter ? bugDetail.reporter.name : 'مجهول')) : ''"></div>
+                                    <div class="text-[0.6875rem] text-slate-400" x-text="bugDetail ? ('#' + bugDetail.id + ' • ' + bugDetail.section_name + ' • ' + (bugDetail.reporter ? bugDetail.reporter.name : 'مجهول')) : ''"></div>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     <button @click="copyFullError()" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm flex items-center gap-1">📋 نسخ الخطأ كاملاً</button>
@@ -419,7 +419,7 @@
                                             </div>
                                             <div class="p-3 rounded-xl border space-y-1" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
                                                 <div class="font-bold mb-1">المتصفح والشاشة</div>
-                                                <div class="break-all font-mono text-[10px] opacity-80" x-text="bugDetail.diagnostics.client && bugDetail.diagnostics.client.userAgent"></div>
+                                                <div class="break-all font-mono text-[0.625rem] opacity-80" x-text="bugDetail.diagnostics.client && bugDetail.diagnostics.client.userAgent"></div>
                                                 <div>الشاشة: <span class="font-mono" x-text="bugDetail.diagnostics.client && bugDetail.diagnostics.client.viewport ? (bugDetail.diagnostics.client.viewport.w + ' × ' + bugDetail.diagnostics.client.viewport.h + ' @' + bugDetail.diagnostics.client.viewport.dpr) : '—'"></span></div>
                                                 <div>الاتصال: <span x-text="bugDetail.diagnostics.client && bugDetail.diagnostics.client.online ? 'متصل' : 'غير متصل'"></span> — المنطقة الزمنية: <span x-text="bugDetail.diagnostics.client && bugDetail.diagnostics.client.timezone"></span></div>
                                             </div>
@@ -428,11 +428,11 @@
                                         <div>
                                             <div class="font-bold mb-2 text-rose-600 dark:text-rose-400">أخطاء JavaScript (<span x-text="(bugDetail.diagnostics.jsErrors || []).length"></span>)</div>
                                             <template x-for="(e, i) in (bugDetail.diagnostics.jsErrors || [])" :key="'je' + i">
-                                                <div class="p-3 rounded-xl border mb-2 font-mono text-[11px] whitespace-pre-wrap break-all relative group" :class="darkMode ? 'border-rose-900 bg-rose-950/20' : 'border-rose-200 bg-rose-50/60'">
+                                                <div class="p-3 rounded-xl border mb-2 font-mono text-[0.6875rem] whitespace-pre-wrap break-all relative group" :class="darkMode ? 'border-rose-900 bg-rose-950/20' : 'border-rose-200 bg-rose-50/60'">
                                                     <div class="flex items-center justify-between gap-2 mb-1">
                                                         <div class="font-bold text-rose-600 dark:text-rose-400" x-text="e.at + ' — ' + e.message"></div>
                                                         <button @click="copySingleError((e.message || '') + '\n' + (e.stack || ''))" type="button"
-                                                                class="px-2 py-0.5 rounded text-[10px] font-bold border border-rose-300 dark:border-rose-700 hover:bg-rose-100 dark:hover:bg-rose-900/50">
+                                                                class="px-2 py-0.5 rounded text-[0.625rem] font-bold border border-rose-300 dark:border-rose-700 hover:bg-rose-100 dark:hover:bg-rose-900/50">
                                                             📋 نسخ
                                                         </button>
                                                     </div>
@@ -446,11 +446,11 @@
                                         <div>
                                             <div class="font-bold mb-2 text-amber-600 dark:text-amber-400">طلبات فاشلة إلى الخادم (<span x-text="(bugDetail.diagnostics.failedRequests || []).length"></span>)</div>
                                             <template x-for="(r, i) in (bugDetail.diagnostics.failedRequests || [])" :key="'fr' + i">
-                                                <div class="p-3 rounded-xl border mb-2 font-mono text-[11px] whitespace-pre-wrap break-all" :class="darkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50/60'">
+                                                <div class="p-3 rounded-xl border mb-2 font-mono text-[0.6875rem] whitespace-pre-wrap break-all" :class="darkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50/60'">
                                                     <div class="flex items-center justify-between gap-2 mb-1">
                                                         <div class="font-bold text-amber-600 dark:text-amber-400" x-text="r.at + ' — ' + r.method + ' ' + r.status + ' (' + r.ms + ' ms)'"></div>
                                                         <button @click="copySingleError(r.method + ' ' + r.url + ' [' + r.status + ']\n' + (r.response || ''))" type="button"
-                                                                class="px-2 py-0.5 rounded text-[10px] font-bold border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50">
+                                                                class="px-2 py-0.5 rounded text-[0.625rem] font-bold border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50">
                                                             📋 نسخ
                                                         </button>
                                                     </div>
@@ -464,7 +464,7 @@
                                         <div>
                                             <div class="font-bold mb-2">سجل وحدة التحكم (<span x-text="(bugDetail.diagnostics.consoleLogs || []).length"></span>)</div>
                                             <template x-for="(c, i) in (bugDetail.diagnostics.consoleLogs || [])" :key="'cl' + i">
-                                                <div class="p-2 rounded-lg mb-1 font-mono text-[11px] whitespace-pre-wrap break-all" :class="c.level === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'">
+                                                <div class="p-2 rounded-lg mb-1 font-mono text-[0.6875rem] whitespace-pre-wrap break-all" :class="c.level === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'">
                                                     <span x-text="'[' + c.level + '] ' + c.at + ' '"></span><span x-text="c.message"></span>
                                                 </div>
                                             </template>

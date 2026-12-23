@@ -28,6 +28,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/studies-test-access', [\App\Http\Controllers\TestGateController::class, 'unlock'])->name('test-gate.unlock');
     Route::post('/studies-test-access/end', [\App\Http\Controllers\TestGateController::class, 'lock'])->name('test-gate.lock');
 
+    // The access code of the teachers department while it is closed (App\Support\Modules\ModuleCode).
+    Route::get('/teachers-code', [\App\Http\Controllers\ModuleCodeController::class, 'show'])->name('teachers-code.show');
+    Route::post('/teachers-code', [\App\Http\Controllers\ModuleCodeController::class, 'enter'])->name('teachers-code.enter');
+
     Route::get('/password/change', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'showChangeForm'])->name('password.change');
     Route::post('/password/update', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'updatePassword'])->name('password.update');
 });
@@ -54,6 +58,9 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         ->middleware(['module.closed:marks_entry', 'permission:marks.enter_diploma'])->name('marks.diploma');
     Route::get('/marks/seats', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'seats'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.seats_branch|marks.seats_central'])->name('marks.seats');
+    // Feature 011: exam halls and committees
+    Route::get('/marks/control', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'control'])
+        ->middleware(['module.closed:marks_entry', 'permission:marks.seats_branch|marks.seats_central'])->name('marks.control');
     Route::get('/marks/confidential', [\App\Http\Controllers\Marks\SeatsPagesController::class, 'confidential'])
         ->middleware(['module.closed:marks_entry', 'permission:marks.confidential_manage'])->name('marks.confidential');
     // US5: unlock-request inbox (branch: own requests; studies-and-exams director: all, with the decision buttons)
@@ -99,6 +106,42 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     // Feature 005 US7: the yearly rollover console (dry run, blocked list, progress, reconciliation, revert), the HQ overdue board and the year close box.
     Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:rollover.plan|enrollment_changes.request'])->name('rollover.index');
+
+    // Feature 010 (module teachers_affairs, closed by default): the teachers department; data and actions use /api/v1/teachers (routes/teachers.php).
+    Route::prefix('teachers')->middleware('module.closed:teachers_affairs')->name('teachers.')->group(function () {
+        $records = \App\Http\Controllers\Teachers\TeacherPagesController::class;
+        $movements = \App\Http\Controllers\Teachers\MovementPagesController::class;
+        $timetable = \App\Http\Controllers\Teachers\TimetablePagesController::class;
+        $daily = \App\Http\Controllers\Teachers\DailyPagesController::class;
+        $reports = \App\Http\Controllers\Teachers\ReportPagesController::class;
+
+        Route::get('/', [$reports, 'home'])->middleware('permission:teachers.view|teachers.timetable.view|teachers.attendance|teachers.transfers.request|teachers.transfers.decide|teachers.reports|teachers.settings')->name('home');
+        Route::get('/reports', [$reports, 'index'])->middleware('permission:teachers.reports')->name('reports');
+        Route::get('/reports/{key}', [$reports, 'show'])->where('key', '[a-z-]+')->middleware('permission:teachers.reports')->name('report');
+        Route::get('/reports/{key}/print', [$reports, 'print'])->where('key', '[a-z-]+')->middleware('permission:teachers.reports')->name('report.print');
+        Route::get('/settings', [$reports, 'settings'])->middleware('permission:teachers.settings|teachers.timetable.manage')->name('settings');
+
+        Route::get('/list', [$records, 'index'])->middleware('permission:teachers.view')->name('list');
+        Route::get('/new', [$records, 'create'])->middleware('permission:teachers.manage')->name('new');
+        Route::get('/import', [$records, 'import'])->middleware('permission:teachers.manage')->name('import');
+        Route::get('/{id}', [$records, 'show'])->whereNumber('id')->middleware('permission:teachers.view')->name('show');
+        Route::get('/{id}/edit', [$records, 'edit'])->whereNumber('id')->middleware('permission:teachers.manage')->name('edit');
+        Route::get('/{id}/print', [$records, 'print'])->whereNumber('id')->middleware('permission:teachers.view')->name('print');
+
+        Route::get('/movements', [$movements, 'index'])->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movements');
+        Route::get('/movements/{id}/print', [$movements, 'print'])->whereNumber('id')->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movement.print');
+
+        Route::get('/classes', [$timetable, 'classes'])->middleware('permission:teachers.timetable.view')->name('classes');
+        Route::get('/timetable', [$timetable, 'timetable'])->middleware('permission:teachers.timetable.view')->name('timetable');
+        Route::get('/timetable/print', [$timetable, 'print'])->middleware('permission:teachers.timetable.view')->name('timetable.print');
+
+        Route::get('/reserves', [$daily, 'reserves'])->middleware('permission:teachers.timetable.view')->name('reserves');
+        Route::get('/reserves/print', [$daily, 'printReserves'])->middleware('permission:teachers.timetable.view')->name('reserves.print');
+        Route::get('/attendance', [$daily, 'attendance'])->middleware('permission:teachers.attendance')->name('attendance');
+        Route::get('/attendance/print', [$daily, 'printAttendance'])->middleware('permission:teachers.attendance')->name('attendance.print');
+        Route::get('/substitutions', [$daily, 'substitutions'])->middleware('permission:teachers.attendance')->name('substitutions');
+        Route::get('/substitutions/print', [$daily, 'printSubstitutions'])->middleware('permission:teachers.attendance')->name('substitutions.print');
+    });
 
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
@@ -218,6 +261,10 @@ Route::post('/term-card-lookup', [\App\Http\Controllers\PublicTermCardLookupCont
 Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
     ->middleware(['throttle:15,1', 'throttle:verify-global'])
     ->name('document.verify');
+
+// Feature 011: what the QR of an exam seat card opens (signed link). A whole hall may be scanned from one address in a few minutes.
+Route::get('/exam-card/{seating}', [\App\Http\Controllers\ExamCardController::class, 'show'])
+    ->whereNumber('seating')->middleware(['throttle:120,1', 'throttle:verify-global'])->name('exam-card.show');
 
 // Local QR images (feature 001 US5): generated server-side, no third-party service.
 Route::get('/qr/verify-home.svg', [\App\Http\Controllers\Api\QrController::class, 'verifyHome'])

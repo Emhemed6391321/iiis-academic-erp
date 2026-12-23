@@ -42,7 +42,7 @@
                             <button @click="attendance.activeTab = 'reports'; generateAttendanceReport()"
                                     class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 shadow-xs"
                                     :class="darkMode ? 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'">
-                                <svg class="w-4 h-4 text-[#2b78a5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                 <span>طباعة الكشوفات المعتمدة 🖨️</span>
                             </button>
 
@@ -55,7 +55,7 @@
                             </button>
 
                             <button @click="loadAttendanceSheet()"
-                                    class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition-all shadow-md shadow-blue-900/20 flex items-center gap-1.5 cursor-pointer">
+                                    class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition-all shadow-md shadow-blue-900/20 flex items-center gap-1.5 cursor-pointer">
                                 <svg class="w-4 h-4" :class="attendance.sheet.loading ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 <span>تحديث السجل</span>
                             </button>
@@ -67,7 +67,7 @@
                          :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                         <button @click="attendance.activeTab = 'sheet'; loadAttendanceSheet()"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
-                                :class="attendance.activeTab === 'sheet' ? (darkMode ? 'bg-blue-600 text-white shadow-md' : 'bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-600')">
+                                :class="attendance.activeTab === 'sheet' ? (darkMode ? 'bg-blue-600 text-white shadow-md' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-600')">
                             <span>📋 رصد الحضور اليومي</span>
                         </button>
 
@@ -75,14 +75,14 @@
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
                                 :class="attendance.activeTab === 'departure' ? (darkMode ? 'bg-indigo-600 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md shadow-indigo-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-600')">
                             <span>🚪 تسجيل الانصراف الميداني</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'PRESENT' && s.departure_status === 'NOT_DEPARTED').length"></span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[0.625rem] bg-white/20 text-white font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'PRESENT' && s.departure_status === 'NOT_DEPARTED').length"></span>
                         </button>
 
                         <button @click="attendance.activeTab = 'at_risk'; loadAtRiskStudents()"
                                 class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
                                 :class="attendance.activeTab === 'at_risk' ? (darkMode ? 'bg-rose-600 text-white shadow-md' : 'bg-rose-600 text-white shadow-md shadow-rose-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-600')">
                             <span>⚠️ الطلاب كثيري الغياب والإنذارات</span>
-                            <span x-show="attendance.atRisk.total_at_risk > 0" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono" x-text="attendance.atRisk.total_at_risk"></span>
+                            <span x-show="attendance.atRisk.total_at_risk > 0" class="px-1.5 py-0.5 rounded-full text-[0.625rem] bg-white/20 text-white font-mono" x-text="attendance.atRisk.total_at_risk"></span>
                         </button>
 
                         <button @click="attendance.activeTab = 'stats'; loadAttendanceStats()"
@@ -111,9 +111,9 @@
                             
                             <!-- الفرع -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">الفرع الدراسي</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">الفرع الدراسي</label>
                                 @if(auth()->user() && !auth()->user()->hasGlobalAccessScope() && auth()->user()->branch_id)
-                                    <div class="w-full p-2.5 rounded-xl border text-xs font-bold bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-[#2b78a5] dark:text-sky-400">
+                                    <div class="w-full p-2.5 rounded-xl border text-xs font-bold bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-primary dark:text-sky-400">
                                         🏢 {{ auth()->user()->branch?->name ?: 'فرعك المعتمد' }}
                                     </div>
                                 @else
@@ -130,7 +130,7 @@
 
                             <!-- المرحلة الدراسية -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">المرحلة الدراسية</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">المرحلة الدراسية</label>
                                 <select x-model="attendance.filters.study_year_id" @change="loadAttendanceSheet()"
                                         class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none transition"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
@@ -143,7 +143,7 @@
 
                             <!-- الشعبة / القسم -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">الشعبة / القسم</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">الشعبة / القسم</label>
                                 <select x-model="attendance.filters.department_id" @change="loadAttendanceSheet()"
                                         class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none transition"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
@@ -156,7 +156,7 @@
 
                             <!-- التاريخ -->
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">تاريخ الرصد</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">تاريخ الرصد</label>
                                 <div class="flex items-center gap-1.5">
                                     <input type="date" x-model="attendance.filters.date" @change="loadAttendanceSheet()"
                                            class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none transition font-mono"
@@ -168,7 +168,7 @@
                             <div class="flex items-end gap-1.5">
                                 <button @click="setAttendanceDateToday()"
                                         class="flex-1 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1"
-                                        :class="attendance.filters.date === getTodayDateString() ? (darkMode ? 'bg-blue-600 text-white border-blue-600' : 'bg-[#2b78a5] text-white border-[#2b78a5]') : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200')">
+                                        :class="attendance.filters.date === getTodayDateString() ? (darkMode ? 'bg-blue-600 text-white border-blue-600' : 'bg-primary text-white border-primary') : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200')">
                                     <span>اليوم</span>
                                 </button>
                                 <button @click="setAttendanceDateYesterday()"
@@ -184,37 +184,37 @@
                              :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center"
                                  :class="darkMode ? 'bg-slate-800/40 border-slate-700/50' : 'bg-slate-50 border-slate-200'">
-                                <span class="text-[10px] text-slate-400 font-bold">إجمالي الفصل</span>
+                                <span class="text-[0.625rem] text-slate-400 font-bold">إجمالي الفصل</span>
                                 <span class="text-base font-black text-slate-800 dark:text-slate-100 font-mono" x-text="attendance.sheet.summary?.total_students || 0"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
-                                <span class="text-[10px] font-bold">حاضر 🟢</span>
+                                <span class="text-[0.625rem] font-bold">حاضر 🟢</span>
                                 <span class="text-base font-black font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'PRESENT').length"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300">
-                                <span class="text-[10px] font-bold">غائب (بدون عذر) 🔴</span>
+                                <span class="text-[0.625rem] font-bold">غائب (بدون عذر) 🔴</span>
                                 <span class="text-base font-black font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'ABSENT' || s.status === 'ABSENT_UNEXCUSED').length"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300">
-                                <span class="text-[10px] font-bold">متأخر 🟡</span>
+                                <span class="text-[0.625rem] font-bold">متأخر 🟡</span>
                                 <span class="text-base font-black font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'LATE').length"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300">
-                                <span class="text-[10px] font-bold">غياب بعذر 🔵</span>
+                                <span class="text-[0.625rem] font-bold">غياب بعذر 🔵</span>
                                 <span class="text-base font-black font-mono" x-text="attendance.sheet.students.filter(s => s.status === 'EXCUSED' || s.status === 'ABSENT_EXCUSED').length"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-purple-500/10 border-purple-500/30 text-purple-700 dark:text-purple-300">
-                                <span class="text-[10px] font-bold">انصراف مبكر 🟣</span>
+                                <span class="text-[0.625rem] font-bold">انصراف مبكر 🟣</span>
                                 <span class="text-base font-black font-mono" x-text="attendance.sheet.students.filter(s => s.departure_status === 'EARLY_DEPARTURE' || s.status === 'EARLY_DEPARTURE').length"></span>
                             </div>
 
                             <div class="p-2.5 rounded-xl border flex flex-col items-center justify-center text-center bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300">
-                                <span class="text-[10px] font-bold">نسبة الحضور 📈</span>
+                                <span class="text-[0.625rem] font-bold">نسبة الحضور 📈</span>
                                 <span class="text-base font-black font-mono" x-text="(attendance.sheet.students.length > 0 ? Math.round(((attendance.sheet.students.filter(s => s.status === 'PRESENT' || s.status === 'LATE').length) / attendance.sheet.students.length) * 100) : 0) + '%'"></span>
                             </div>
                         </div>
@@ -236,7 +236,7 @@
                             <!-- زر الحفظ المركزي -->
                             <button @click="saveAttendanceSheet()"
                                     :disabled="attendance.sheet.saving || attendance.sheet.students.length === 0"
-                                    class="px-5 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:brightness-110 text-white transition shadow-md shadow-blue-900/20 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                                    class="px-5 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white transition shadow-md shadow-blue-900/20 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                                 <svg class="w-4 h-4" :class="attendance.sheet.saving ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
                                 <span x-text="attendance.sheet.saving ? 'جاري حفظ السجل...' : '💾 حفظ وتثبيت سجل الحضور الآن'"></span>
                             </button>
@@ -249,7 +249,7 @@
                         
                         <!-- حالة التحميل -->
                         <div x-show="attendance.sheet.loading" class="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
-                            <svg class="w-8 h-8 text-[#2b78a5] animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <svg class="w-8 h-8 text-primary animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             <span class="text-xs font-bold text-slate-600 dark:text-slate-300">جاري تحميل سجل طلاب الفصل...</span>
                         </div>
 
@@ -257,7 +257,7 @@
                         <div x-show="!attendance.sheet.loading" class="w-full overflow-x-auto scrollbar-thin">
                             <table class="w-full text-right text-xs min-w-[760px]">
                                 <thead>
-                                    <tr class="border-b text-[11px] font-black uppercase tracking-wider"
+                                    <tr class="border-b text-[0.6875rem] font-black uppercase tracking-wider"
                                         :class="darkMode ? 'bg-slate-800/80 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                         <th class="p-3 text-center w-12">#</th>
                                         <th class="p-3">الطالب</th>
@@ -289,9 +289,9 @@
                                                         </template>
                                                     </div>
                                                     <div>
-                                                        <div class="font-bold text-slate-900 dark:text-white cursor-pointer hover:text-[#2b78a5]"
+                                                        <div class="font-bold text-slate-900 dark:text-white cursor-pointer hover:text-primary"
                                                              @click="openStudentFile(st.student_id)" x-text="st.full_name"></div>
-                                                        <span class="text-[10px] text-slate-400 font-mono" x-text="st.study_type"></span>
+                                                        <span class="text-[0.625rem] text-slate-400 font-mono" x-text="st.study_type"></span>
                                                     </div>
                                                 </div>
                                             </td>
@@ -299,13 +299,13 @@
                                             <!-- أرقام القيد -->
                                             <td class="p-3 font-mono">
                                                 <div class="font-bold text-slate-700 dark:text-slate-300" x-text="st.academic_number"></div>
-                                                <div class="text-[10px] text-slate-400" x-text="st.national_id"></div>
+                                                <div class="text-[0.625rem] text-slate-400" x-text="st.national_id"></div>
                                             </td>
 
                                             <!-- الفرع والشعبة -->
                                             <td class="p-3">
                                                 <div class="font-semibold text-slate-800 dark:text-slate-200" x-text="st.branch_name"></div>
-                                                <div class="text-[10px] text-slate-400" x-text="st.stage_name + ' – ' + st.section_name"></div>
+                                                <div class="text-[0.625rem] text-slate-400" x-text="st.stage_name + ' – ' + st.section_name"></div>
                                             </td>
 
                                             <!-- أزرار تبديل الحالة بنقرة واحدة -->
@@ -395,7 +395,7 @@
                                                 <div class="space-y-2">
                                                     <div class="text-3xl">👨‍🎓</div>
                                                     <p class="font-bold text-xs">لا يوجد طلاب مطابقين للفلاتر المحددة حالياً.</p>
-                                                    <span class="text-[11px] text-slate-400">يرجى تغيير الفرع أو المرحلة أو الشعبة لعرض القائمة.</span>
+                                                    <span class="text-[0.6875rem] text-slate-400">يرجى تغيير الفرع أو المرحلة أو الشعبة لعرض القائمة.</span>
                                                 </div>
                                             </td>
                                         </tr>
@@ -415,7 +415,7 @@
                         <div class="space-y-1">
                             <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                                 <span>حصر وانصراف الطلاب المتواجدين بالمعهد</span>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-600 dark:text-indigo-400"
+                                <span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-bold bg-indigo-500/20 text-indigo-600 dark:text-indigo-400"
                                       x-text="attendance.sheet.students.filter(s => (s.status === 'PRESENT' || s.status === 'LATE') && s.departure_status === 'NOT_DEPARTED').length + ' طالب متواجد'"></span>
                             </h3>
                             <p class="text-xs text-slate-400">تسجيل وقت مغادرة الطالب، الانصراف المبكر، وتوثيق سبب الخروج بإذن رسمي.</p>
@@ -440,20 +440,20 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <div>
                                         <h4 class="font-black text-xs text-slate-900 dark:text-white" x-text="st.full_name"></h4>
-                                        <div class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="st.academic_number + ' | ' + st.stage_name"></div>
+                                        <div class="text-[0.625rem] text-slate-400 font-mono mt-0.5" x-text="st.academic_number + ' | ' + st.stage_name"></div>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono"
+                                    <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold font-mono"
                                           :class="st.departure_status === 'DEPARTED' ? 'bg-emerald-500/15 text-emerald-600' : (st.departure_status === 'EARLY_DEPARTURE' ? 'bg-purple-500/15 text-purple-600' : 'bg-amber-500/15 text-amber-600')"
                                           x-text="st.departure_status === 'DEPARTED' ? 'انصرف بنهاية الدوام ✅' : (st.departure_status === 'EARLY_DEPARTURE' ? 'انصراف مبكر 🟣' : 'متواجد بالمعهد 🕒')"></span>
                                 </div>
 
-                                <div class="text-[11px] grid grid-cols-2 gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                                <div class="text-[0.6875rem] grid grid-cols-2 gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
                                     <div>
-                                        <span class="text-slate-400 block text-[10px]">وقت الحضور</span>
+                                        <span class="text-slate-400 block text-[0.625rem]">وقت الحضور</span>
                                         <span class="font-mono font-bold text-slate-700 dark:text-slate-300" x-text="st.check_in_time || '—'"></span>
                                     </div>
                                     <div>
-                                        <span class="text-slate-400 block text-[10px]">وقت الانصراف</span>
+                                        <span class="text-slate-400 block text-[0.625rem]">وقت الانصراف</span>
                                         <span class="font-mono font-bold text-slate-700 dark:text-slate-300" x-text="st.check_out_time || '—'"></span>
                                     </div>
                                 </div>
@@ -524,7 +524,7 @@
                         <div class="w-full overflow-x-auto scrollbar-thin">
                             <table class="w-full text-right text-xs min-w-[760px]">
                                 <thead>
-                                    <tr class="border-b text-[11px] font-black uppercase tracking-wider"
+                                    <tr class="border-b text-[0.6875rem] font-black uppercase tracking-wider"
                                         :class="darkMode ? 'bg-slate-800/80 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'">
                                         <th class="p-3 text-center">#</th>
                                         <th class="p-3">الطالب</th>
@@ -542,18 +542,18 @@
                                             <td class="p-3 text-center font-mono font-bold text-slate-400" x-text="idx + 1"></td>
                                             <td class="p-3">
                                                 <div class="font-bold text-slate-900 dark:text-white" x-text="st.full_name"></div>
-                                                <span class="text-[10px] text-slate-400 font-mono" x-text="st.academic_number"></span>
+                                                <span class="text-[0.625rem] text-slate-400 font-mono" x-text="st.academic_number"></span>
                                             </td>
                                             <td class="p-3">
                                                 <div class="font-semibold text-slate-700 dark:text-slate-300" x-text="st.branch_name"></div>
-                                                <div class="text-[10px] text-slate-400" x-text="st.stage_name"></div>
+                                                <div class="text-[0.625rem] text-slate-400" x-text="st.stage_name"></div>
                                             </td>
                                             <td class="p-3 text-center">
                                                 <span class="px-2.5 py-1 rounded-full text-xs font-black font-mono bg-rose-500/20 text-rose-600 dark:text-rose-400" x-text="st.unexcused_days + ' أيام'"></span>
                                             </td>
                                             <td class="p-3 text-center font-mono font-bold text-slate-600 dark:text-slate-300" x-text="st.total_absence + ' أيام'"></td>
                                             <td class="p-3">
-                                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                                                <span class="px-2 py-0.5 rounded-md text-[0.6875rem] font-bold"
                                                       :class="st.badge_color === 'rose' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : (st.badge_color === 'amber' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-blue-500/15 text-blue-700 dark:text-blue-300')"
                                                       x-text="st.level_text"></span>
                                             </td>
@@ -591,26 +591,26 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                         <div class="p-5 rounded-[20px] border transition" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
                             <span class="text-xs font-bold text-slate-400">نسبة الحضور الإجمالية</span>
-                            <div class="text-3xl font-black text-[#2b78a5] dark:text-blue-400 font-mono mt-2" x-text="(attendance.stats.data?.stats?.attendance_rate || 0) + '%'"></div>
-                            <span class="text-[10px] text-slate-400 mt-1 block">لجميع فروع المعهد المقيدة</span>
+                            <div class="text-3xl font-black text-primary dark:text-blue-400 font-mono mt-2" x-text="(attendance.stats.data?.stats?.attendance_rate || 0) + '%'"></div>
+                            <span class="text-[0.625rem] text-slate-400 mt-1 block">لجميع فروع المعهد المقيدة</span>
                         </div>
 
                         <div class="p-5 rounded-[20px] border transition" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
                             <span class="text-xs font-bold text-slate-400">إجمالي الحاضرين اليوم</span>
                             <div class="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-2" x-text="attendance.stats.data?.stats?.total_present || 0"></div>
-                            <span class="text-[10px] text-emerald-600/80 mt-1 block">تشمل الحضور المنتظم والمتأخرين</span>
+                            <span class="text-[0.625rem] text-emerald-600/80 mt-1 block">تشمل الحضور المنتظم والمتأخرين</span>
                         </div>
 
                         <div class="p-5 rounded-[20px] border transition" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
                             <span class="text-xs font-bold text-slate-400">إجمالي الغياب اليوم</span>
                             <div class="text-3xl font-black text-rose-600 dark:text-rose-400 font-mono mt-2" x-text="attendance.stats.data?.stats?.total_absent || 0"></div>
-                            <span class="text-[10px] text-rose-600/80 mt-1 block">بدون عذر وبعذر معتمد</span>
+                            <span class="text-[0.625rem] text-rose-600/80 mt-1 block">بدون عذر وبعذر معتمد</span>
                         </div>
 
                         <div class="p-5 rounded-[20px] border transition" :class="darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
                             <span class="text-xs font-bold text-slate-400">الطلاب المنصرفين مبكراً</span>
                             <div class="text-3xl font-black text-purple-600 dark:text-purple-400 font-mono mt-2" x-text="attendance.stats.data?.stats?.early_departure || 0"></div>
-                            <span class="text-[10px] text-purple-600/80 mt-1 block">خروج بإذن رسمي موثق</span>
+                            <span class="text-[0.625rem] text-purple-600/80 mt-1 block">خروج بإذن رسمي موثق</span>
                         </div>
                     </div>
 
@@ -621,7 +621,7 @@
                         <div class="w-full overflow-x-auto scrollbar-thin">
                             <table class="w-full text-right text-xs min-w-[500px]">
                                 <thead>
-                                    <tr class="border-b text-[11px] font-black" :class="darkMode ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-600'">
+                                    <tr class="border-b text-[0.6875rem] font-black" :class="darkMode ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-600'">
                                         <th class="p-2.5">الفرع</th>
                                         <th class="p-2.5 text-center">إجمالي الطلاب</th>
                                         <th class="p-2.5 text-center">الحاضرون</th>
@@ -662,7 +662,7 @@
                          :class="darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-xs'">
                         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">نوع التقرير / الكشف</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">نوع التقرير / الكشف</label>
                                 <select x-model="attendance.reports.report_type" @change="generateAttendanceReport()"
                                         class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
@@ -673,9 +673,9 @@
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">الفرع</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">الفرع</label>
                                 @if(auth()->user() && !auth()->user()->hasGlobalAccessScope() && auth()->user()->branch_id)
-                                    <div class="w-full p-2.5 rounded-xl border text-xs font-bold bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-[#2b78a5] dark:text-sky-400">
+                                    <div class="w-full p-2.5 rounded-xl border text-xs font-bold bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-primary dark:text-sky-400">
                                         🏢 {{ auth()->user()->branch?->name ?: 'فرعك المعتمد' }}
                                     </div>
                                 @else
@@ -691,7 +691,7 @@
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-400 mb-1">تاريخ الكشف</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-400 mb-1">تاريخ الكشف</label>
                                 <input type="date" x-model="attendance.reports.from_date" @change="generateAttendanceReport()"
                                        class="w-full p-2.5 rounded-xl border text-xs font-bold outline-none font-mono"
                                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'">
@@ -718,18 +718,18 @@
                                     <div class="font-bold text-xs" x-text="adminSettings.profile.state_name || 'دولة ليبيا'">دولة ليبيا</div>
                                     <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_body || 'الهيئة العامة للأوقاف والشؤون الإسلامية'">الهيئة العامة للأوقاف والشؤون الإسلامية</div>
                                     <div class="font-bold text-xs text-slate-800" x-text="adminSettings.profile.supervising_department || 'إدارة التعليم الأصيل'">إدارة التعليم الأصيل</div>
-                                    <div class="font-black text-sm text-[#14268d]" x-text="attendance.reports.payload.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'"></div>
-                                    <div class="text-[11px] font-bold text-amber-700" x-text="'فرع: ' + (attendance.reports.payload.branch_name || adminSettings.profile.branch_label || 'جميع الفروع')"></div>
+                                    <div class="font-black text-sm text-primary-dark" x-text="attendance.reports.payload.institute_name || adminSettings.profile.institute_name || 'المعهد التخصصي للدراسات الإسلامية'"></div>
+                                    <div class="text-[0.6875rem] font-bold text-amber-700" x-text="'فرع: ' + (attendance.reports.payload.branch_name || adminSettings.profile.branch_label || 'جميع الفروع')"></div>
                                 </div>
 
                                 <div class="flex flex-col items-center">
                                     <div class="w-16 h-16 rounded-full border-2 border-slate-900 flex items-center justify-center p-1 bg-white overflow-hidden shadow-xs">
                                         <img :src="adminSettings.logoPreviewUrl || adminSettings.profile.logo_url || '/images/logo.png'" class="w-full h-full object-contain" alt="شعار المعهد">
                                     </div>
-                                    <span class="text-[9px] font-mono mt-1 font-black text-slate-800" x-text="adminSettings.profile.header_title || 'إدارة الامتحانات وشؤون الطلاب'">إدارة الامتحانات وشؤون الطلاب</span>
+                                    <span class="text-[0.5625rem] font-mono mt-1 font-black text-slate-800" x-text="adminSettings.profile.header_title || 'إدارة الامتحانات وشؤون الطلاب'">إدارة الامتحانات وشؤون الطلاب</span>
                                 </div>
 
-                                <div class="text-left space-y-1 font-mono text-[11px]">
+                                <div class="text-left space-y-1 font-mono text-[0.6875rem]">
                                     <div><strong>رقم الإشارة:</strong> <span class="text-slate-800 font-bold" x-text="attendance.reports.payload.ref_number"></span></div>
                                     <div><strong>التاريخ:</strong> <span x-text="attendance.reports.payload.printed_at"></span></div>
                                     <div x-show="attendance.reports.payload.date_info?.target_date"><strong>تاريخ الكشف:</strong> <span x-text="attendance.reports.payload.date_info?.target_date"></span></div>
@@ -764,7 +764,7 @@
                                                 <td class="p-2 border-l border-slate-800" x-text="(row.branch_name || '—') + ' / ' + (row.stage_name || '—')"></td>
                                                 <td class="p-2 border-l border-slate-800 text-center font-bold" x-text="row.status === 'PRESENT' ? 'حاضر' : (row.status === 'ABSENT' || row.status === 'ABSENT_UNEXCUSED' ? 'غائب' : (row.status === 'LATE' ? 'متأخر' : (row.status === 'EXCUSED' || row.status === 'ABSENT_EXCUSED' ? 'غياب بعذر' : (row.status === 'NOT_SET' ? 'لم يُرصد' : (row.status_label || '—')))))"></td>
                                                 <td class="p-2 border-l border-slate-800 text-center font-mono" x-text="row.late_minutes ? row.late_minutes + ' د' : '—'"></td>
-                                                <td class="p-2 border-l border-slate-800 text-[11px]" x-text="row.absence_reason || row.departure_reason || '—'"></td>
+                                                <td class="p-2 border-l border-slate-800 text-[0.6875rem]" x-text="row.absence_reason || row.departure_reason || '—'"></td>
                                             </tr>
                                         </template>
                                     </tbody>

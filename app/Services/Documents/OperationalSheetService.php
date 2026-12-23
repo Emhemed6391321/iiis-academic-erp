@@ -555,6 +555,29 @@ class OperationalSheetService
         return $payload;
     }
 
+    /**
+     * Exam-control prints (feature 011). ExamControlSheets builds the pages; the header, the director's signature and the audit
+     * entry are the same as every operational sheet.
+     *
+     * @param  array<string, mixed>  $context
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, mixed>
+     */
+    public function examControl(User $user, int $branchId, string $doc, string $title, array $context, array $pages, string $entityId): array
+    {
+        $type = DocumentType::query()->where('code', 'SEAT_NUMBERS_LIST')->firstOrFail();
+        $branch = Branch::withoutGlobalScopes()->find($branchId);
+        $payload = [
+            'doc' => $doc, 'title' => $title, 'header' => $this->header($type, $branch?->name),
+            'context' => $context + ['branch' => $branch?->name], 'pages' => $pages,
+            'signatories' => $this->signatories('seat_numbers_list', $branchId),
+            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+        ];
+        $this->audit($user, $branchId, $entityId, 'طباعة ' . $title, ['sheet' => 'EXAM_' . strtoupper($doc), 'pages' => count($pages)]);
+
+        return $payload;
+    }
+
     /** @param  \Illuminate\Support\Collection  $seats seat rows with their enrollment loaded */
     private function onlyMySeats($seats, User $user)
     {

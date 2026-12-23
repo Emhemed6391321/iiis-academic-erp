@@ -12,7 +12,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="text-xl font-black">سجل التدقيق</h2>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">غير قابل للتعديل (Immutable Audit Log)</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">غير قابل للتعديل (Immutable Audit Log)</span>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-0.5">التتبع الجنائي الدقيق لكافة عمليات إدخال وتعديل الدرجات والأنشطة الإدارية والأكاديمية بالثواني وعناوين IP</p>
                             </div>
@@ -33,13 +33,13 @@
                                 class="px-5 py-3 text-xs font-black border-b-2 transition-all flex items-center gap-2"
                                 :class="auditTab === 'grades' ? 'border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-500/5' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
                             <span>📊 سجل التدقيق الجنائي للدرجات والكنترول</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-600 font-mono" x-text="gradeLogsMeta.total"></span>
+                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] bg-rose-500/15 text-rose-600 font-mono" x-text="gradeLogsMeta.total"></span>
                         </button>
                         <button @click="auditTab = 'system'"
                                 class="px-5 py-3 text-xs font-black border-b-2 transition-all flex items-center gap-2"
                                 :class="auditTab === 'system' ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-500/5' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
                             <span>⚙️ سجل العمليات والتعديلات الإدارية والهيكلية</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/15 text-indigo-600 font-mono" x-text="systemAuditMeta.total"></span>
+                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] bg-indigo-500/15 text-indigo-600 font-mono" x-text="systemAuditMeta.total"></span>
                         </button>
                     </div>
 
@@ -61,7 +61,7 @@
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
                                 <template x-for="log in gradeLogsList" :key="log.id">
                                     <tr :class="darkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'">
-                                        <td class="p-3.5 font-mono text-[11px] text-slate-400" x-text="log.created_at ? log.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
+                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at ? log.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
                                         <td class="p-3.5 font-bold" x-text="log.user ? log.user.name : 'النظام المركزي'"></td>
                                         <td class="p-3.5 text-slate-400" x-text="log.branch ? log.branch.name : 'الإدارة العامة'"></td>
                                         <td class="p-3.5 font-bold" x-text="log.student ? log.student.full_name : '—'"></td>
@@ -74,7 +74,7 @@
                                         </td>
                                         <td class="p-3.5 font-mono text-slate-400" x-text="log.ip_address || '127.0.0.1'"></td>
                                         <td class="p-3.5 text-center">
-                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                                                 ✓ موثق جنائياً
                                             </span>
                                         </td>
@@ -109,16 +109,16 @@
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
                                 <template x-for="trail in systemAuditTrailsList" :key="trail.id">
                                     <tr :class="darkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'">
-                                        <td class="p-3.5 font-mono text-[11px] text-slate-400" x-text="trail.created_at ? trail.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
+                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="trail.created_at ? trail.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
                                         <td class="p-3.5">
-                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono" x-text="trail.event_type || 'SYSTEM'"></span>
+                                            <span class="px-2 py-0.5 rounded-md text-[0.625rem] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono" x-text="trail.event_type || 'SYSTEM'"></span>
                                         </td>
                                         <td class="p-3.5 font-bold" x-text="trail.user ? trail.user.name : 'النظام المركزي'"></td>
                                         <td class="p-3.5 text-slate-400" x-text="trail.branch ? trail.branch.name : 'الإدارة المركزية'"></td>
                                         <td class="p-3.5 font-semibold text-slate-700 dark:text-slate-200" x-text="trail.description || '—'"></td>
                                         <td class="p-3.5 font-mono text-slate-400" x-text="trail.ip_address || '127.0.0.1'"></td>
                                         <td class="p-3.5 text-center">
-                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                                                 ✓ موثق
                                             </span>
                                         </td>

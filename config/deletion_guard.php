@@ -53,6 +53,7 @@ return [
                 ['table' => 'student_enrollments', 'fk' => 'academic_year_id', 'label' => 'سجلات قيد سنوي'],
                 ['table' => 'mark_sheets', 'fk' => 'academic_year_id', 'label' => 'كشوف درجات'],
                 ['table' => 'seat_numbers', 'fk' => 'academic_year_id', 'label' => 'أرقام جلوس'],
+                ['table' => 'exam_committees', 'fk' => 'academic_year_id', 'label' => 'لجان امتحان'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق السنة الدراسية بدل حذفها'],
@@ -112,6 +113,8 @@ return [
                 ['table' => 'students', 'fk' => 'branch_id', 'label' => 'طلاب'],
                 ['table' => 'student_enrollments', 'fk' => 'branch_id', 'label' => 'سجلات قيد سنوي'],
                 ['table' => 'mark_sheets', 'fk' => 'branch_id', 'label' => 'كشوف درجات'],
+                ['table' => 'exam_halls', 'fk' => 'branch_id', 'label' => 'قاعات امتحان'],
+                ['table' => 'exam_committees', 'fk' => 'branch_id', 'label' => 'لجان امتحان'],
                 ['table' => 'grade_logs', 'fk' => 'branch_id', 'label' => 'سجلات تعديل الدرجات'],
                 ['table' => 'student_attendance', 'fk' => 'branch_id', 'label' => 'سجلات حضور وغياب'],
                 ['table' => 'attendance_warning_notices', 'fk' => 'branch_id', 'label' => 'إنذارات غياب'],
@@ -145,6 +148,7 @@ return [
                 ['table' => 'subject_year_names', 'fk' => 'subject_id', 'label' => 'أسماء المقرر في الأعوام'],
                 ['table' => 'subjects', 'fk' => 'equivalent_subject_id', 'label' => 'مقررات مكافئة له'],
                 ['table' => 'mark_sheets', 'fk' => 'subject_id', 'label' => 'كشوف درجات'],
+                ['table' => 'exam_committees', 'fk' => 'subject_id', 'label' => 'لجان تصحيح'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل المقرر بدل حذفه'],
@@ -156,6 +160,7 @@ return [
             'blockers' => [
                 ['table' => 'marks', 'fk' => 'enrollment_id', 'label' => 'درجات مرصودة'],
                 ['table' => 'seat_numbers', 'fk' => 'enrollment_id', 'label' => 'أرقام جلوس'],
+                ['table' => 'exam_seatings', 'fk' => 'enrollment_id', 'label' => 'أماكن في قاعات الامتحان'],
                 ['table' => 'confidential_numbers', 'fk' => 'enrollment_id', 'label' => 'أرقام سرية'],
                 // feature 005: derived results, appeals and rollover items point at the enrollment
                 ['table' => 'enrollment_results', 'fk' => 'enrollment_id', 'label' => 'نتائج سنوية'],

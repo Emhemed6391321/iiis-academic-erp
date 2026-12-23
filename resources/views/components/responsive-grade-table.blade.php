@@ -28,7 +28,7 @@
         </div>
         <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-500">إجمالي الطلاب:</span>
-            <span class="px-2.5 py-1 rounded-lg bg-[#2b78a5]/10 text-[#2b78a5] dark:text-sky-400 font-mono font-black text-xs" x-text="grades.length"></span>
+            <span class="px-2.5 py-1 rounded-lg bg-primary/10 text-primary dark:text-sky-400 font-mono font-black text-xs" x-text="grades.length"></span>
         </div>
     </div>
 
@@ -44,11 +44,11 @@
                         <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-mono font-bold text-xs" x-text="index + 1"></span>
                         <div>
                             <h4 class="text-xs font-bold text-slate-900 dark:text-white leading-tight" x-text="student.name"></h4>
-                            <div class="text-[10px] text-slate-400 font-mono" x-text="student.code + ' • ' + student.branch"></div>
+                            <div class="text-[0.625rem] text-slate-400 font-mono" x-text="student.code + ' • ' + student.branch"></div>
                         </div>
                     </div>
                     <!-- Status Badge -->
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black border"
+                    <span class="px-2 py-0.5 rounded-md text-[0.625rem] font-black border"
                           :class="statusBadge(student.total).class"
                           x-text="statusBadge(student.total).text"></span>
                 </div>
@@ -57,26 +57,26 @@
                 <div class="grid grid-cols-2 gap-2.5">
                     <!-- Coursework 40 -->
                     <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
-                        <label class="block text-[10px] font-bold text-slate-400 mb-1">أعمال السنة (40)</label>
+                        <label class="block text-[0.625rem] font-bold text-slate-400 mb-1">أعمال السنة (40)</label>
                         <input type="number" 
                                inputmode="numeric" 
                                pattern="[0-9]*" 
                                min="0" 
                                max="40" 
                                x-model.number="student.coursework"
-                               class="w-full text-center font-mono font-black text-sm p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:ring-2 focus:ring-[#2b78a5] focus:outline-none">
+                               class="w-full text-center font-mono font-black text-sm p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none">
                     </div>
 
                     <!-- Final Exam 60 -->
                     <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
-                        <label class="block text-[10px] font-bold text-slate-400 mb-1">الامتحان النهائي (60)</label>
+                        <label class="block text-[0.625rem] font-bold text-slate-400 mb-1">الامتحان النهائي (60)</label>
                         <input type="number" 
                                inputmode="numeric" 
                                pattern="[0-9]*" 
                                min="0" 
                                max="60" 
                                x-model.number="student.finalExam"
-                               class="w-full text-center font-mono font-black text-sm p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:ring-2 focus:ring-[#2b78a5] focus:outline-none">
+                               class="w-full text-center font-mono font-black text-sm p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none">
                     </div>
                 </div>
 
@@ -84,8 +84,8 @@
                 <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-800/80 dark:to-slate-800 border border-slate-200 dark:border-slate-700">
                     <span class="text-xs font-bold text-slate-600 dark:text-slate-300">المجموع الكلي:</span>
                     <div class="flex items-baseline gap-1">
-                        <span class="text-base font-black font-mono text-[#2b78a5] dark:text-sky-400" x-text="student.total"></span>
-                        <span class="text-[10px] text-slate-400 font-mono">/ 100</span>
+                        <span class="text-base font-black font-mono text-primary dark:text-sky-400" x-text="student.total"></span>
+                        <span class="text-[0.625rem] text-slate-400 font-mono">/ 100</span>
                     </div>
                 </div>
             </div>
@@ -118,7 +118,7 @@
                             <!-- Pinned Sticky Column -->
                             <td class="p-3 sticky-first-col-rtl bg-white dark:bg-slate-900 shadow-sm">
                                 <div class="font-bold text-slate-900 dark:text-white" x-text="student.name"></div>
-                                <div class="text-[10px] text-slate-400 font-mono" x-text="student.code"></div>
+                                <div class="text-[0.625rem] text-slate-400 font-mono" x-text="student.code"></div>
                             </td>
                             <td class="p-3 text-slate-600 dark:text-slate-300" x-text="student.branch"></td>
                             <td class="p-3 text-center">
@@ -128,7 +128,7 @@
                                        min="0" 
                                        max="40" 
                                        x-model.number="student.coursework"
-                                       class="w-20 text-center font-mono font-bold text-xs p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-[#2b78a5] focus:outline-none">
+                                       class="w-20 text-center font-mono font-bold text-xs p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:outline-none">
                             </td>
                             <td class="p-3 text-center">
                                 <input type="number" 
@@ -137,11 +137,11 @@
                                        min="0" 
                                        max="60" 
                                        x-model.number="student.finalExam"
-                                       class="w-20 text-center font-mono font-bold text-xs p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-[#2b78a5] focus:outline-none">
+                                       class="w-20 text-center font-mono font-bold text-xs p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:outline-none">
                             </td>
-                            <td class="p-3 text-center font-mono font-black text-sm text-[#2b78a5] dark:text-sky-400" x-text="student.total"></td>
+                            <td class="p-3 text-center font-mono font-black text-sm text-primary dark:text-sky-400" x-text="student.total"></td>
                             <td class="p-3 text-center">
-                                <span class="px-2.5 py-1 rounded-md text-[10px] font-black border"
+                                <span class="px-2.5 py-1 rounded-md text-[0.625rem] font-black border"
                                       :class="statusBadge(student.total).class"
                                       x-text="statusBadge(student.total).text"></span>
                             </td>

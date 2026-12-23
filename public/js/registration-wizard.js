@@ -395,7 +395,7 @@
                     if (!el) { return; }
                     var msg = Array.isArray(errors[key]) ? errors[key][0] : String(errors[key]);
                     var p = document.createElement('p');
-                    p.className = 'reg-field-error text-[11px] font-bold text-rose-600 mt-1';
+                    p.className = 'reg-field-error text-[0.6875rem] font-bold text-rose-600 mt-1';
                     p.setAttribute('role', 'alert');
                     p.textContent = msg;
                     el.classList.add('border-rose-500', 'ring-1', 'ring-rose-400');

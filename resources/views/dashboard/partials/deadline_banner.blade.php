@@ -23,7 +23,7 @@
     // The key changes when the list changes (a new window, fewer days left), so a hidden box comes back then.
     function card(key, tone, heading, lines, footer) {
         var wrap = document.createElement('div');
-        wrap.className = 'p-3 rounded-xl border text-[12px] ' + tone;
+        wrap.className = 'p-3 rounded-xl border text-[0.75rem] ' + tone;
         wrap.setAttribute('data-deadline-item', key);
 
         var head = document.createElement('div');
@@ -33,7 +33,7 @@
         title.textContent = heading;
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-bold hover:bg-white/60';
+        btn.className = 'shrink-0 px-2 py-0.5 rounded-lg text-[0.6875rem] font-bold hover:bg-white/60';
         btn.textContent = 'إخفاء';
         btn.addEventListener('click', function () {
             dismissed.push(key);
@@ -62,7 +62,7 @@
 
         if (footer) {
             var foot = document.createElement('div');
-            foot.className = 'mt-1 text-[11px]';
+            foot.className = 'mt-1 text-[0.6875rem]';
             foot.textContent = footer;
             wrap.appendChild(foot);
         }

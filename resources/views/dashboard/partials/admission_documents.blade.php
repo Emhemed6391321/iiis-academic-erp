@@ -6,14 +6,14 @@
             <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
             <span>رفع وإرفاق المستندات الرسمية وربطها بملف الطالب</span>
         </h4>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">تُحفظ الوثائق مشفرة في الخزنة وتظهر في ملف الطالب للمعاينة والاستبدال. الحد الأقصى لكل ملف 10 ميجابايت (PDF / JPG / PNG).</p>
+        <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">تُحفظ الوثائق مشفرة في الخزنة وتظهر في ملف الطالب للمعاينة والاستبدال. الحد الأقصى لكل ملف 10 ميجابايت (PDF / JPG / PNG).</p>
     </div>
-    <span class="text-[11px] font-bold text-[#2b78a5] bg-[#2b78a5]/10 px-2.5 py-1 rounded-xl whitespace-nowrap" x-text="{{ $modal }}.attachedDocs.length + ' مستندات مرفقة'"></span>
+    <span class="text-[0.6875rem] font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-xl whitespace-nowrap" x-text="{{ $modal }}.attachedDocs.length + ' مستندات مرفقة'"></span>
 </div>
 
 <!-- تنبيه غير مانع: المستندات الإلزامية التي لم تُرفق بعد -->
 <div x-show="missingRequiredDocsFor({{ $modal }}).length > 0"
-    class="p-3 rounded-xl border text-[11px] font-bold border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300">
+    class="p-3 rounded-xl border text-[0.6875rem] font-bold border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300">
     لم يُرفق بعد من المستندات الإلزامية: <span x-text="missingRequiredDocsFor({{ $modal }}).map(s => s.label).join(' — ')"></span>
 </div>
 
@@ -23,10 +23,10 @@
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <div class="font-bold text-xs text-slate-800 dark:text-slate-200" x-text="slot.label"></div>
-                    <div class="text-[10px]" :class="slot.required ? 'text-rose-500' : 'text-slate-400'"
+                    <div class="text-[0.625rem]" :class="slot.required ? 'text-rose-500' : 'text-slate-400'"
                         x-text="slot.required ? 'إلزامي' : (slot.conditional ? 'مشروط: عند وجود إعاقة' : 'اختياري')"></div>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg whitespace-nowrap"
+                <span class="text-[0.625rem] font-bold px-2 py-0.5 rounded-lg whitespace-nowrap"
                     :class="docAttachedCount({{ $modal }}, slot.key) ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300'"
                     x-text="docAttachedCount({{ $modal }}, slot.key)
                         ? (slot.key === 'OTHER' ? docAttachedCount({{ $modal }}, slot.key) + ' مرفق' : 'مرفق')
@@ -38,7 +38,7 @@
                     class="w-full text-xs rounded-xl px-3 py-2 border outline-none font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
             </template>
 
-            <label class="self-start cursor-pointer px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#2b78a5] to-[#14268d] text-white text-[11px] font-bold shadow-sm hover:brightness-110 transition-all"
+            <label class="self-start cursor-pointer px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-white text-[0.6875rem] font-bold shadow-sm hover:brightness-110 transition-all"
                 :class="(slot.key === 'OTHER' && !(({{ $modal }}.otherDocTitle || '').trim())) ? 'opacity-50 pointer-events-none' : ''">
                 <span>اختيار ملف</span>
                 <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png"
@@ -58,7 +58,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="text-emerald-500 font-bold">✔️</span>
                     <span class="font-bold text-slate-800 dark:text-slate-200 truncate" x-text="doc.label || doc.type"></span>
-                    <span class="text-[10px] text-slate-400 font-mono truncate" x-text="doc.name"></span>
+                    <span class="text-[0.625rem] text-slate-400 font-mono truncate" x-text="doc.name"></span>
                 </div>
                 <button type="button" @click="{{ $modal }}.attachedDocs.splice(idx, 1)" class="text-rose-500 hover:text-rose-700 p-1 font-bold text-xs">✕ حذف</button>
             </div>

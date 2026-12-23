@@ -7,10 +7,10 @@
     <style>
         [x-cloak] { display: none !important; }
         * { box-sizing: border-box; }
-        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        body { font-family: var(--app-font-family); background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
         .page { max-width: 1100px; margin: 0 auto; padding: 16px; }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        h1 { font-size: 20px; margin: 0; color: #14268d; }
+        h1 { font-size: 20px; margin: 0; color: var(--primary-dark); }
         .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
         .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 16px; font-size: 14px; }
         .meta b { color: #475569; font-weight: 600; }
@@ -20,7 +20,7 @@
         .badge.bad { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
         .msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         .msg.err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
-        .msg.info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+        .msg.info { background: rgb(var(--shade-50, 239 246 255)); border: 1px solid rgb(var(--shade-300, 147 197 253)); color: rgb(var(--shade-900, 30 58 138)); }
         .msg.okm { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
         .wrap { overflow-x: auto; }
         table { border-collapse: collapse; width: 100%; background: #fff; }
@@ -34,8 +34,8 @@
         tr.conflict td { background: #fee2e2; }
         tr.excluded td { color: #94a3b8; }
         .cellmsg { font-size: 12px; color: #b91c1c; display: block; }
-        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; }
-        button.btn.sec { background: #fff; color: #14268d; }
+        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--primary-dark); background: var(--primary-dark); color: #fff; font-size: 14px; cursor: pointer; }
+        button.btn.sec { background: #fff; color: var(--primary-dark); }
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
         .small { font-size: 12px; color: #64748b; }
     </style>

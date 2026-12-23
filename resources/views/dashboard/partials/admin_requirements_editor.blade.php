@@ -63,7 +63,7 @@
                     <input type="text" x-model="ed.reason" placeholder="سبب التعديل (5 أحرف على الأقل)" class="flex-1 min-w-[14rem] rounded-xl border px-3 py-2"
                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300'">
                     <button type="button" @click="save()" :disabled="ed.saving || ed.reason.trim().length < 5"
-                            class="px-5 py-2 rounded-xl bg-amber-600 text-white font-black disabled:opacity-50">حفظ المتطلبات</button>
+                            class="px-5 py-2 rounded-xl bg-primary-dark text-white font-black disabled:opacity-50">حفظ المتطلبات</button>
                 </div>
 
                 <div class="border-t pt-4" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
@@ -79,7 +79,7 @@
                         <input type="text" x-model="ed.coreReason" placeholder="سبب التعديل (5 أحرف على الأقل)" class="flex-1 min-w-[14rem] rounded-xl border px-3 py-2"
                                :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300'">
                         <button type="button" @click="saveCore()" :disabled="ed.saving || ed.coreReason.trim().length < 5"
-                                class="px-5 py-2 rounded-xl bg-amber-600 text-white font-black disabled:opacity-50">حفظ الحقول الأساسية</button>
+                                class="px-5 py-2 rounded-xl bg-primary-dark text-white font-black disabled:opacity-50">حفظ الحقول الأساسية</button>
                     </div>
                 </div>
 

@@ -48,7 +48,7 @@
                                 <span class="text-2xl animate-bounce">🚨</span>
                                 <div>
                                     <h4 class="text-xs font-black text-rose-600 dark:text-rose-400">تنبيه حرج للنظام: يوجد أخطاء ذات خطورة عالية لم تُعالج بعد!</h4>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">يوجد <span class="font-bold text-rose-600" x-text="errorMonitoring.kpis.critical_count"></span> خطأ حرج (Critical) يتطلب التدخل الفوري من مدير النظام.</p>
+                                    <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">يوجد <span class="font-bold text-rose-600" x-text="errorMonitoring.kpis.critical_count"></span> خطأ حرج (Critical) يتطلب التدخل الفوري من مدير النظام.</p>
                                 </div>
                             </div>
                             <button @click="errorMonitoring.filters.severity = 'CRITICAL'; loadSystemErrorLogs()" class="px-3 py-1.5 rounded-lg text-xs font-black bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">
@@ -60,34 +60,34 @@
                     <!-- بطاقات المؤشرات الرقمية الحية (KPI Cards) -->
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">إجمالي الأخطاء</span>
+                            <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400">إجمالي الأخطاء</span>
                             <div class="text-2xl font-black text-slate-800 dark:text-slate-100 font-mono mt-1" x-text="errorMonitoring.kpis?.total_errors || 0"></div>
-                            <span class="text-[10px] text-slate-400">سجل تراكمي</span>
+                            <span class="text-[0.625rem] text-slate-400">سجل تراكمي</span>
                         </div>
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-rose-600 dark:text-rose-400">أخطاء غير معالجة</span>
+                            <span class="text-[0.6875rem] font-bold text-rose-600 dark:text-rose-400">أخطاء غير معالجة</span>
                             <div class="text-2xl font-black text-rose-600 font-mono mt-1" x-text="errorMonitoring.kpis?.unresolved_count || 0"></div>
-                            <span class="text-[10px] text-rose-500/80 font-bold">جديدة + قيد المراجعة</span>
+                            <span class="text-[0.625rem] text-rose-500/80 font-bold">جديدة + قيد المراجعة</span>
                         </div>
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-amber-600 dark:text-amber-400">أخطاء حرجة</span>
+                            <span class="text-[0.6875rem] font-bold text-amber-600 dark:text-amber-400">أخطاء حرجة</span>
                             <div class="text-2xl font-black text-amber-500 font-mono mt-1" x-text="errorMonitoring.kpis?.critical_count || 0"></div>
-                            <span class="text-[10px] text-slate-400">حرجة ومفتوحة</span>
+                            <span class="text-[0.625rem] text-slate-400">حرجة ومفتوحة</span>
                         </div>
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-sky-600 dark:text-sky-400">أخطاء اليوم</span>
+                            <span class="text-[0.6875rem] font-bold text-sky-600 dark:text-sky-400">أخطاء اليوم</span>
                             <div class="text-2xl font-black text-sky-600 font-mono mt-1" x-text="errorMonitoring.kpis?.today_count || 0"></div>
-                            <span class="text-[10px] text-slate-400">خلال الـ 24 ساعة</span>
+                            <span class="text-[0.625rem] text-slate-400">خلال الـ 24 ساعة</span>
                         </div>
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-purple-600 dark:text-purple-400">أخطاء JavaScript</span>
+                            <span class="text-[0.6875rem] font-bold text-purple-600 dark:text-purple-400">أخطاء JavaScript</span>
                             <div class="text-2xl font-black text-purple-600 font-mono mt-1" x-text="errorMonitoring.kpis?.js_errors_count || 0"></div>
-                            <span class="text-[10px] text-slate-400">من متصفح العميل</span>
+                            <span class="text-[0.625rem] text-slate-400">من متصفح العميل</span>
                         </div>
                         <div class="p-4 rounded-2xl border transition-all" :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                            <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">أخطاء قاعدة البيانات</span>
+                            <span class="text-[0.6875rem] font-bold text-indigo-600 dark:text-indigo-400">أخطاء قاعدة البيانات</span>
                             <div class="text-2xl font-black text-indigo-600 font-mono mt-1" x-text="errorMonitoring.kpis?.db_errors_count || 0"></div>
-                            <span class="text-[10px] text-slate-400">استعلامات SQL</span>
+                            <span class="text-[0.625rem] text-slate-400">استعلامات SQL</span>
                         </div>
                     </div>
 
@@ -95,13 +95,13 @@
                     <div class="p-4 rounded-2xl border space-y-3" :class="darkMode ? 'bg-slate-800/30 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">البحث بالنص أو الرقم:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">البحث بالنص أو الرقم:</label>
                                 <input type="text" x-model="errorMonitoring.filters.search" @input.debounce.400ms="loadSystemErrorLogs()" placeholder="ابحث بالـ Error ID، الرسالة، الملف..."
                                        class="w-full text-xs px-3 py-2 rounded-xl border outline-none font-sans"
                                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-[#e8ebf2] text-slate-800'">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">نوع الخطأ:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">نوع الخطأ:</label>
                                 <select x-model="errorMonitoring.filters.error_type" @change="loadSystemErrorLogs()"
                                         class="w-full text-xs px-3 py-2 rounded-xl border outline-none font-bold"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -116,7 +116,7 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">مستوى الخطورة:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">مستوى الخطورة:</label>
                                 <select x-model="errorMonitoring.filters.severity" @change="loadSystemErrorLogs()"
                                         class="w-full text-xs px-3 py-2 rounded-xl border outline-none font-bold"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -128,7 +128,7 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">حالة المعالجة:</label>
+                                <label class="block text-[0.6875rem] font-bold text-slate-600 dark:text-slate-300 mb-1">حالة المعالجة:</label>
                                 <select x-model="errorMonitoring.filters.status" @change="loadSystemErrorLogs()"
                                         class="w-full text-xs px-3 py-2 rounded-xl border outline-none font-bold"
                                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -169,13 +169,13 @@
                                         <tr class="hover:bg-slate-500/5 transition">
                                             <td class="p-3.5 font-mono font-bold whitespace-nowrap">
                                                 <div class="flex items-center gap-1.5">
-                                                    <span class="text-[#2b78a5] dark:text-sky-400 font-bold" x-text="err.error_id"></span>
-                                                    <button @click="copyToClipboard(err.error_id); showToast('تم نسخ رقم الخطأ!')" class="text-slate-400 hover:text-slate-600 text-[10px]" title="نسخ الرقم">📋</button>
+                                                    <span class="text-primary dark:text-sky-400 font-bold" x-text="err.error_id"></span>
+                                                    <button @click="copyToClipboard(err.error_id); showToast('تم نسخ رقم الخطأ!')" class="text-slate-400 hover:text-slate-600 text-[0.625rem]" title="نسخ الرقم">📋</button>
                                                 </div>
                                             </td>
                                             <td class="p-3.5 whitespace-nowrap">
                                                 <div class="space-y-1">
-                                                    <span class="px-2 py-0.5 rounded text-[10px] font-black border inline-block"
+                                                    <span class="px-2 py-0.5 rounded text-[0.625rem] font-black border inline-block"
                                                           :class="{
                                                               'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': err.severity === 'CRITICAL',
                                                               'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/20': err.severity === 'HIGH',
@@ -183,26 +183,26 @@
                                                               'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/20': err.severity === 'LOW',
                                                           }"
                                                           x-text="err.severity"></span>
-                                                    <div class="text-[10px] text-slate-400 font-mono" x-text="err.error_type"></div>
+                                                    <div class="text-[0.625rem] text-slate-400 font-mono" x-text="err.error_type"></div>
                                                 </div>
                                             </td>
                                             <td class="p-3.5 max-w-xs sm:max-w-md">
                                                 <div class="font-bold text-slate-800 dark:text-slate-200 line-clamp-2" x-text="err.message"></div>
-                                                <div class="text-[10px] text-slate-400 font-mono truncate mt-0.5" x-text="err.file ? (err.file.split(/[\\/]/).slice(-2).join('/') + ':' + err.line) : '—'"></div>
+                                                <div class="text-[0.625rem] text-slate-400 font-mono truncate mt-0.5" x-text="err.file ? (err.file.split(/[\\/]/).slice(-2).join('/') + ':' + err.line) : '—'"></div>
                                             </td>
-                                            <td class="p-3.5 whitespace-nowrap text-[11px]">
+                                            <td class="p-3.5 whitespace-nowrap text-[0.6875rem]">
                                                 <div class="font-bold text-slate-700 dark:text-slate-300" x-text="err.user_name || 'غير مسجل'"></div>
-                                                <div class="text-[10px] text-slate-400 font-mono truncate max-w-[140px]" x-text="err.url ? new URL(err.url, window.location.origin).pathname : '—'"></div>
+                                                <div class="text-[0.625rem] text-slate-400 font-mono truncate max-w-[140px]" x-text="err.url ? new URL(err.url, window.location.origin).pathname : '—'"></div>
                                             </td>
                                             <td class="p-3.5 text-center whitespace-nowrap">
-                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-black"
+                                                <span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-mono font-black"
                                                       :class="err.occurrences_count > 1 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'"
                                                       x-text="'×' + err.occurrences_count"></span>
                                             </td>
-                                            <td class="p-3.5 whitespace-nowrap text-[11px] font-mono text-slate-500 dark:text-slate-400"
+                                            <td class="p-3.5 whitespace-nowrap text-[0.6875rem] font-mono text-slate-500 dark:text-slate-400"
                                                 x-text="formatDateShort(err.last_seen_at)"></td>
                                             <td class="p-3.5 text-center whitespace-nowrap">
-                                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
+                                                <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold border"
                                                       :class="{
                                                           'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': err.status === 'NEW',
                                                           'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': err.status === 'IN_REVIEW',
@@ -213,7 +213,7 @@
                                             </td>
                                             <td class="p-3.5 text-center whitespace-nowrap">
                                                 <button @click="openErrorDetailModal(err)"
-                                                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#2b78a5] hover:bg-[#14268d] text-white shadow-sm transition">
+                                                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-dark text-white shadow-sm transition">
                                                     التفاصيل والمعالجة 🔍
                                                 </button>
                                             </td>

@@ -59,7 +59,7 @@
             <span class="text-emerald-500 font-bold">➔</span>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 font-bold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-xs">3. النفاذ والتنفيذ المباشر في قيد وسجل الطالب ⚡</span>
         </div>
-        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        <div class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400">
             🔒 محمي بضوابط التدقيق والسجل الموحد (Audit Trail)
         </div>
     </div>
@@ -77,7 +77,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>إيقاف وتجديد القيد</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                       :class="studentWorkflow.activeTab === 'status' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'"
                       x-text="studentWorkflow.counters.status_pending_count || 0"></span>
             </button>
@@ -92,7 +92,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
                 <span>تغيير صفة القيد (نظامي / انتساب)</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                       :class="studentWorkflow.activeTab === 'system' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'"
                       x-text="studentWorkflow.counters.system_pending_count || 0"></span>
             </button>
@@ -107,7 +107,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
                 <span>النقل والضم بين الفروع (المصافحة الثلاثية)</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                       :class="studentWorkflow.activeTab === 'transfer' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'"
                       x-text="studentWorkflow.counters.transfer_pending_count || 0"></span>
             </button>
@@ -128,7 +128,7 @@
                         ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20'
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
                 <span>🎓 تسجيل الطلاب للاعتماد (ليبيون وغير ليبيين)</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                       :class="studentWorkflow.activeTab === 'nonlibyan' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'"
                       x-text="studentWorkflow.counters.registration_pending_count || 0"></span>
             </button>
@@ -155,7 +155,7 @@
             <div>
                 <p class="text-xs font-bold text-amber-800 dark:text-amber-300">مرحلة 1: بانتظار إفادة الشؤون التعليمية</p>
                 <h3 class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1" x-text="studentWorkflow.counters.transfer_kpis.waiting_central_affairs || 0">0</h3>
-                <p class="text-[10px] text-amber-600/80 mt-1">تتطلب دراسة ومذكرة الإدارة العامة</p>
+                <p class="text-[0.625rem] text-amber-600/80 mt-1">تتطلب دراسة ومذكرة الإدارة العامة</p>
             </div>
             <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -166,7 +166,7 @@
             <div>
                 <p class="text-xs font-bold text-blue-800 dark:text-blue-300">مرحلة 2: بانتظار قرار الفرع المستقبل</p>
                 <h3 class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1" x-text="studentWorkflow.counters.transfer_kpis.waiting_receiving_branch || 0">0</h3>
-                <p class="text-[10px] text-blue-600/80 mt-1">صدرت الإفادة وبانتظار موافقة الضم</p>
+                <p class="text-[0.625rem] text-blue-600/80 mt-1">صدرت الإفادة وبانتظار موافقة الضم</p>
             </div>
             <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -177,7 +177,7 @@
             <div>
                 <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">المصافحة الآلية والتنفيذ الذري</p>
                 <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">فوري</h3>
-                <p class="text-[10px] text-emerald-600/80 mt-1">نقل تبعية الطالب وقيده آلياً عند الاعتماد</p>
+                <p class="text-[0.625rem] text-emerald-600/80 mt-1">نقل تبعية الطالب وقيده آلياً عند الاعتماد</p>
             </div>
             <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
@@ -270,12 +270,12 @@
                                         </div>
                                         <div>
                                             <span class="font-black text-slate-900 dark:text-white" x-text="req.student ? req.student.full_name : 'غير معروف'"></span>
-                                            <p class="text-[10px] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
+                                            <p class="text-[0.625rem] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black"
+                                    <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-black"
                                           :class="req.request_type === 'PAUSE'
                                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
                                               : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900'"
@@ -283,22 +283,22 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch_name || '—'"></p>
-                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
+                                    <p class="text-[0.625rem] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <div class="flex flex-col items-center">
                                         <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student?.age ? `${req.student.age} سنة` : '-'"></span>
-                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
+                                        <span class="text-[0.625rem] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 max-w-xs">
                                     <p class="text-slate-700 dark:text-slate-300 truncate" :title="req.reason" x-text="req.reason || 'لم يتم تدوين مبرر'"></p>
-                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
-                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
-                                    <p class="text-[10px] text-slate-400 mt-0.5" x-text="req.created_at"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[0.6875rem] font-bold text-primary hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[0.6875rem] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
+                                    <p class="text-[0.625rem] text-slate-400 mt-0.5" x-text="req.created_at"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                                    <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                                           :class="{
                                               'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300': req.final_status === 'PENDING',
                                               'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300': req.final_status === 'APPROVED',
@@ -362,12 +362,12 @@
                                         </div>
                                         <div>
                                             <span class="font-black text-slate-900 dark:text-white" x-text="req.student ? req.student.full_name : 'غير معروف'"></span>
-                                            <p class="text-[10px] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
+                                            <p class="text-[0.625rem] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[11px]">
+                                    <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[0.6875rem]">
                                         <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300" x-text="req.old_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
                                         <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
                                         <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-black" x-text="req.new_type === 'REGULAR' ? 'نظامي' : 'انتساب'"></span>
@@ -375,21 +375,21 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch_name || '—'"></p>
-                                    <p class="text-[10px] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
+                                    <p class="text-[0.625rem] text-slate-400" x-text="req.student?.study_year_name || ''"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <div class="flex flex-col items-center">
                                         <span class="font-bold text-slate-700 dark:text-slate-300" x-text="req.student?.age ? `${req.student.age} سنة` : '-'"></span>
-                                        <span class="text-[10px] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
+                                        <span class="text-[0.625rem] font-semibold text-rose-500" x-text="`الغياب: ${req.student?.absent_count || 0} يوم`"></span>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 max-w-xs">
                                     <p class="text-slate-700 dark:text-slate-300 truncate" :title="req.reason" x-text="req.reason || 'لم يحدد سبب'"></p>
-                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
-                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[0.6875rem] font-bold text-primary hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[0.6875rem] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                                    <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                                           :class="{
                                               'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300': req.final_status === 'PENDING',
                                               'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300': req.final_status === 'APPROVED',
@@ -452,54 +452,54 @@
                                         </div>
                                         <div>
                                             <span class="font-black text-slate-900 dark:text-white" x-text="req.student ? req.student.full_name : 'غير معروف'"></span>
-                                            <p class="text-[10px] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
+                                            <p class="text-[0.625rem] font-mono text-slate-400" x-text="req.student ? req.student.academic_number : ''"></p>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[11px]">
+                                    <div class="flex items-center space-x-1.5 space-x-reverse font-bold text-[0.6875rem]">
                                         <span class="text-slate-700 dark:text-slate-300" x-text="req.from_branch_name || '—'"></span>
                                         <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
                                         <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="req.to_branch_name || '—'"></span>
                                     </div>
-                                    <p class="text-[10px] text-slate-400 truncate max-w-xs mt-0.5" :title="req.reason" x-text="`المبرر: ${req.reason || '-'}`"></p>
-                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[11px] font-bold text-[#2b78a5] hover:underline">📎 عرض المرفق</a>
-                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[11px] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
+                                    <p class="text-[0.625rem] text-slate-400 truncate max-w-xs mt-0.5" :title="req.reason" x-text="`المبرر: ${req.reason || '-'}`"></p>
+                                    <a x-show="req.document_url" x-cloak :href="req.document_url" target="_blank" rel="noopener" data-wf-document class="inline-block mt-1 text-[0.6875rem] font-bold text-primary hover:underline">📎 عرض المرفق</a>
+                                    <p x-show="req.rejection_notes" x-cloak class="mt-1 text-[0.6875rem] font-bold text-rose-600" x-text="'ملاحظة القرار: ' + req.rejection_notes"></p>
                                 </td>
                                 <td class="py-3 px-4">
                                     <template x-if="req.central_affairs_statement">
                                         <div>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                                 صدرت الإفادة والتوصية
                                             </span>
-                                            <p class="text-[10px] text-slate-500 truncate max-w-xs mt-1" :title="req.central_affairs_statement" x-text="req.central_affairs_statement"></p>
+                                            <p class="text-[0.625rem] text-slate-500 truncate max-w-xs mt-1" :title="req.central_affairs_statement" x-text="req.central_affairs_statement"></p>
                                         </div>
                                     </template>
                                     <template x-if="!req.central_affairs_statement">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                                             بانتظار إفادة الإدارة
                                         </span>
                                     </template>
                                 </td>
                                 <td class="py-3 px-4">
                                     <template x-if="req.receiving_branch_status === 'APPROVED'">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                             تمت موافقة الفرع المستقبل
                                         </span>
                                     </template>
                                     <template x-if="req.receiving_branch_status === 'REJECTED'">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
                                             اعتذار الفرع المستقبل
                                         </span>
                                     </template>
                                     <template x-if="req.receiving_branch_status === 'PENDING'">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                        <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                                             قيد دراسة الفرع
                                         </span>
                                     </template>
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                                    <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                                           :class="{
                                               'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300': req.status === 'PENDING',
                                               'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300': req.status === 'APPROVED',
@@ -564,9 +564,9 @@
         <div class="p-6 rounded-2xl border space-y-2 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center justify-between">
                 <h3 class="font-black text-sm text-slate-900 dark:text-white">ملفات تسجيل الطلاب بانتظار الاعتماد</h3>
-                <span class="text-[11px] font-bold text-slate-400" x-show="studentWorkflow.nonLibyan.loading">جارٍ التحميل…</span>
+                <span class="text-[0.6875rem] font-bold text-slate-400" x-show="studentWorkflow.nonLibyan.loading">جارٍ التحميل…</span>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">الاعتماد يصدر رقم القيد الرسمي. رفض ملف الطالب الليبي يعيده للفرع للتصحيح، أما رفض ملف غير الليبي فيحذف بياناته ومستنداته نهائياً ويبقى المرجع وسبب الرفض في سجل التدقيق.</p>
+            <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">الاعتماد يصدر رقم القيد الرسمي. رفض ملف الطالب الليبي يعيده للفرع للتصحيح، أما رفض ملف غير الليبي فيحذف بياناته ومستنداته نهائياً ويبقى المرجع وسبب الرفض في سجل التدقيق.</p>
         </div>
 
         <p x-show="studentWorkflow.nonLibyan.loaded && studentWorkflow.nonLibyan.students.length === 0"
@@ -584,7 +584,7 @@
                 </div>
 
                 <div>
-                    <div class="text-[11px] font-bold text-slate-500 mb-2">المستندات المرفقة للمعاينة</div>
+                    <div class="text-[0.6875rem] font-bold text-slate-500 mb-2">المستندات المرفقة للمعاينة</div>
                     <ul class="space-y-1 text-xs">
                         <template x-for="doc in ns.documents" :key="doc.id">
                             <li class="flex items-center justify-between gap-3">
@@ -597,7 +597,7 @@
 
                 <div x-show="hasPermission('students.approve_hq')" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">سبب الرفض (مطلوب عند الرفض)</label>
+                        <label class="block text-[0.6875rem] font-bold text-slate-500 mb-1">سبب الرفض (مطلوب عند الرفض)</label>
                         <input type="text" maxlength="500" x-model="studentWorkflow.nonLibyan.decisionNotes[ns.id]"
                                class="w-full p-2 rounded-lg border text-xs bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
                     </div>
@@ -619,7 +619,7 @@
         <!-- نموذج التقديم (الفرع) -->
         <div x-show="hasPermission('students.create')" class="p-6 rounded-2xl border space-y-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
             <h3 class="font-black text-sm text-slate-900 dark:text-white">تقديم طلب استثناء رسمي</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">يُرفع الطلب إلى الإدارة العامة. بعد الاعتماد سجّل الطالب بالهوية نفسها، ويُطبَّق الاعتماد تلقائياً دون كتابة رقم الطلب.</p>
+            <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400">يُرفع الطلب إلى الإدارة العامة. بعد الاعتماد سجّل الطالب بالهوية نفسها، ويُطبَّق الاعتماد تلقائياً دون كتابة رقم الطلب.</p>
 
             <form @submit.prevent="submitOfficialRequest()" class="space-y-3 text-xs">
                 <div>
@@ -671,7 +671,7 @@
         <div class="xl:col-span-2 p-6 rounded-2xl border space-y-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center justify-between">
                 <h3 class="font-black text-sm text-slate-900 dark:text-white">سجل الطلبات والقرارات الإدارية</h3>
-                <span class="text-[11px] font-bold text-slate-400" x-show="studentWorkflow.officialRequests.loading">جارٍ التحميل…</span>
+                <span class="text-[0.6875rem] font-bold text-slate-400" x-show="studentWorkflow.officialRequests.loading">جارٍ التحميل…</span>
             </div>
 
             <form @submit.prevent="loadOfficialRequests()" class="flex flex-col md:flex-row gap-2 text-xs">
@@ -684,7 +684,7 @@
                     <option value="APPROVED">معتمد</option>
                     <option value="REJECTED">مرفوض</option>
                 </select>
-                <button type="submit" class="px-4 py-2 rounded-lg text-[11px] font-black bg-indigo-600 text-white">بحث</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-[0.6875rem] font-black bg-indigo-600 text-white">بحث</button>
             </form>
 
             <div class="overflow-x-auto">
@@ -705,34 +705,34 @@
                             <tr class="border-t border-slate-100 dark:border-slate-800 align-top">
                                 <td class="p-2 font-mono font-bold">
                                     <div x-text="'#' + req.id"></div>
-                                    <div class="text-[10px] font-normal text-slate-400" x-show="req.request_no" x-text="req.request_no"></div>
+                                    <div class="text-[0.625rem] font-normal text-slate-400" x-show="req.request_no" x-text="req.request_no"></div>
                                 </td>
                                 <td class="p-2" x-text="officialRequestTypeLabel(req.request_type)"></td>
                                 <td class="p-2">
                                     <div class="font-bold" x-text="req.subject_name"></div>
-                                    <div class="text-[10px] font-bold text-emerald-700" x-show="req.student && req.student.academic_number">رقم القيد: <span class="font-mono" x-text="req.student ? req.student.academic_number : ''"></span></div>
-                                    <div class="text-[10px] text-slate-400" x-text="req.branch ? req.branch.name : ''"></div>
+                                    <div class="text-[0.625rem] font-bold text-emerald-700" x-show="req.student && req.student.academic_number">رقم القيد: <span class="font-mono" x-text="req.student ? req.student.academic_number : ''"></span></div>
+                                    <div class="text-[0.625rem] text-slate-400" x-text="req.branch ? req.branch.name : ''"></div>
                                 </td>
                                 <td class="p-2 font-mono" x-text="req.national_id || req.administrative_number || req.passport_number || '—'"></td>
                                 <td class="p-2">
-                                    <span class="px-2 py-0.5 rounded font-bold text-[11px]"
+                                    <span class="px-2 py-0.5 rounded font-bold text-[0.6875rem]"
                                           :class="req.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : (req.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700')"
                                           x-text="officialRequestStatusLabel(req.status)"></span>
-                                    <div x-show="req.status === 'APPROVED' && !req.consumed_at && !req.student_id && ['AGE_EXCEPTION', 'GRADE_LEVEL_ENROLLMENT'].includes(req.request_type)" class="text-[10px] font-bold text-emerald-700 mt-1">
+                                    <div x-show="req.status === 'APPROVED' && !req.consumed_at && !req.student_id && ['AGE_EXCEPTION', 'GRADE_LEVEL_ENROLLMENT'].includes(req.request_type)" class="text-[0.625rem] font-bold text-emerald-700 mt-1">
                                         سجّل الطالب بالهوية نفسها؛ يُطبَّق الاعتماد تلقائياً
                                     </div>
-                                    <div x-show="req.consumed_at" class="text-[10px] font-bold text-slate-400 mt-1">مستهلك</div>
+                                    <div x-show="req.consumed_at" class="text-[0.625rem] font-bold text-slate-400 mt-1">مستهلك</div>
                                 </td>
-                                <td class="p-2 font-mono text-[11px]" x-text="req.decision ? req.decision.decision_number : '—'"></td>
+                                <td class="p-2 font-mono text-[0.6875rem]" x-text="req.decision ? req.decision.decision_number : '—'"></td>
                                 <td class="p-2">
                                     <template x-if="req.can_decide">
                                         <div class="space-y-2 min-w-[180px]">
                                             <input type="text" maxlength="2000" placeholder="ملاحظات القرار (إلزامية عند الرفض)"
                                                    x-model="studentWorkflow.officialRequests.decisionNotes[req.id]"
-                                                   class="w-full p-1.5 rounded-lg border text-[11px] bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                                                   class="w-full p-1.5 rounded-lg border text-[0.6875rem] bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
                                             <div class="flex gap-2">
-                                                <button x-show="hasPermission('students.approve_hq')" @click="decideOfficialRequest(req.id, 'APPROVED')" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-600 text-white">اعتماد</button>
-                                                <button x-show="hasPermission('students.approve_hq')" @click="decideOfficialRequest(req.id, 'REJECTED')" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-rose-600 text-white">رفض</button>
+                                                <button x-show="hasPermission('students.approve_hq')" @click="decideOfficialRequest(req.id, 'APPROVED')" class="px-3 py-1.5 rounded-lg text-[0.6875rem] font-black bg-emerald-600 text-white">اعتماد</button>
+                                                <button x-show="hasPermission('students.approve_hq')" @click="decideOfficialRequest(req.id, 'REJECTED')" class="px-3 py-1.5 rounded-lg text-[0.6875rem] font-black bg-rose-600 text-white">رفض</button>
                                             </div>
                                         </div>
                                     </template>
@@ -754,7 +754,7 @@
          class="p-6 rounded-2xl border space-y-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <h3 class="font-black text-sm text-slate-900 dark:text-white">قائمة الاعتماد المركزي</h3>
-            <span class="text-[11px] font-bold text-slate-400" x-show="centralQ.loading">جارٍ التحميل…</span>
+            <span class="text-[0.6875rem] font-bold text-slate-400" x-show="centralQ.loading">جارٍ التحميل…</span>
         </div>
 
         <form @submit.prevent="centralLoad()" class="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
@@ -775,8 +775,8 @@
             <input type="date" x-model="centralQ.filters.to" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
             <input type="text" maxlength="100" placeholder="رقم الطلب أو الاسم أو الهوية أو رقم القرار" x-model="centralQ.filters.q" class="p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700">
             <div class="md:col-span-6 flex gap-2">
-                <button type="submit" class="px-4 py-2 rounded-lg text-[11px] font-black bg-indigo-600 text-white">تطبيق التصفية</button>
-                <button type="button" @click="centralReset()" class="px-4 py-2 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-700">إعادة الضبط</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-[0.6875rem] font-black bg-indigo-600 text-white">تطبيق التصفية</button>
+                <button type="button" @click="centralReset()" class="px-4 py-2 rounded-lg text-[0.6875rem] font-bold border border-slate-300 dark:border-slate-700">إعادة الضبط</button>
             </div>
         </form>
 
@@ -804,7 +804,7 @@
                             <td class="p-2" x-text="row.branch ? row.branch.name : ''"></td>
                             <td class="p-2" x-text="officialRequestStatusLabel(row.status)"></td>
                             <td class="p-2 font-mono" x-text="row.decision ? row.decision.decision_number : '—'"></td>
-                            <td class="p-2"><button type="button" @click="centralOpen(row.id)" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-slate-800 text-white">فتح</button></td>
+                            <td class="p-2"><button type="button" @click="centralOpen(row.id)" class="px-3 py-1.5 rounded-lg text-[0.6875rem] font-black bg-slate-800 text-white">فتح</button></td>
                         </tr>
                     </template>
                 </tbody>
@@ -817,7 +817,7 @@
                 <div class="space-y-3 text-xs">
                     <div class="flex items-center justify-between">
                         <div class="font-black text-sm" x-text="'طلب ' + (centralQ.detail.request.request_no || ('#' + centralQ.detail.request.id)) + ' — ' + centralTypeLabel(centralQ.detail.request.request_type)"></div>
-                        <button type="button" @click="centralClose()" class="px-3 py-1 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-700">إغلاق</button>
+                        <button type="button" @click="centralClose()" class="px-3 py-1 rounded-lg text-[0.6875rem] font-bold border border-slate-300 dark:border-slate-700">إغلاق</button>
                     </div>
                     <p class="font-bold text-slate-600 dark:text-slate-300" x-text="centralQ.detail.request.subject_name"></p>
                     <p class="text-slate-500 dark:text-slate-400" x-text="centralQ.detail.request.justification"></p>
@@ -849,13 +849,13 @@
                         <textarea rows="2" maxlength="2000" placeholder="ملاحظات القرار (إلزامية عند الرفض)" x-model="centralQ.notes"
                                   class="w-full p-2 rounded-lg border bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"></textarea>
                         <div class="flex gap-2">
-                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('APPROVED')" class="px-4 py-2 rounded-lg text-[11px] font-black bg-emerald-600 text-white">اعتماد</button>
-                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('REJECTED')" class="px-4 py-2 rounded-lg text-[11px] font-black bg-rose-600 text-white">رفض</button>
+                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('APPROVED')" class="px-4 py-2 rounded-lg text-[0.6875rem] font-black bg-emerald-600 text-white">اعتماد</button>
+                            <button type="button" :disabled="centralQ.deciding" @click="centralDecide('REJECTED')" class="px-4 py-2 rounded-lg text-[0.6875rem] font-black bg-rose-600 text-white">رفض</button>
                         </div>
                     </div>
 
                     <button type="button" x-show="centralQ.detail.decision" @click="centralPrint(centralQ.detail.decision.decision_number)"
-                            class="px-4 py-2 rounded-lg text-[11px] font-black bg-slate-800 text-white">طباعة القرار</button>
+                            class="px-4 py-2 rounded-lg text-[0.6875rem] font-black bg-slate-800 text-white">طباعة القرار</button>
                 </div>
             </template>
         </div>
@@ -879,7 +879,7 @@
                     </span>
                     <div>
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">قرار واعتماد رئيس قسم الدراسة والامتحانات (الإدارة المركزية)</h3>
-                        <p class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">سلطة الاعتماد النهائي والتنفيذ الذري المباشر في قيد الطالب</p>
+                        <p class="text-[0.625rem] font-bold text-indigo-600 dark:text-indigo-400">سلطة الاعتماد النهائي والتنفيذ الذري المباشر في قيد الطالب</p>
                     </div>
                 </div>
                 <button @click="studentWorkflow.decisionModal.open = false" class="text-slate-400 hover:text-slate-600">
@@ -929,7 +929,7 @@
                               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500"></textarea>
                 </div>
 
-                <div class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/40 text-[11px] text-indigo-800 dark:text-indigo-300 flex items-start space-x-2 space-x-reverse">
+                <div class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/40 text-[0.6875rem] text-indigo-800 dark:text-indigo-300 flex items-start space-x-2 space-x-reverse">
                     <svg class="w-4 h-4 flex-shrink-0 mt-0.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span>تنبيه أمني وحوكمة: عند اختيار "اعتماد"، يقوم النظام فورياً بتحديث حالة قيد الطالب في قاعدة البيانات وتسجيل العملية في السجل التاريخي (Audit Trail).</span>
                 </div>
@@ -992,7 +992,7 @@
                             <textarea x-model="studentWorkflow.transferModal.memo"
                                       rows="3"
                                       placeholder="أدخل نص إفادة الإدارة العامة للشؤون التعليمية حول السجل والملاحظات..."
-                                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-amber-500"></textarea>
+                                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-primary"></textarea>
                         </div>
                     </div>
                 </template>
@@ -1018,7 +1018,7 @@
                                       placeholder="أدخل مبررات الفرع المستقبل (القدرة الاستيعابية، القاعات، الشعبة)..."
                                       class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500"></textarea>
                         </div>
-                        <div x-show="studentWorkflow.transferModal.decision === 'APPROVED'" class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-800 dark:text-emerald-300 text-[11px]">
+                        <div x-show="studentWorkflow.transferModal.decision === 'APPROVED'" class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-800 dark:text-emerald-300 text-[0.6875rem]">
                             بالموافقة على الضم، لا تنتقل تبعية الطالب إلا بعد الاعتماد النهائي من الإدارة العامة.
                         </div>
                     </div>
@@ -1026,7 +1026,7 @@
                 <!-- Form for HQ final approval (central administration only) -->
                 <template x-if="studentWorkflow.transferModal.step === 'hq_final'">
                     <div class="space-y-3">
-                        <div class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-800 dark:text-emerald-300 text-[11px]">
+                        <div class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-800 dark:text-emerald-300 text-[0.6875rem]">
                             الفرع المستقبل وافق على ضم الطالب. اعتماد الإدارة العامة ينقل تبعية الطالب إلى الفرع الجديد ضمن حركة واحدة.
                         </div>
                         <div>
@@ -1066,7 +1066,7 @@
                     </span>
                     <div>
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">صندوق المناقشات والتعليقات الداخلية</h3>
-                        <p class="text-[10px] text-slate-400">للتنسيق بين موظفي الفروع والإدارة العامة للطلب #<span x-text="studentWorkflow.discussionModal.requestId"></span></p>
+                        <p class="text-[0.625rem] text-slate-400">للتنسيق بين موظفي الفروع والإدارة العامة للطلب #<span x-text="studentWorkflow.discussionModal.requestId"></span></p>
                     </div>
                 </div>
                 <button @click="studentWorkflow.discussionModal.open = false" class="text-slate-400 hover:text-slate-600">
@@ -1080,7 +1080,7 @@
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-1">
                         <div class="flex items-center justify-between">
                             <span class="font-black text-slate-800 dark:text-slate-200" x-text="c.user_name || 'موظف مختص'"></span>
-                            <span class="text-[10px] text-slate-400" x-text="c.created_at"></span>
+                            <span class="text-[0.625rem] text-slate-400" x-text="c.created_at"></span>
                         </div>
                         <p class="text-slate-700 dark:text-slate-300 font-normal leading-relaxed" x-text="c.comment"></p>
                     </div>
@@ -1120,7 +1120,7 @@
                     </span>
                     <div>
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">رفع طلب جديد من مدير الفرع</h3>
-                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">تقديم وتأييد طلب رسمي لاعتماده من رئيس قسم الدراسة والامتحانات (الإدارة المركزية)</p>
+                        <p class="text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400">تقديم وتأييد طلب رسمي لاعتماده من رئيس قسم الدراسة والامتحانات (الإدارة المركزية)</p>
                     </div>
                 </div>
                 <button @click="openBranchRequestModal = false" class="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
@@ -1137,19 +1137,19 @@
                                :class="branchRequestForm.track === 'status' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 ring-2 ring-indigo-500/20 shadow-xs' : 'border-slate-200 dark:border-slate-700 text-slate-600 hover:bg-slate-50'">
                             <input type="radio" value="status" x-model="branchRequestForm.track" class="hidden">
                             <span class="text-base">⏸️</span>
-                            <span class="text-[11px]">إيقاف وتجديد قيد</span>
+                            <span class="text-[0.6875rem]">إيقاف وتجديد قيد</span>
                         </label>
                         <label class="p-3 rounded-2xl border cursor-pointer text-center font-bold transition-all flex flex-col items-center gap-1.5"
                                :class="branchRequestForm.track === 'system' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 ring-2 ring-indigo-500/20 shadow-xs' : 'border-slate-200 dark:border-slate-700 text-slate-600 hover:bg-slate-50'">
                             <input type="radio" value="system" x-model="branchRequestForm.track" class="hidden">
                             <span class="text-base">🔄</span>
-                            <span class="text-[11px]">تغيير صفة القيد</span>
+                            <span class="text-[0.6875rem]">تغيير صفة القيد</span>
                         </label>
                         <label class="p-3 rounded-2xl border cursor-pointer text-center font-bold transition-all flex flex-col items-center gap-1.5"
                                :class="branchRequestForm.track === 'transfer' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 ring-2 ring-indigo-500/20 shadow-xs' : 'border-slate-200 dark:border-slate-700 text-slate-600 hover:bg-slate-50'">
                             <input type="radio" value="transfer" x-model="branchRequestForm.track" class="hidden">
                             <span class="text-base">🚚</span>
-                            <span class="text-[11px]">نقل بين الفروع</span>
+                            <span class="text-[0.6875rem]">نقل بين الفروع</span>
                         </label>
                     </div>
                 </div>
@@ -1177,9 +1177,9 @@
                                      class="p-2.5 hover:bg-indigo-50 dark:hover:bg-slate-700/60 cursor-pointer flex items-center justify-between border-b border-slate-100 dark:border-slate-700/50 last:border-0">
                                     <div>
                                         <p class="font-bold text-slate-800 dark:text-slate-200" x-text="(s.first_name || '') + ' ' + (s.family_name || '')"></p>
-                                        <p class="text-[10px] text-slate-400">الرقم الدراسي: <span x-text="s.academic_number || s.national_id || s.id"></span></p>
+                                        <p class="text-[0.625rem] text-slate-400">الرقم الدراسي: <span x-text="s.academic_number || s.national_id || s.id"></span></p>
                                     </div>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300" x-text="s.status || 'ACTIVE'"></span>
+                                    <span class="text-[0.625rem] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300" x-text="s.status || 'ACTIVE'"></span>
                                 </div>
                             </template>
                         </div>
@@ -1191,7 +1191,7 @@
                             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                             <span class="font-bold" x-text="branchRequestForm.student_selected_name"></span>
                         </div>
-                        <button type="button" @click="branchRequestForm.student_id = ''; branchRequestForm.student_selected_name = ''" class="text-rose-500 hover:text-rose-700 text-[10px] font-bold">
+                        <button type="button" @click="branchRequestForm.student_id = ''; branchRequestForm.student_selected_name = ''" class="text-rose-500 hover:text-rose-700 text-[0.625rem] font-bold">
                             تغيير
                         </button>
                     </div>
@@ -1245,7 +1245,7 @@
                                 <option value="{{ $tb->id }}">{{ $tb->name }} ({{ $tb->city }})</option>
                             @endforeach
                         </select>
-                        <p class="text-[10px] text-slate-500">سيخضع الطلب لإفادة الشؤون التعليمية ثم موافقة الفرع المستقبل ضمن المصافحة الثلاثية.</p>
+                        <p class="text-[0.625rem] text-slate-500">سيخضع الطلب لإفادة الشؤون التعليمية ثم موافقة الفرع المستقبل ضمن المصافحة الثلاثية.</p>
                     </div>
                 </template>
 
@@ -1297,7 +1297,7 @@
                 هذه الوحدة قيد التطوير والترقية حالياً وستكون متاحة قريباً وفق خطة التطوير الشاملة لمنظومة «المعهد التخصصي للعلوم الشرعية».
             </p>
             <button @click="showComingSoonModal = false"
-                    class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#2b78a5] to-[#14268d] hover:opacity-95 shadow-md">
+                    class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-primary to-primary-dark hover:opacity-95 shadow-md">
                 إغلاق
             </button>
         </div>

@@ -6,18 +6,18 @@
     <title>التظلمات</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        body { font-family: var(--app-font-family); background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
         .page { max-width: 1200px; margin: 0 auto; padding: 16px; }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        h1 { font-size: 20px; margin: 0; color: #14268d; }
-        h2 { font-size: 16px; margin: 0 0 8px; color: #14268d; }
+        h1 { font-size: 20px; margin: 0; color: var(--primary-dark); }
+        h2 { font-size: 16px; margin: 0 0 8px; color: var(--primary-dark); }
         .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
         .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
         .filters label, .form label { font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 3px; }
         select, input[type=text], input[type=number], textarea { padding: 6px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px; background: #fff; min-width: 140px; font-family: inherit; }
         textarea { width: 100%; min-height: 60px; }
-        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
-        button.btn.alt { background: #fff; color: #14268d; }
+        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--primary-dark); background: var(--primary-dark); color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
+        button.btn.alt { background: #fff; color: var(--primary-dark); }
         button.btn[disabled] { opacity: .5; cursor: wait; }
         table { border-collapse: collapse; width: 100%; background: #fff; }
         th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; font-size: 14px; vertical-align: top; }
@@ -32,12 +32,12 @@
         .checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0; }
         .checks label { flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: #0f172a; }
         details { margin-top: 6px; }
-        summary { cursor: pointer; color: #14268d; font-size: 13px; }
+        summary { cursor: pointer; color: var(--primary-dark); font-size: 13px; }
         .sub { border-top: 1px dashed #cbd5e1; padding: 6px 0; }
         #msg { display: none; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         #msg.ok { display: block; background: #f0fdf4; border: 1px solid #16a34a; color: #166534; }
         #msg.err { display: block; background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; }
-        a { color: #14268d; }
+        a { color: var(--primary-dark); }
         .sl-list { display: flex; flex-direction: column; gap: 2px; }
         .sl-item { text-align: right; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; font-family: inherit; font-size: 13px; cursor: pointer; }
         .sl-item:hover { background: #e2e8f0; }

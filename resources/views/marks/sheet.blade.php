@@ -7,10 +7,10 @@
     <style>
         [x-cloak] { display: none !important; }
         * { box-sizing: border-box; }
-        body { font-family: Cairo, Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
+        body { font-family: var(--app-font-family); background: #f1f5f9; color: #0f172a; margin: 0; line-height: 1.6; }
         .page { max-width: 1100px; margin: 0 auto; padding: 16px; }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        h1 { font-size: 20px; margin: 0; color: #14268d; }
+        h1 { font-size: 20px; margin: 0; color: var(--primary-dark); }
         .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
         .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 16px; font-size: 14px; }
         .meta b { color: #475569; font-weight: 600; }
@@ -20,7 +20,7 @@
         .badge.bad { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
         .msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         .msg.err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
-        .msg.info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+        .msg.info { background: rgb(var(--shade-50, 239 246 255)); border: 1px solid rgb(var(--shade-300, 147 197 253)); color: rgb(var(--shade-900, 30 58 138)); }
         .msg.warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
         .msg.okm { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
         .wrap { overflow: auto; max-height: 72vh; }
@@ -44,30 +44,30 @@
         .actions-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
         #mode-switcher { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
         #approval-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-        .tabs { display: inline-flex; border: 1px solid #14268d; border-radius: 8px; overflow: hidden; }
-        .tabs button { border: 0; background: #fff; color: #14268d; padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer; }
-        .tabs button + button { border-inline-start: 1px solid #14268d; }
-        .tabs button.on { background: #14268d; color: #fff; font-weight: 700; }
+        .tabs { display: inline-flex; border: 1px solid var(--primary-dark); border-radius: 8px; overflow: hidden; }
+        .tabs button { border: 0; background: #fff; color: var(--primary-dark); padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+        .tabs button + button { border-inline-start: 1px solid var(--primary-dark); }
+        .tabs button.on { background: var(--primary-dark); color: #fff; font-weight: 700; }
         .sticky-progress .track { flex: 1 1 120px; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
         .sticky-progress .fill { height: 100%; background: #16a34a; }
-        .linklike { background: none; border: 0; padding: 0; color: #14268d; text-decoration: underline; cursor: pointer; font: inherit; }
+        .linklike { background: none; border: 0; padding: 0; color: var(--primary-dark); text-decoration: underline; cursor: pointer; font: inherit; }
         .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
         select.st { width: 110px; }
         tr.conflict td { background: #fee2e2; }
         tr.excluded td { color: #94a3b8; }
         tr.norule td { color: #94a3b8; background: #f8fafc; }
         .cellmsg { font-size: 12px; color: #b91c1c; display: block; }
-        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #14268d; color: #fff; font-size: 14px; cursor: pointer; }
-        button.btn.sec { background: #fff; color: #14268d; }
+        button.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--primary-dark); background: var(--primary-dark); color: #fff; font-size: 14px; cursor: pointer; }
+        button.btn.sec { background: #fff; color: var(--primary-dark); }
         button.btn:disabled { opacity: .5; cursor: not-allowed; }
         .small { font-size: 12px; color: #64748b; }
         /* US3: locked cells, approval bar and the approve / missing-students dialog */
         tr.locked td { background: #f8fafc; }
-        a.btn { display: inline-block; text-decoration: none; padding: 7px 16px; border-radius: 8px; border: 1px solid #14268d; background: #fff; color: #14268d; font-size: 14px; }
+        a.btn { display: inline-block; text-decoration: none; padding: 7px 16px; border-radius: 8px; border: 1px solid var(--primary-dark); background: #fff; color: var(--primary-dark); font-size: 14px; }
         button.btn.approve { background: #166534; border-color: #166534; }
         .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
         .dialog { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding: 16px 18px; }
-        .dialog h2 { margin: 0 0 8px; font-size: 18px; color: #14268d; }
+        .dialog h2 { margin: 0 0 8px; font-size: 18px; color: var(--primary-dark); }
         .dialog ol { margin: 8px 0; padding-inline-start: 22px; }
         .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
         /* page title and the navigation between sheets */
@@ -79,7 +79,7 @@
         .nav-row select { min-width: 150px; }
         .nav-steps { display: flex; gap: 6px; margin-inline-start: auto; }
         th .sub { display: block; font-size: 11px; font-weight: 400; color: #64748b; }
-        td.total { font-weight: 700; color: #14268d; }
+        td.total { font-weight: 700; color: var(--primary-dark); }
     </style>
     @include('partials.service-page')
 </head>
