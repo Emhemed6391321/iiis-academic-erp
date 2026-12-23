@@ -40,12 +40,13 @@ final class FeatureSwitch
         }
 
         // 2.18.5: the general manager sees a closed module, to prepare it, while it stays closed for everyone else.
+        // A module with an access code (ModuleCode) asks for it first.
         if (self::viewerIsGeneralManager()) {
-            return false;
+            return ModuleCode::required($module) && ! ModuleCode::entered($module);
         }
 
         // A tester who entered the temporary password sees the module open in their own session only; the stored state is untouched.
-        return ! TestGate::unlocked();
+        return ModuleCode::required($module) || ! TestGate::unlocked();
     }
 
     private static function viewerIsGeneralManager(): bool

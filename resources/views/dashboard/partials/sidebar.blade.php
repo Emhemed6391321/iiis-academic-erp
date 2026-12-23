@@ -250,9 +250,10 @@
         </div>
 
         {{-- 010: the teachers department. One link; its pages carry their own tabs and open inside the dashboard frame (public/js/nav-tools.js). --}}
-        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('teachers_affairs') && auth()->user()->hasPermission('teachers.view|teachers.timetable.view|teachers.attendance|teachers.transfers.request|teachers.transfers.decide|teachers.reports|teachers.settings'))
+        @php($teachersOpen = \App\Support\Modules\FeatureSwitch::isOpen('teachers_affairs'))
+        @if(auth()->user() && ($teachersOpen || \App\Support\Modules\ModuleCode::mayEnter('teachers_affairs')) && auth()->user()->hasPermission('teachers.view|teachers.timetable.view|teachers.attendance|teachers.transfers.request|teachers.transfers.decide|teachers.reports|teachers.settings'))
         <div>
-            <a href="/teachers" data-teachers-nav
+            <a href="{{ $teachersOpen ? '/teachers' : '/teachers-code' }}" data-teachers-nav
                class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
                :class="[
                    currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/teachers') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),

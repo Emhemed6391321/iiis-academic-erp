@@ -28,6 +28,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/studies-test-access', [\App\Http\Controllers\TestGateController::class, 'unlock'])->name('test-gate.unlock');
     Route::post('/studies-test-access/end', [\App\Http\Controllers\TestGateController::class, 'lock'])->name('test-gate.lock');
 
+    // The access code of the teachers department while it is closed (App\Support\Modules\ModuleCode).
+    Route::get('/teachers-code', [\App\Http\Controllers\ModuleCodeController::class, 'show'])->name('teachers-code.show');
+    Route::post('/teachers-code', [\App\Http\Controllers\ModuleCodeController::class, 'enter'])->name('teachers-code.enter');
+
     Route::get('/password/change', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'showChangeForm'])->name('password.change');
     Route::post('/password/update', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'updatePassword'])->name('password.update');
 });
