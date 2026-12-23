@@ -240,4 +240,33 @@ class SignatoryDirectoryTest extends TestCase
         $this->branchPosition->update(['role_id' => null]); // a central position
         $this->assertSame('المدير العام', $name());
     }
+
+    public function test_the_branch_file_names_the_director_when_nobody_is_placed(): void
+    {
+        $role = Role::create(['name' => 'branch_manager', 'display_name' => 'مدير المعهد (الفرع)', 'scope_type' => 'BRANCH_SCOPE']);
+        AdminSettingsService::syncRolePositions();
+        $registrar = $this->branchPosition;
+        $this->branchPosition = JobPosition::where('role_id', $role->id)->firstOrFail();
+        $this->branch->update(['manager_name' => 'مدير هذا الفرع']);
+        $this->slot('grade_review_sheet', 'approved_by', ['job_position_id' => $this->branchPosition->id]);
+        $this->slot('grade_review_sheet', 'verified_by', ['job_position_id' => $registrar->id]);
+        $slots = fn (?int $branchId) => array_map(fn ($s) => $s['name'], AdminSettingsService::getSignatoriesFor('grade_review_sheet', $branchId));
+        EmployeePlacement::create([
+            'user_id' => User::factory()->create(['name' => 'مدير بلا فرع'])->id, 'job_position_id' => $this->branchPosition->id,
+            'start_date' => '2026-09-01', 'is_current' => true, 'status' => 'active', 'show_name_on_documents' => true,
+        ]);
+
+        $this->assertSame(['approved_by' => 'مدير هذا الفرع', 'verified_by' => ''], $slots($this->branch->id), 'only the director is read from the branch file');
+
+        $this->branch->update(['manager_name' => '—']); // what the branch import writes when the name is unknown
+        $this->assertSame('', $slots($this->branch->id)['approved_by']);
+
+        $this->branch->update(['manager_name' => 'مدير هذا الفرع']);
+        $this->slot('grade_review_sheet', 'approved_by', ['show_name' => false]);
+        $this->assertSame('', $slots($this->branch->id)['approved_by']);
+
+        $this->slot('grade_review_sheet', 'approved_by', ['show_name' => true]);
+        $this->placeHolder('المدير المسكّن', $this->branch->id);
+        $this->assertSame('المدير المسكّن', $slots($this->branch->id)['approved_by'], 'a placed director comes first');
+    }
 }

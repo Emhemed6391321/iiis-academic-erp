@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AdministrativeSetting;
+use App\Models\Branch;
 use App\Models\JobPosition;
 use App\Models\EmployeePlacement;
 use App\Models\OfficialDocumentSignatory;
@@ -131,10 +132,10 @@ class AdminSettingsService
             $placement = self::resolveSignatoryPlacement($sig, $branchId);
 
             // Name priority (feature 006, research R6): the slot's own user, then custom_name_override (people who are not system
-            // users, e.g. the minister), then the current placement of the position.
+            // users, e.g. the minister), then the current placement of the position, then the branch file for its own director.
             $personName = $sig->user
                 ? $sig->user->name
-                : (filled($sig->custom_name_override) ? (string) $sig->custom_name_override : ($placement?->user?->name ?? ''));
+                : (filled($sig->custom_name_override) ? (string) $sig->custom_name_override : ($placement ? ($placement->user?->name ?? '') : self::branchDirectorName($sig, $branchId)));
 
             // Two switches decide the name: the slot's own switch, and the placement's switch (the name is hidden if either is off).
             if (!$sig->show_name || ($placement && !$placement->show_name_on_documents)) {
@@ -201,6 +202,18 @@ class AdminSettingsService
         }
 
         return $holders->count() === 1 ? $holders->first() : null;
+    }
+
+    /** A branch without a placed director: the director's name written in the branch file. Only for the branch director's position. */
+    private static function branchDirectorName(OfficialDocumentSignatory $sig, ?int $branchId): string
+    {
+        if (! $branchId || $sig->jobPosition?->role?->name !== 'branch_manager') {
+            return '';
+        }
+
+        $name = trim((string) Branch::withoutGlobalScopes()->whereKey($branchId)->value('manager_name'));
+
+        return $name === '—' ? '' : $name; // the branch import writes «—» when the name is unknown
     }
 
     /**

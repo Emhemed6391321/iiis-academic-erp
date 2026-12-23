@@ -1250,6 +1250,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-01 12:00:00',
             ],
+            [
+                'version' => '2.29.3',
+                'title' => 'اسم المدير في كشف مراجعة الدرجات',
+                'description' => 'كانت خانة «توقيع المدير» في كشف مراجعة الدرجات تُطبع بلا اسم. يُطبع فيها الآن اسم المدير المسكّن في الفرع، فإن لم يوجد طُبع «اسم المدير» المكتوب في بيانات الفرع.',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks', 'settings'],
+                'tags' => ['كشف المراجعة', 'التوقيعات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-02 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
