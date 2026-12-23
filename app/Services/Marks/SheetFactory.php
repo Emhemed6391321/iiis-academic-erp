@@ -63,6 +63,16 @@ class SheetFactory
         private readonly MarksAuditor $auditor,
     ) {}
 
+    /**
+     * Who sits an exam, before any sheet is opened (feature 011: halls, envelopes, minutes). Same roster as the sheet will have.
+     *
+     * @return Collection<int, StudentEnrollment>
+     */
+    public function rosterFor(MarkSheetKey $key): Collection
+    {
+        return $this->rosterOf($key, (string) self::componentFor($key->periodKey));
+    }
+
     public static function componentFor(string $periodKey): ?string
     {
         return self::COMPONENT_BY_PERIOD[$periodKey] ?? null;

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Branch;
 use App\Models\StudyYear;
+use App\Services\Marks\ExamControlService;
+use App\Services\Marks\ExamControlSheets;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -34,6 +36,18 @@ class SeatsPagesController extends Controller
             'canSecret' => $hq && $request->user()->hasPermission('marks.confidential_manage'),
             'canCentral' => $hq && $request->user()->hasPermission('marks.seats_central'),
             'ownBranch' => $hq ? null : Branch::withoutGlobalScopes()->find($request->user()->branch_id),
+        ]);
+    }
+
+    public function control(Request $request): View
+    {
+        $hq = $request->user()->hasGlobalAccessScope();
+
+        return view('marks.control', $this->lists($hq) + [
+            'isHq' => $hq,
+            'ownBranch' => $hq ? null : Branch::withoutGlobalScopes()->find($request->user()->branch_id),
+            'seasons' => array_map(fn ($s) => $s['label'], ExamControlService::SEASONS),
+            'docs' => ExamControlSheets::DOCS,
         ]);
     }
 

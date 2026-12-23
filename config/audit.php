@@ -188,6 +188,10 @@ return [
         'UNLOCK_REJECTED',
         'CELL_RELOCKED',
         'SEAT_ISSUED',
+        // feature 011 (exam control)
+        'EXAM_HALL_SAVED',
+        'EXAM_SEATING_CHANGED',
+        'EXAM_COMMITTEE_SAVED',
         'CONFIDENTIAL_SET',
         'PERIOD_OVERRIDE_USED',
         // feature 004 US2: roster sync of an open sheet (late enrollments, exits)
