@@ -9099,7 +9099,7 @@ async loadBranchOperations() {
                     }
                 },
 
-                async triggerManualBackup() {
+                async triggerManualBackup(full = false) {
                     this.adminSettings.isCreatingBackup = true;
                     try {
                         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -9113,8 +9113,9 @@ async loadBranchOperations() {
                         });
                         const json = await res.json();
                         if (res.ok && json.status === 'success') {
-                            this.showToast(json.message || 'تم إنشاء وتشفير النسخة الاحتياطية بنجاح');
+                            this.showToast(full ? 'النسخة جاهزة. بدأ التنزيل في المتصفح.' : (json.message || 'تم إنشاء وتشفير النسخة الاحتياطية بنجاح'));
                             await this.loadBackupsList();
+                            if (full) window.location.href = `/api/v1/backups/${json.data.id}/full`;
                         } else {
                             this.showToast(json.message || 'تعذر إنشاء النسخة الاحتياطية');
                         }

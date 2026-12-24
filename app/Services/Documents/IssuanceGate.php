@@ -35,7 +35,7 @@ class IssuanceGate
     private const TYPE_LEVELS = [
         'TRANSFER_PASS_FORM' => [1, 2], 'TRANSFER_GENERAL_TRANSCRIPT' => [1, 2], 'TRANSFER_TRANSCRIPT' => [1, 2],
         'DIPLOMA_GENERAL_TRANSCRIPT' => [3], 'DIPLOMA_PASS_STATEMENT' => [3], 'DIPLOMA_PASS_FORM' => [3],
-        'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3],
+        'GRADE3_PASS_STATEMENT' => [3], 'GRADE3_TRANSCRIPT' => [3], 'GRADE3_FAIL_FORM' => [3],
         'S1_REPORT_CARD' => [1, 2], 'P1_REPORT_CARD' => [3], 'P2_REPORT_CARD' => [3],
     ];
 
@@ -89,6 +89,7 @@ class IssuanceGate
         } elseif ($type->requires_results_approval) {
             $this->assertResultsApproved($enrollment, (string) $round);
             $this->assertPassed($type, $enrollment, (string) $round);
+            $this->assertFailed($type, $enrollment, (string) $round);
         }
 
         $signatories = $this->resolveSignatories($type, $template, $student);
@@ -204,6 +205,18 @@ class IssuanceGate
         $outcome = $this->results->forDocument((int) $enrollment->id, $round)->outcome;
         if (! in_array($outcome, [EnrollmentResult::OUTCOME_PROMOTED, EnrollmentResult::OUTCOME_GRADUATED], true)) {
             throw new IssuanceBlocked('NOT_PASSED', 'لا تصدر هذه الوثيقة إلا لطالب ناجح. نتيجة الطالب في هذا الدور: ' . ResultLabels::outcome($outcome) . '. لطباعة درجاته اختر كشف الدرجات.');
+        }
+    }
+
+    /** «وثيقة رسوب» states a final fail: a student who still has a round to sit is not refused the year yet. */
+    private function assertFailed(DocumentType $type, StudentEnrollment $enrollment, string $round): void
+    {
+        if ($type->code !== 'GRADE3_FAIL_FORM') {
+            return;
+        }
+        $outcome = $this->results->forDocument((int) $enrollment->id, $round)->outcome;
+        if (! in_array($outcome, [EnrollmentResult::OUTCOME_FAILED, EnrollmentResult::OUTCOME_REPEAT], true)) {
+            throw new IssuanceBlocked('NOT_FAILED', 'لا تصدر وثيقة الرسوب إلا لطالب راسب في نتيجته النهائية. نتيجة الطالب في هذا الدور: ' . ResultLabels::outcome($outcome) . '.');
         }
     }
 

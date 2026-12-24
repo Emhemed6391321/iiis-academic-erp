@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BackupLedger;
 use App\Models\SystemAuditTrail;
+use App\Services\Backup\FullBackupArchive;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -95,6 +96,7 @@ class EnterpriseBackupService
 
             // 5. Encrypt Archive with AES-256-CBC
             self::encryptFile($tempZipPath, $finalFullPath);
+            File::copy("{$tempDir}/vault_manifest.json", FullBackupArchive::listPath($finalFullPath)); // what the full copy holds
 
             // 6. Compute Checksum and File Size
             $fileSizeBytes = File::size($finalFullPath);
@@ -772,7 +774,7 @@ class EnterpriseBackupService
         $insideMirror = $normalized === $mirror || str_starts_with($normalized, $mirror . '/');
 
         if (!$insideMirror && File::isFile($fullPath)) {
-            File::delete($fullPath);
+            File::delete([$fullPath, FullBackupArchive::listPath($fullPath)]);
         }
 
         $fileName = $ledger->file_name;

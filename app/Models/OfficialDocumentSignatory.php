@@ -39,6 +39,7 @@ class OfficialDocumentSignatory extends Model
         'diploma_pass_form' => 'استمارة نجاح الدبلوم',
         'grade3_pass_statement' => 'إفادة نجاح الصف الثالث',
         'grade3_transcript' => 'كشف درجات الصف الثالث',
+        'grade3_fail_form' => 'وثيقة رسوب (السنة الثالثة)',
         'grade_review_sheet' => 'كشف مراجعة الدرجات',
         'term_marks_sheet' => 'كشف درجات الفصل والفترات',
         'year_results_sheet' => 'الكشف النهائي للعام الدراسي (الدور الأول والثاني)',

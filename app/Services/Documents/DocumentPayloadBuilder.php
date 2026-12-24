@@ -31,6 +31,7 @@ class DocumentPayloadBuilder
     public const RESULT_TYPES = [
         'TRANSFER_PASS_FORM', 'DIPLOMA_PASS_FORM', 'TRANSFER_GENERAL_TRANSCRIPT',
         'DIPLOMA_GENERAL_TRANSCRIPT', 'DIPLOMA_PASS_STATEMENT', 'GRADE3_PASS_STATEMENT', 'GRADE3_TRANSCRIPT', 'TRANSFER_TRANSCRIPT',
+        'GRADE3_FAIL_FORM',
     ];
 
     public function __construct(private readonly PassFormPayload $passForms) {}
@@ -115,6 +116,10 @@ class DocumentPayloadBuilder
             $payload = $this->withPassForm($payload, $enrollment, $round ?: 'FIRST', $config, $type->code !== 'DIPLOMA_PASS_FORM');
         }
 
+        if ($type->code === 'GRADE3_FAIL_FORM' && $payload['totals'] !== []) {
+            // the stored outcome may read «إعادة السنة», and a high average has a band: a fail document says «راسب» with no grade
+            $payload['totals'] = ['band' => '-', 'result' => ResultLabels::outcome('FAILED')] + $payload['totals'];
+        }
         if ($type->code === 'DIPLOMA_PASS_FORM') {
             $payload['student']['photo'] = app(SecureFileVaultService::class)->thumbnail($student->profile_photo_path, 300);
         }

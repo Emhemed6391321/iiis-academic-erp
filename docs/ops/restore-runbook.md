@@ -18,6 +18,16 @@ When to use: `deploy.ps1` printed "DEPLOY FAILED ... Service NOT restarted" at s
 
 Expected time: under 15 minutes.
 
+## Restore from the full copy on a new server
+
+The file `IIIS_BACKUP_..._FULL.tar` (button «نسخة كاملة إلى جهازي») holds `encrypted/<backup>.enc` and `vault_mirror/`. It opens only with the `APP_KEY` of the lost server (or its backup key), which must be kept elsewhere.
+
+1. Install the application with the old `APP_KEY` in `.env`, then in `storage/app/backups`: `tar -xf IIIS_BACKUP_..._FULL.tar`.
+2. Decrypt: a PHP file that boots Laravel and calls `App\Services\EnterpriseBackupService::decryptFile('<path>.enc', '/root/payload.zip')`; then `unzip payload.zip -d payload`.
+3. Database: with the service stopped, copy `payload/database/database_*.sqlite` over the live database file (step 5 above).
+4. Files: copy `payload/storage_files/public/` to `storage/app/public/`, and the student documents with step 8 above (`primary` to `storage/app/private/secure_vault`, `legacy`, if present, to `storage/app/secure_vault`).
+5. Ownership, caches, start and smoke test: steps 5, 9 and 10 above. Open one student document to confirm the key.
+
 Local drill, 2026-12-19, on a copy of the live database (20 MB): a snapshot was taken with `iiis:predeploy-backup --db-only`, the copy was damaged on purpose (half the marks deleted, a table dropped, a stray column added), then steps 2 to 5, 9 (caches) and 10 (migration status, row counts, `audit:verify-chain`) were followed. All rows came back, the audit chain was intact, 17 seconds in total. Not covered: stopping and starting the service, returning the code, composer, file ownership, vault files and logging in. The drill on a server (T039) is still open.
 
 ## Rollback of the 2.6.0 safety foundation itself

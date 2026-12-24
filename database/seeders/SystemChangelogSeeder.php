@@ -1341,6 +1341,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-08 12:00:00',
             ],
+            [
+                'version' => '2.31.0',
+                'title' => 'نسخة احتياطية كاملة إلى جهاز المدير العام، ووثيقة رسوب للسنة الثالثة',
+                'description' => 'في صفحة النسخ الاحتياطي زر «نسخة كاملة إلى جهازي» للمدير العام: ملف واحد فيه قاعدة البيانات وكل مستندات الطلبة مشفّرة، ويُستأنف تنزيله إذا انقطع. وأُضيفت «وثيقة رسوب» لطالب السنة الثالثة الذي رسب في نتيجته النهائية، فيها درجات كل المواد، وتصدر من الإدارة العامة برقم تسلسلي ورمز تحقق.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['backups', 'documents'],
+                'tags' => ['النسخ الاحتياطي', 'الوثائق'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-09 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

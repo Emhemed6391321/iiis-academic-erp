@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ExecuteBackupJob;
 use App\Models\BackupLedger;
 use App\Models\SystemAuditTrail;
+use App\Services\Backup\FullBackupArchive;
 use App\Services\EnterpriseBackupService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class BackupController extends Controller
@@ -62,7 +65,8 @@ class BackupController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data'   => $backups->items(),
+            'data'   => $backups->getCollection()->each(fn (BackupLedger $b) => $b->setAttribute('has_full',
+                File::isFile(FullBackupArchive::listPath(BackupLedger::resolvePath((string) $b->file_path))))),
             'pagination' => [
                 'current_page' => $backups->currentPage(),
                 'last_page'    => $backups->lastPage(),
@@ -92,6 +96,7 @@ class BackupController extends Controller
         $user = Auth::user();
 
         if ($runSync) {
+            set_time_limit(0); // every student document is hashed; the web limit counts waiting time and is 30 s
             try {
                 $ledger = EnterpriseBackupService::createBackup('manual', $user?->id);
                 return response()->json([
@@ -182,6 +187,68 @@ class BackupController extends Controller
             'X-Encryption-Algorithm'    => $ledger->encryption_algorithm,
             'Content-Disposition'       => "attachment; filename=\"{$ledger->file_name}\"",
         ]);
+    }
+
+    /**
+     * Download the complete copy (database and all student documents) to the general manager's own computer.
+     * Answers byte ranges, so a cut download resumes instead of starting over.
+     */
+    public function downloadFull(Request $request, int $id): StreamedResponse|JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless((bool) $user?->isSuperAdmin(), 403, 'تنزيل النسخة الكاملة للمدير العام فقط.');
+
+        $ledger = BackupLedger::findOrFail($id);
+        try {
+            $archive = new FullBackupArchive($ledger);
+        } catch (RuntimeException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+
+        $etag = '"' . $ledger->sha256_checksum . '"';
+        $from = 0;
+        $to = $archive->size - 1;
+        $partial = preg_match('/^bytes=(\d+)-(\d*)$/', (string) $request->header('Range'), $m) === 1 && $request->header('If-Range', $etag) === $etag;
+        if ($partial) {
+            $from = (int) $m[1];
+            $to = $m[2] === '' ? $to : min($to, (int) $m[2]);
+            if ($from > $to) {
+                return response()->json(['status' => 'error', 'message' => 'الجزء المطلوب خارج حجم الملف.'], 416, ['Content-Range' => "bytes */{$archive->size}"]);
+            }
+        }
+
+        // a resumed part belongs to a download already checked and logged
+        if ($from === 0) {
+            $integrity = $ledger->verifyIntegrity();
+            if (!$integrity['valid']) {
+                return response()->json(['status' => 'error', 'message' => $integrity['message']], 422);
+            }
+            SystemAuditTrail::log(
+                'BACKUP_FULL_DOWNLOADED',
+                "تنزيل نسخة كاملة تشمل مستندات الطلبة: {$ledger->file_name} بواسطة {$user->name}",
+                ['backup_id' => $ledger->id, 'file_name' => $ledger->file_name, 'size_bytes' => $archive->size, 'ip' => $request->ip(), 'user_agent' => $request->userAgent()],
+                $user->id,
+                null,
+                'BackupLedger',
+                $ledger->id,
+                [],
+                [],
+                'WARNING'
+            );
+        }
+
+        $headers = [
+            'Content-Type'        => 'application/x-tar',
+            'Content-Length'      => (string) ($to - $from + 1),
+            'Content-Disposition' => 'attachment; filename="' . pathinfo($ledger->file_name, PATHINFO_FILENAME) . '_FULL.tar"',
+            'Accept-Ranges'       => 'bytes',
+            'ETag'                => $etag,
+        ] + ($partial ? ['Content-Range' => "bytes {$from}-{$to}/{$archive->size}"] : []);
+
+        return response()->stream(function () use ($archive, $from, $to) {
+            set_time_limit(0); // set here: the middleware puts a limit back after the controller, and a slow line needs hours
+            $archive->output($from, $to);
+        }, $partial ? 206 : 200, $headers);
     }
 
     /**

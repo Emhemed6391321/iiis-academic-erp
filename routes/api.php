@@ -483,6 +483,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/', [\App\Http\Controllers\Api\BackupController::class, 'index'])->middleware('permission:backups.manage');
         Route::post('/manual', [\App\Http\Controllers\Api\BackupController::class, 'createManualBackup'])->middleware('permission:backups.manage');
         Route::get('/{id}/download', [\App\Http\Controllers\Api\BackupController::class, 'downloadBackup'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
+        Route::get('/{id}/full', [\App\Http\Controllers\Api\BackupController::class, 'downloadFull'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
         Route::get('/{id}/verify', [\App\Http\Controllers\Api\BackupController::class, 'verifyIntegrity'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
         Route::post('/{id}/restore', [\App\Http\Controllers\Api\BackupController::class, 'restoreBackup'])->where('id', '[0-9]+')->middleware('permission:backups.manage');
         Route::delete('/{id}', [\App\Http\Controllers\Api\BackupController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:backups.manage');

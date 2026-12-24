@@ -116,7 +116,7 @@ class MigrationsTest extends DocumentsTestCase
 
     public function test_the_fourteen_types_and_one_published_template_each_are_seeded(): void
     {
-        $this->assertSame(15, DB::table('document_types')->count()); // 2.22.0 added TRANSFER_TRANSCRIPT, 2.24.0 P2_REPORT_CARD
+        $this->assertSame(16, DB::table('document_types')->count()); // 2.22.0 added TRANSFER_TRANSCRIPT, 2.24.0 P2_REPORT_CARD, 2.31.0 GRADE3_FAIL_FORM
         $this->assertSame(0, DB::table('document_types')->where('is_active', 1)->whereNotExists(function ($q) {
             $q->select(DB::raw(1))->from('document_templates')->whereColumn('document_templates.document_type_id', 'document_types.id')
                 ->where('status', 'PUBLISHED')->whereNull('academic_year_id');

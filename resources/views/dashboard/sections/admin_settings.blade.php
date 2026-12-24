@@ -921,6 +921,11 @@
                         <span>تحديث السجل</span>
                     </button>
 
+                    <button x-show="isSuperAdmin" @click="triggerManualBackup(true)" :disabled="adminSettings.isCreatingBackup"
+                        title="قاعدة البيانات وكل مستندات الطلبة في ملف واحد"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-primary-dark hover:bg-primary text-white transition-colors disabled:opacity-60"
+                        x-text="adminSettings.isCreatingBackup ? 'جارِ التجهيز...' : 'نسخة كاملة إلى جهازي'"></button>
+
                     <button @click="triggerManualBackup()"
                         class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-lg shadow-emerald-900/20 flex items-center gap-2 transition-all"
                         :disabled="adminSettings.isCreatingBackup">
@@ -931,6 +936,11 @@
                     </button>
                 </div>
             </div>
+
+            <p x-show="isSuperAdmin" class="text-xs leading-6" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">
+                النسخة الكاملة ملف واحد فيه قاعدة البيانات وكل مستندات الطلبة، وحجمها عدة جيجابايت. إذا انقطع التنزيل فاضغط «استئناف» في قائمة تنزيلات المتصفح.
+                محتواها مشفّر ولا يُفتح إلا بمفتاح الخادم، فاحفظ المفتاح في مكان آخر غير الخادم.
+            </p>
 
             <!-- Table -->
             <div class="overflow-x-auto">
@@ -991,6 +1001,11 @@
                                             title="تحميل الأرشيف المشفر">
                                             📥
                                         </a>
+
+                                        <!-- Full copy: database and student documents -->
+                                        <a x-show="isSuperAdmin && b.has_full" :href="'/api/v1/backups/' + b.id + '/full'"
+                                            class="px-2 py-1.5 rounded-lg border text-primary font-bold whitespace-nowrap hover:bg-primary/10 transition-colors"
+                                            title="تنزيل النسخة الكاملة مع مستندات الطلبة">كاملة</a>
 
                                         <!-- Verify Integrity -->
                                         <button @click="verifyBackupIntegrity(b.id)"
