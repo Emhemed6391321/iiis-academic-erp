@@ -75,9 +75,11 @@ class ReportsScreenRenderTest extends ReportsTestCase
 
     public function test_the_visible_text_is_arabic_with_no_raw_codes(): void
     {
-        $body = $this->text($this->page('hq_studies_exams_office_director'));
+        $html = $this->page('hq_studies_exams_office_director');
+        $body = $this->text($html);
 
-        foreach (['آخر تحديث', 'عرض التقرير', 'العام الدراسي', 'إظهار الأرقام الأولية', 'نسبة النجاح'] as $label) {
+        $this->assertStringContainsString("'آخر تحديث: ' + fmtDate(result.meta.data_as_of", $html);
+        foreach (['عرض التقرير', 'العام الدراسي', 'إظهار الأرقام الأولية', 'نسبة النجاح'] as $label) {
             $this->assertStringContainsString($label, $body, $label);
         }
         foreach (['PRELIMINARY', 'APPROVED', 'NOT_CENTRALLY_APPROVED', 'MODULE_CLOSED', 'pass_pct', 'comparison.branches'] as $raw) {

@@ -238,7 +238,9 @@ $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remo
 $before = "$(ssh $server "git -C $appDir rev-parse HEAD")".Trim()
 
 # Through stdin: Windows cuts a command line at about 8,000 characters. -i skips the BOM and CR that PowerShell adds.
-$encoded | ssh $server "base64 -di | bash"
+# The script runs on the server on its own (setsid): closing this window or losing the connection must not stop it half way,
+# which on 2026-12-24 left the site closed for five hours. This side only follows the log; it stays in /tmp/iiis-deploy.*.log.
+$encoded | ssh $server 'f=$(mktemp /tmp/iiis-deploy.XXXXXX); base64 -di > $f; touch $f.log; setsid nohup bash -c ''bash $0; echo $? > $0.rc'' $f > $f.log 2>&1 < /dev/null & until [ -s $f.rc ]; do sleep 1; done & tail --pid=$! -n +1 -f $f.log; exit $(cat $f.rc)'
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "`n================================================================" -ForegroundColor Green

@@ -36,7 +36,6 @@ class EnrolledScopeTest extends RegistrationTestCase
         $this->assertSame($before['total_students'], $after['total_students']);
         $this->assertSame($before['enrolled_students'], $after['enrolled_students']);
         $this->assertSame($before['pending_students'] + 1, $after['pending_students']);
-        $this->assertSame($before['draft_students'] + 1, $after['draft_students']);
     }
 
     public function test_attendance_rosters_never_list_unenrolled_files(): void

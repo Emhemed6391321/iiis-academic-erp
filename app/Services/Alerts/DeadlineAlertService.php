@@ -225,7 +225,7 @@ class DeadlineAlertService
     {
         $title = trim((string) $window->title);
         $key = (string) ($window->period_key ?: $window->window_type);
-        $label = \App\Support\AcademicLabels::PERIODS[$key] ?? null;
+        $label = \App\Support\AcademicLabels::PERIODS[OperationalWindow::LEGACY_PERIOD_ALIASES[$key] ?? $key] ?? null;
         if ($label !== null && ($title === '' || str_contains($title, $key) || str_contains($title, 'بانتظار ضبط'))) {
             return $label;
         }

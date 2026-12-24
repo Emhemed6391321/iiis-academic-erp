@@ -4,11 +4,17 @@ namespace App\Services;
 
 use App\Models\AcademicYear;
 use App\Models\Branch;
-use App\Models\GradeBatch;
+use App\Models\Marks\MarkSheet;
 use App\Models\OperationalWindow;
 use App\Models\Student;
+use App\Models\StudyYear;
+use App\Services\Alerts\DeadlineAlertService;
+use App\Services\Marks\SheetReviewPrintBuilder;
+use App\Support\InstituteClock;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class MetricsCacheService
 {
@@ -31,75 +37,33 @@ class MetricsCacheService
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, function () use ($currentYear, $branchId) {
             $studentQuery = Student::query();
-            $batchQuery = GradeBatch::query();
-            $propertyQuery = \App\Models\Property::query();
             $contractQuery = \App\Models\BranchContract::query();
-            $installmentQuery = \App\Models\ContractInstallment::query();
-            $attendanceQuery = \App\Models\StudentAttendance::whereDate('record_date', Carbon::today());
             $branchRequestQuery = \App\Models\BranchRequest::query();
-            $verificationQuery = \App\Models\DocumentVerification::query();
 
             if ($branchId) {
                 $studentQuery->where('branch_id', $branchId);
-                $batchQuery->where('branch_id', $branchId);
-                $propertyQuery->where('branch_id', $branchId);
                 $contractQuery->where('branch_id', $branchId);
-                $installmentQuery->whereHas('contract', fn($q) => $q->where('branch_id', $branchId));
-                $attendanceQuery->where('branch_id', $branchId);
                 $branchRequestQuery->where('branch_id', $branchId);
-                $verificationQuery->whereHas('student', fn($q) => $q->where('branch_id', $branchId));
+            } else {
+                $studentQuery->whereNotIn('branch_id', self::trialBranchIds());
             }
 
-            // تجميع إحصائيات الطلاب في استعلام واحد عالي الكفاءة
             $studentCounts = (clone $studentQuery)->toBase()->selectRaw("
                 SUM(CASE WHEN academic_status NOT IN ('NEW_DRAFT', 'PENDING_HQ', 'REJECTED_REVISION') THEN 1 ELSE 0 END) as total,
                 SUM(CASE WHEN academic_status = 'ENROLLED_ACTIVE' THEN 1 ELSE 0 END) as enrolled,
-                SUM(CASE WHEN academic_status = 'PENDING_HQ' THEN 1 ELSE 0 END) as pending,
-                SUM(CASE WHEN academic_status = 'NEW_DRAFT' THEN 1 ELSE 0 END) as draft
+                SUM(CASE WHEN academic_status = 'PENDING_HQ' THEN 1 ELSE 0 END) as pending
             ")->first();
 
             $totalStudents        = (int) ($studentCounts->total ?? 0);
             $enrolledStudents     = (int) ($studentCounts->enrolled ?? 0);
             $pendingStudents      = (int) ($studentCounts->pending ?? 0);
-            $draftStudents        = (int) ($studentCounts->draft ?? 0);
 
-            // تجميع دفاتر الدرجات في استعلام واحد
-            $batchCounts = (clone $batchQuery)->toBase()->selectRaw("
-                SUM(CASE WHEN status = 'SUBMITTED_TO_HQ' THEN 1 ELSE 0 END) as pending,
-                SUM(CASE WHEN status = 'HQ_APPROVED' THEN 1 ELSE 0 END) as approved
-            ")->first();
+            $studentsByYear = (clone $studentQuery)->toBase()->join('study_years as y', 'y.id', '=', 'students.current_study_year_id')
+                ->where('academic_status', 'ENROLLED_ACTIVE')->groupBy('y.id', 'y.name', 'y.level_order')->orderBy('y.level_order')
+                ->selectRaw('y.name, count(*) as n')->get()->map(fn ($r) => ['name' => $r->name, 'n' => (int) $r->n])->all();
 
-            $pendingGradeBatches  = (int) ($batchCounts->pending ?? 0);
-            $approvedGradeBatches = (int) ($batchCounts->approved ?? 0);
-
-            // Properties & Contracts KPIs
-            $totalProperties    = (clone $propertyQuery)->count();
-
-            $today = Carbon::today()->toDateString();
-            $today30 = Carbon::today()->addDays(30)->toDateString();
-
-            $contractCounts = (clone $contractQuery)->toBase()->selectRaw("
-                SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END) as active,
-                SUM(CASE WHEN status = 'ACTIVE' AND end_date BETWEEN ? AND ? THEN 1 ELSE 0 END) as expiring
-            ", [$today, $today30])->first();
-
-            $activeContracts    = (int) ($contractCounts->active ?? 0);
-            $expiringContracts  = (int) ($contractCounts->expiring ?? 0);
-
-            $installmentStats = (clone $installmentQuery)->toBase()->selectRaw("
-                SUM(CASE WHEN payment_status = 'PAID' THEN amount ELSE 0 END) as total_paid,
-                SUM(CASE WHEN payment_status != 'PAID' OR payment_status IS NULL THEN amount ELSE 0 END) as total_due
-            ")->first();
-
-            $totalPaidInstallments = (float) ($installmentStats->total_paid ?? 0);
-            $totalDueInstallments  = (float) ($installmentStats->total_due ?? 0);
-
-            // Attendance & Document Verification KPIs
-            $todayAttendance     = (clone $attendanceQuery)->count();
-            $deprivationAlerts   = (clone $branchRequestQuery)
-                ->where('title', 'like', '%تجاوز نسبة الغياب%')
-                ->count();
-            $verifiedDocuments   = (clone $verificationQuery)->count();
+            $expiringContracts = (clone $contractQuery)->where('status', 'ACTIVE')
+                ->whereBetween('end_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()])->count();
             $pendingRequests     = (clone $branchRequestQuery)->whereIn('status', ['pending', 'under_review'])->count();
 
             // Branches statistics (Active operational branches only)
@@ -112,7 +76,6 @@ class MetricsCacheService
                     'students as total_students_count' => fn($q) => $q->registered(),
                     'students as pending_students_count' => fn($q) => $q->where('academic_status', 'PENDING_HQ'),
                     'students as active_students_count'  => fn($q) => $q->where('academic_status', 'ENROLLED_ACTIVE'),
-                    'gradeBatches as pending_batches_count' => fn($q) => $q->where('status', 'SUBMITTED_TO_HQ'),
                 ])
                 ->get();
 
@@ -124,16 +87,18 @@ class MetricsCacheService
             $suspendedBranchesCount = $suspendedBranchesQuery->count();
 
             // Active operational windows
-            $windows = OperationalWindow::where('academic_year_id', $currentYear?->id)
+            $activeWindows = OperationalWindow::where('academic_year_id', $currentYear?->id)
                 ->where('is_active', true)
-                ->get()
-                ->map(function ($w) {
+                ->orderBy('end_at')
+                ->get();
+            $alerts = app(DeadlineAlertService::class);
+            $windows = $activeWindows->map(function ($w) use ($alerts) {
                     $now = \App\Support\InstituteClock::now();
                     $isOpen = $now->between($w->start_at, $w->end_at);
                     $diff = $now->diff($w->end_at);
                     return [
                         'id'                => $w->id,
-                        'title'             => $w->title,
+                        'title'             => $alerts->displayName($w),
                         'window_type'       => $w->window_type,
                         'is_open'           => $isOpen,
                         'start_at'          => $w->start_at->toIso8601String(),
@@ -141,6 +106,7 @@ class MetricsCacheService
                         'remaining_days'    => $isOpen ? $diff->days : 0,
                         'remaining_hours'   => $isOpen ? $diff->h : 0,
                         'remaining_minutes' => $isOpen ? $diff->i : 0,
+                        'ends_in'           => $isOpen ? $alerts->daysText((int) ceil($now->diffInSeconds($w->end_at) / 86400)) : null,
                     ];
                 });
 
@@ -150,25 +116,76 @@ class MetricsCacheService
                     'total_students'         => $totalStudents,
                     'enrolled_students'      => $enrolledStudents,
                     'pending_students'       => $pendingStudents,
-                    'draft_students'         => $draftStudents,
-                    'pending_grade_batches'  => $pendingGradeBatches,
-                    'approved_grade_batches' => $approvedGradeBatches,
-                    'total_properties'       => $totalProperties,
-                    'active_contracts'       => $activeContracts,
+                    'students_by_year'       => $studentsByYear,
+                    'branches'               => $branches->reject(fn ($b) => ! $branchId && self::isTrial($b->name))->count(),
                     'expiring_contracts'     => $expiringContracts,
-                    'total_paid'             => $totalPaidInstallments,
-                    'total_due'              => $totalDueInstallments,
-                    'today_attendance'       => $todayAttendance,
-                    'deprivation_alerts'     => $deprivationAlerts,
-                    'verified_documents'     => $verifiedDocuments,
                     'pending_requests'       => $pendingRequests,
                     'suspended_branches'     => $suspendedBranchesCount,
                 ],
+                'marks'                 => $this->marksProgress($currentYear?->id, $branchId, $activeWindows),
                 'branches'              => $branches,
                 'operational_windows'   => $windows,
                 'current_academic_year' => $currentYear,
             ];
         });
+    }
+
+    /**
+     * How far the mark sheets of the periods that have begun are, per branch (per study year for a branch account), the least finished
+     * first. Approved means what the results may use: the branch approval, or the central one where the rules ask for it.
+     *
+     * @return array<string, mixed>
+     */
+    private function marksProgress(?int $yearId, ?int $branchId, Collection $windows): array
+    {
+        $begun = $windows->filter(fn ($w) => $w->start_at !== null && $w->start_at->lte(InstituteClock::now()))->map(fn ($w) => self::periodKey($w))->all();
+        $periods = collect(SheetReviewPrintBuilder::PERIODS)->only($begun)->keys();
+        // the study years these periods belong to: a year whose periods have not begun is not behind
+        $levels = $periods->flatMap(fn ($key) => OperationalWindow::LEVEL_SCOPE_LEVELS[OperationalWindow::DEFAULT_LEVEL_SCOPE[$key]])->unique();
+        $sheets = DB::table('mark_sheets')->where('academic_year_id', $yearId)->where('source', MarkSheet::SOURCE_ENTRY)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNotIn('branch_id', self::trialBranchIds()));
+
+        $by = $branchId ? 'study_level_id' : 'branch_id';
+        $counts = (clone $sheets)->whereIn('period_key', $periods)->groupBy($by)->selectRaw("{$by} as id, count(*) as total,
+            sum(case when status = 'central_approved' or (status = 'branch_approved' and requires_central = 0) then 1 else 0 end) as approved,
+            sum(case when status = 'branch_approved' and requires_central = 1 then 1 else 0 end) as central,
+            sum(case when status = 'returned' then 1 else 0 end) as returned")->get()->keyBy('id');
+        $names = $branchId
+            ? StudyYear::query()->whereIn('level_order', $levels)->orderBy('level_order')->pluck('name', 'id')
+            : Branch::where('is_active', true)->where('branch_status', 'ACTIVE')->whereNotIn('id', self::trialBranchIds())->orderBy('name')->pluck('name', 'id');
+
+        return [
+            'periods' => $periods->map(fn ($key) => SheetReviewPrintBuilder::PERIODS[$key])->all(),
+            'by' => $branchId ? 'level' : 'branch',
+            'rows' => $names->map(fn ($name, $id) => [
+                'id' => $id,
+                'name' => $name,
+                'total' => (int) ($counts[$id]->total ?? 0),
+                'approved' => (int) ($counts[$id]->approved ?? 0),
+                'central' => (int) ($counts[$id]->central ?? 0),
+                'returned' => (int) ($counts[$id]->returned ?? 0),
+            ])
+                ->sortBy(fn ($r) => $r['total'] ? $r['approved'] / $r['total'] : -1)->values()->all(),
+            // whatever the period: these wait for someone now
+            'waiting_central' => (clone $sheets)->where('requires_central', true)->where('status', MarkSheet::STATUS_BRANCH_APPROVED)->count(),
+            'returned' => (clone $sheets)->where('status', MarkSheet::STATUS_RETURNED)->count(),
+        ];
+    }
+
+    private static function periodKey(OperationalWindow $w): string
+    {
+        return (string) ($w->period_key ?: (OperationalWindow::LEGACY_PERIOD_ALIASES[$w->window_type] ?? $w->window_type));
+    }
+
+    /** shortcut: a trial branch is known by its name («تجريبي...»), add a flag to the branch when another kind of branch must be left out. */
+    private static function isTrial(?string $name): bool
+    {
+        return str_starts_with(trim((string) $name), 'تجريبي');
+    }
+
+    private static function trialBranchIds(): array
+    {
+        return Branch::query()->withoutGlobalScopes()->pluck('name', 'id')->filter(fn ($name) => self::isTrial($name))->keys()->all();
     }
 
     /**

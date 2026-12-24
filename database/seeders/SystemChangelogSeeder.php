@@ -1380,6 +1380,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-11 12:00:00',
             ],
+            [
+                'version' => '2.34.0',
+                'title' => 'لوحة المؤشرات',
+                'description' => 'أعيد بناء الصفحة الأولى: ما ينتظر الإجراء مع رابط إلى شاشته، وعدد الطلبة المقيدين في كل سنة، وتقدّم رصد الدرجات في كل فرع، والفترات المفتوحة. أزيلت البطاقات التي لا تتغير وأزرار الأقسام الموجودة في القائمة الجانبية. عدد الكشوف المنتظرة يُحسب من كشوف الرصد الحالية، والفرعان التجريبيان خارج أرقام الإدارة العامة.',
+                'type' => 'ui',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard'],
+                'tags' => ['لوحة المؤشرات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-12 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

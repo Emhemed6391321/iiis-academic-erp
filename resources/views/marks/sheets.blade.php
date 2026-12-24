@@ -292,6 +292,9 @@ function sheetsListPage() {
                     Object.keys(this.filters).forEach((k) => { if (typeof saved[k] === 'string') { this.filters[k] = saved[k]; } });
                 }
             } catch (e) { /* unreadable saved filters are ignored */ }
+            // a link from the dashboard names its own filters: they replace the remembered ones
+            const asked = [...new URLSearchParams(location.search)].filter(([k]) => ['branch_id', 'level', 'status'].includes(k));
+            if (asked.length) { this.filters = { branch_id: '', year: '{{ $currentYearId ?? '' }}', level: '', subject: '', period: '', round: '', status: '', ...Object.fromEntries(asked) }; }
             this.syncForm();
             this.load();
         },

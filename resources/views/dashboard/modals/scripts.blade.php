@@ -434,7 +434,6 @@
                 isSyncingOfflineQueue: false,
 
                 // Executive Dashboard State
-                dashboardActiveTab: 'radar',
                 isRefreshingDashboard: false,
                 dashboardCachedAt: null,
 
@@ -834,6 +833,7 @@
 
 
                 kpis: {},
+                marksProgress: null,
                 branches: [],
                 operationalWindows: [],
                 gradeRows: [],
@@ -3619,6 +3619,7 @@ async initApp() {
                         const data = await res.json();
                         if (data.success) {
                             this.kpis = data.kpis || {};
+                            this.marksProgress = data.marks || null;
                             this.branches = data.branches || [];
                             this.operationalWindows = data.operational_windows || [];
                             this.dashboardCachedAt = data.cached_at || null;
@@ -3626,7 +3627,7 @@ async initApp() {
                                 this.renderBranchMarkers();
                             }
                             if (forceRefresh) {
-                                this.showToast('✅ تم تحديث كافة مؤشرات القيادة المركزية والميدانية بنجاح');
+                                this.showToast('حُدّثت الأرقام');
                             }
                         }
                     } catch (e) {
