@@ -42,6 +42,8 @@ class OfficialDocumentSignatory extends Model
         'grade3_fail_form' => 'وثيقة رسوب (السنة الثالثة)',
         'grade_review_sheet' => 'كشف مراجعة الدرجات',
         'term_marks_sheet' => 'كشف درجات الفصل والفترات',
+        'books_issue' => 'إذن صرف كتب مدرسية',
+        'books_sheet' => 'كشوف مخزن الكتب المدرسية',
         'year_results_sheet' => 'الكشف النهائي للعام الدراسي (الدور الأول والثاني)',
     ];
 

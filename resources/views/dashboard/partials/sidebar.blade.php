@@ -266,6 +266,22 @@
         </div>
         @endif
 
+        {{-- 012: the paper textbook store; opens inside the dashboard frame like the teachers department. --}}
+        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('textbook_store') && auth()->user()->hasPermission('books.view|books.central|books.branch'))
+        <div>
+            <a href="/books" data-books-nav
+               class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+               :class="[
+                   currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/books') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                   sidebarCollapsed ? '!justify-center px-0' : ''
+               ]"
+               title="مخزن الكتب المدرسية">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19V5h4v14H5zM9 19V8h4v11H9zM13.5 8.5l3.8-1 2.9 10.6-3.8 1L13.5 8.5zM3 21h18" /></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">مخزن الكتب المدرسية</span>
+            </a>
+        </div>
+        @endif
+
         @php($acSidebarUser = auth()->user())
         @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">

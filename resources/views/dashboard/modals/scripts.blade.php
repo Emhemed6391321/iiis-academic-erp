@@ -4858,7 +4858,7 @@ async loadBranchOperations() {
                         import: 'الدراسة والامتحانات: استيراد السجلات التاريخية',
                         students: 'شؤون الطلاب', requests: 'الطلبات', grades: 'الدرجات (النظام القديم)', attendance: 'الحضور والغياب',
                         curriculum: 'المناهج والمقررات', branches: 'الفروع', security: 'الأمان والمستخدمون', settings: 'الإعدادات',
-                        system: 'النظام', audit: 'سجل التدقيق', teachers: 'شؤون المعلمين',
+                        system: 'النظام', audit: 'سجل التدقيق', teachers: 'شؤون المعلمين', books: 'مخزن الكتب المدرسية',
                     };
                     return labels[key] || key;
                 },

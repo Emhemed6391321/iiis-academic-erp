@@ -13,6 +13,9 @@ class ServicePagesInDashboardTest extends AcademicTestCase
 
         $this->assertStringContainsString('data-service-frame-section', $html);
         $this->assertStringContainsString('data-service-frame', $html);
+        // a page reached by a link inside the frame is not loaded a second time when it reports its address
+        $this->assertStringContainsString('$store.frame.url !== $store.frame.shown', $html);
+        $this->assertStringContainsString('frame.shown = d.path', (string) file_get_contents(public_path('js/nav-tools.js')));
     }
 
     public function test_every_marks_page_carries_the_shared_style_but_the_print_page_does_not(): void
@@ -53,7 +56,7 @@ class ServicePagesInDashboardTest extends AcademicTestCase
             if (!in_array('GET', $route->methods(), true) || str_starts_with($route->uri(), 'api/')) {
                 continue;
             }
-            if (preg_match('~^(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers)(/|$)~', $route->uri())) {
+            if (preg_match('~^(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books)(/|$)~', $route->uri())) {
                 $pages++;
                 $this->assertMatchesRegularExpression($framed, '/' . $route->uri());
             }

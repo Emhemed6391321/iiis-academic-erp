@@ -11,14 +11,16 @@ class TeacherSheet
 {
     /**
      * @param  array<string, mixed>  $data  the sheet's own values
+     * @param  string  $directory  the signature directory (the textbook store prints through here too)
+     * @param  list<string>|null  $slotKeys  the slots to print, when they are not the usual two
      * @return array<string, mixed> the `$p` payload
      */
-    public static function payload(User $user, string $title, ?int $branchId, array $data = [], bool $landscape = false, bool $signed = true): array
+    public static function payload(User $user, string $title, ?int $branchId, array $data = [], bool $landscape = false, bool $signed = true, string $directory = 'teachers_sheet', ?array $slotKeys = null): array
     {
         $branch = $branchId ? Branch::query()->find($branchId)?->name : null;
-        $slots = AdminSettingsService::getSignatoriesFor('teachers_sheet', $branchId);
+        $slots = AdminSettingsService::getSignatoriesFor($directory, $branchId);
         // a sheet of all branches is signed centrally: there is no institute director to sign it
-        $keys = $branchId ? ['prepared_by', 'approved_by'] : ['prepared_by', 'central_approved_by'];
+        $keys = $slotKeys ?? ($branchId ? ['prepared_by', 'approved_by'] : ['prepared_by', 'central_approved_by']);
 
         return array_merge($data, [
             'title' => $title,

@@ -123,7 +123,7 @@
 </head>
 <body>
 <div class="page">
-    @include('teachers._nav')
+    @include($nav ?? 'teachers._nav')
     <div class="bar">
         <h1>@yield('title')</h1>
         <div class="actions">@yield('actions') <a href="/" class="small">العودة إلى لوحة التحكم</a></div>

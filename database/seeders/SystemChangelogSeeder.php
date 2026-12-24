@@ -1354,6 +1354,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-09 12:00:00',
             ],
+            [
+                'version' => '2.32.0',
+                'title' => 'مخزن الكتب المدرسية',
+                'description' => 'مخزن للكتب الورقية: قائمة الكتب من مقررات المنهج، وتوريد إلى المخزن المركزي، وإذن صرف مطبوع لكل فرع، وتأكيد الفرع لما وصله مع سبب أي نقص، وتسليم الكتب للطلبة بالاسم مع كشف استلام للتوقيع، والجرد، وتقارير أرصدة الفروع ومن لم يستلم والنقص. المخزن المركزي بصلاحية مستقلة يمنحها المدير العام، ومدير كل فرع يدير مخزن فرعه فقط. وصفحات الأقسام داخل لوحة التحكم صارت تُحمَّل مرة واحدة عند التنقل بينها بدل مرتين.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['books', 'permissions'],
+                'tags' => ['مخزن الكتب'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-10 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

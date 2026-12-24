@@ -33,6 +33,7 @@ return [
                 ['table' => 'marks', 'fk' => 'enrollment_id', 'via' => ['table' => 'student_enrollments', 'fk' => 'student_id'], 'label' => 'درجات مرصودة'],
                 // feature 007: old study numbers are kept forever (client decision)
                 ['table' => 'legacy_study_numbers', 'fk' => 'student_id', 'label' => 'أرقام قيد قديمة'],
+                ['table' => 'textbook_handouts', 'fk' => 'student_id', 'label' => 'كتب مستلمة'],
             ],
             'blocker_columns' => [
                 ['column' => 'academic_number', 'label' => 'رقم قيد رسمي'],
@@ -54,6 +55,7 @@ return [
                 ['table' => 'mark_sheets', 'fk' => 'academic_year_id', 'label' => 'كشوف درجات'],
                 ['table' => 'seat_numbers', 'fk' => 'academic_year_id', 'label' => 'أرقام جلوس'],
                 ['table' => 'exam_committees', 'fk' => 'academic_year_id', 'label' => 'لجان امتحان'],
+                ['table' => 'textbook_handouts', 'fk' => 'academic_year_id', 'label' => 'كتب مسلّمة للطلبة'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق السنة الدراسية بدل حذفها'],
@@ -127,6 +129,8 @@ return [
                 // feature 008: aggregate_slices / result_aggregates / subject_result_aggregates are DERIVED and rebuildable
                 // (never a blocker); the periodic report is a record the branch submitted.
                 ['table' => 'periodic_branch_reports', 'fk' => 'branch_id', 'label' => 'تقارير دورية للفرع'],
+                ['table' => 'textbook_issues', 'fk' => 'branch_id', 'label' => 'أذونات صرف كتب'],
+                ['table' => 'textbook_movements', 'fk' => 'branch_id', 'label' => 'حركات مخزن الكتب'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'إغلاق الفرع بدل حذفه'],
@@ -149,6 +153,7 @@ return [
                 ['table' => 'subjects', 'fk' => 'equivalent_subject_id', 'label' => 'مقررات مكافئة له'],
                 ['table' => 'mark_sheets', 'fk' => 'subject_id', 'label' => 'كشوف درجات'],
                 ['table' => 'exam_committees', 'fk' => 'subject_id', 'label' => 'لجان تصحيح'],
+                ['table' => 'textbooks', 'fk' => 'subject_id', 'label' => 'كتب مدرسية'],
             ],
             'blocker_columns' => [],
             'alternative' => ['action' => 'deactivate', 'label' => 'تعطيل المقرر بدل حذفه'],

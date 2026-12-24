@@ -8,7 +8,7 @@
     var MAX_HISTORY = 30;
     var SECTION_IN_CLICK = /currentSection\s*=\s*'([a-z_]+)'/;
     // service pages that open inside the dashboard frame instead of replacing the dashboard
-    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers)(\/|\?|$)/;
+    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books)(\/|\?|$)/;
 
     function app() { return window.Alpine.$data(document.documentElement); }
     function navButtons() { return document.querySelectorAll('aside button, [data-studies-hub-body] button'); }
@@ -63,7 +63,7 @@
     }
 
     document.addEventListener('alpine:init', function () {
-        window.Alpine.store('frame', { url: framedPageInAddress(), title: '' });
+        window.Alpine.store('frame', { url: framedPageInAddress(), shown: '', title: '' });
         window.Alpine.store('nav', {
             history: [],
             recent: [],
@@ -102,7 +102,8 @@
                     if (event.origin !== window.location.origin || !d || d.type !== 'iiis-service-page') { return; }
                     var frame = window.Alpine.store('frame');
                     if (d.title) { frame.title = d.title; }
-                    if (d.path && FRAMED.test(d.path)) { frame.url = d.path; }
+                    // the page is already on display: `shown` keeps the frame from loading it a second time
+                    if (d.path && FRAMED.test(d.path)) { frame.shown = d.path; frame.url = d.path; }
                 });
             },
 

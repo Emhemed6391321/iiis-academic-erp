@@ -56,6 +56,9 @@ return [
         'TEACHER_MOVEMENT_CANCELLED',
         'TEACHING_ASSIGNMENT_ENDED',
         'TEACHING_ASSIGNMENT_REPLACED',
+        // feature 012 (textbook store)
+        'BOOK_ISSUE_CANCELLED',
+        'BOOK_HANDOUT_CANCELLED',
     ],
 
     // Events that must name the approving user.
@@ -78,6 +81,15 @@ return [
     ],
 
     'events' => [
+        // feature 012 (textbook store)
+        'BOOK_SAVED',
+        'BOOKS_SUPPLIED',
+        'BOOKS_ISSUED',
+        'BOOK_ISSUE_RECEIVED',
+        'BOOK_ISSUE_CANCELLED',
+        'BOOKS_HANDED_OUT',
+        'BOOK_HANDOUT_CANCELLED',
+        'BOOKS_COUNTED',
         // feature 010 (teachers affairs)
         'TEACHER_CREATED',
         'TEACHER_UPDATED',

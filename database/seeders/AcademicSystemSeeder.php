@@ -234,6 +234,8 @@ class AcademicSystemSeeder extends Seeder
 
         // Feature 010: the 12 teachers.* permissions, the two staff roles and their default grants (idempotent).
         (require database_path('migrations/2027_03_28_000002_add_teachers_affairs_permissions_and_roles.php'))->up();
+        // Feature 012: the 3 books.* permissions and their default grants (idempotent).
+        (require database_path('migrations/2027_04_10_000002_add_textbook_store_permissions_and_signatories.php'))->up();
 
         // 3. Branches
         $branchesData = [

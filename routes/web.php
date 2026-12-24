@@ -143,6 +143,46 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         Route::get('/substitutions/print', [$daily, 'printSubstitutions'])->middleware('permission:teachers.attendance')->name('substitutions.print');
     });
 
+    // Feature 012 (module textbook_store, closed by default): the paper textbooks. Plain forms; there is no delete route.
+    Route::prefix('books')->middleware('module.closed:textbook_store')->name('books.')->group(function () {
+        $store = \App\Http\Controllers\Books\StoreController::class;
+        $issues = \App\Http\Controllers\Books\IssueController::class;
+        $students = \App\Http\Controllers\Books\StudentBooksController::class;
+        $reports = \App\Http\Controllers\Books\BookReportController::class;
+
+        Route::middleware('permission:books.view|books.central|books.branch')->group(function () use ($store, $issues, $students, $reports) {
+            Route::get('/', [$store, 'index'])->name('home');
+            Route::get('/movements', [$store, 'movements'])->name('movements');
+            Route::get('/issues', [$issues, 'index'])->name('issues');
+            Route::get('/issues/{id}', [$issues, 'show'])->whereNumber('id')->name('issues.show');
+            Route::get('/issues/{id}/print', [$issues, 'print'])->whereNumber('id')->name('issues.print');
+            Route::get('/students/print', [$students, 'print'])->name('students.print');
+            Route::get('/reports', [$reports, 'index'])->name('reports');
+            Route::get('/reports/print', [$reports, 'print'])->name('reports.print');
+        });
+        Route::middleware('permission:books.central')->group(function () use ($store, $issues) {
+            Route::get('/titles', [$store, 'titles'])->name('titles');
+            Route::post('/titles', [$store, 'saveTitle'])->name('titles.add');
+            Route::post('/titles/curriculum', [$store, 'addCurriculumBooks'])->name('titles.curriculum');
+            Route::post('/titles/{id}', [$store, 'saveTitle'])->whereNumber('id')->name('titles.update');
+            Route::get('/supply', [$store, 'supplyForm'])->name('supply');
+            Route::post('/supply', [$store, 'supply'])->name('supply.save');
+            Route::get('/issues/new', [$issues, 'create'])->name('issues.new');
+            Route::post('/issues', [$issues, 'store'])->name('issues.save');
+            Route::post('/issues/{id}/cancel', [$issues, 'cancel'])->whereNumber('id')->name('issues.cancel');
+        });
+        Route::middleware('permission:books.branch')->group(function () use ($issues, $students) {
+            Route::post('/issues/{id}/receive', [$issues, 'receive'])->whereNumber('id')->name('issues.receive');
+            Route::get('/students', [$students, 'index'])->name('students');
+            Route::post('/students', [$students, 'store'])->name('students.save');
+            Route::post('/students/{id}/cancel', [$students, 'cancel'])->whereNumber('id')->name('students.cancel');
+        });
+        Route::middleware('permission:books.central|books.branch')->group(function () use ($store) {
+            Route::get('/count', [$store, 'countForm'])->name('count');
+            Route::post('/count', [$store, 'count'])->name('count.save');
+        });
+    });
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();
