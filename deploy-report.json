@@ -1,0 +1,96 @@
+{
+  "ssh": ["-p", "65002", "u301520154@185.224.137.21"],
+  "command": "/opt/alt/php83/usr/bin/php domains/em.iq-ad.store/app/artisan project:published PRJ-2026-0002",
+  "areas": [
+    {
+      "name": "الشؤون الطلابية",
+      "paths": [
+        "app/Http/Controllers/Api/Student", "app/Http/Controllers/Api/Registration",
+        "app/Http/Controllers/Api/ExceptionalRegistrationController.php", "app/Http/Controllers/Api/ContinuingStudentImportController.php",
+        "app/Http/Controllers/PublicResultLookupController.php", "app/Http/Controllers/PublicTermCardLookupController.php",
+        "app/Services/Registration/", "app/Services/Attendance/", "app/Services/Student",
+        "app/Services/AbsenceCalculationEngineService.php", "app/Services/OfflineAttendanceSyncService.php",
+        "resources/views/dashboard/sections/student", "resources/views/dashboard/sections/excuses", "resources/views/dashboard/sections/attendance",
+        "public/js/registration-wizard.js"
+      ]
+    },
+    {
+      "name": "دليل الفروع",
+      "paths": [
+        "app/Http/Controllers/Api/BranchOperationsController.php", "app/Http/Controllers/Api/PropertyContractController.php",
+        "app/Http/Controllers/Api/BranchNoticeController.php", "app/Services/BranchStaffService.php",
+        "app/Models/Branch", "app/Models/Inventory", "resources/views/dashboard/sections/branch"
+      ]
+    },
+    {
+      "name": "الدراسة والامتحانات", "stage": "الدراسة والامتحانات 1",
+      "paths": [
+        "app/Domain/Rules/", "app/Services/Academic/", "app/Http/Controllers/Api/Academic/",
+        "app/Http/Controllers/Api/CourseController.php", "database/data/academic/", "resources/views/academic/",
+        "resources/views/dashboard/sections/academic_", "resources/views/dashboard/sections/assessment_periods", "resources/views/dashboard/sections/curriculum",
+        "resources/views/dashboard/sections/rule_", "resources/views/dashboard/sections/subject_catalog", "resources/views/dashboard/sections/enrollments_ledger",
+        "app/Models/RuleSet", "app/Models/RuleSimulationCase", "app/Models/SubjectRule", "app/Console/Commands/Rules",
+        "app/Models/Marks/Mark.php", "app/Models/Marks/MarkSheet", "app/Models/Marks/SeatNumber", "app/Models/Marks/Exam", "app/Models/Marks/ConfidentialNumber",
+        "app/Services/Marks/Mark", "app/Services/Marks/ExamControl", "app/Services/Marks/SheetFactory", "app/Services/Marks/SheetView",
+        "app/Services/Marks/SheetIdentity", "app/Services/Marks/SeatNumber", "app/Services/Marks/Student", "app/Services/Marks/BulkSheet",
+        "app/Http/Controllers/Api/Marks/MarkSheet", "app/Http/Controllers/Api/Marks/MarkEntry",
+        "app/Http/Controllers/Api/Marks/ExamControl", "app/Http/Controllers/Api/Marks/SeatNumber", "app/Http/Controllers/Marks/Sheet",
+        "app/Http/Controllers/Marks/Seats", "app/Http/Controllers/Marks/ByStudent", "app/Http/Controllers/ExamCardController.php",
+        "resources/views/marks/sheet", "resources/views/marks/seats", "resources/views/marks/control", "resources/views/marks/confidential",
+        "resources/views/marks/by-student"
+      ]
+    },
+    {
+      "name": "الدراسة والامتحانات", "stage": "الدراسة والامتحانات 2",
+      "paths": [
+        "app/Services/Marks/SheetStateMachine", "app/Services/Marks/Unlock", "app/Services/Marks/CentralQueue",
+        "app/Services/Marks/LedgerMarksAuditor", "app/Http/Controllers/Api/Marks/SheetApproval", "app/Http/Controllers/Api/Marks/CentralApproval",
+        "app/Http/Controllers/Api/Marks/UnlockRequest", "app/Http/Controllers/Api/Marks/MarksAudit", "app/Http/Controllers/Marks/CentralQueue",
+        "app/Http/Controllers/Marks/UnlockInbox", "app/Http/Controllers/Marks/ReviewPrint", "resources/views/marks/central-queue",
+        "resources/views/marks/unlock-requests", "resources/views/marks/review-print", "app/Services/Enrollment/", "app/Services/Results/Appeal",
+        "app/Http/Controllers/Api/Results/Appeal", "app/Http/Controllers/Api/Results/Enrollment", "app/Http/Controllers/Results/Appeals",
+        "app/Http/Controllers/Results/Enrollment", "resources/views/results/appeals", "resources/views/results/enrollment-",
+        "app/Listeners/Results/SheetCentralApproved", "app/Listeners/Results/UnlockCycleCompleted", "app/Listeners/Results/MarkChangedAfterApproval",
+        "app/Models/Marks/MarkApprovalEvent.php", "app/Models/Marks/UnlockRequest.php", "app/Services/AdminRequests/Handlers/GradeUnlockHandler.php"
+      ]
+    },
+    {
+      "name": "الدراسة والامتحانات", "stage": "الدراسة والامتحانات 3",
+      "paths": [
+        "routes/import.php", "config/import.php", "config/documents.php",
+        "app/Http/Controllers/Api/Import/", "app/Services/Import/", "app/Models/Import/", "app/Console/Commands/Import", "app/Console/Commands/Document",
+        "app/Http/Controllers/Api/OfficialDocumentController.php", "app/Http/Controllers/Api/DocumentTemplateController.php",
+        "app/Http/Controllers/PublicVerificationController.php", "app/Services/Documents/", "resources/views/documents/",
+        "resources/views/dashboard/sections/import", "resources/views/dashboard/sections/official_documents"
+      ]
+    },
+    {
+      "name": "الدراسة والامتحانات", "stage": "الدراسة والامتحانات 4",
+      "paths": [
+        "app/Services/Results/", "app/Services/Rollover/", "app/Services/Reports/",
+        "app/Http/Controllers/Results/", "app/Http/Controllers/Api/Results/", "app/Http/Controllers/Api/Rollover/", "app/Http/Controllers/Api/Report",
+        "app/Console/Commands/Rollover", "app/Console/Commands/Reports", "app/Console/Commands/Results", "app/Listeners/Results/ProposeRoundAssignments",
+        "resources/views/results/", "resources/views/reports/", "resources/views/dashboard/sections/reports"
+      ]
+    },
+    {
+      "name": "الشؤون التدريسية",
+      "paths": [
+        "routes/teachers.php", "config/teachers.php", "app/Http/Controllers/Teachers/", "app/Http/Controllers/Api/Teachers/",
+        "app/Services/Teachers/", "app/Models/Teachers/", "resources/views/teachers/"
+      ]
+    },
+    {
+      "name": "مخزن الكتب المدرسية",
+      "paths": ["app/Http/Controllers/Books/", "app/Services/Books/", "app/Models/Books/", "resources/views/books/"]
+    },
+    {
+      "name": "المكتبة الرقمية",
+      "paths": ["app/Http/Controllers/Library/", "app/Http/Controllers/Api/Library/", "app/Services/Library/", "app/Models/Library/", "resources/views/library/"]
+    },
+    {
+      "name": "الوسائط المرئية",
+      "paths": ["app/Http/Controllers/Videos/", "app/Services/Videos/", "app/Models/Videos/", "resources/views/videos/", "config/videos.php"]
+    }
+  ]
+}

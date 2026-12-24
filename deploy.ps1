@@ -234,6 +234,9 @@ $remoteScript = $remoteScript.Replace("__APP_DIR__", $appDir).Replace("__PHP__",
 $remoteScript = $remoteScript -replace "`r", ""
 $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remoteScript))
 
+# What the server runs now, so the client's project page can be told what this deploy adds (deploy-report.ps1).
+$before = "$(ssh $server "git -C $appDir rev-parse HEAD")".Trim()
+
 # Through stdin: Windows cuts a command line at about 8,000 characters. -i skips the BOM and CR that PowerShell adds.
 $encoded | ssh $server "base64 -di | bash"
 
@@ -241,6 +244,8 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "`n================================================================" -ForegroundColor Green
     Write-Host "   >>> Deploy successful! Site is live on http://102.203.201.67 <<<" -ForegroundColor Green
     Write-Host "================================================================" -ForegroundColor Green
+    # Tell the client's project page what went live. A problem there is printed and never fails the deploy.
+    try { & "$PSScriptRoot\deploy-report.ps1" -From $before } catch { Write-Host "Project page was not updated: $_" -ForegroundColor Yellow }
 } else {
     Write-Host "`nDeployment FAILED (a command on the server returned an error). Review the output above;" -ForegroundColor Red
     Write-Host "the site may be running the previous version or be partially updated." -ForegroundColor Red
