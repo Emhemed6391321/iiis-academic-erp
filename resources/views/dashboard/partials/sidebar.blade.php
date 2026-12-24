@@ -282,6 +282,22 @@
         </div>
         @endif
 
+        {{-- 013: the videos of the staff; opens inside the dashboard frame. --}}
+        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('video_portal') && auth()->user()->hasPermission('videos.view|videos.manage'))
+        <div>
+            <a href="/videos" data-videos-nav
+               class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+               :class="[
+                   currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/videos') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                   sidebarCollapsed ? '!justify-center px-0' : ''
+               ]"
+               title="الفيديوهات">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM10 9v6l5-3-5-3z" /></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">الفيديوهات</span>
+            </a>
+        </div>
+        @endif
+
         @php($acSidebarUser = auth()->user())
         @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">

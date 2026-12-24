@@ -48,6 +48,15 @@ return [
             'report' => false,
         ],
 
+        // Feature 013: the video portal. Private, and outside the folders the backup copies on purpose: the videos would outgrow it.
+        'videos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/videos'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

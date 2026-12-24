@@ -39,6 +39,8 @@ class DeletionGuardCascadeCoverageTest extends TestCase
         ],
         'users' => [
             'user_permissions' => 'Per-user permission overrides; meaningless without the user.',
+            'video_likes' => 'A like is a mark of the account itself; the videos it uploaded and its comments are blockers. Reviewed 2026-12-24.',
+            'video_views' => 'How much the account watched; meaningless without the user (the comments and videos are blockers). Reviewed 2026-12-24.',
             'user_sections' => 'Section assignments of the account (mark-entry scope); meaningless without the user. Reviewed 2026-11-12.',
             'employee_placements' => 'Intended product behaviour: deleting an account removes its placements (UserDeletionTest::test_super_admin_deletes_an_account_and_everything_that_hangs_on_it).',
         ],

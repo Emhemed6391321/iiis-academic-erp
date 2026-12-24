@@ -183,6 +183,32 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         });
     });
 
+    // Feature 013 (module video_portal, closed by default): the videos of the staff. There is no delete route and no address of a whole file.
+    Route::prefix('videos')->middleware('module.closed:video_portal')->name('videos.')->group(function () {
+        $videos = \App\Http\Controllers\Videos\VideoController::class;
+        $admin = \App\Http\Controllers\Videos\VideoAdminController::class;
+
+        Route::middleware('permission:videos.view|videos.manage')->group(function () use ($videos) {
+            Route::get('/', [$videos, 'index'])->name('home');
+            Route::get('/{id}', [$videos, 'show'])->whereNumber('id')->name('show');
+            Route::get('/{id}/stream', [$videos, 'stream'])->whereNumber('id')->name('stream');
+            Route::get('/{id}/poster', [$videos, 'poster'])->whereNumber('id')->name('poster');
+            Route::post('/{id}/progress', [$videos, 'progress'])->whereNumber('id')->name('progress');
+            Route::post('/{id}/like', [$videos, 'like'])->whereNumber('id')->name('like');
+            Route::post('/{id}/comments', [$videos, 'addComment'])->whereNumber('id')->middleware('throttle:20,1,video-comments')->name('comments.add');
+        });
+        Route::middleware('permission:videos.manage')->group(function () use ($admin) {
+            Route::get('/manage', [$admin, 'index'])->name('manage');
+            Route::get('/new', [$admin, 'form'])->name('new');
+            Route::post('/', [$admin, 'save'])->name('add');
+            Route::get('/{id}/edit', [$admin, 'form'])->whereNumber('id')->name('edit');
+            Route::post('/{id}', [$admin, 'save'])->whereNumber('id')->name('update');
+            Route::post('/{id}/upload/start', [$admin, 'startUpload'])->whereNumber('id')->name('upload.start');
+            Route::post('/{id}/upload', [$admin, 'addPart'])->whereNumber('id')->name('upload.part');
+            Route::post('/comments/{id}/hide', [$admin, 'hideComment'])->whereNumber('id')->name('comments.hide');
+        });
+    });
+
     Route::get('/', function (Request $request) {
         $allAcademicYears = \App\Models\AcademicYear::selectable()->orderBy('id', 'desc')->get();
         $currentAcademicYear = \App\Models\AcademicYear::where('is_current', true)->first() ?: $allAcademicYears->first();

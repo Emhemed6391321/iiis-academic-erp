@@ -18,6 +18,7 @@ return [
         'term_cards_lookup' => ['label' => 'الاستعلام العام عن بطاقة الفصل الأول والفترة الأولى', 'owner' => '006'],
         'teachers_affairs' => ['label' => 'شؤون المعلمين', 'owner' => '010'],
         'textbook_store' => ['label' => 'مخزن الكتب المدرسية', 'owner' => '012'],
+        'video_portal' => ['label' => 'الفيديوهات', 'owner' => '013'],
     ],
 
     // While a module is closed, its code is asked of the general manager too (App\Support\Modules\ModuleCode). Empty: no code.

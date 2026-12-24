@@ -81,6 +81,10 @@ return [
     ],
 
     'events' => [
+        // feature 013 (video portal)
+        'VIDEO_SAVED',
+        'VIDEO_UPLOADED',
+        'VIDEO_COMMENT_HIDDEN',
         // feature 012 (textbook store)
         'BOOK_SAVED',
         'BOOKS_SUPPLIED',

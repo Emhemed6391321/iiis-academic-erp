@@ -8,7 +8,7 @@
     var MAX_HISTORY = 30;
     var SECTION_IN_CLICK = /currentSection\s*=\s*'([a-z_]+)'/;
     // service pages that open inside the dashboard frame instead of replacing the dashboard
-    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books)(\/|\?|$)/;
+    var FRAMED = /^\/(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books|videos)(\/|\?|$)/;
 
     function app() { return window.Alpine.$data(document.documentElement); }
     function navButtons() { return document.querySelectorAll('aside button, [data-studies-hub-body] button'); }

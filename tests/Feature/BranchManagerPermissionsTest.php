@@ -28,6 +28,8 @@ class BranchManagerPermissionsTest extends TestCase
         'teachers.view', 'teachers.manage', 'teachers.notes', 'teachers.timetable.view', 'teachers.timetable.manage', 'teachers.attendance', 'teachers.transfers.request', 'teachers.reports',
         // feature 012: the branch's own textbook store; the central store is granted by the general manager
         'books.view', 'books.branch',
+        // feature 013: every member of staff watches the videos
+        'videos.view',
         'students.view',
         'students.create',
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)

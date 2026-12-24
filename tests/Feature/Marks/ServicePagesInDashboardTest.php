@@ -56,7 +56,7 @@ class ServicePagesInDashboardTest extends AcademicTestCase
             if (!in_array('GET', $route->methods(), true) || str_starts_with($route->uri(), 'api/')) {
                 continue;
             }
-            if (preg_match('~^(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books)(/|$)~', $route->uri())) {
+            if (preg_match('~^(marks|results|rounds|releases|appeals|enrollment-changes|enrollment-status|rollover|teachers|books|videos)(/|$)~', $route->uri())) {
                 $pages++;
                 $this->assertMatchesRegularExpression($framed, '/' . $route->uri());
             }

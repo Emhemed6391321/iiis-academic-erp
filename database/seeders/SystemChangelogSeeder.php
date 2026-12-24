@@ -1367,6 +1367,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-10 12:00:00',
             ],
+            [
+                'version' => '2.33.0',
+                'title' => 'الفيديوهات',
+                'description' => 'قسم جديد لفيديوهات الموظفين: رفع فيديو حتى 200 ميغابايت مع إكمال الرفع من حيث توقف إذا انقطع الاتصال، وتصنيفه بالمقرر أو «تدريب للموظفين»، ومشاهدته دون انتظار تحميله كاملاً، والإعجاب والتعليق، وفيديوهات ذات صلة، وصفحة للإدارة فيها عدد المشاهدات والمشاهدين ونسبة الإكمال والمساحة المستعملة وإخفاء التعليقات. لا يُفتح ملف الفيديو إلا بعد الدخول إلى النظام.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['videos', 'permissions'],
+                'tags' => ['الفيديوهات'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-11 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
