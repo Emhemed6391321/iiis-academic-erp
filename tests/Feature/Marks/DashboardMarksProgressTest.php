@@ -3,8 +3,10 @@
 namespace Tests\Feature\Marks;
 
 use App\Models\AcademicYear;
+use App\Models\Marks\Mark;
 use App\Models\Marks\MarkSheet;
 use App\Models\OperationalWindow;
+use App\Models\Student;
 use App\Support\Modules\FeatureSwitch;
 
 /** 2.34.0: the figures of the dashboard come from the mark sheets themselves, and a branch sees only its own. */
@@ -21,6 +23,11 @@ class DashboardMarksProgressTest extends MarksTestCase
         return $this->actingAs($user)->getJson('/api/v1/hq/dashboard?refresh=1')->assertOk()->json();
     }
 
+    private function cells(int $branchId): int
+    {
+        return Mark::withoutGlobalScopes()->where('branch_id', $branchId)->where('roster_state', 'ACTIVE')->where('is_required', true)->count();
+    }
+
     public function test_sheets_are_counted_per_branch_and_trial_branches_stay_out_of_the_central_figures(): void
     {
         $this->approvedSheet('S1_EXAM');                       // approved for good by the branch
@@ -31,10 +38,17 @@ class DashboardMarksProgressTest extends MarksTestCase
 
         $marks = $this->summary($this->hq())['marks'];
         $rows = collect($marks['rows'])->keyBy('id');
+        foreach ([$this->branchA->id, $this->branchB->id] as $branchId) {
+            $this->assertSame(Student::withoutGlobalScopes()->where('branch_id', $branchId)->where('academic_status', 'ENROLLED_ACTIVE')->count(), $rows[$branchId]['students']);
+            $this->assertSame($this->cells($branchId), $rows[$branchId]['required']);
+            $this->assertSame($rows[$branchId]['required'], $rows[$branchId]['filled'], 'filledSheet() enters every mark');
+        }
+        $this->assertGreaterThan(1, $rows[$this->branchA->id]['students']);
+        $this->assertCount(14, $marks['daily']);
+        $this->assertSame(array_sum(array_column($marks['rows'], 'filled')), end($marks['daily'])['n'], 'all of them were entered today');
         $this->assertSame([2, 1, 1, 0], [$rows[$this->branchA->id]['total'], $rows[$this->branchA->id]['approved'], $rows[$this->branchA->id]['central'], $rows[$this->branchA->id]['returned']]);
         $this->assertSame([1, 0, 0, 1], [$rows[$this->branchB->id]['total'], $rows[$this->branchB->id]['approved'], $rows[$this->branchB->id]['central'], $rows[$this->branchB->id]['returned']]);
         $this->assertSame([1, 1], [$marks['waiting_central'], $marks['returned']]);
-        $this->assertSame($this->branchA->id, end($marks['rows'])['id'], 'the least finished branch comes first');
 
         // the branch sees its own sheets by study year, and none of the other branch's
         $own = $this->summary($this->branchUser('branch_manager'))['marks'];

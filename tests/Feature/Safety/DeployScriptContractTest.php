@@ -129,7 +129,9 @@ class DeployScriptContractTest extends TestCase
         $this->assertStringContainsString('rev-list --count main..origin/main', $this->script);
         $this->assertStringContainsString('--untracked-files=no', $this->script);
         // stdin, not the command line: Windows cuts a long one and the server would run nothing
-        $this->assertStringContainsString('$encoded | ssh $server "base64 -di | bash"', $this->script);
+        $this->assertMatchesRegularExpression('/^\$encoded \| ssh \$server .*base64 -di > \$f/m', $this->script);
+        // on its own on the server: a dropped connection must not stop a deploy half way, and its exit code still comes back
+        $this->assertMatchesRegularExpression('/^\$encoded \| ssh .*setsid nohup bash .*exit \$\(cat \$f\.rc\)/m', $this->script);
     }
 
     public function test_files_written_by_root_go_back_to_the_service_account_before_the_restart(): void

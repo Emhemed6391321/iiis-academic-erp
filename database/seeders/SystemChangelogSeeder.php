@@ -1393,6 +1393,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-12 12:00:00',
             ],
+            [
+                'version' => '2.35.0',
+                'title' => 'إحصائيات لوحة المؤشرات',
+                'description' => 'أضيفت إلى لوحة المؤشرات: الطلبة حسب السنة والجنس، ونسبة الدرجات المُدخلة، والكشوف المعتمدة، وعدد الفروع التي بدأت الرصد، والدرجات المُدخلة كل يوم في آخر 14 يوماً، والبيانات الناقصة في ملفات الطلبة، وجدول للفروع فيه عدد الطلبة ونسبة الرصد ويُرتّب بالضغط على عنوان العمود.',
+                'type' => 'ui',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['dashboard'],
+                'tags' => ['لوحة المؤشرات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-13 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
