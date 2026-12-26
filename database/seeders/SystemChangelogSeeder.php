@@ -1497,6 +1497,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-20 12:00:00',
             ],
+            [
+                'version' => '2.41.0',
+                'title' => 'المكتبة الرقمية',
+                'description' => 'صار قسم «الكتب الرقمية» مكتبة واحدة للكتب والمذكرات والمناهج والقرارات واللوائح: تصنيف شجري من ثلاثة مستويات، وربط بالسنة الدراسية، وبحث لا يتأثر بالهمزات والتشكيل مع التصفية بالنوع والتصنيف والتاريخ، ومعاينة لبيانات الوثيقة قبل فتحها، وقصر الوثيقة على الإدارة العامة عند الحاجة، وسجل بمن فتح كل وثيقة أو نزّلها مع معدلات الاستخدام.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['digital_books'],
+                'tags' => ['المكتبة الرقمية'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-21 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

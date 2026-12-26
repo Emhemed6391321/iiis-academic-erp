@@ -19,7 +19,7 @@ return [
         'teachers_affairs' => ['label' => 'شؤون المعلمين', 'owner' => '010'],
         'textbook_store' => ['label' => 'مخزن الكتب المدرسية', 'owner' => '012'],
         'video_portal' => ['label' => 'الفيديوهات', 'owner' => '013'],
-        'digital_books' => ['label' => 'الكتب الرقمية', 'owner' => '018'],
+        'digital_books' => ['label' => 'المكتبة الرقمية', 'owner' => '018'],
         'warehouse' => ['label' => 'المخازن والجرد', 'owner' => '021'],
         'task_boards' => ['label' => 'لوحة المهام', 'owner' => '022'],
     ],

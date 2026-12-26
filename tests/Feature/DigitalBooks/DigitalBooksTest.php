@@ -3,11 +3,14 @@
 namespace Tests\Feature\DigitalBooks;
 
 use App\Models\DigitalBook;
+use App\Models\LibraryCategory;
+use App\Models\StudyYear;
 use App\Models\Subject;
 use App\Models\SystemAuditTrail;
 use App\Models\User;
 use App\Support\Modules\FeatureSwitch;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\AcademicTestCase;
@@ -35,7 +38,7 @@ class DigitalBooksTest extends AcademicTestCase
     private function send(array $with = [], string $url = '/digital-books'): TestResponse
     {
         return $this->actingAs($this->office)->postJson($url, $with + [
-            'kind' => 'note', 'title' => 'مذكرة الفقه', 'subject_id' => Subject::query()->where('kind', Subject::KIND_CURRENT)->value('id'),
+            'kind' => 'note', 'title' => 'مذكرة الفقه', 'category_id' => LibraryCategory::query()->where('name', 'المذكرات')->value('id'), 'subject_id' => Subject::query()->where('kind', Subject::KIND_CURRENT)->value('id'),
             'file' => UploadedFile::fake()->createWithContent('a.pdf', self::PDF),
         ]);
     }
@@ -109,5 +112,76 @@ class DigitalBooksTest extends AcademicTestCase
         $this->assertNotSame(200, $this->actingAs($this->approver)->get("/digital-books/{$book->id}/file")->status());
         auth()->logout();
         $this->get("/digital-books/{$book->id}/file")->assertRedirect();
+    }
+
+    private function titles(string $query = ''): array
+    {
+        return $this->get('/digital-books?' . $query)->assertOk()->viewData('books')->pluck('title')->all();
+    }
+
+    private function approved(array $with): DigitalBook
+    {
+        $this->send($with)->assertOk();
+        $book = DigitalBook::query()->latest('id')->firstOrFail();
+        $this->decide($book, 'approved')->assertOk();
+
+        return $book;
+    }
+
+    public function test_the_library_is_searched_by_words_tree_year_kind_and_date(): void
+    {
+        $this->send(['subject_id' => null])->assertStatus(422)->assertJsonValidationErrors('subject_id'); // a note belongs to a subject
+        $top = LibraryCategory::query()->where('name', 'القرارات واللوائح')->firstOrFail();
+        $rules = LibraryCategory::query()->where('name', 'اللوائح')->firstOrFail();
+        $this->postJson('/digital-books/categories', ['name' => 'لوائح الامتحانات', 'parent_id' => $rules->id])->assertOk();
+        $third = LibraryCategory::query()->where('level', 3)->firstOrFail();
+        $this->postJson('/digital-books/categories', ['name' => 'رابع', 'parent_id' => $third->id])->assertStatus(422);
+        $this->postJson('/digital-books/categories', ['name' => 'لوائح الامتحانات', 'parent_id' => $rules->id])->assertStatus(422);
+
+        $year = StudyYear::query()->whereKeyNot($this->approved([])->study_year_id)->firstOrFail()->id;
+        $this->approved(['kind' => 'regulation', 'title' => 'لائِحة الدراسة والإمتحانات', 'subject_id' => null, 'category_id' => $third->id, 'reference_no' => '٥٠١', 'issued_on' => '2023-05-10', 'study_year_id' => $year]);
+
+        $this->actingAs($this->reader);
+        $rule = ['لائِحة الدراسة والإمتحانات'];
+        $this->assertCount(2, $this->titles());
+        $this->assertSame($rule, $this->titles(http_build_query(['q' => 'امتحانات لائحه']))); // no hamza, another order
+        $this->assertSame($rule, $this->titles('q=501'));
+        $this->assertSame($rule, $this->titles("category={$top->id}")); // two levels up
+        $this->assertSame($rule, $this->titles("category={$third->id}"));
+        $this->assertSame($rule, $this->titles('kind=regulation'));
+        $this->assertSame($rule, $this->titles('class=y' . $year));
+        $this->assertSame($rule, $this->titles('from=2023-05-10&to=2023-05-10'));
+        $this->assertSame([], $this->titles('from=2023-05-11'));
+        $this->get('/digital-books?category=99999')->assertNotFound();
+        $this->get('/digital-books')->assertSee('لوائح الامتحانات')->assertDontSee('digital-books/usage');
+        $this->get('/digital-books/categories')->assertForbidden();
+
+        $this->actingAs($this->office)->postJson("/digital-books/categories/{$third->id}", ['name' => 'لوائح الامتحان'])->assertOk(); // no tick: stopped
+        $this->assertFalse($third->refresh()->is_active);
+        $this->get('/digital-books/new')->assertOk()->assertDontSee('لوائح الامتحان');
+        $this->send(['category_id' => $third->id])->assertStatus(422)->assertJsonValidationErrors('category_id');
+        $this->send(['category_id' => $third->id, 'file' => null], '/digital-books/' . DigitalBook::query()->latest('id')->value('id'))->assertOk(); // it stays where it is
+        $this->get('/digital-books/categories')->assertOk()->assertSee('لوائح الامتحان');
+    }
+
+    public function test_reading_and_downloading_are_recorded_and_a_document_can_be_kept_to_the_administration(): void
+    {
+        $book = $this->approved([]);
+        $this->actingAs($this->approver)->get("/digital-books/{$book->id}/file")->assertOk();
+        $this->actingAs($this->reader)->get("/digital-books/{$book->id}/file")->assertOk();
+        $this->assertStringStartsWith('attachment', $this->get("/digital-books/{$book->id}/file?dl=1")->assertOk()->headers->get('Content-Disposition'));
+        $this->assertSame([2, 1], [$book->refresh()->opens, $book->downloads]);
+        $this->assertSame(3, DB::table('digital_book_accesses')->where('digital_book_id', $book->id)->count());
+        $this->get('/digital-books/usage')->assertForbidden();
+
+        $usage = $this->actingAs($this->office)->get('/digital-books/usage')->assertOk();
+        $this->assertEquals([2, 1, 2], [$usage->viewData('total')->opens, $usage->viewData('total')->downloads, $usage->viewData('total')->readers]);
+        $this->get("/digital-books/usage?book={$book->id}")->assertOk()->assertSee($this->reader->name)->assertSee('تنزيل');
+
+        $kept = $this->approved(['kind' => 'decision', 'title' => 'قرار داخلي', 'subject_id' => null, 'hq_only' => '1']);
+        $this->actingAs($this->reader)->get("/digital-books/{$kept->id}/file")->assertNotFound();
+        $this->assertSame(['مذكرة الفقه'], $this->titles());
+        $auditor = $this->userWithRole('hq_internal_auditor'); // the administration, without a right to upload or approve
+        $this->actingAs($auditor)->get("/digital-books/{$kept->id}/file")->assertOk();
     }
 }

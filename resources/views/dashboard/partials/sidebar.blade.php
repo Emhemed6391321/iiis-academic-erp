@@ -340,9 +340,9 @@
                    currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/digital-books') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
                    sidebarCollapsed ? '!justify-center px-0' : ''
                ]"
-               title="الكتب الرقمية">
+               title="المكتبة الرقمية">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" /></svg>
-                <span x-show="!sidebarCollapsed" class="truncate">الكتب الرقمية</span>
+                <span x-show="!sidebarCollapsed" class="truncate">المكتبة الرقمية</span>
             </a>
         </div>
         @endif

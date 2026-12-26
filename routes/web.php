@@ -272,17 +272,21 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         });
     });
 
-    // Digital books and approved notes (module digital_books, closed by default). There is no delete route.
+    // The digital library (module digital_books, closed by default). There is no delete route.
     Route::prefix('digital-books')->middleware('module.closed:digital_books')->name('digital_books.')->group(function () {
         $digital = \App\Http\Controllers\DigitalBooks\DigitalBookController::class;
 
         Route::middleware('permission:digital_books.view|digital_books.manage|digital_books.approve')->group(function () use ($digital) {
             Route::get('/', [$digital, 'index'])->name('home');
             Route::get('/{id}/file', [$digital, 'file'])->whereNumber('id')->name('file');
+            Route::get('/usage', [$digital, 'usage'])->name('usage'); // those who upload or approve
         });
         Route::middleware('permission:digital_books.manage')->group(function () use ($digital) {
             Route::get('/new', [$digital, 'form'])->name('new');
             Route::post('/', [$digital, 'save'])->name('add');
+            Route::get('/categories', [$digital, 'categories'])->name('categories');
+            Route::post('/categories', [$digital, 'saveCategory'])->name('categories.add');
+            Route::post('/categories/{id}', [$digital, 'saveCategory'])->whereNumber('id')->name('categories.update');
             Route::get('/{id}/edit', [$digital, 'form'])->whereNumber('id')->name('edit');
             Route::post('/{id}', [$digital, 'save'])->whereNumber('id')->name('update');
         });

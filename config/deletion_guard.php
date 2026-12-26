@@ -111,6 +111,7 @@ return [
                 ['table' => 'warehouse_counts', 'fk' => 'created_by', 'label' => 'عمليات جرد بدأها'],
                 ['table' => 'digital_books', 'fk' => 'uploaded_by', 'label' => 'كتب رقمية رفعها'],
                 ['table' => 'digital_books', 'fk' => 'approved_by', 'label' => 'كتب رقمية اعتمدها'],
+                ['table' => 'digital_book_accesses', 'fk' => 'user_id', 'label' => 'وثائق فتحها في المكتبة'],
                 ['table' => 'video_comments', 'fk' => 'user_id', 'label' => 'تعليقات على الفيديوهات'],
             ],
             'blocker_columns' => [],

@@ -92,6 +92,8 @@ return [
         'VIDEO_SAVED',
         'VIDEO_UPLOADED',
         'VIDEO_COMMENT_HIDDEN',
+        // contract item 5 (digital library)
+        'LIBRARY_CATEGORY_SAVED',
         // contract item 4 (task boards)
         'TASK_CREATED',
         'TASK_UPDATED',
