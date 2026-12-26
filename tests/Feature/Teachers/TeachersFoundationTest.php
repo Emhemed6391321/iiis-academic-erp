@@ -22,7 +22,7 @@ class TeachersFoundationTest extends TeachersTestCase
             (require $file)->up();
         }
 
-        $this->assertSame(12, DB::table('permissions')->where('module', 'teachers')->count());
+        $this->assertSame(13, DB::table('permissions')->where('module', 'teachers')->count());
         $this->assertSame(1, Role::where('name', 'hq_teachers_affairs')->count());
         $this->assertTrue($this->hq()->hasPermission('teachers.archive'));
         $this->assertTrue($this->staff()->hasPermission('teachers.timetable.manage'));

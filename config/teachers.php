@@ -2,6 +2,10 @@
 
 /* Feature 010 (teachers affairs): stored codes and their Arabic labels. A label may change freely; a code never does. */
 return [
+    // contract item 3: a technical visit is about a teacher, a field visit about the institute
+    'visit_kinds' => ['TECHNICAL' => 'توجيه فني', 'FIELD' => 'توجيه ميداني'],
+    'visit_ratings' => ['EXCELLENT' => 'ممتاز', 'VERY_GOOD' => 'جيد جداً', 'GOOD' => 'جيد', 'FOLLOW_UP' => 'يحتاج إلى متابعة'],
+
     'job_titles' => [
         'TEACHER' => 'معلم', 'SENIOR_TEACHER' => 'معلم أول', 'SUPERVISOR' => 'مشرف', 'COORDINATOR' => 'منسق',
         'ADMINISTRATOR' => 'إداري', 'DEPUTY' => 'وكيل', 'DIRECTOR' => 'مدير',

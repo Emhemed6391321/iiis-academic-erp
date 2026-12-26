@@ -10,6 +10,7 @@ use App\Models\Teachers\TeacherAttendance;
 use App\Models\Teachers\TeacherMovement;
 use App\Models\Teachers\TeacherPosting;
 use App\Models\Teachers\TeacherSubstitution;
+use App\Models\Teachers\TeacherVisit;
 use App\Models\Teachers\TeachingAssignment;
 use App\Models\Teachers\TeachingClass;
 use App\Models\Teachers\TimetableEntry;
@@ -36,6 +37,7 @@ class TeacherReports
         'additional' => ['title' => 'المكلفون في أكثر من فرع', 'line' => 'التكليفات الإضافية القائمة.', 'filters' => ['branch_id']],
         'attendance' => ['title' => 'حضور المعلمين', 'line' => 'أيام الحضور والغياب والتأخر في فترة.', 'filters' => ['branch_id', 'month', 'from', 'to']],
         'substitutions' => ['title' => 'حصص الاحتياط', 'line' => 'الحصص التي كُلف فيها بديل في فترة.', 'filters' => ['branch_id', 'month', 'from', 'to']],
+        'visits' => ['title' => 'التوجيه الفني والميداني', 'line' => 'زيارات التوجيه في فترة وتقديراتها وتوصياتها.', 'filters' => ['branch_id', 'month', 'from', 'to']],
         'duplicates' => ['title' => 'الملفات المتشابهة', 'line' => 'ملفات بالاسم وتاريخ الميلاد نفسيهما أو بالهاتف نفسه.', 'filters' => []],
     ];
 
@@ -447,6 +449,28 @@ class TeacherReports
             'rows' => $rows->all(),
             'summary' => $this->summary($summary),
             'notes' => ["الفترة من {$from} إلى {$to}."],
+        ];
+    }
+
+    private function visits(array $f, User $user): array
+    {
+        [$from, $to] = $this->range($f);
+        $rows = TeacherVisit::query()->with(['branch:id,name', 'teacher:id,full_name'])->whereNull('cancelled_at')
+            ->when($f['branch_id'] !== null, fn ($q) => $q->where('branch_id', $f['branch_id']))
+            ->whereDate('visit_date', '>=', $from)->whereDate('visit_date', '<=', $to)->orderBy('visit_date')->orderBy('id')->get();
+        $summary = ['عدد الزيارات' => $rows->count()];
+        foreach (['kind' => 'visit_kinds', 'rating' => 'visit_ratings'] as $column => $list) {
+            foreach (array_filter($rows->countBy($column)->all(), 'strlen', ARRAY_FILTER_USE_KEY) as $code => $n) {
+                $summary[$this->label($list, $code)] = $n;
+            }
+        }
+
+        return [
+            'columns' => $this->columns(['date' => 'التاريخ', 'kind' => 'النوع', 'branch' => 'الفرع', 'teacher' => 'المعلم', 'topic' => 'الموضوع', 'supervisor' => 'الموجه', 'rating' => 'التقدير', 'recommendations' => 'التوصيات']),
+            'rows' => $rows->map(fn (TeacherVisit $v) => ['date' => $v->visit_date->format('Y-m-d'), 'kind' => $v->kindLabel(), 'branch' => $v->branch?->name, 'teacher' => (string) $v->teacher?->full_name,
+                'topic' => (string) $v->topic, 'supervisor' => $v->supervisor_name, 'rating' => $this->label('visit_ratings', $v->rating), 'recommendations' => (string) $v->recommendations])->all(),
+            'summary' => $this->summary($summary),
+            'notes' => ["الفترة من {$from} إلى {$to}. التقارير الملغاة لا تُحسب."],
         ];
     }
 

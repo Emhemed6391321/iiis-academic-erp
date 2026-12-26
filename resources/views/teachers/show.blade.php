@@ -28,6 +28,7 @@
                 <div class="row-actions" style="margin-top: 12px">
                     <a class="btn sec" x-show="data.can.edit" href="/teachers/{{ $teacherId }}/edit">تعديل البيانات</a>
                     <a class="btn sec" href="/teachers/{{ $teacherId }}/print" target="_blank">طباعة الملف</a>
+                    @if (auth()->user()->hasPermission('teachers.visits|teachers.reports'))<a class="btn sec" href="/teachers/visits?teacher_id={{ $teacherId }}">زيارات التوجيه</a>@endif
                     <button type="button" class="btn" x-show="data.can.verify" :disabled="busy" @click="verify()">توثيق الملف</button>
                     <a class="btn sec" x-show="data.can.move" href="/teachers/movements?teacher_id={{ $teacherId }}">طلب نقل أو تكليف</a>
                     <button type="button" class="btn bad" x-show="data.can.end" @click="openEnd()">إنهاء الخدمة</button>

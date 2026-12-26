@@ -236,6 +236,7 @@ class TeacherReportsTest extends TeachersTestCase
         $this->movements();
         $this->attendanceAndSubstitution();
         $this->teacher($this->branchB, ['full_name' => 'أحمد علي', 'birth_date' => '1960-01-01', 'phone' => '0911000009']);
+        \App\Models\Teachers\TeacherVisit::create(['kind' => 'FIELD', 'branch_id' => $this->branchA->id, 'visit_date' => '2027-02-01', 'supervisor_name' => 'موجه', 'findings' => 'ملاحظة', 'created_by' => $this->central->id]);
 
         foreach (TeacherReports::CATALOG as $key => $entry) {
             $report = $this->report($this->central, $key);

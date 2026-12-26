@@ -1458,6 +1458,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-17 12:00:00',
             ],
+            [
+                'version' => '2.38.0',
+                'title' => 'تقارير التوجيه الفني والميداني',
+                'description' => 'تبويب «التوجيه» في قسم شؤون المعلمين: تسجيل زيارة الموجه لمعلم أو لمعهد بملاحظاتها وتقديرها وتوصياتها، مع إرفاق التقرير الموقّع وطباعته، وتقرير دوري بالزيارات يُصدَّر إلى Excel.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['teachers'],
+                'tags' => ['شؤون المعلمين', 'التوجيه'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-18 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

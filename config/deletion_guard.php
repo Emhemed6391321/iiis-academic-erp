@@ -104,6 +104,7 @@ return [
                 ['table' => 'request_discussions', 'fk' => 'user_id', 'label' => 'رسائل نقاش الطلبات'],
                 ['table' => 'report_runs', 'fk' => 'user_id', 'label' => 'سجل تشغيل وتصدير التقارير'],
                 ['table' => 'videos', 'fk' => 'uploaded_by', 'label' => 'فيديوهات رفعها'],
+                ['table' => 'teacher_visits', 'fk' => 'created_by', 'label' => 'تقارير توجيه سجلها'],
                 ['table' => 'digital_books', 'fk' => 'uploaded_by', 'label' => 'كتب رقمية رفعها'],
                 ['table' => 'digital_books', 'fk' => 'approved_by', 'label' => 'كتب رقمية اعتمدها'],
                 ['table' => 'video_comments', 'fk' => 'user_id', 'label' => 'تعليقات على الفيديوهات'],

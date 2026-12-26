@@ -25,7 +25,7 @@ class TeachersRouteInventoryTest extends TeachersTestCase
 {
     private const TABLES = [
         'teachers', 'teacher_postings', 'teacher_movements', 'teacher_qualifications', 'teacher_documents', 'teacher_notes', 'teaching_periods', 'teaching_classes',
-        'teaching_assignments', 'timetable_entries', 'teacher_reserve_duties', 'teacher_attendance', 'teacher_substitutions',
+        'teaching_assignments', 'timetable_entries', 'teacher_reserve_duties', 'teacher_attendance', 'teacher_substitutions', 'teacher_visits',
     ];
 
     /** @var array<string, mixed> ids of branch A's records */
@@ -54,6 +54,8 @@ class TeachersRouteInventoryTest extends TeachersTestCase
             'document' => TeacherDocument::create(['teacher_id' => $teacher->id, 'doc_type' => 'CV', 'vault_path' => 'secure/none.enc', 'mime' => 'application/pdf', 'uploaded_by' => $user->id])->id,
             'note' => TeacherNote::create(['teacher_id' => $teacher->id, 'kind' => 'GENERAL', 'body' => 'ملاحظة المحجوب', 'author_id' => $user->id])->id,
         ];
+        $this->a['visit'] = \App\Models\Teachers\TeacherVisit::create(['kind' => 'TECHNICAL', 'branch_id' => $this->branchA->id, 'teacher_id' => $teacher->id, 'visit_date' => '2027-01-20', 'supervisor_name' => 'موجه المحجوب',
+            'rating' => 'GOOD', 'findings' => 'ملاحظات المحجوب', 'created_by' => $user->id])->id;
         $third = Branch::create(['name' => 'فرع ثالث', 'code' => '77', 'city' => 'سبها']);
         $this->a['movement'] = TeacherMovement::create([
             'movement_number' => 'TM-90001', 'teacher_id' => $teacher->id, 'type' => 'TRANSFER', 'from_branch_id' => $this->branchA->id, 'to_branch_id' => $third->id,
@@ -117,6 +119,9 @@ class TeachersRouteInventoryTest extends TeachersTestCase
             'GET settings' => [[], $branch], 'GET list' => [[], $branch], 'GET new' => [[], []], 'GET import' => [[], []],
             'GET {id}' => [$t, []], 'GET {id}/edit' => [$t, []], 'GET {id}/print' => [$t, []],
             'GET movements' => [[], ['teacher_id' => $a['teacher'], 'type' => 'TRANSFER']], 'GET movements/{id}/print' => [['id' => $a['movement']], []],
+            'GET visits' => [[], $branch], 'GET visits/new' => [[], $branch], 'GET visits/{id}' => [['id' => $a['visit']], []], 'GET visits/{id}/print' => [['id' => $a['visit']], []], 'GET visits/{id}/file' => [['id' => $a['visit']], []],
+            'POST visits' => [[], $branch + ['kind' => 'TECHNICAL', 'teacher_id' => $a['teacher'], 'visit_date' => '2027-01-20', 'supervisor_name' => 'دخيل', 'rating' => 'GOOD', 'findings' => 'دخيل']],
+            'POST visits/{id}/cancel' => [['id' => $a['visit']], $why],
             'GET classes' => [[], $branch], 'GET timetable' => [[], $branch + ['view' => 'class', 'id' => $a['class']]],
             'GET timetable/print' => [[], $branch + ['view' => 'class', 'id' => $a['class']]],
             'GET reserves' => [[], $branch], 'GET reserves/print' => [[], $branch], 'GET attendance' => [[], $day], 'GET attendance/print' => [[], $branch + ['month' => '2027-02']],

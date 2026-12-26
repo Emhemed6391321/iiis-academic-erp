@@ -128,6 +128,20 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         Route::get('/{id}/edit', [$records, 'edit'])->whereNumber('id')->middleware('permission:teachers.manage')->name('edit');
         Route::get('/{id}/print', [$records, 'print'])->whereNumber('id')->middleware('permission:teachers.view')->name('print');
 
+        // Contract item 3: the reports of the technical and field supervision
+        $visits = \App\Http\Controllers\Teachers\VisitController::class;
+        Route::middleware('permission:teachers.visits|teachers.reports')->group(function () use ($visits) {
+            Route::get('/visits', [$visits, 'index'])->name('visits');
+            Route::get('/visits/{id}', [$visits, 'show'])->whereNumber('id')->name('visit');
+            Route::get('/visits/{id}/print', [$visits, 'print'])->whereNumber('id')->name('visit.print');
+            Route::get('/visits/{id}/file', [$visits, 'file'])->whereNumber('id')->name('visit.file');
+        });
+        Route::middleware('permission:teachers.visits')->group(function () use ($visits) {
+            Route::get('/visits/new', [$visits, 'form'])->name('visit.new');
+            Route::post('/visits', [$visits, 'save'])->name('visit.save');
+            Route::post('/visits/{id}/cancel', [$visits, 'cancel'])->whereNumber('id')->name('visit.cancel');
+        });
+
         Route::get('/movements', [$movements, 'index'])->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movements');
         Route::get('/movements/{id}/print', [$movements, 'print'])->whereNumber('id')->middleware('permission:teachers.transfers.request|teachers.transfers.decide')->name('movement.print');
 

@@ -10,6 +10,7 @@
         ['attendance', '/teachers/attendance', 'الحضور', 'teachers.attendance'],
         ['substitutions', '/teachers/substitutions', 'حصص الاحتياط', 'teachers.attendance'],
         ['reserves', '/teachers/reserves', 'جدول الاحتياط', 'teachers.timetable.view'],
+        ['visits', '/teachers/visits', 'التوجيه', 'teachers.visits|teachers.reports'],
         ['reports', '/teachers/reports', 'التقارير', 'teachers.reports'],
         ['settings', '/teachers/settings', 'الإعدادات', 'teachers.settings|teachers.timetable.manage'],
     ], fn ($tab) => $tab[3] === null || $tUser->hasPermission($tab[3]));
