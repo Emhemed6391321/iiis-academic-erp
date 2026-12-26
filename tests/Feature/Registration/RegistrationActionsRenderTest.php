@@ -25,4 +25,13 @@ class RegistrationActionsRenderTest extends AcademicTestCase
         $this->assertStringContainsString('/resubmit-exceptional', $html);
         $this->assertStringContainsString('سبب إعادة الرفع', $html);
     }
+
+    /** Bayda, 2026-12-26: an account without students.create saw the button, then «تعذر تحميل متطلبات التسجيل». */
+    public function test_registration_is_offered_only_with_the_create_permission(): void
+    {
+        $html = $this->actingAs($this->superAdmin())->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<button x-show="hasPermission(\'students.create\')" @click="openCreateStudentModal()"', $html);
+        $this->assertMatchesRegularExpression('/async openCreateStudentModal\(\) \{\s+if \(!this\.hasPermission\(\'students\.create\'\)\)/', file_get_contents(resource_path('views/dashboard/modals/scripts.blade.php')));
+    }
 }

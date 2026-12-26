@@ -1523,6 +1523,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-22 12:00:00',
             ],
+            [
+                'version' => '2.42.2',
+                'title' => 'رسالة واضحة عند إغلاق تسجيل الطلاب',
+                'description' => 'زر «إضافة طالب جديد» يظهر لمن يملك صلاحية التسجيل فقط. ومن يفتح التسجيل من دليل الإجراءات وهو مغلق لحسابه تظهر له رسالة تطلب منه مراجعة الإدارة العامة، بدل «تعذر تحميل متطلبات التسجيل».',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['تسجيل الطلاب', 'الصلاحيات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-24 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

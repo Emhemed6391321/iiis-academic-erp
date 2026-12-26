@@ -1827,6 +1827,10 @@
                 },
 
                 async openCreateStudentModal() {
+                    if (!this.hasPermission('students.create')) {
+                        this.showToast('تسجيل الطلاب مغلق لحسابك. اطلب من الإدارة العامة فتحه.');
+                        return;
+                    }
                     this.createStudentModal.open = true;
                     this.createStudentModal.activeTab = 'personal';
                     this.createStudentModal.errorMessage = '';

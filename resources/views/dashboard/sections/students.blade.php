@@ -40,7 +40,7 @@
                             </button>
 
                             <!-- إضافة طالب جديد -->
-                            <button @click="openCreateStudentModal()"
+                            <button x-show="hasPermission('students.create')" @click="openCreateStudentModal()"
                                     class="px-3.5 py-2 rounded-[12px] text-xs font-bold bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                 <span>إضافة طالب جديد</span>
