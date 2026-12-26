@@ -8,6 +8,7 @@ use App\Services\Reports\Queries\AbsenceReport;
 use App\Services\Reports\Queries\BranchMarksReport;
 use App\Services\Reports\Queries\CompletionReport;
 use App\Services\Reports\Queries\ComparisonReport;
+use App\Services\Reports\Queries\DropoutRiskReport;
 use App\Services\Reports\Queries\EnrollmentListReport;
 use App\Services\Reports\Queries\GeneralResultReport;
 use App\Services\Reports\Queries\GenderReport;
@@ -26,8 +27,8 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * The catalog of report definitions (contracts/catalog.md): code, the permission that opens it, whether it is central only,
- * whether a named list / a central-approval gate applies, and the executable query. The early-warning report does NOT exist
- * and must not be added (FR-016). Aggregate reports are cached under a key that carries the slices' generation (R6): any rebuild
+ * whether a named list / a central-approval gate applies, and the executable query. There are no early-warning
+ * notices (FR-016); admin.dropout-risk is the dropout prediction of contract item 2, asked for by the owner on 2026-12-26. Aggregate reports are cached under a key that carries the slices' generation (R6): any rebuild
  * invalidates them with no manual delete; named lists are never cached (freshness and safety).
  */
 final class ReportRegistry
@@ -58,6 +59,7 @@ final class ReportRegistry
         'admin.outliers' => ['title' => 'الدرجات الشاذة', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => OutlierReport::class, 'named_list' => true],
         'admin.student-counts' => ['title' => 'أعداد الطلبة', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => StudentCountReport::class],
         'admin.struggling' => ['title' => 'الطلبة المتعثرون', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => StrugglingReport::class, 'gate' => 'PASS_FAIL_LISTS', 'named_list' => true],
+        'admin.dropout-risk' => ['title' => 'الطلبة المعرضون للتسرب', 'permission' => 'reports.stats.admin', 'central_only' => false, 'class' => DropoutRiskReport::class, 'named_list' => true],
         'reconciliation.post-promotion' => ['title' => 'مطابقة ما بعد الترحيل', 'permission' => 'reports.stats.admin', 'central_only' => true, 'class' => PostPromotionReconciliation::class],
         'periodic' => ['title' => 'التقرير الدوري للفروع', 'permission' => 'reports.stats.periodic', 'central_only' => false, 'class' => PeriodicReportQuery::class],
     ];

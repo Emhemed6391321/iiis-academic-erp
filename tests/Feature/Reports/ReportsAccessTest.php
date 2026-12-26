@@ -34,7 +34,7 @@ class ReportsAccessTest extends ReportsTestCase
         foreach ([
             'catalog', 'comparison/branches', 'comparison/years', 'comparison/subjects', 'gender', 'subjects',
             'lists/passed', 'lists/failed', 'lists/general-result', 'grade-bands', 'top-students', 'admin/absence', 'admin/zeros', 'admin/completion',
-            'admin/outliers', 'admin/student-counts', 'admin/struggling', 'reconciliation/post-promotion', 'periodic',
+            'admin/outliers', 'admin/student-counts', 'admin/struggling', 'admin/dropout-risk', 'reconciliation/post-promotion', 'periodic',
         ] as $path) {
             $this->assertContains('api/v1/reports/' . $path, $uris, $path);
         }

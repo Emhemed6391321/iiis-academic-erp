@@ -722,6 +722,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
             'admin/outliers' => ['admin.outliers', 'reports.stats.admin'],
             'admin/student-counts' => ['admin.student-counts', 'reports.stats.admin'],
             'admin/struggling' => ['admin.struggling', 'reports.stats.admin'],
+            'admin/dropout-risk' => ['admin.dropout-risk', 'reports.stats.admin'],
             'reconciliation/post-promotion' => ['reconciliation.post-promotion', 'reports.stats.admin'],
             'periodic' => ['periodic', 'reports.stats.periodic'],
         ] as $path => [$code, $permission]) {

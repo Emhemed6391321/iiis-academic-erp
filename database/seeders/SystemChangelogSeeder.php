@@ -1445,6 +1445,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-16 12:00:00',
             ],
+            [
+                'version' => '2.37.0',
+                'title' => 'كشف الطلبة المعرضين للتسرب',
+                'description' => 'تقرير جديد يعرض لكل فرع الطلبة الذين يُخشى انقطاعهم، ودرجة الخطر، والسبب: الغياب اليومي بلا عذر، والغياب عن المقررات، والدرجات دون النصف، وإعادة السنة. ويذكر عدد الطلبة الذين لا بيانات عنهم.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['reports'],
+                'tags' => ['التقارير', 'التسرب'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-17 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

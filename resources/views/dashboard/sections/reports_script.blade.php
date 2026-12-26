@@ -5,7 +5,7 @@
     var GROUPS = [
         { title: 'نسب النجاح', codes: ['comparison.branches', 'comparison.years', 'comparison.subjects', 'gender', 'subjects', 'grade-bands'] },
         { title: 'كشوف النتائج', codes: ['lists.general-result', 'lists.branch-marks'] },
-        { title: 'قوائم الطلبة', codes: ['lists.passed', 'lists.failed', 'top-students', 'lists.failed-subjects', 'admin.struggling', 'lists.exhausted-years', 'lists.suspended', 'lists.exceptional-year'] },
+        { title: 'قوائم الطلبة', codes: ['lists.passed', 'lists.failed', 'top-students', 'lists.failed-subjects', 'admin.struggling', 'admin.dropout-risk', 'lists.exhausted-years', 'lists.suspended', 'lists.exceptional-year'] },
         { title: 'متابعة الرصد', codes: ['admin.completion', 'admin.zeros', 'admin.outliers', 'admin.absence'] },
         { title: 'الأعداد والمطابقة', codes: ['admin.student-counts', 'reconciliation.post-promotion', 'periodic'] }
     ];
@@ -23,6 +23,7 @@
         'top-students': 'أوائل كل مرحلة في الفرع من ناجحي الدور الأول',
         'lists.failed-subjects': 'المقررات التي رسب فيها كل طالب',
         'admin.struggling': 'الطلبة الراسبون في مقررين فأكثر في الدور',
+        'admin.dropout-risk': 'من يُخشى انقطاعه بسبب الغياب أو ضعف الدرجات أو الإعادة، مع السبب',
         'lists.exhausted-years': 'من بلغ حد سنوات الرسوب المتتالية في قواعد العام',
         'lists.suspended': 'الموقوف قيدهم في العام، مع سبب آخر إيقاف',
         'lists.exceptional-year': 'المقيدون بسنة استثنائية، مع رقم القرار',
@@ -57,6 +58,7 @@ window.reportsScreen = function (boot) {
         'admin.outliers': ['year', 'branch', 'level', 'round', 'subject'],
         'admin.student-counts': ['year', 'branch', 'level', 'type'],
         'admin.struggling': ['year', 'branch', 'level', 'round', 'type'],
+        'admin.dropout-risk': ['year', 'branch', 'level', 'type'],
         'reconciliation.post-promotion': ['year', 'branch'],
         'periodic': ['year', 'branch']
     };
@@ -65,7 +67,7 @@ window.reportsScreen = function (boot) {
         'gender': 'gender', 'subjects': 'subjects', 'lists.passed': 'lists/passed', 'lists.failed': 'lists/failed', 'lists.general-result': 'lists/general-result', 'lists.branch-marks': 'lists/branch-marks', 'lists.suspended': 'lists/suspended', 'lists.exceptional-year': 'lists/exceptional-year', 'lists.failed-subjects': 'lists/failed-subjects', 'lists.exhausted-years': 'lists/exhausted-years',
         'grade-bands': 'grade-bands', 'top-students': 'top-students', 'admin.absence': 'admin/absence', 'admin.zeros': 'admin/zeros',
         'admin.completion': 'admin/completion', 'admin.outliers': 'admin/outliers', 'admin.student-counts': 'admin/student-counts',
-        'admin.struggling': 'admin/struggling', 'reconciliation.post-promotion': 'reconciliation/post-promotion', 'periodic': 'periodic'
+        'admin.struggling': 'admin/struggling', 'admin.dropout-risk': 'admin/dropout-risk', 'reconciliation.post-promotion': 'reconciliation/post-promotion', 'periodic': 'periodic'
     };
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
 

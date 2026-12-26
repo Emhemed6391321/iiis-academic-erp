@@ -18,7 +18,7 @@ class SectionScopeReportsTest extends ReportsTestCase
 
     private const FOREIGN = ['مروان', 'هدى', 'سالم', 'رامي'];
 
-    private const NAMED = ['lists.passed', 'lists.failed', 'lists.general-result', 'lists.branch-marks', 'top-students', 'admin.zeros', 'admin.outliers', 'admin.struggling', 'admin.absence'];
+    private const NAMED = ['lists.passed', 'lists.failed', 'lists.general-result', 'lists.branch-marks', 'top-students', 'admin.zeros', 'admin.outliers', 'admin.struggling', 'admin.absence', 'admin.dropout-risk'];
 
     private Department $secA;
 
