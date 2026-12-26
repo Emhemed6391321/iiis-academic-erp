@@ -238,6 +238,8 @@ class AcademicSystemSeeder extends Seeder
         (require database_path('migrations/2027_04_10_000002_add_textbook_store_permissions_and_signatories.php'))->up();
         // Feature 013: the 2 videos.* permissions and their default grants (idempotent).
         (require database_path('migrations/2027_04_11_000002_add_video_portal_permissions.php'))->up();
+        // 2.36.0: the 3 digital_books.* permissions and their default grants (idempotent).
+        (require database_path('migrations/2027_04_16_000001_create_digital_books.php'))->up();
         // 2.35.1: branches.requests for the institutes, issuing and printing central documents for the exams office (idempotent).
         (require database_path('migrations/2027_04_14_000001_grant_branch_requests_and_central_documents.php'))->up();
 

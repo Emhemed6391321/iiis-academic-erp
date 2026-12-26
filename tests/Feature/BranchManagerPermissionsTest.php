@@ -30,6 +30,7 @@ class BranchManagerPermissionsTest extends TestCase
         'books.view', 'books.branch',
         // feature 013: every member of staff watches the videos
         'videos.view',
+        'digital_books.view',
         'students.view',
         'students.create',
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)

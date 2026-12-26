@@ -298,6 +298,22 @@
         </div>
         @endif
 
+        {{-- The digital books and approved notes; opens inside the dashboard frame. --}}
+        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('digital_books') && auth()->user()->hasPermission('digital_books.view|digital_books.manage|digital_books.approve'))
+        <div>
+            <a href="/digital-books" data-digital-books-nav
+               class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+               :class="[
+                   currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/digital-books') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                   sidebarCollapsed ? '!justify-center px-0' : ''
+               ]"
+               title="الكتب الرقمية">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" /></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">الكتب الرقمية</span>
+            </a>
+        </div>
+        @endif
+
         @php($acSidebarUser = auth()->user())
         @if($acSidebarUser && \App\Support\Modules\TestGate::allows() && $acSidebarUser->hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view'))
         <div data-ac-sidebar-group="academic-structure-rules" x-show="hasPermission('academic_years.manage|periods.manage|catalog.manage|rules.view|rules.edit|rules.publish|enrollments.view')">

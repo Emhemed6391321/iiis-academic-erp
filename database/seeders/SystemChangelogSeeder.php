@@ -1432,6 +1432,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-15 12:00:00',
             ],
+            [
+                'version' => '2.36.0',
+                'title' => 'الكتب الرقمية والمذكرات المعتمدة',
+                'description' => 'قسم جديد للكتب والمذكرات بصيغة PDF، مرتبة بالسنة والمقرر. يرفعها مكتب الدراسة والامتحانات أو قسم المناهج، ولا تظهر للموظفين إلا بعد اعتمادها، وأي تعديل يعيدها إلى انتظار الاعتماد. القسم مغلق حتى يفتحه المدير العام.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['digital_books'],
+                'tags' => ['الكتب الرقمية', 'المذكرات'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-16 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

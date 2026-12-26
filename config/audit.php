@@ -81,6 +81,10 @@ return [
     ],
 
     'events' => [
+        // digital books and approved notes
+        'DIGITAL_BOOK_SAVED',
+        'DIGITAL_BOOK_APPROVED',
+        'DIGITAL_BOOK_STOPPED',
         // feature 013 (video portal)
         'VIDEO_SAVED',
         'VIDEO_UPLOADED',
