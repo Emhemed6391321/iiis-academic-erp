@@ -31,6 +31,8 @@ class BranchManagerPermissionsTest extends TestCase
         // feature 013: every member of staff watches the videos
         'videos.view',
         'digital_books.view',
+        // contract item 4: the branch's own store; the central store is granted by the general manager
+        'warehouse.view', 'warehouse.branch',
         'students.view',
         'students.create',
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)

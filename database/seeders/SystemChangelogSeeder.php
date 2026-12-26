@@ -1471,6 +1471,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-18 12:00:00',
             ],
+            [
+                'version' => '2.39.0',
+                'title' => 'المخازن والجرد بالباركود',
+                'description' => 'قسم للأثاث والمستلزمات: قائمة أصناف لكل منها باركود يُطبع ملصقاً، وأذونات توريد وصرف وتحويل بين المخزن المركزي ومخازن الفروع مع تأكيد الاستلام، وجرد بقارئ الباركود أو كاميرا الهاتف يُظهر الفروق ويطلب سببها ويُطبع كشفه.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['warehouse', 'permissions'],
+                'tags' => ['المخازن', 'الجرد'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-19 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

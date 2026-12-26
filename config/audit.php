@@ -60,6 +60,7 @@ return [
         // feature 012 (textbook store)
         'BOOK_ISSUE_CANCELLED',
         'BOOK_HANDOUT_CANCELLED',
+        'WAREHOUSE_PERMIT_CANCELLED',
     ],
 
     // Events that must name the approving user.
@@ -90,6 +91,14 @@ return [
         'VIDEO_SAVED',
         'VIDEO_UPLOADED',
         'VIDEO_COMMENT_HIDDEN',
+        // contract item 4 (warehouses)
+        'WAREHOUSE_ITEM_SAVED',
+        'WAREHOUSE_PERMIT_RECORDED',
+        'WAREHOUSE_PERMIT_RECEIVED',
+        'WAREHOUSE_PERMIT_CANCELLED',
+        'WAREHOUSE_COUNT_STARTED',
+        'WAREHOUSE_COUNT_CLOSED',
+        'WAREHOUSE_COUNT_CANCELLED',
         // feature 012 (textbook store)
         'BOOK_SAVED',
         'BOOKS_SUPPLIED',

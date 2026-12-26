@@ -44,6 +44,7 @@ class OfficialDocumentSignatory extends Model
         'term_marks_sheet' => 'كشف درجات الفصل والفترات',
         'books_issue' => 'إذن صرف كتب مدرسية',
         'books_sheet' => 'كشوف مخزن الكتب المدرسية',
+        'warehouse_sheet' => 'أذونات المخازن وكشوف الجرد',
         'year_results_sheet' => 'الكشف النهائي للعام الدراسي (الدور الأول والثاني)',
     ];
 

@@ -197,6 +197,40 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         });
     });
 
+    // Contract item 4 (module warehouse, closed by default): stores, permits and stocktaking by barcode. There is no delete route.
+    Route::prefix('warehouse')->middleware('module.closed:warehouse')->name('warehouse.')->group(function () {
+        $warehouse = \App\Http\Controllers\Warehouse\WarehouseController::class;
+        $counts = \App\Http\Controllers\Warehouse\CountController::class;
+
+        Route::middleware('permission:warehouse.view|warehouse.central|warehouse.branch')->group(function () use ($warehouse, $counts) {
+            Route::get('/', [$warehouse, 'index'])->name('home');
+            Route::get('/items/{id}', [$warehouse, 'card'])->whereNumber('id')->name('card');
+            Route::get('/labels', [$warehouse, 'labels'])->name('labels');
+            Route::get('/permits', [$warehouse, 'permits'])->name('permits');
+            Route::get('/permits/{id}', [$warehouse, 'permit'])->whereNumber('id')->name('permits.show');
+            Route::get('/permits/{id}/print', [$warehouse, 'printPermit'])->whereNumber('id')->name('permits.print');
+            Route::get('/counts', [$counts, 'index'])->name('counts');
+            Route::get('/counts/{id}', [$counts, 'show'])->whereNumber('id')->name('counts.show');
+            Route::get('/counts/{id}/print', [$counts, 'print'])->whereNumber('id')->name('counts.print');
+        });
+        Route::middleware('permission:warehouse.central')->group(function () use ($warehouse) {
+            Route::get('/items', [$warehouse, 'items'])->name('items');
+            Route::post('/items', [$warehouse, 'saveItem'])->name('items.add');
+            Route::post('/items/{id}', [$warehouse, 'saveItem'])->whereNumber('id')->name('items.update');
+        });
+        // which store: WarehouseController::keeps()
+        Route::middleware('permission:warehouse.central|warehouse.branch')->group(function () use ($warehouse, $counts) {
+            Route::get('/permits/new', [$warehouse, 'create'])->name('permits.new');
+            Route::post('/permits', [$warehouse, 'store'])->name('permits.save');
+            Route::post('/permits/{id}/receive', [$warehouse, 'receive'])->whereNumber('id')->name('permits.receive');
+            Route::post('/permits/{id}/cancel', [$warehouse, 'cancel'])->whereNumber('id')->name('permits.cancel');
+            Route::post('/counts', [$counts, 'start'])->name('counts.start');
+            Route::post('/counts/{id}/items', [$counts, 'item'])->whereNumber('id')->name('counts.item');
+            Route::post('/counts/{id}/close', [$counts, 'close'])->whereNumber('id')->name('counts.close');
+            Route::post('/counts/{id}/cancel', [$counts, 'cancel'])->whereNumber('id')->name('counts.cancel');
+        });
+    });
+
     // Feature 013 (module video_portal, closed by default): the videos of the staff. There is no delete route and no address of a whole file.
     Route::prefix('videos')->middleware('module.closed:video_portal')->name('videos.')->group(function () {
         $videos = \App\Http\Controllers\Videos\VideoController::class;

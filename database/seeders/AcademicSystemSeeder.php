@@ -245,6 +245,9 @@ class AcademicSystemSeeder extends Seeder
         // 2.35.1: branches.requests for the institutes, issuing and printing central documents for the exams office (idempotent).
         (require database_path('migrations/2027_04_14_000001_grant_branch_requests_and_central_documents.php'))->up();
 
+        // Contract item 4: the 3 warehouse.* permissions and their default grants (idempotent).
+        (require database_path('migrations/2027_04_19_000001_create_warehouse_permits_and_counts.php'))->up();
+
         // 3. Branches
         $branchesData = [
             ['code' => '01', 'name' => 'فرع طرابلس المركزي', 'city' => 'طرابلس', 'address' => 'طريق الشط', 'phone' => '021-3344551', 'email' => 'tripoli@iiis.sch.ly'],
