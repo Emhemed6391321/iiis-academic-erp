@@ -298,6 +298,23 @@
         </div>
         @endif
 
+        {{-- The task boards of the staff; opens inside the dashboard frame. The number is the account's own open tasks. --}}
+        @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('task_boards') && auth()->user()->hasPermission('tasks.view|tasks.manage'))
+        <div>
+            <a href="/tasks" data-tasks-nav
+               class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all"
+               :class="[
+                   currentSection === 'service_frame' && $store.frame && $store.frame.url.startsWith('/tasks') ? 'bg-primary-dark text-white' : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),
+                   sidebarCollapsed ? '!justify-center px-0' : ''
+               ]"
+               title="لوحة المهام">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" /></svg>
+                <span x-show="!sidebarCollapsed" class="truncate">لوحة المهام</span>
+                @if($myOpenTasks = \App\Models\StaffTask::openFor(auth()->user()))<span x-show="!sidebarCollapsed" class="mr-auto" aria-label="مهام مفتوحة مسندة إليك">{{ $myOpenTasks }}</span>@endif
+            </a>
+        </div>
+        @endif
+
         {{-- 013: the videos of the staff; opens inside the dashboard frame. --}}
         @if(auth()->user() && \App\Support\Modules\FeatureSwitch::isOpen('video_portal') && auth()->user()->hasPermission('videos.view|videos.manage'))
         <div>

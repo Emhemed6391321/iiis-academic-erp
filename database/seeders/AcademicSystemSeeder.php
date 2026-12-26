@@ -248,6 +248,9 @@ class AcademicSystemSeeder extends Seeder
         // Contract item 4: the 3 warehouse.* permissions and their default grants (idempotent).
         (require database_path('migrations/2027_04_19_000001_create_warehouse_permits_and_counts.php'))->up();
 
+        // Contract item 4: the 2 tasks.* permissions and their default grants (idempotent).
+        (require database_path('migrations/2027_04_20_000001_create_staff_tasks.php'))->up();
+
         // 3. Branches
         $branchesData = [
             ['code' => '01', 'name' => 'فرع طرابلس المركزي', 'city' => 'طرابلس', 'address' => 'طريق الشط', 'phone' => '021-3344551', 'email' => 'tripoli@iiis.sch.ly'],

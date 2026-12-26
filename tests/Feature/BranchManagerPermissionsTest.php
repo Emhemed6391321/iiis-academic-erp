@@ -33,6 +33,8 @@ class BranchManagerPermissionsTest extends TestCase
         'digital_books.view',
         // contract item 4: the branch's own store; the central store is granted by the general manager
         'warehouse.view', 'warehouse.branch',
+        // contract item 4: the branch's own task board
+        'tasks.view', 'tasks.manage',
         'students.view',
         'students.create',
         'students.approve_branch', // feature 002: branch finalises its own registrations (granted to every role holding students.create)

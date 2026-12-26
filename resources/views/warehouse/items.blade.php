@@ -5,7 +5,7 @@
 @endsection
 
 @section('content')
-<div x-data="{ item: {}, edit(i) { this.item = i; this.$refs.form.showModal(); } }">
+<div x-data="{ item: { is_active: true }, edit(i) { this.item = i; this.$refs.form.showModal(); } }">
     @include('books._messages')
     <div class="bar">
         <p class="small">إن كان على العبوة باركود من المصنع فاستعمله، وإلا اترك الخانة فارغة ليعطي النظام رقماً يُطبع ملصقاً.</p>

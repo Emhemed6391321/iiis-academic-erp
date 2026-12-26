@@ -61,6 +61,7 @@ return [
         'BOOK_ISSUE_CANCELLED',
         'BOOK_HANDOUT_CANCELLED',
         'WAREHOUSE_PERMIT_CANCELLED',
+        'TASK_CANCELLED',
     ],
 
     // Events that must name the approving user.
@@ -91,6 +92,11 @@ return [
         'VIDEO_SAVED',
         'VIDEO_UPLOADED',
         'VIDEO_COMMENT_HIDDEN',
+        // contract item 4 (task boards)
+        'TASK_CREATED',
+        'TASK_UPDATED',
+        'TASK_MOVED',
+        'TASK_CANCELLED',
         // contract item 4 (warehouses)
         'WAREHOUSE_ITEM_SAVED',
         'WAREHOUSE_PERMIT_RECORDED',

@@ -231,6 +231,21 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         });
     });
 
+    // Contract item 4 (module task_boards, closed by default): the task boards of the staff. There is no delete route.
+    Route::prefix('tasks')->middleware('module.closed:task_boards')->name('tasks.')->group(function () {
+        $tasks = \App\Http\Controllers\Tasks\TaskController::class;
+
+        Route::middleware('permission:tasks.view|tasks.manage')->group(function () use ($tasks) {
+            Route::get('/', [$tasks, 'index'])->name('home');
+            Route::post('/{id}/move', [$tasks, 'move'])->whereNumber('id')->name('move'); // who may move it where: StaffTask::targetsFor()
+        });
+        Route::middleware('permission:tasks.manage')->group(function () use ($tasks) {
+            Route::post('/', [$tasks, 'store'])->name('save');
+            Route::post('/{id}', [$tasks, 'update'])->whereNumber('id')->name('update');
+            Route::post('/{id}/cancel', [$tasks, 'cancel'])->whereNumber('id')->name('cancel');
+        });
+    });
+
     // Feature 013 (module video_portal, closed by default): the videos of the staff. There is no delete route and no address of a whole file.
     Route::prefix('videos')->middleware('module.closed:video_portal')->name('videos.')->group(function () {
         $videos = \App\Http\Controllers\Videos\VideoController::class;

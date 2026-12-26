@@ -1484,6 +1484,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-19 12:00:00',
             ],
+            [
+                'version' => '2.40.0',
+                'title' => 'لوحة المهام',
+                'description' => 'لوحة مهام (كانبان) للإدارة العامة ولوحة لكل فرع بأربعة أعمدة: مطلوبة، وقيد التنفيذ، وللمراجعة، ومنجزة. لكل مهمة مكلف وموعد، وتُنقل بالسحب أو من القائمة. ترسل الإدارة المهمة إلى لوحة الفرع فيصله إشعار. وأُصلح تعديل الصنف في «المخازن والجرد»، فقد كان يوقفه دون قصد.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['tasks', 'permissions'],
+                'tags' => ['المهام'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-20 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

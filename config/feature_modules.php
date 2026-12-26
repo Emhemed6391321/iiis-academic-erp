@@ -21,6 +21,7 @@ return [
         'video_portal' => ['label' => 'الفيديوهات', 'owner' => '013'],
         'digital_books' => ['label' => 'الكتب الرقمية', 'owner' => '018'],
         'warehouse' => ['label' => 'المخازن والجرد', 'owner' => '021'],
+        'task_boards' => ['label' => 'لوحة المهام', 'owner' => '022'],
     ],
 
     // While a module is closed, its code is asked of the general manager too (App\Support\Modules\ModuleCode). Empty: no code.
