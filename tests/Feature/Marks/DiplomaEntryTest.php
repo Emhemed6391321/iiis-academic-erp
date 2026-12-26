@@ -73,7 +73,19 @@ class DiplomaEntryTest extends MarksTestCase
         $this->assertContains($sheet->id, $queued);
         $this->actingAs($this->branchUser('branch_manager'))->getJson('/api/v1/marks/central/queue')->assertStatus(403);
 
-        $this->actingAs($hq)->postJson("/api/v1/marks/central/sheets/{$sheet->id}/approve", ['version' => $this->sheetNow($sheet)->version])->assertOk();
+        $version = $this->sheetNow($sheet)->version;
+        $this->actingAs($hq)->postJson("/api/v1/marks/central/sheets/{$sheet->id}/approve", ['version' => $version])->assertStatus(422)->assertJsonPath('code', 'illegal_transition');
+        $this->actingAs($hq)->postJson('/api/v1/marks/central/sheets/approve-bulk', ['sheets' => [['id' => $sheet->id, 'version' => $version]]])
+            ->assertOk()->assertJsonPath('data.approved', [])->assertJsonPath('data.refused.0.id', $sheet->id);
+        $this->assertSame('branch_approved', $this->sheetNow($sheet)->status, 'who entered the marks does not approve them centrally');
+
+        // one corrected mark is enough, for the general manager too
+        $gm = $this->superAdmin();
+        $markId = $cells[0]['mark_id'];
+        DB::table('marks')->where('id', $markId)->update(['updated_by' => $gm->id]);
+        $this->actingAs($gm)->postJson("/api/v1/marks/central/sheets/{$sheet->id}/approve", ['version' => $version])->assertStatus(422);
+
+        $this->actingAs($this->hqDirector())->postJson("/api/v1/marks/central/sheets/{$sheet->id}/approve", ['version' => $version])->assertOk();
         $this->assertSame('central_approved', $this->sheetNow($sheet)->status);
     }
 

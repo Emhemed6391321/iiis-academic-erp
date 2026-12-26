@@ -135,6 +135,9 @@ class SheetStateMachine
                 || ($needsCentral && ! $current->requires_central && ! ($action === 'RETURN' && $this->hasLateStudents($current)))) {
                 throw new IllegalSheetTransition;
             }
+            if ($action === 'CENTRAL_APPROVE' && $current->component === MarkSheet::COMPONENT_DIPLOMA_EXAM && $this->hasMarksOf($current, $actor)) {
+                throw new IllegalSheetTransition('أدخلتَ درجات في هذا الكشف، فيعتمده مركزياً شخص آخر.');
+            }
             if ($requireUnlocked && ! Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id')->exists()) {
                 throw new IllegalSheetTransition('لا توجد خانة مفتوحة بطلب فك اعتماد في هذا الكشف.');
             }
@@ -217,6 +220,13 @@ class SheetStateMachine
     {
         return $sheet->source === MarkSheet::SOURCE_ENTRY && $sheet->status === MarkSheet::STATUS_BRANCH_APPROVED
             && app(SheetFactory::class)->rosterDrift($sheet)['added'] !== [];
+    }
+
+    /** Owner decision 2026-12-26: whoever entered or corrected a mark of a diploma sheet does not approve it centrally, the general manager included. */
+    private function hasMarksOf(MarkSheet $sheet, User $actor): bool
+    {
+        return Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('roster_state', Mark::ROSTER_ACTIVE)->where('entry_status', '!=', Mark::EMPTY)
+            ->where(fn ($q) => $q->where('entered_by', $actor->id)->orWhere('updated_by', $actor->id))->exists();
     }
 
     /** @return array<int, array{enrollment_id: int, name: ?string}> active required cells that are still empty */

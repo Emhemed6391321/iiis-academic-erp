@@ -1419,6 +1419,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-14 12:00:00',
             ],
+            [
+                'version' => '2.35.2',
+                'title' => 'فصل رصد الدبلوم عن اعتماده',
+                'description' => 'من أدخل درجة في كشف الدبلوم أو عدّلها لا يستطيع اعتماد الكشف مركزياً، ويعتمده شخص آخر يملك الصلاحية. يسري ذلك على الاعتماد المفرد والجماعي وعلى جميع الحسابات.',
+                'type' => 'security',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks'],
+                'tags' => ['الدبلوم', 'الاعتماد المركزي'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-15 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
