@@ -217,6 +217,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::post('/branches/{id}/classes', [BranchOperationsController::class, 'storeBranchClass'])->middleware('permission:branches.manage');
     Route::put('/branches/{id}/classes/{classId}', [BranchOperationsController::class, 'updateBranchClass'])->middleware('permission:branches.manage');
     Route::delete('/branches/{id}/classes/{classId}', [BranchOperationsController::class, 'deleteBranchClass'])->middleware('permission:branches.manage');
+    Route::put('/branches/{id}/facilities', [BranchOperationsController::class, 'saveFacilities'])->whereNumber('id')->middleware('permission:branches.manage');
     Route::post('/branches/{id}/suspend', [BranchOperationsController::class, 'suspendBranch'])->middleware('permission:branches.manage');
     Route::post('/branches/{id}/activate', [BranchOperationsController::class, 'activateBranch'])->middleware('permission:branches.manage');
     Route::delete('/branches/{id}', [BranchOperationsController::class, 'safeDeleteBranch'])->middleware('permission:branches.manage');

@@ -439,7 +439,7 @@ class CourseController extends Controller
         $author = $request->input('book_author') ?: 'لجنة المناهج بالمعهد التخصصي';
         $edition = $request->input('book_edition') ?: 'طبعة معتمدة 2026';
         $isbn = $request->input('book_isbn') ?: '';
-        $pages = (int) ($request->input('book_pages') ?: 120);
+        $pages = (int) $request->input('book_pages');
 
         $existingBook = DB::table('course_books')->where('course_id', $id)->first();
         $pdfPath = $existingBook ? $existingBook->file_path : null;

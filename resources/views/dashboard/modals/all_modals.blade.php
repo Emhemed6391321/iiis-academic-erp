@@ -579,7 +579,7 @@
                                 </span>
                             </div>
                             <p class="text-xs text-slate-400 mt-0.5"
-                                x-text="branchDetailsData.branch.city + ' • ' + (branchDetailsData.branch.region || 'المنطقة الغربية') + ' • ' + (branchDetailsData.branch.address || 'المقر الرئيسي')">
+                                x-text="[branchDetailsData.branch.city, branchDetailsData.branch.region, branchDetailsData.branch.address].filter(Boolean).join(' • ')">
                             </p>
                         </div>
                     </div>
@@ -595,7 +595,7 @@
                         </button>
                         <span class="px-3 py-1.5 rounded-[10px] text-xs font-black font-mono"
                             :class="branchDetailsData.branch.latest_score >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-blue-500/20 text-blue-600 dark:text-blue-400'"
-                            x-text="'تقييم المقر: ' + (branchDetailsData.branch.latest_score || 88) + '% (' + (branchDetailsData.branch.latest_rating || 'A') + ')'">
+                            x-text="branchDetailsData.branch.latest_score ? 'تقييم المقر: ' + branchDetailsData.branch.latest_score + '% (' + branchDetailsData.branch.latest_rating + ')' : 'لم يُقيَّم'">
                         </span>
                         <button @click="showBranchDetailsModal = false"
                             class="w-8 h-8 rounded-[10px] flex items-center justify-center text-slate-400 hover:bg-slate-800 transition-colors">✕</button>
@@ -645,7 +645,7 @@
                         <div>
                             <span class="text-slate-400 block text-[0.625rem]">المدير المسؤول</span>
                             <span class="font-bold text-xs"
-                                x-text="branchDetailsData.branch.manager_name || 'معين'"></span>
+                                x-text="branchDetailsData.branch.manager_name || 'غير مسجل'"></span>
                             <span class="text-[0.625rem] text-slate-500 block font-mono"
                                 x-text="branchDetailsData.branch.manager_phone || ''"></span>
                         </div>
@@ -654,7 +654,7 @@
                             <span class="font-bold text-xs"
                                 x-text="branchDetailsData.branch.building_type === 'owned' ? 'مبنى حكومي مملوك للمعهد' : (branchDetailsData.branch.building_type === 'state' ? 'مبنى حكومي' : 'مقر مستأجر بعقد')"></span>
                             <span class="text-[0.625rem] text-slate-500 block"
-                                x-text="'حالة المبنى: ' + (branchDetailsData.branch.building_condition === 'excellent' ? 'ممتاز' : 'جيد')"></span>
+                                x-text="'حالة المبنى: ' + ({ excellent: 'ممتاز', good: 'جيد', needs_maintenance: 'يحتاج إلى صيانة' }[branchDetailsData.branch.building_condition] || 'غير مسجل')"></span>
                         </div>
                         <div>
                             <span class="text-slate-400 block text-[0.625rem]">الكادر التعليمي والإداري</span>
@@ -666,9 +666,9 @@
                         <div>
                             <span class="text-slate-400 block text-[0.625rem]">هاتف وبريد المقر</span>
                             <span class="font-mono text-xs block"
-                                x-text="branchDetailsData.branch.phone || '021-1234567'"></span>
+                                x-text="branchDetailsData.branch.phone || 'غير مسجل'"></span>
                             <span class="font-mono text-[0.625rem] text-slate-500 block truncate"
-                                x-text="branchDetailsData.branch.email || 'branch@iiis.edu.ly'"></span>
+                                x-text="branchDetailsData.branch.email || 'غير مسجل'"></span>
                         </div>
                     </div>
 
@@ -681,9 +681,9 @@
                             <div class="flex items-center gap-2">
                                 <span
                                     class="font-mono text-xs bg-slate-200 dark:bg-slate-700 px-3 py-1.5 rounded-[8px] text-slate-700 dark:text-slate-200"
-                                    x-text="(branchDetailsData.branch.latitude || '32.8872') + ', ' + (branchDetailsData.branch.longitude || '13.1913')"></span>
+                                    x-text="branchDetailsData.branch.latitude && branchDetailsData.branch.longitude ? branchDetailsData.branch.latitude + ', ' + branchDetailsData.branch.longitude : 'الموقع غير محدد'"></span>
                                 <span class="text-xs text-slate-400"
-                                    x-text="branchDetailsData.branch.address || 'وسط المدينة'"></span>
+                                    x-text="branchDetailsData.branch.address || ''"></span>
                             </div>
                             <button
                                 @click="showBranchDetailsModal = false; branchViewMode = 'map'; $nextTick(() => { initBranchesMap(); panToBranch(branchDetailsData.branch); })"
@@ -814,7 +814,7 @@
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <span class="text-slate-400 text-[0.625rem]">الطاقة الاستيعابية</span>
                                 <div class="font-mono font-black text-sm text-primary"
-                                    x-text="branchDetailsData.stats.total_capacity || 120">120</div>
+                                    x-text="branchDetailsData.stats.total_capacity || 'غير مسجلة'"></div>
                             </div>
                             <div class="p-3 rounded-[12px] border"
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
@@ -826,7 +826,7 @@
                                 :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
                                 <span class="text-slate-400 text-[0.625rem]">المقاعد الشاغرة</span>
                                 <div class="font-mono font-black text-sm text-amber-600"
-                                    x-text="branchDetailsData.stats.available_seats || 120">120</div>
+                                    x-text="branchDetailsData.stats.total_capacity ? branchDetailsData.stats.available_seats : '-'"></div>
                             </div>
                         </div>
 
@@ -1020,23 +1020,52 @@
 
                 <!-- 5. المرافق والمباني -->
                 <div x-show="activeBranchDetailsTab === 'facilities'" class="space-y-3">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <template
-                            x-for="f in (branchDetailsData.branch.facilities && branchDetailsData.branch.facilities.length ? branchDetailsData.branch.facilities : [{facility_type: 'قاعات دراسية', count: 6, condition_status: 'ممتاز'}, {facility_type: 'مكاتب إدارية', count: 3, condition_status: 'جيد'}, {facility_type: 'مصلى المعهد', count: 1, condition_status: 'ممتاز'}, {facility_type: 'مكتبة المعهد', count: 1, condition_status: 'جيد'}, {facility_type: 'دورات مياه', count: 4, condition_status: 'جيد'}])">
-                            <div class="p-3.5 rounded-[14px] border space-y-1.5"
-                                :class="darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-[#e8ebf2]'">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-xs text-slate-800 dark:text-slate-200"
-                                        x-text="f.facility_type"></span>
-                                    <span
-                                        class="font-mono text-xs font-black bg-primary/15 text-primary dark:text-sky-400 px-2 py-0.5 rounded-[6px]"
-                                        x-text="'العدد: ' + f.count"></span>
-                                </div>
-                                <div class="text-[0.6875rem] text-slate-400"
-                                    x-text="'الحالة الفنية: ' + (f.condition_status || 'جيد')"></div>
-                            </div>
-                        </template>
+                    @php($managesFacilities = auth()->user()?->hasPermission('branches.manage'))
+                    @if ($managesFacilities)
+                    <div class="flex items-center justify-end gap-2" x-show="!branchFacilities.editing">
+                        <button type="button" @click="editBranchFacilities(@js(\App\Models\BranchFacility::KINDS))" class="px-3 py-1.5 rounded-[8px] bg-primary text-white font-bold text-xs hover:bg-primary-dark">تعديل المرافق</button>
                     </div>
+                    @endif
+                    <div class="overflow-x-auto rounded-[10px] border" x-show="!branchFacilities.editing" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                        <table class="w-full text-right text-xs" data-branch-facilities>
+                            <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-[#f6f7fb] text-slate-700'"><tr><th class="p-3">المرفق</th><th class="p-3">العدد</th><th class="p-3">الحالة</th><th class="p-3">ملاحظات</th></tr></thead>
+                            <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-[#e8ebf2]'">
+                                <template x-for="f in (branchDetailsData.branch.facilities || [])" :key="f.id">
+                                    <tr><td class="p-3 font-bold" x-text="f.facility_type"></td><td class="p-3" x-text="f.count"></td><td class="p-3" x-text="f.condition_status"></td><td class="p-3" x-text="f.notes || ''"></td></tr>
+                                </template>
+                                <tr x-show="!(branchDetailsData.branch.facilities || []).length"><td colspan="4" class="p-6 text-center text-slate-500">لم تُسجَّل مرافق هذا الفرع بعد.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    @if ($managesFacilities)
+                    <form x-show="branchFacilities.editing" @submit.prevent="saveBranchFacilities()" class="space-y-3" data-facilities-form>
+                        <p class="text-xs text-slate-500">اترك العدد فارغاً لما لا يوجد في الفرع.</p>
+                        <div class="overflow-x-auto rounded-[10px] border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
+                            <table class="w-full text-right text-xs">
+                                <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-[#f6f7fb] text-slate-700'"><tr><th class="p-2">المرفق</th><th class="p-2 w-24">العدد</th><th class="p-2 w-40">الحالة</th><th class="p-2">ملاحظات</th></tr></thead>
+                                <tbody>
+                                    <template x-for="(f, i) in branchFacilities.rows" :key="i">
+                                        <tr>
+                                            <td class="p-2"><input type="text" x-model="f.facility_type" :readonly="f.fixed" maxlength="100" aria-label="المرفق" class="w-full p-2 rounded-[8px] border bg-transparent"></td>
+                                            <td class="p-2"><input type="number" x-model="f.count" min="1" max="1000" :aria-label="'عدد ' + f.facility_type" class="w-full p-2 rounded-[8px] border bg-transparent"></td>
+                                            <td class="p-2"><select x-model="f.condition_status" :required="!!f.count" :aria-label="'حالة ' + f.facility_type" class="w-full p-2 rounded-[8px] border" :class="darkMode ? 'bg-slate-900' : 'bg-white'">
+                                                <option value="">اختر</option>
+                                                @foreach (\App\Models\BranchFacility::CONDITIONS as $condition)<option value="{{ $condition }}">{{ $condition }}</option>@endforeach
+                                            </select></td>
+                                            <td class="p-2"><input type="text" x-model="f.notes" maxlength="500" :aria-label="'ملاحظات ' + f.facility_type" class="w-full p-2 rounded-[8px] border bg-transparent"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p x-show="branchFacilities.error" x-text="branchFacilities.error" role="alert" class="text-xs font-bold text-rose-600"></p>
+                        <div class="flex items-center gap-2">
+                            <button type="submit" :disabled="branchFacilities.saving" class="px-4 py-2 rounded-[8px] bg-primary text-white font-bold text-xs disabled:opacity-50">حفظ</button>
+                            <button type="button" @click="branchFacilities.rows.push({ facility_type: '', count: '', condition_status: '', notes: '', fixed: false })" class="px-4 py-2 rounded-[8px] border font-bold text-xs">إضافة مرفق آخر</button>
+                            <button type="button" @click="branchFacilities.editing = false" class="px-4 py-2 rounded-[8px] border font-bold text-xs">إلغاء</button>
+                        </div>
+                    </form>
+                    @endif
                 </div>
 
                 <!-- 6. سجل التقييمات الميدانية -->

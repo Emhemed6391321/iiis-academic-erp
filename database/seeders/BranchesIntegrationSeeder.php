@@ -78,32 +78,6 @@ class BranchesIntegrationSeeder extends Seeder
             );
         }
 
-        // 3. Import / Seed Branch Facilities
-        $facilityTypes = [
-            ['type' => 'قاعات دراسية ومدرجات', 'count' => 8, 'status' => 'ممتازة', 'notes' => 'مجهزة بشاشات عرض ومكيفات'],
-            ['type' => 'مكتبة إسلامية ومطالعة', 'count' => 1, 'status' => 'جيدة جداً', 'notes' => 'تحوي مراجع الفقه والأصول والحديث'],
-            ['type' => 'معمل حاسوب وتعليم إلكتروني', 'count' => 1, 'status' => 'جيدة', 'notes' => 'سعة 25 جهاز متصل بالشبكة الأكاديمية'],
-            ['type' => 'مكاتب شؤون الطلاب والامتحانات', 'count' => 3, 'status' => 'ممتازة', 'notes' => 'غرفة كنترول مؤمنة ضد الدخول'],
-            ['type' => 'مصلى المعهد والأنشطة', 'count' => 1, 'status' => 'ممتازة', 'notes' => 'سعة 120 مصلي']
-        ];
-        foreach ($branchMap as $bCode => $bId) {
-            foreach ($facilityTypes as $ft) {
-                DB::table('branch_facilities')->updateOrInsert(
-                    [
-                        'branch_id' => $bId,
-                        'facility_type' => $ft['type']
-                    ],
-                    [
-                        'count' => $ft['count'],
-                        'condition_status' => $ft['status'],
-                        'notes' => $ft['notes'],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
-                );
-            }
-        }
-
         // 4. Import Inventory Items
         $items = $sourceDb->query("SELECT * FROM inventory_items")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($items as $item) {

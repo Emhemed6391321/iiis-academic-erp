@@ -55,6 +55,9 @@ class Branch extends Model
         'social_links',
     ];
 
+    /** The columns default to 85 and «A»: a new branch starts unassessed. */
+    protected $attributes = ['latest_score' => 0, 'latest_rating' => ''];
+
     protected $casts = [
         'is_active' => 'boolean',
         'latitude' => 'float',

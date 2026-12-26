@@ -22,6 +22,7 @@ use App\Models\SystemAuditTrail;
 use App\Services\BranchStaffService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 
 class BranchOperationsController extends Controller
@@ -68,7 +69,7 @@ class BranchOperationsController extends Controller
             $activeBranches = Branch::where('is_active', true)->count();
             $ownedBranches = Branch::whereIn('building_type', ['owned', 'state'])->count();
             $rentedBranches = Branch::where('building_type', 'rented')->count();
-            $avgScore = round(Branch::avg('latest_score') ?? 0, 1);
+            $avgScore = round((float) Branch::where('latest_score', '>', 0)->avg('latest_score'), 1);
             $allCounts = BranchStaffService::countsByBranch();
             $totalStaff = array_sum(array_column($allCounts, 'total'));
             $academicStaff = array_sum(array_column($allCounts, 'academic'));
@@ -604,6 +605,37 @@ class BranchOperationsController extends Controller
                 ]
             ]
         ]);
+    }
+
+    /** The facilities of a branch, saved as one list: a kind left out is taken away. The audit entry keeps the list before and after. */
+    public function saveFacilities(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user->hasGlobalAccessScope() && (int) $user->branch_id !== $id) {
+            return response()->json(['status' => 'error', 'message' => 'غير مصرح: لا يمكنك تعديل بيانات فرع آخر.'], 403);
+        }
+        $branch = Branch::findOrFail($id);
+        $data = $request->validate([
+            'items' => ['present', 'array', 'max:50'],
+            'items.*.facility_type' => ['required', 'string', 'max:100', 'distinct'],
+            'items.*.count' => ['required', 'integer', 'between:1,1000'],
+            'items.*.condition_status' => ['required', Rule::in(BranchFacility::CONDITIONS)],
+            'items.*.notes' => ['nullable', 'string', 'max:500'],
+        ], ['items.*.facility_type.distinct' => 'المرفق مكرر في القائمة.'], [
+            'items.*.facility_type' => 'المرفق', 'items.*.count' => 'العدد', 'items.*.condition_status' => 'الحالة', 'items.*.notes' => 'الملاحظات',
+        ]);
+
+        $list = fn (): array => $branch->facilities()->orderBy('id')->get(['facility_type', 'count', 'condition_status', 'notes'])->toArray();
+        DB::transaction(function () use ($branch, $data, $list) {
+            $old = $list();
+            $branch->facilities()->whereNotIn('facility_type', array_column($data['items'], 'facility_type'))->delete();
+            foreach ($data['items'] as $item) {
+                $branch->facilities()->updateOrCreate(['facility_type' => $item['facility_type']], ['count' => $item['count'], 'condition_status' => $item['condition_status'], 'notes' => $item['notes'] ?? null]);
+            }
+            SystemAuditTrail::log('BRANCH_FACILITIES_SAVED', "حفظ مرافق فرع «{$branch->name}»", [], Auth::id(), $branch->id, Branch::class, $branch->id, ['items' => $old], ['items' => $list()]);
+        });
+
+        return response()->json(['status' => 'success', 'message' => 'حُفظت المرافق.', 'data' => $branch->facilities()->orderBy('id')->get()]);
     }
 
     /**

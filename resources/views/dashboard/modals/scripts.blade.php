@@ -614,7 +614,7 @@
                     author: '',
                     edition: '',
                     isbn: '',
-                    pages_count: 120
+                    pages_count: ''
                 },
 
                                 // ==========================================
@@ -626,7 +626,7 @@
                         total_students_audited: 0,
                         deficient_students_count: 0,
                         clean_students_count: 0,
-                        overall_completion_rate: 100,
+                        overall_completion_rate: null,
                         selected_fields_count: 35,
                     },
                     branchCards: [],
@@ -1335,6 +1335,7 @@
                 activeBranchDetailsTab: 'overview',
                 branchDetailsLoading: false,
                 branchDetailsData: null,
+                branchFacilities: { editing: false, saving: false, error: '', rows: [] },
                 selectedBranch: null,
                 leafletMap: null,
                 leafletMarkers: [],
@@ -2128,9 +2129,9 @@
                         full_name: st.full_name,
                         academic_number: st.academic_number || st.id,
                         national_id: st.national_id,
-                        branch_name: st.branch ? st.branch.name : (st.branch_name || 'الفرع الرئيسي'),
-                        stage_name: st.current_study_year ? st.current_study_year.name : (st.stage_name || 'السنة الأولى'),
-                        section_name: st.department ? st.department.name : (st.section_name || 'الشعبة العامة'),
+                        branch_name: st.branch ? st.branch.name : (st.branch_name || '—'),
+                        stage_name: st.current_study_year ? st.current_study_year.name : (st.stage_name || '—'),
+                        section_name: st.department ? st.department.name : (st.section_name || '—'),
                         study_type_label: st.study_type === 'INTISAB' ? 'انتساب' : 'نظامي',
                         blood_type: st.blood_type || '—',
                         profile_photo_url: st.profile_photo_url || (st.profile_photo_path ? ('/storage/' + st.profile_photo_path.replace(/^\/+/, '').replace(/^storage\//, '')) : null),
@@ -2637,7 +2638,7 @@
                 openIssueWarningModal(student) {
                     this.attendance.warningModal.student = student;
                     this.attendance.warningModal.level = student.suggested_level || 'FIRST_WARNING';
-                    this.attendance.warningModal.unexcused_days = student.unexcused_days || 3;
+                    this.attendance.warningModal.unexcused_days = student.unexcused_days || '';
                     this.attendance.warningModal.issuedNotice = null;
                     this.attendance.warningModal.open = true;
                 },
@@ -3669,6 +3670,7 @@ async initApp() {
 
                 get branchesAvgGrade() {
                     const s = this.branchesAvgScore;
+                    if (!s) return '';
                     if (s >= 95) return 'A+ ممتاز مرتفع';
                     if (s >= 85) return 'A ممتاز';
                     if (s >= 75) return 'B جيد جداً';
@@ -3970,13 +3972,14 @@ async initApp() {
                         const lng = parseFloat(b.longitude);
                         if (isNaN(lat) || isNaN(lng)) return;
 
-                        const score = b.latest_score || 85;
+                        const score = b.latest_score;
                         let pinColor = '#10b981';
-                        if (score < 75) pinColor = '#f59e0b';
+                        if (!score) pinColor = '#64748b';
+                        else if (score < 75) pinColor = '#f59e0b';
                         else if (score < 85) pinColor = '#3b82f6';
 
                         const iconHtml = `<div class="branch-pin" style="background:${pinColor}; width:32px; height:32px; font-size:10px; cursor:pointer;" title="${b.name}">
-                            <span>${score}%</span>
+                            <span>${score ? score + '%' : '-'}</span>
                         </div>`;
 
                         const customIcon = L.divIcon({
@@ -3992,14 +3995,14 @@ async initApp() {
                         const popupContent = `
                             <div style="font-family: var(--app-font-family); direction: rtl; min-width: 220px; padding: 4px;">
                                 <div style="font-weight: 800; font-size: 13px; color: #1e293b; margin-bottom: 2px;">${b.name}</div>
-                                <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">📍 ${b.city || 'ليبيا'} • كود: ${b.code || 'BR'}</div>
+                                <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">📍 ${b.city || ''} • كود: ${b.code || ''}</div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 6px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #e2e8f0;">
                                     <span style="font-size: 11px; color: #475569;">مؤشر التقييم:</span>
-                                    <strong style="font-size: 12px; color: ${pinColor}; font-variant-numeric: tabular-nums;">${score}% (${b.latest_rating || 'A'})</strong>
+                                    <strong style="font-size: 12px; color: ${pinColor}; font-variant-numeric: tabular-nums;">${score ? score + '% (' + b.latest_rating + ')' : 'لم يُقيَّم'}</strong>
                                 </div>
                                 <div style="font-size: 10px; color: #64748b; margin-bottom: 8px;">
-                                    👤 المدير: <strong>${b.manager_name || 'معين ومكلف'}</strong><br>
-                                    🏢 الحيازة: <strong>${b.building_type === 'owned' ? 'مبنى مملوك' : 'مبنى مستأجر'}</strong>
+                                    👤 المدير: <strong>${b.manager_name || 'غير مسجل'}</strong><br>
+                                    🏢 الحيازة: <strong>${({ owned: 'مبنى مملوك', state: 'مبنى حكومي', rented: 'مبنى مستأجر' })[b.building_type] || 'غير مسجل'}</strong>
                                 </div>
                                 <div style="display: flex; gap: 4px;">
                                     <button onclick="window._academicApp.openBranchDetailsById(${b.id})" style="flex:1; background: var(--primary); color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer;">عرض الملف</button>
@@ -4055,6 +4058,7 @@ async initApp() {
                     this.selectedBranch = b;
                     this.showBranchDetailsModal = true;
                     this.activeBranchDetailsTab = 'overview';
+                    this.branchFacilities.editing = false;
                     this.branchDetailsLoading = true;
                     try {
                         const res = await fetch('/api/v1/branches/' + b.id + '/details', { headers: { 'Accept': 'application/json' } });
@@ -4066,6 +4070,40 @@ async initApp() {
                         console.error('Error fetching branch details:', e);
                     } finally {
                         this.branchDetailsLoading = false;
+                    }
+                },
+
+                editBranchFacilities(kinds) {
+                    const saved = this.branchDetailsData.branch.facilities || [];
+                    const row = (type, f) => ({ facility_type: type, count: f ? f.count : '', condition_status: f ? f.condition_status : '', notes: (f && f.notes) || '', fixed: true });
+                    this.branchFacilities.rows = kinds.map(k => row(k, saved.find(f => f.facility_type === k)))
+                        .concat(saved.filter(f => !kinds.includes(f.facility_type)).map(f => row(f.facility_type, f)));
+                    this.branchFacilities.error = '';
+                    this.branchFacilities.editing = true;
+                },
+
+                async saveBranchFacilities() {
+                    const form = this.branchFacilities, branch = this.branchDetailsData.branch;
+                    form.saving = true;
+                    form.error = '';
+                    try {
+                        const res = await fetch('/api/v1/branches/' + branch.id + '/facilities', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                            body: JSON.stringify({ items: form.rows.filter(f => f.count !== '' && f.count !== null) })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            form.error = data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'تعذر حفظ المرافق.');
+                            return;
+                        }
+                        branch.facilities = data.data;
+                        form.editing = false;
+                        this.showToast(data.message);
+                    } catch (e) {
+                        form.error = 'تعذر الاتصال بالخادم. لم تُحفظ المرافق.';
+                    } finally {
+                        form.saving = false;
                     }
                 },
 
@@ -4175,8 +4213,8 @@ async initApp() {
                         id: branch.id,
                         name: branch.name || '',
                         code: branch.code || '',
-                        city: branch.city || 'طرابلس',
-                        region: branch.region || 'المنطقة الغربية',
+                        city: branch.city || '',
+                        region: branch.region || '',
                         branch_type: branch.branch_type || 'MAIN',
                         gender_type: branch.gender_type || 'COED',
                         branch_status: branch.branch_status || 'ACTIVE',
@@ -6228,7 +6266,7 @@ async loadBranchOperations() {
                         author: b ? (b.author || 'لجنة المناهج بالوزارة') : 'لجنة المناهج بالوزارة',
                         edition: b ? (b.edition || 'طبعة معتمدة 2026') : 'طبعة معتمدة 2026',
                         isbn: b ? (b.isbn || '') : '',
-                        pages_count: b ? (b.pages_count || 120) : 120
+                        pages_count: b ? (b.pages_count || '') : ''
                     };
                     this.showBookModal = true;
                 },
@@ -6317,7 +6355,7 @@ async loadBranchOperations() {
                         formData.append('book_author', this.bookUploadForm.author || '');
                         formData.append('book_edition', this.bookUploadForm.edition || '');
                         formData.append('book_isbn', this.bookUploadForm.isbn || '');
-                        formData.append('book_pages', this.bookUploadForm.pages_count || 120);
+                        formData.append('book_pages', this.bookUploadForm.pages_count || '');
 
                         const pdfInput = document.getElementById('standaloneBookPdfInput');
                         if (pdfInput && pdfInput.files[0]) {

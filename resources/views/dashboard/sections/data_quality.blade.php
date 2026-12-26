@@ -89,7 +89,7 @@
                 <div>
                     <p class="text-xs font-bold text-slate-500 dark:text-slate-400">نسبة اكتمال السجلات</p>
                     <div class="flex items-baseline space-x-1 space-x-reverse mt-1">
-                        <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400" x-text="(dataQuality.summary.overall_completion_rate || 100) + '%'">100%</h3>
+                        <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400" x-text="dataQuality.summary.overall_completion_rate === null ? '-' : dataQuality.summary.overall_completion_rate + '%'"></h3>
                     </div>
                     <p class="text-[0.6875rem] font-semibold text-slate-500 mt-1">
                         <span x-text="dataQuality.summary.clean_students_count || 0">0</span> طلاب ملفاتهم مكتملة

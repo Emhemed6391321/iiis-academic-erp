@@ -92,6 +92,7 @@ return [
         'VIDEO_SAVED',
         'VIDEO_UPLOADED',
         'VIDEO_COMMENT_HIDDEN',
+        'BRANCH_FACILITIES_SAVED',
         // contract item 5 (digital library)
         'LIBRARY_CATEGORY_SAVED',
         // contract item 4 (task boards)

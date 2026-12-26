@@ -100,7 +100,7 @@
                             <div>
                                 <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400">متوسط مؤشر التقييم الميداني</span>
                                 <div class="text-2xl font-black font-mono mt-1" :class="branchesAvgScore >= 85 ? 'text-emerald-600 dark:text-emerald-400' : (branchesAvgScore >= 75 ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400')">
-                                    <span x-text="branchesAvgScore + '%'">0%</span> 
+                                    <span x-text="branchesAvgScore ? branchesAvgScore + '%' : 'لا توجد تقييمات'"></span> 
                                     <span class="text-xs font-bold px-1.5 py-0.5 rounded" :class="branchesAvgScore >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-blue-500/20 text-blue-600 dark:text-blue-400'" x-text="branchesAvgGrade">A ممتاز</span>
                                 </div>
                                 <span class="text-[0.625rem] text-slate-500 dark:text-slate-400">مبني على تقارير التقييم الرقابية الميدانية</span>
@@ -231,7 +231,7 @@
                                             <div class="flex items-start justify-between gap-2">
                                                 <div>
                                                     <div class="font-extrabold text-xs text-slate-800 dark:text-slate-100 group-hover:text-primary transition-colors" x-text="b.name"></div>
-                                                    <div class="text-[0.625rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="b.city + ' • ' + (b.address || 'وسط المدينة')"></div>
+                                                    <div class="text-[0.625rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="[b.city, b.address].filter(Boolean).join(' • ')"></div>
                                                 </div>
                                                 <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-black font-mono"
                                                       :class="b.latest_score >= 85 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : (b.latest_score >= 75 ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400')"
@@ -240,7 +240,7 @@
                                             </div>
 
                                             <div class="flex items-center justify-between mt-2.5 pt-2 border-t text-[0.625rem] text-slate-400" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
-                                                <span x-text="'المدير: ' + (b.manager_name || 'معين')"></span>
+                                                <span x-text="'المدير: ' + (b.manager_name || 'غير مسجل')"></span>
                                                 <div class="flex items-center gap-1">
                                                     <button @click.stop="openBranchDetails(b)" class="px-2 py-0.5 rounded-[6px] bg-primary/15 text-primary dark:text-sky-400 hover:bg-primary/25 font-bold">الملف</button>
                                                     @if(auth()->user() && auth()->user()->hasGlobalAccessScope())
@@ -273,7 +273,7 @@
                                             <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100" x-text="b.name"></h4>
                                             <span x-show="!b.exam_center_code" x-cloak class="inline-block mt-0.5 px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">بلا رمز امتحاني</span>
                                             <span x-show="b.exam_center_code" x-cloak class="inline-block mt-0.5 px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold font-mono bg-sky-500/10 text-sky-600 dark:text-sky-400" x-text="'رمز الامتحان ' + b.exam_center_code"></span>
-                                            <span class="text-xs text-slate-500 dark:text-slate-400" x-text="b.city + ' — ' + (b.address || 'ليبيا')"></span>
+                                            <span class="text-xs text-slate-500 dark:text-slate-400" x-text="[b.city, b.address].filter(Boolean).join(' — ')"></span>
                                         </div>
                                     </div>
                                     <span class="px-2.5 py-1 rounded-[8px] text-[0.6875rem] font-black font-mono"
@@ -305,7 +305,7 @@
                                 <div class="text-xs space-y-1 text-slate-500 dark:text-slate-400 pt-1">
                                     <div class="flex items-center justify-between">
                                         <span>مدير الفرع:</span>
-                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="b.manager_name || 'معين ومكلف'"></span>
+                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="b.manager_name || 'غير مسجل'"></span>
                                     </div>
                                     <div class="flex items-center justify-between">
                                         <span>نوع الحيازة:</span>
@@ -364,7 +364,7 @@
                                             <span x-show="b.exam_center_code" x-cloak class="mr-2 px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold font-mono bg-sky-500/10 text-sky-600 dark:text-sky-400" x-text="b.exam_center_code"></span>
                                         </td>
                                         <td class="p-3.5 text-slate-600 dark:text-slate-300" x-text="b.city"></td>
-                                        <td class="p-3.5 text-slate-700 dark:text-slate-200" x-text="b.manager_name || 'معين'"></td>
+                                        <td class="p-3.5 text-slate-700 dark:text-slate-200" x-text="b.manager_name || 'غير مسجل'"></td>
                                         <td class="p-3.5">
                                             <span class="px-2 py-0.5 rounded-[6px] text-[0.625rem] font-bold"
                                                   :class="b.building_type === 'owned' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'"

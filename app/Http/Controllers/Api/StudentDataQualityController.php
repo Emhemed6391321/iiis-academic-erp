@@ -214,7 +214,7 @@ class StudentDataQualityController extends Controller
         // Overall completion rate
         $deficientCount = count($deficientStudents);
         $cleanCount = max(0, $totalStudents - $deficientCount);
-        $overallCompletionRate = $totalStudents > 0 ? round(($cleanCount / $totalStudents) * 100, 1) : 100.0;
+        $overallCompletionRate = $totalStudents > 0 ? round(($cleanCount / $totalStudents) * 100, 1) : null;
 
         return response()->json([
             'status' => 'success',

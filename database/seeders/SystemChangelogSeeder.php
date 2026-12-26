@@ -1510,6 +1510,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-21 12:00:00',
             ],
+            [
+                'version' => '2.42.0',
+                'title' => 'سجل مرافق الفروع',
+                'description' => 'صار لكل فرع سجل بمرافقه: العدد والحالة والملاحظات، تسجله الإدارة العامة من ملف الفرع. وأُزيلت من ملف الفرع والدليل والخريطة القيم التي كانت تظهر مكان البيانات الناقصة: أعداد المرافق، وتقييم 85% لفروع لم تُقيَّم، والسعة 120، والهاتف والبريد والموقع. الناقص يظهر الآن «غير مسجل» أو «لم يُقيَّم».',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['branches'],
+                'tags' => ['الفروع'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-22 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
