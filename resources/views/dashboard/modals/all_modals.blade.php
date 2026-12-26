@@ -295,7 +295,7 @@
 
         <div class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
-                <div>
+                <div x-show="hasPermission('branches.view')">
                     <label class="block mb-1 font-bold text-slate-600 dark:text-slate-300">الفرع صاحب الطلب:</label>
                     <select x-model="requestForm.branch_id"
                         class="w-full p-2.5 rounded-[12px] border outline-none font-semibold focus:ring-2 focus:ring-primary/30 focus:border-primary"

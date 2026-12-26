@@ -559,7 +559,7 @@
         @endif
 
         <!-- 4. الفروع -->
-        <div x-show="hasPermission('branches.view')">
+        <div x-show="hasPermission('branches.view|branches.requests')">
             <div x-show="!sidebarCollapsed" class="px-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
                 <span>الفروع</span>
             </div>
@@ -588,7 +588,7 @@
                 @endif
 
                 <button @click="currentSection = 'branch_requests'; if (branchRequestsList.length === 0) loadBranchOperations();"
-                        x-show="hasPermission('branches.view')"
+                        x-show="hasPermission('branches.view|branches.requests')"
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[
                             currentSection === 'branch_requests' ? (darkMode ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg shadow-blue-950/40' : 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-md shadow-blue-900/20') : (darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-[#f6f7fb] text-slate-700'),

@@ -598,7 +598,7 @@
                             <div class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">تسجيل مخالفة سلوكية</h4>
-                                <div x-show="hasPermission('students.create')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('students.create|attendance.record')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <input type="text" x-model="studentFile.behaviorForm.type" placeholder="نوع المخالفة *"
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none"
                                            :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-[#e8ebf2] text-slate-800'">
@@ -642,7 +642,7 @@
                             <div class="p-6 rounded-[20px] border"
                                  :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                 <h4 class="font-bold text-sm mb-4 text-slate-900 dark:text-white">تقديم طلب عذر غياب</h4>
-                                <div x-show="hasPermission('students.create')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
+                                <div x-show="hasPermission('students.create|attendance.record')" class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-[14px] border mb-4" :class="darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-[#f6f7fb] border-[#e8ebf2]'">
                                     <div class="col-span-2 text-xs text-slate-500">يتطلب قبول الأعذار رفع مستند مرفق (ملف PDF أو صورة). يتم قبول/رفض الطلب من خلال لجنة القبول.</div>
                                     <input type="date" x-model="studentFile.excuseForm.start" placeholder="من تاريخ"
                                            class="text-xs px-3 py-2 rounded-[10px] border outline-none"

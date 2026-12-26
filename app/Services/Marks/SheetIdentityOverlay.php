@@ -46,20 +46,10 @@ class SheetIdentityOverlay
             return $payload;
         }
 
-        $hq = $viewer->hasGlobalAccessScope();
-        $branchSeats = [];
-        $centralSeats = [];
-        foreach (SeatNumber::withoutGlobalScopes()->whereIn('enrollment_id', $ids)->get(['enrollment_id', 'scope', 'seat_number', 'sent_to_branch_at']) as $seat) {
-            if ($seat->scope === SeatNumber::SCOPE_CENTRAL) {
-                if ($hq || $seat->sent_to_branch_at !== null) {
-                    $centralSeats[$seat->enrollment_id] = $seat->seat_number;
-                }
-            } elseif ($seat->scope === SeatNumber::SCOPE_BRANCH) {
-                $branchSeats[$seat->enrollment_id] = $seat->seat_number;
-            }
-        }
+        $scope = SeatNumber::scopeForComponent((string) ($payload['sheet']['component'] ?? ''));
+        $seats = SeatNumber::numbersOf($ids, $scope, $viewer->hasGlobalAccessScope());
         foreach ($cells as &$cell) {
-            $cell['seat_number'] = $centralSeats[$cell['enrollment_id']] ?? $branchSeats[$cell['enrollment_id']] ?? null;
+            $cell['seat_number'] = $seats[$cell['enrollment_id']] ?? null;
         }
         unset($cell);
         $payload['cells'] = $cells;

@@ -216,6 +216,8 @@ class SeatNumberGenerator
                 ->where('e.annual_status', 'ENROLLED')->whereNull('e.voided_at')->whereNull('e.import_voided_at')->whereNull('s.import_voided_at');
             if ($branch !== null) {
                 $base->where('e.branch_id', $branch->id);
+            } else {
+                $base->whereNotIn('e.branch_id', Branch::trialIds()); // a central number is never reused, so trial students must not take one
             }
             $total = (clone $base)->count();
 

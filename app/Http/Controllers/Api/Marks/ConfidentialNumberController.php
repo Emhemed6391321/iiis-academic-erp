@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Marks;
 
 use App\Contracts\Marks\MarksAuditor;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Marks\ConfidentialNumber;
 use App\Models\StudentEnrollment;
 use App\Services\Audit\AuditRecord;
@@ -47,6 +48,8 @@ class ConfidentialNumberController extends Controller
         }
         if (! empty($data['branch_id'])) {
             $query->where('e.branch_id', $data['branch_id']);
+        } else {
+            $query->whereNotIn('e.branch_id', Branch::trialIds());
         }
 
         $total = (clone $query)->count('e.id');

@@ -147,7 +147,7 @@
                         <tr>
                             <td class="num" x-text="idx + 1"></td>
                             <td x-text="branchName(row.branch_id)"></td>
-                            <td x-text="SUBJECTS[row.subject_id] || '-'"></td>
+                            <td x-text="subjectName(row.subject_id)"></td>
                             <td x-text="row.round === 'SECOND' ? 'الدور الثاني' : 'الدور الأول'"></td>
                             <td x-text="statusLabel(row.status)"></td>
                             <td class="num">
@@ -198,6 +198,7 @@ function diplomaPage() {
         notice: '',
 
         branchName(id) { return BRANCHES[id] || '-'; },
+        subjectName(id) { return SUBJECTS[id] || '-'; },
         statusLabel(s) { return STATUSES[s] || '-'; },
 
         explain(status, body) {

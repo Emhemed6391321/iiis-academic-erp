@@ -46,4 +46,23 @@ class SeatNumber extends Model
     {
         return $this->belongsTo(StudentEnrollment::class, 'enrollment_id');
     }
+
+    /** The diploma exams use the central number; every other sheet uses the branch number. */
+    public static function scopeForComponent(string $component): string
+    {
+        return $component === MarkSheet::COMPONENT_DIPLOMA_EXAM ? self::SCOPE_CENTRAL : self::SCOPE_BRANCH;
+    }
+
+    /**
+     * The numbers of one scope. A branch user never gets a central number before it is sent to the branches.
+     *
+     * @param  iterable<int>  $enrollmentIds
+     * @return \Illuminate\Support\Collection<int, string> enrollment id => seat number
+     */
+    public static function numbersOf(iterable $enrollmentIds, string $scope, bool $hq): \Illuminate\Support\Collection
+    {
+        return static::withoutGlobalScopes()->whereIn('enrollment_id', $enrollmentIds)->where('scope', $scope)
+            ->when($scope === self::SCOPE_CENTRAL && ! $hq, fn ($q) => $q->whereNotNull('sent_to_branch_at'))
+            ->pluck('seat_number', 'enrollment_id');
+    }
 }

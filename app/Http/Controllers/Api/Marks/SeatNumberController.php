@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Marks;
 
 use App\Http\Controllers\Api\Marks\Concerns\ResolvesBranch;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Marks\SeatNumber;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
@@ -98,7 +99,8 @@ class SeatNumberController extends Controller
 
         $query = StudentEnrollment::withoutGlobalScopes()->importVisible()->active()->where('academic_year_id', $data['year']);
         if ($scope === SeatNumber::SCOPE_CENTRAL) {
-            $query->whereIn('study_year_id', StudyYear::where('level_order', SeatNumberGenerator::DIPLOMA_LEVEL_ORDER)->pluck('id'));
+            $query->whereIn('study_year_id', StudyYear::where('level_order', SeatNumberGenerator::DIPLOMA_LEVEL_ORDER)->pluck('id'))
+                ->whereNotIn('branch_id', Branch::trialIds()); // the central numbering leaves them out
         } else {
             $query->where('branch_id', $this->resolveBranch($request, $data['branch_id'] ?? null));
         }

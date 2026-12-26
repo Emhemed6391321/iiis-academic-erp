@@ -10,7 +10,7 @@ class ArchiveScreenRenderTest extends DocumentsTestCase
         return $this->actingAs($user)->get('/')->assertOk()->getContent();
     }
 
-    public function test_the_director_sees_the_archive_with_revoke_and_approve_but_no_issue_form(): void
+    public function test_the_director_sees_the_archive_with_revoke_and_approve_and_issues_central_documents(): void
     {
         $this->openModule();
         $html = $this->home($this->userWithRole('hq_studies_exams_office_director'));
@@ -18,7 +18,7 @@ class ArchiveScreenRenderTest extends DocumentsTestCase
             $this->assertStringContainsString($needle, $html, $needle);
         }
         $this->assertStringNotContainsString('askReason(d, \'reissue\')', $html);
-        $this->assertStringNotContainsString('data-od-action="issue"', $html);
+        $this->assertStringContainsString('data-od-action="issue"', $html, '2.35.1: the office issues the diploma documents');
     }
 
     public function test_the_documents_head_sees_reissue_and_reprint_and_the_issue_form(): void

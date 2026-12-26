@@ -108,4 +108,16 @@ class Branch extends Model
     {
         return $this->hasMany(BranchContract::class);
     }
+
+    /** shortcut: a trial branch is known by its name («تجريبي...»), add a flag to the branch when another kind of branch must be left out. */
+    public static function isTrialName(?string $name): bool
+    {
+        return str_starts_with(trim((string) $name), 'تجريبي');
+    }
+
+    /** @return list<int> */
+    public static function trialIds(): array
+    {
+        return static::query()->withoutGlobalScopes()->pluck('name', 'id')->filter(fn ($name) => self::isTrialName($name))->keys()->all();
+    }
 }

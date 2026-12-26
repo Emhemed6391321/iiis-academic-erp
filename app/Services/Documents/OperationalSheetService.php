@@ -213,6 +213,7 @@ class OperationalSheetService
         $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->whereIn('id', $marks->pluck('enrollment_id'))->get(), $user)->keyBy('id'); // a section user prints only their students
         $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
 
+        $seats = SeatNumber::numbersOf($enrollments->keys(), SeatNumber::scopeForComponent($sheet->component), $user->hasGlobalAccessScope());
         $rows = [];
         foreach ($marks as $m) {
             $enrollment = $enrollments[$m->enrollment_id] ?? null;
@@ -222,7 +223,7 @@ class OperationalSheetService
             $student = $students[$enrollment->student_id] ?? null;
             $rows[] = [
                 'name' => $student?->full_name, 'academic_number' => $student?->academic_number,
-                'seat_number' => $enrollment->seat_number,
+                'seat_number' => $seats[$enrollment->id] ?? null,
                 'mark' => SheetReviewPrintBuilder::markText($m),
                 'note' => SheetReviewPrintBuilder::NOTES[$m->entry_status] ?? '',
             ];
@@ -511,11 +512,12 @@ class OperationalSheetService
         $enrollments = SectionScope::onlyMine(StudentEnrollment::query()->whereIn('id', $marks->pluck('enrollment_id'))->get(), $user);
         $students = Student::query()->whereIn('id', $enrollments->pluck('student_id'))->get()->keyBy('id');
 
+        $seats = SeatNumber::numbersOf($enrollments->pluck('id'), SeatNumber::scopeForComponent($sheet->component), $user->hasGlobalAccessScope());
         $rows = [];
         foreach ($enrollments as $e) {
             $student = $students[$e->student_id] ?? null;
             if ($student !== null) {
-                $rows[] = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'seat_number' => $e->seat_number];
+                $rows[] = ['name' => $student->full_name, 'academic_number' => $student->academic_number, 'seat_number' => $seats[$e->id] ?? null];
             }
         }
         // roll call goes by seat number; the teacher's sheet by name

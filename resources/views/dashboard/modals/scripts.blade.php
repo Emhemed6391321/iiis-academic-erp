@@ -333,7 +333,7 @@
                         'grading': 'grades.view',
                         'transcripts': 'reports.print_official',
                         'branches_directory': 'branches.view',
-                        'branch_requests': 'branches.view',
+                        'branch_requests': 'branches.view|branches.requests',
                         'branch_contracts': 'branches.view',
                         'users': 'users.view|users.manage',
                         'matrix': 'MANAGE_ROLES',
@@ -4561,6 +4561,12 @@ async initApp() {
 
 async loadBranchOperations() {
                     try {
+                        if (!this.hasPermission('branches.view')) { // an institute account sees its own requests only
+                            const own = await (await fetch('/api/v1/branches/requests', { headers: { 'Accept': 'application/json' } })).json();
+                            if (own.status === 'success') this.branchRequestsList = own.data;
+                            return;
+                        }
+
                         // Fetch fresh branches directory
                         try {
                             const resDir = await fetch('/api/v1/branches/directory', { headers: { 'Accept': 'application/json' } });

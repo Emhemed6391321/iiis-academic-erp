@@ -292,9 +292,14 @@ class TermReportCardTest extends MarksTestCase
         $this->ready();
         $e = $this->enrollmentFor($this->branchA, 'REGULAR', 3);
         $this->termSheets($e, 'P1', 3, 0.9);
+        foreach (['BRANCH' => ['B-77', $e->branch_id], 'CENTRAL' => ['C-99', 0]] as $scope => [$number, $key]) {
+            DB::table('seat_numbers')->insert(['academic_year_id' => $this->yearId, 'scope' => $scope, 'branch_id' => $e->branch_id, 'branch_key' => $key, 'study_level_id' => $e->study_year_id, 'enrollment_id' => $e->id, 'sequence' => 1, 'seat_number' => $number, 'issued_by' => 1, 'issued_at' => now()]);
+        }
+        DB::table('student_enrollments')->where('id', $e->id)->update(['seat_number' => 'C-99']); // the last issued one
 
         [$doc, $bytes, $payload] = $this->issue($e, 'P1_REPORT_CARD');
 
+        $this->assertSame('B-77', $payload['student']['seat_no'], 'a period card shows the branch number, not the diploma one');
         $this->assertStringStartsWith('PRC-', (string) $doc->serial_label);
         $this->assertTrue($payload['card']['show_coursework']);
         $this->assertFalse($payload['card']['show_exam']);

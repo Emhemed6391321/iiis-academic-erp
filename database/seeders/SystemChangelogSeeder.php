@@ -1406,6 +1406,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-13 12:00:00',
             ],
+            [
+                'version' => '2.35.1',
+                'title' => 'أرقام الجلوس وصلاحيات المعاهد ومكتب الامتحانات',
+                'description' => 'أرقام جلوس الدبلوم لا تُعطى لطلبة الفروع التجريبية. كشف المناداة وكشف الرصد وشاشة الرصد وبطاقات درجات الفصول والفترات تعرض رقم الفرع، وكشوف الدبلوم وحدها تعرض رقم الدبلوم بعد إرساله. ظهر اسم المقرر في قائمة كشوف الدبلوم. حسابات المعاهد تسجّل الأعذار والمخالفات السلوكية وترسل طلبات الصيانة لفرعها. مكتب الدراسة والامتحانات يُصدر وثائق الدبلوم ويطبعها.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks', 'documents', 'students', 'branches', 'permissions'],
+                'tags' => ['أرقام الجلوس', 'الصلاحيات'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-14 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

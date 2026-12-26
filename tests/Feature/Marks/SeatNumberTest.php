@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Marks;
 
+use App\Models\Marks\SeatNumber;
 use App\Services\Marks\SeatNumberGenerator;
 use App\Services\Safety\SerialNumberAllocator;
 use Closure;
@@ -202,12 +203,11 @@ class SeatNumberTest extends MarksTestCase
         $this->assertSame(0, DB::table('seat_numbers')->where('scope', 'CENTRAL')->where('branch_key', '!=', 0)->count());
         $this->actingAs($hq)->postJson('/api/v1/marks/seats/generate-central', ['year' => $this->yearId])->assertOk()->assertJsonPath('data.issued', 0);
 
-        $sheet = $this->sheetFor($this->branchUser('branch_manager'), $this->sheetPayload('P1_COURSEWORK', 3, 3101));
-        $cell = fn () => collect($this->actingAs($this->branchUser('branch_manager'))->getJson("/api/v1/marks/sheets/{$sheet->id}")->assertOk()->json('data.cells'))->firstWhere('enrollment_id', $a->id);
-        $this->assertNull($cell()['seat_number'], 'not visible before send-central');
+        $branchSees = fn () => SeatNumber::numbersOf([$a->id], 'CENTRAL', false)->first(); // the source of every branch screen and print
+        $this->assertNull($branchSees(), 'not visible before send-central');
 
         $this->actingAs($hq)->postJson('/api/v1/marks/seats/send-central', ['year' => $this->yearId])->assertOk()->assertJsonPath('data.sent', 3);
-        $this->assertSame('300001', $cell()['seat_number']);
+        $this->assertSame('300001', $branchSees());
         $this->actingAs($hq)->postJson('/api/v1/marks/seats/send-central', ['year' => $this->yearId])->assertOk()->assertJsonPath('data.sent', 0);
     }
 

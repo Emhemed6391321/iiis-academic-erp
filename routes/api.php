@@ -159,9 +159,9 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::get('/notes', [StudentFileController::class, 'getNotes'])->middleware('permission:students.view');
         Route::post('/notes', [StudentFileController::class, 'addNote'])->middleware('permission:students.create');
         Route::get('/behaviors', [StudentFileController::class, 'getBehaviors'])->middleware('permission:students.view');
-        Route::post('/behaviors', [StudentFileController::class, 'addBehavior'])->middleware('permission:students.create');
+        Route::post('/behaviors', [StudentFileController::class, 'addBehavior'])->middleware('permission:students.create|attendance.record');
         Route::get('/excuses', [StudentFileController::class, 'getExcuses'])->middleware('permission:students.view');
-        Route::post('/excuses', [StudentFileController::class, 'addExcuse'])->middleware('permission:students.create');
+        Route::post('/excuses', [StudentFileController::class, 'addExcuse'])->middleware('permission:students.create|attendance.record');
         Route::get('/attendance', [StudentFileController::class, 'getAttendance'])->middleware('permission:students.view');
         Route::post('/attendance', [StudentFileController::class, 'addAttendance'])->middleware('permission:attendance.record');
         Route::post('/documents', [StudentFileController::class, 'uploadDocument'])->middleware('permission:students.create');
@@ -207,8 +207,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
     Route::get('/branches/overview', [BranchOperationsController::class, 'getOverview'])->middleware('permission:branches.view');
     Route::get('/branches/directory', [BranchOperationsController::class, 'getBranches'])->middleware('permission:branches.view');
     Route::post('/branches/import-excel', [BranchOperationsController::class, 'importBranchesExcel'])->middleware('permission:branches.manage');
-    Route::get('/branches/requests', [BranchOperationsController::class, 'getRequests'])->middleware('permission:branches.view');
-    Route::post('/branches/requests', [BranchOperationsController::class, 'storeRequest'])->middleware('permission:branches.view');
+    Route::get('/branches/requests', [BranchOperationsController::class, 'getRequests'])->middleware('permission:branches.view|branches.requests');
+    Route::post('/branches/requests', [BranchOperationsController::class, 'storeRequest'])->middleware('permission:branches.view|branches.requests');
     Route::post('/branches', [BranchOperationsController::class, 'storeBranch'])->middleware('permission:branches.manage');
     Route::put('/branches/{id}', [BranchOperationsController::class, 'updateBranch'])->middleware('permission:branches.manage');
     Route::post('/branches/{id}', [BranchOperationsController::class, 'updateBranch'])->middleware('permission:branches.manage');

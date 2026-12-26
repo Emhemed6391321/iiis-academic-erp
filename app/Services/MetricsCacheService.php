@@ -46,7 +46,7 @@ class MetricsCacheService
                 $contractQuery->where('branch_id', $branchId);
                 $branchRequestQuery->where('branch_id', $branchId);
             } else {
-                $studentQuery->whereNotIn('branch_id', self::trialBranchIds());
+                $studentQuery->whereNotIn('branch_id', Branch::trialIds());
             }
 
             $studentCounts = (clone $studentQuery)->toBase()->selectRaw("
@@ -125,7 +125,7 @@ class MetricsCacheService
                     'pending_students'       => $pendingStudents,
                     'students_by_year'       => $studentsByYear,
                     'missing_fields'         => $missingFields,
-                    'branches'               => $branches->reject(fn ($b) => ! $branchId && self::isTrial($b->name))->count(),
+                    'branches'               => $branches->reject(fn ($b) => ! $branchId && Branch::isTrialName($b->name))->count(),
                     'expiring_contracts'     => $expiringContracts,
                     'pending_requests'       => $pendingRequests,
                     'suspended_branches'     => $suspendedBranchesCount,
@@ -155,7 +155,7 @@ class MetricsCacheService
         // the study years these periods belong to: a year whose periods have not begun is not behind
         $levels = $periods->flatMap(fn ($key) => OperationalWindow::LEVEL_SCOPE_LEVELS[OperationalWindow::DEFAULT_LEVEL_SCOPE[$key]])->unique();
         $sheets = DB::table('mark_sheets')->where('academic_year_id', $yearId)->where('source', MarkSheet::SOURCE_ENTRY)
-            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNotIn('branch_id', self::trialBranchIds()));
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNotIn('branch_id', Branch::trialIds()));
 
         $by = $branchId ? 'study_level_id' : 'branch_id';
         $counts = (clone $sheets)->whereIn('period_key', $periods)->groupBy($by)->selectRaw("{$by} as id, count(*) as total,
@@ -181,7 +181,7 @@ class MetricsCacheService
             ->groupBy($studentColumn)->selectRaw("{$studentColumn} as place, count(*) as n")->pluck('n', 'place');
         $names = $branchId
             ? StudyYear::query()->whereIn('level_order', $levels)->orderBy('level_order')->pluck('name', 'id')
-            : Branch::where('is_active', true)->where('branch_status', 'ACTIVE')->whereNotIn('id', self::trialBranchIds())->orderBy('name')->pluck('name', 'id');
+            : Branch::where('is_active', true)->where('branch_status', 'ACTIVE')->whereNotIn('id', Branch::trialIds())->orderBy('name')->pluck('name', 'id');
 
         return [
             'periods' => $periods->map(fn ($key) => SheetReviewPrintBuilder::PERIODS[$key])->all(),
@@ -209,17 +209,6 @@ class MetricsCacheService
     private static function periodKey(OperationalWindow $w): string
     {
         return (string) ($w->period_key ?: (OperationalWindow::LEGACY_PERIOD_ALIASES[$w->window_type] ?? $w->window_type));
-    }
-
-    /** shortcut: a trial branch is known by its name («تجريبي...»), add a flag to the branch when another kind of branch must be left out. */
-    private static function isTrial(?string $name): bool
-    {
-        return str_starts_with(trim((string) $name), 'تجريبي');
-    }
-
-    private static function trialBranchIds(): array
-    {
-        return Branch::query()->withoutGlobalScopes()->pluck('name', 'id')->filter(fn ($name) => self::isTrial($name))->keys()->all();
     }
 
     /**

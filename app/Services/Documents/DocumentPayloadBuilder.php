@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Models\DocumentTemplate;
 use App\Models\DocumentType;
+use App\Models\Marks\SeatNumber;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Services\AdminSettingsService;
@@ -108,6 +109,8 @@ class DocumentPayloadBuilder
         ];
 
         if (isset(TermReportCard::TERMS[$type->code])) {
+            // the term exams use the branch number; the enrollment keeps the last issued one, the diploma number in year 3
+            $payload['student']['seat_no'] = $enrollment ? SeatNumber::numbersOf([$enrollment->id], SeatNumber::SCOPE_BRANCH, true)->first() : null;
             if ($branchName !== '' && ! str_starts_with($branchName, 'فرع')) {
                 $payload['header']['institute'] = $this->instituteLine((string) ($header['institute_line_template'] ?? ''), 'فرع ' . $branchName, false);
             }
