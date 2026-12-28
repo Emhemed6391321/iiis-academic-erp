@@ -51,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Set here, not in bootstrap/app.php: there .env is not loaded yet. The host header is left out: Cloudflare passes on whatever the visitor sent.
+        \Illuminate\Http\Middleware\TrustProxies::at(array_filter(array_map('trim', explode(',', (string) config('app.trusted_proxies')))));
+        \Illuminate\Http\Middleware\TrustProxies::withHeaders(\Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
+
         // Account administration (delete, reset password) has its own bucket per user. The anonymous form throttle:10,1
         // shares one counter with every other throttled route of the same user, so ordinary dashboard traffic used it up.
         \Illuminate\Support\Facades\RateLimiter::for('account-admin', function (\Illuminate\Http\Request $request) {

@@ -51,12 +51,6 @@ return Application::configure(basePath: dirname(__DIR__))
             '/logout',
             'api/*',
         ]);
-
-        // Trust proxies to prevent IP spoofing behind reverse proxies (Requirement 1.7)
-        $proxies = env('TRUSTED_PROXIES');
-        if (!empty($proxies)) {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
-        }
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {
