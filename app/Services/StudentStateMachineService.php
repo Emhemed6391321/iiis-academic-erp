@@ -7,6 +7,8 @@ use App\Models\StudentStatusHistory;
 use App\Models\EnrollmentStatusRequest;
 use App\Models\SystemAuditTrail;
 use App\Models\User;
+use App\Services\Academic\EnrollmentLedger;
+use App\Services\Enrollment\EnrollmentStatusService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -39,13 +41,19 @@ class StudentStateMachineService
         ],
         'ENROLLED_ACTIVE' => [
             'SUSPENDED',       // إيقاف قيد مؤقت (بطلب رسمي)
+            'DISCONTINUED',    // انقطاع عن الدراسة بسبب مكتوب
             'TRANSFERRED',     // نقل تبعية لفرع آخر
             'GRADUATED',       // إتمام متطلبات التخرج
             'EXPELLED',        // شطب / فصل نهائي (تجاوز غياب أو قرار تأديبي)
         ],
         'SUSPENDED' => [
             'ENROLLED_ACTIVE',   // تجديد قيد بعد انتهاء فترة الإيقاف
+            'DISCONTINUED',    // لم يعد بعد الإيقاف
             'EXPELLED',        // فصل نهائي إذا انقضت مهلة التجديد القانونية
+        ],
+        'DISCONTINUED' => [
+            'ENROLLED_ACTIVE',   // عودة الطالب بعد انقطاعه
+            'EXPELLED',
         ],
         'TRANSFERRED' => [],   // حالة طرفية (يتم متابعة الطالب برقم القيد في الفرع المستقبل)
         'GRADUATED'   => [],   // حالة طرفية نهائية
@@ -165,6 +173,15 @@ class StudentStateMachineService
                 'event_date'    => $now,
             ]);
 
+            // «منقطع» والعودة منه حالة لقيد العام أيضاً: كشوف الدرجات والأعداد والترحيل تقرأ القيد لا ملف الطالب
+            if ($targetStatus === 'DISCONTINUED' || ($oldStatus === 'DISCONTINUED' && $targetStatus === 'ENROLLED_ACTIVE')) {
+                $annual = $targetStatus === 'DISCONTINUED' ? 'DISCONTINUED' : 'ENROLLED';
+                $row = app(EnrollmentLedger::class)->currentRow((int) $student->id);
+                if ($row !== null && $row->annual_status !== $annual) {
+                    app(EnrollmentStatusService::class)->change($user, $row, $annual, $reason, 'من ملف الطالب');
+                }
+            }
+
             // 2. Cryptographic Tamper-Evident Audit Trail
             SystemAuditTrail::log(
                 eventType: 'STUDENT_STATUS_TRANSITION',
@@ -263,6 +280,7 @@ class StudentStateMachineService
         if ($new === 'ENROLLED_ACTIVE' && $old === 'PENDING_HQ') return 'REGISTRATION_APPROVED';
         if ($new === 'ENROLLED_ACTIVE' && $old === 'SUSPENDED') return 'RENEWAL';
         if ($new === 'SUSPENDED') return 'PAUSE';
+        if ($new === 'DISCONTINUED') return 'DISCONTINUED';
         if ($new === 'TRANSFERRED') return 'TRANSFER';
         if ($new === 'GRADUATED') return 'GRADUATION';
         if ($new === 'EXPELLED') return 'EXPULSION';

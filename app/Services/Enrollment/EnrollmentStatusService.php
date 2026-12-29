@@ -12,6 +12,7 @@ use App\Models\Results\RolloverItem;
 use App\Models\Results\RolloverRun;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
+use App\Models\StudentStatusHistory;
 use App\Models\User;
 use App\Services\Academic\EnrollmentLedger;
 use App\Services\Rollover\RolloverGate;
@@ -58,7 +59,7 @@ class EnrollmentStatusService
     /**
      * @throws ResultsException
      */
-    public function change(User $user, StudentEnrollment $enrollment, string $to, string $reason): StudentEnrollment
+    public function change(User $user, StudentEnrollment $enrollment, string $to, string $reason, string $origin = 'تغيير يدوي من مكتب الدراسة والامتحانات'): StudentEnrollment
     {
         $reason = trim($reason);
         if (mb_strlen($reason) < (int) config('audit.min_reason_length', 5)) {
@@ -68,16 +69,42 @@ class EnrollmentStatusService
             throw $this->refuse('status', 'الحالة المطلوبة لا تُضبط يدوياً.', 'validation');
         }
 
-        return DB::transaction(function () use ($user, $enrollment, $to, $reason): StudentEnrollment {
+        return DB::transaction(function () use ($user, $enrollment, $to, $reason, $origin): StudentEnrollment {
             $fresh = StudentEnrollment::withoutGlobalScopes()->findOrFail($enrollment->id);
             $this->assertChangeable($user, $fresh, $to);
 
             try {
-                return $this->ledger->changeStatus($fresh, $to, 'تغيير يدوي من مكتب الدراسة والامتحانات: ' . $reason, $user->id);
+                $changed = $this->ledger->changeStatus($fresh, $to, $origin . ': ' . $reason, $user->id);
+                $this->matchStudent($user, $changed, $to, $reason);
+
+                return $changed;
             } catch (EnrollmentLedgerException $e) {
                 throw $this->refuse('status', $e->getMessage(), 'state_conflict', 409);
             }
         });
+    }
+
+    /**
+     * An interruption decided by hand, and the return from it, is also the student's own status, so the file, the lists and the
+     * counts say the same whichever screen it came from. Only the newest year decides; a file that already says it is left alone.
+     */
+    private function matchStudent(User $user, StudentEnrollment $e, string $to, string $reason): void
+    {
+        $student = Student::withoutGlobalScopes()->findOrFail($e->student_id);
+        $old = (string) $student->academic_status;
+        $new = match (true) {
+            $to === 'DISCONTINUED' && in_array($old, ['ENROLLED_ACTIVE', 'SUSPENDED'], true) => 'DISCONTINUED',
+            $to !== 'DISCONTINUED' && $old === 'DISCONTINUED' => $to === 'SUSPENDED' ? 'SUSPENDED' : 'ENROLLED_ACTIVE',
+            default => $old,
+        };
+        if ($new === $old || $this->ledger->currentRow((int) $student->id)?->id !== $e->id) {
+            return;
+        }
+        $student->update(['academic_status' => $new]);
+        StudentStatusHistory::create([
+            'student_id' => $student->id, 'event_type' => $new === 'DISCONTINUED' ? 'DISCONTINUED' : 'STATUS_CHANGE',
+            'old_status' => $old, 'new_status' => $new, 'reason' => $reason, 'changed_by' => $user->id, 'event_date' => now(),
+        ]);
     }
 
     /** Arabic reason this enrollment cannot be changed by hand, or null when it can. */

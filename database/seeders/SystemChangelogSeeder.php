@@ -1562,6 +1562,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-25 12:00:00',
             ],
+            [
+                'version' => '2.44.0',
+                'title' => 'حالة «منقطع» من ملف الطالب مع سبب الانقطاع',
+                'description' => 'تُغيَّر حالة الطالب إلى «منقطع» من ملفه، ولا تُقبل دون كتابة سبب الانقطاع. يظهر السبب والتاريخ في بيانات الطالب وفي سجله، ويتغير قيده في العام الحالي معها فلا يُحسب بين المقيدين. الفرع يرفع طلباً بالسبب وتعتمده الإدارة العامة. ومن كان قيده السنوي «منقطع» من قبل صار ملفه يعرض ذلك.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['ملف الطالب', 'حالة القيد'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-26 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

@@ -301,6 +301,12 @@ class EnrollmentLedger
         });
     }
 
+    /** The student's newest live row in a year that is not locked. */
+    public function currentRow(int $studentId): ?StudentEnrollment
+    {
+        return $this->openRowsOf($studentId)->first();
+    }
+
     /** Voids a wrong row (frees the active slot so it can be recreated). Never deletes. */
     public function void(StudentEnrollment $enrollment, string $reason, ?int $actorId = null): StudentEnrollment
     {

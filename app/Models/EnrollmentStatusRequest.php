@@ -41,6 +41,7 @@ class EnrollmentStatusRequest extends Model
         return match($this->request_type) {
             'PAUSE'   => 'إيقاف قيد',
             'RENEWAL' => 'تجديد قيد',
+            'DISCONTINUE' => 'انقطاع عن الدراسة',
             default   => $this->request_type,
         };
     }

@@ -94,7 +94,7 @@
                                                       'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25': studentFile.student.academic_status === 'PENDING_HQ',
                                                       'bg-gray-500/15 text-gray-600 dark:text-gray-400 border-gray-500/25': ['SUSPENDED','TRANSFERRED'].includes(studentFile.student.academic_status),
                                                       'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/25': studentFile.student.academic_status === 'GRADUATED',
-                                                      'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25': ['EXPELLED','REJECTED_REVISION'].includes(studentFile.student.academic_status),
+                                                      'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25': ['EXPELLED','DISCONTINUED','REJECTED_REVISION'].includes(studentFile.student.academic_status),
                                                       'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/25': studentFile.student.academic_status === 'NEW_DRAFT',
                                                   }"
                                                   x-text="studentFile.student.status_label"></span>
@@ -320,9 +320,14 @@
                                         <div><div class="text-slate-400 mb-0.5">المرحلة الحالية</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.current_study_year ? studentFile.student.current_study_year.name : 'السنة الأولى'"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">العام الدراسي للالتحاق</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.enrolled_academic_year ? studentFile.student.enrolled_academic_year.name : '2026/2027'"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">صفة القيد</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.study_type_label"></div></div>
-                                        <div><div class="text-slate-400 mb-0.5">حالة القيد</div><div class="font-bold text-emerald-600 dark:text-emerald-400" x-text="studentFile.student.status_label"></div></div>
+                                        <div><div class="text-slate-400 mb-0.5">حالة القيد</div><div class="font-bold" :class="studentFile.student.academic_status === 'DISCONTINUED' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'" x-text="studentFile.student.status_label"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">المعتمد بواسطة</div><div class="font-semibold text-slate-800 dark:text-slate-200" x-text="studentFile.student.approver ? studentFile.student.approver.name : 'إدارة التسجيل المركزي'"></div></div>
                                         <div class="col-span-2"><div class="text-slate-400 mb-0.5">تاريخ ووقت الاعتماد</div><div class="font-mono text-slate-600 dark:text-slate-300" x-text="studentFile.student.approved_at || 'معتمد آلياً عند التسجيل'"></div></div>
+                                    </div>
+                                    <div x-show="studentFile.student.academic_status === 'DISCONTINUED' && studentFile.interruption" x-cloak data-sf-interruption class="mt-3 p-3.5 rounded-[12px] text-xs bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-800 dark:text-rose-300">
+                                        <div class="font-bold mb-1">ملاحظات الانقطاع (منذ <span x-text="studentFile.interruption?.date"></span>)</div>
+                                        <div class="whitespace-pre-line" x-text="studentFile.interruption?.reason"></div>
+                                        <div x-show="studentFile.interruption?.by" class="mt-1 text-[0.6875rem] opacity-80" x-text="'سجّلها: ' + studentFile.interruption?.by"></div>
                                     </div>
                                     <div x-show="studentFile.student.notes" class="mt-3 p-3.5 rounded-[12px] text-xs bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300">
                                         <div class="font-bold mb-1">ملاحظات الملف الإداري:</div>
@@ -1288,7 +1293,7 @@
                                         <div class="p-4 rounded-[14px] border flex items-center justify-between transition-colors"
                                              :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                             <div>
-                                                <div class="text-xs font-bold text-slate-900 dark:text-slate-100" x-text="req.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد'"></div>
+                                                <div class="text-xs font-bold text-slate-900 dark:text-slate-100" x-text="({ PAUSE: 'إيقاف قيد', RENEWAL: 'تجديد قيد', DISCONTINUE: 'انقطاع عن الدراسة' })[req.request_type] || req.request_type"></div>
                                                 <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5" x-text="req.reason"></div>
                                             </div>
                                             <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border"
@@ -1322,11 +1327,13 @@
                                             <option value="">-- اختر الحالة الجديدة --</option>
                                             <option value="ENROLLED_ACTIVE">مقيد نشط</option>
                                             <option value="SUSPENDED">إيقاف القيد</option>
+                                            <option value="DISCONTINUED">منقطع</option>
                                             <option value="GRADUATED">تخرج</option>
                                             <option value="EXPELLED">طرد/فصل</option>
                                             <option value="TRANSFERRED">نقل</option>
                                         </select>
-                                        <textarea x-model="studentFile.actionForm.reason" rows="2" placeholder="سبب تغيير الحالة (إلزامي) *"
+                                        <label for="sf-status-reason" class="block text-xs font-bold text-slate-600 dark:text-slate-300" x-text="studentFile.actionForm.newStatus === 'DISCONTINUED' ? 'ملاحظات عند الانقطاع: اكتب سبب الانقطاع (إلزامي)' : 'سبب تغيير الحالة (إلزامي)'"></label>
+                                        <textarea id="sf-status-reason" x-model="studentFile.actionForm.reason" rows="3" maxlength="1000"
                                                   class="w-full text-xs p-3 rounded-[10px] border resize-none outline-none"
                                                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-[#f6f7fb] border-[#e8ebf2] text-slate-800'"></textarea>
                                         <button x-show="hasPermission('CHANGE_STUDENT_STATUS')" @click="sfChangeStatus()"

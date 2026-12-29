@@ -59,7 +59,7 @@ class AuditLogController extends Controller
         foreach ($pendingEnrollment as $req) {
             $studentName = $req->student ? ($req->student->first_name . ' ' . $req->student->family_name) : 'طالب';
             $branchName = $req->student?->branch?->name ?? 'الفرع';
-            $typeLabel = $req->request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد';
+            $typeLabel = $req->getTypeLabel();
 
             $alerts[] = [
                 'id' => 'wf_status_' . $req->id,

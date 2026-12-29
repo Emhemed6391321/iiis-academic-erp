@@ -130,7 +130,7 @@ class StudentWorkflowController extends Controller
                 return [
                     'id' => $item->id,
                     'request_type' => $item->request_type,
-                    'type_label' => $item->request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد',
+                    'type_label' => $item->getTypeLabel(),
                     'reason' => $item->reason,
                     'document_path' => $item->document_path,
                     'document_url' => app(\App\Services\SecureFileVaultService::class)->urlFor($item->document_path),
@@ -411,8 +411,11 @@ class StudentWorkflowController extends Controller
             if ($req->request_type === 'RENEWAL' && $current !== 'SUSPENDED') {
                 return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد تجديد القيد: قيد الطالب ليس موقوفاً الآن.'], 422);
             }
-            if ($req->request_type === 'PAUSE' && $current === 'SUSPENDED') {
-                return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد الإيقاف: قيد الطالب موقوف بالفعل.'], 422);
+            if ($req->request_type === 'PAUSE' && in_array($current, ['SUSPENDED', 'DISCONTINUED'], true)) {
+                return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد الإيقاف: قيد الطالب موقوف أو منقطع بالفعل.'], 422);
+            }
+            if ($req->request_type === 'DISCONTINUE' && ! in_array($current, ['ENROLLED_ACTIVE', 'SUSPENDED'], true)) {
+                return response()->json(['status' => 'error', 'message' => 'لا يمكن اعتماد الانقطاع: الطالب ليس مقيداً الآن.'], 422);
             }
         }
 
@@ -430,7 +433,9 @@ class StudentWorkflowController extends Controller
 
                 // Update student academic_status
                 $student = Student::lockForUpdate()->find($req->student_id);
-                if ($student) {
+                if ($student && $req->request_type === 'DISCONTINUE') {
+                    app(\App\Services\StudentStateMachineService::class)->transition($student, 'DISCONTINUED', trim($req->reason . ' - ' . $notes, ' -'), $req->document_path, $user);
+                } elseif ($student) {
                     $oldStatus = $student->academic_status;
                     $newStatus = ($req->request_type === 'PAUSE') ? 'SUSPENDED' : 'ENROLLED_ACTIVE';
                     $student->update(['academic_status' => $newStatus]);
@@ -879,14 +884,20 @@ class StudentWorkflowController extends Controller
 
         if ($request->track === 'status') {
             $request->validate([
-                'request_type' => 'required|in:PAUSE,RENEWAL',
+                'request_type' => 'required|in:PAUSE,RENEWAL,DISCONTINUE',
             ]);
 
             if (EnrollmentStatusRequest::where('student_id', $student->id)->where('final_status', 'PENDING')->exists()) {
-                return $refuse('لهذا الطالب طلب إيقاف أو تجديد قيد ما زال قيد المراجعة؛ لا يُقدَّم طلب جديد قبل البت فيه.');
+                return $refuse('لهذا الطالب طلب على حالة قيده ما زال قيد المراجعة؛ لا يُقدَّم طلب جديد قبل البت فيه.');
             }
-            if ($request->request_type === 'PAUSE' && $student->academic_status === 'SUSPENDED') {
-                return $refuse('قيد هذا الطالب موقوف بالفعل.');
+            if ($request->request_type === 'PAUSE' && in_array($student->academic_status, ['SUSPENDED', 'DISCONTINUED'], true)) {
+                return $refuse('قيد هذا الطالب موقوف أو منقطع بالفعل.');
+            }
+            if ($request->request_type === 'DISCONTINUE' && ! in_array($student->academic_status, ['ENROLLED_ACTIVE', 'SUSPENDED'], true)) {
+                return $refuse('الانقطاع يُسجَّل لطالب مقيد فقط؛ حالة هذا الطالب «' . $student->status_label . '».');
+            }
+            if ($request->request_type === 'DISCONTINUE' && mb_strlen(trim((string) $request->reason)) < 5) {
+                return $refuse('اكتب سبب الانقطاع (5 أحرف على الأقل).');
             }
             // Client decision 2026-11-10: a renewal only brings back a student whose enrollment is suspended.
             if ($request->request_type === 'RENEWAL' && $student->academic_status !== 'SUSPENDED') {

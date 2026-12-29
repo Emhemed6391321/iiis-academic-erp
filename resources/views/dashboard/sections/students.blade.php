@@ -224,6 +224,7 @@
                                 <option value="PENDING_HQ">قيد اعتماد الإدارة</option>
                                 <option value="NEW_DRAFT">مسودة جديدة</option>
                                 <option value="SUSPENDED">إيقاف قيد</option>
+                                <option value="DISCONTINUED">منقطع</option>
                                 <option value="TRANSFERRED">منقول</option>
                                 <option value="GRADUATED">خريج</option>
                                 <option value="IMPORTED">مستورد</option>
@@ -407,7 +408,7 @@
                                                           'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': ['ENROLLED_ACTIVE','ACTIVE'].includes(st.academic_status),
                                                           'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': st.academic_status === 'PENDING_HQ',
                                                           'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/20': st.academic_status === 'NEW_DRAFT',
-                                                          'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': ['EXPELLED','REJECTED_REVISION'].includes(st.academic_status),
+                                                          'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': ['EXPELLED','DISCONTINUED','REJECTED_REVISION'].includes(st.academic_status),
                                                           'bg-gray-500/15 text-gray-600 dark:text-gray-400 border-gray-500/20': ['SUSPENDED','TRANSFERRED'].includes(st.academic_status),
                                                           'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20': st.academic_status === 'GRADUATED',
                                                           'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20': st.academic_status === 'IMPORTED'

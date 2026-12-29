@@ -90,6 +90,7 @@ class StudentFileController extends Controller
                 'docs_count' => $student->documents->count(),
             ],
             'documents_by_type' => $documentsByType,
+            'interruption' => $student->interruption(),
             // بيانات مساعدة للـ dropdowns
             'meta' => [
                 'academic_years' => AcademicYear::selectable()->orderBy('id', 'desc')->get(['id', 'name']),
@@ -116,7 +117,7 @@ class StudentFileController extends Controller
 
         $timeline = StudentStatusHistory::where('student_id', $student->id)
             ->with('changedBy:id,name')
-            ->orderBy('event_date', 'desc')
+            ->orderBy('event_date', 'desc')->orderByDesc('id')
             ->get()
             ->map(fn($h) => [
                 'id'       => $h->id,
@@ -124,7 +125,7 @@ class StudentFileController extends Controller
                 'type'     => $h->event_type,
                 'meta'     => $h->timeline_meta,
                 'old'      => $h->old_status,
-                'new'      => $h->new_status,
+                'new'      => isset(Student::ENROLLMENT_STATUS_LABELS[$h->new_status]) ? (new Student(['academic_status' => $h->new_status]))->status_label : $h->new_status,
                 'reason'   => $h->reason,
                 'doc_path' => app(SecureFileVaultService::class)->urlFor($h->document_path),
                 'by'       => $h->changedBy?->name ?? 'غير محدد',
@@ -567,9 +568,11 @@ class StudentFileController extends Controller
         $user = Auth::user();
 
         $request->validate([
-            'new_status' => 'required|in:NEW_DRAFT,PENDING_HQ,ENROLLED_ACTIVE,SUSPENDED,TRANSFERRED,GRADUATED,EXPELLED',
-            'reason'     => 'required|string|min:5',
+            'new_status' => 'required|in:NEW_DRAFT,PENDING_HQ,ENROLLED_ACTIVE,SUSPENDED,DISCONTINUED,TRANSFERRED,GRADUATED,EXPELLED',
+            'reason'     => 'required|string|min:5|max:1000',
             'document'   => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        ], [
+            'reason.required' => 'اكتب سبب تغيير الحالة.', 'reason.min' => 'سبب تغيير الحالة 5 أحرف على الأقل.',
         ]);
 
         // R-3 (client decision): a branch never changes the status directly; it files a central request.
@@ -611,6 +614,7 @@ class StudentFileController extends Controller
                 'success' => true,
                 'message' => 'تم تغيير حالة الطالب بنجاح وتوثيقه في السجل.',
                 'student' => $student->only(['id', 'academic_status', 'status_label']),
+                'interruption' => $student->interruption(),
                 'decision' => $this->decisionSummary($decision),
             ]);
         } catch (\DomainException $e) {
@@ -677,7 +681,7 @@ class StudentFileController extends Controller
         $message = $flow === 'study-type-request'
             ? 'تغيير صفة القيد لا يُنفَّذ مباشرة من الفرع؛ يُرفع طلب تغيير صفة القيد إلى الإدارة العامة بالسبب المكتوب، وتصدر الإدارة قرارها برقم.'
             : ($central
-                ? 'تغيير حالة القيد لا يُنفَّذ مباشرة من الفرع؛ يُرفع طلب ' . ($central['request_type'] === 'PAUSE' ? 'إيقاف' : 'تجديد') . ' قيد إلى الإدارة العامة بالسبب المكتوب، وتصدر الإدارة قرارها برقم.'
+                ? 'تغيير حالة القيد لا يُنفَّذ مباشرة من الفرع؛ يُرفع طلب ' . (new EnrollmentStatusRequest(['request_type' => $central['request_type']]))->getTypeLabel() . ' إلى الإدارة العامة بالسبب المكتوب، وتصدر الإدارة قرارها برقم.'
                 : 'هذه الحالة لا يوجد لها طلب مركزي آلي بعد؛ يُرفع الأمر إلى الإدارة العامة بكتاب رسمي. (الحالة المطلوبة: ' . $newStatus . ')');
 
         return response()->json([
@@ -689,12 +693,13 @@ class StudentFileController extends Controller
         ], 403);
     }
 
-    /** Status -> central track: suspension is a PAUSE request, return to enrolment a RENEWAL request; others have none yet. */
+    /** Status -> central track: suspension is a PAUSE request, return to enrolment a RENEWAL request, interruption a DISCONTINUE request; others have none yet. */
     private function centralStatusRequestFor(string $newStatus): ?array
     {
         return match ($newStatus) {
             'SUSPENDED' => ['track' => 'status', 'request_type' => 'PAUSE'],
             'ENROLLED_ACTIVE' => ['track' => 'status', 'request_type' => 'RENEWAL'],
+            'DISCONTINUED' => ['track' => 'status', 'request_type' => 'DISCONTINUE'],
             default => null,
         };
     }

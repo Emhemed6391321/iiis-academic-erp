@@ -76,7 +76,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>إيقاف وتجديد القيد</span>
+                <span>إيقاف وتجديد وانقطاع</span>
                 <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-black"
                       :class="studentWorkflow.activeTab === 'status' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'"
                       x-text="studentWorkflow.counters.status_pending_count || 0"></span>
@@ -276,10 +276,10 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <span class="px-2.5 py-1 rounded-full text-[0.625rem] font-black"
-                                          :class="req.request_type === 'PAUSE'
+                                          :class="req.request_type !== 'RENEWAL'
                                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
                                               : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900'"
-                                          x-text="req.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد'"></span>
+                                          x-text="req.type_label"></span>
                                 </td>
                                 <td class="py-3 px-4">
                                     <p class="font-bold text-slate-800 dark:text-slate-200" x-text="req.student?.branch_name || '—'"></p>
@@ -327,7 +327,7 @@
                             </tr>
                         </template>
                         <tr x-show="studentWorkflow.requests.length === 0">
-                            <td colspan="9" class="py-12 text-center text-slate-500 font-bold">لا توجد طلبات إيقاف أو تجديد قيد في هذا النطاق.</td>
+                            <td colspan="9" class="py-12 text-center text-slate-500 font-bold">لا توجد طلبات إيقاف أو تجديد أو انقطاع في هذا النطاق.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -893,7 +893,7 @@
                         الطالب: <span class="text-indigo-600 dark:text-indigo-400 font-black" x-text="studentWorkflow.decisionModal.requestData?.student?.full_name || '—'"></span>
                     </p>
                     <p class="text-slate-500">
-                        الطلب: <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.type === 'status' ? (studentWorkflow.decisionModal.requestData?.request_type === 'PAUSE' ? 'إيقاف قيد' : 'تجديد قيد') : 'تغيير صفة القيد'"></span>
+                        الطلب: <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.type === 'status' ? studentWorkflow.decisionModal.requestData?.type_label : 'تغيير صفة القيد'"></span>
                     </p>
                     <p class="text-slate-500">
                         المبرر: <span class="text-slate-700 dark:text-slate-300" x-text="studentWorkflow.decisionModal.requestData?.reason || '-'"></span>

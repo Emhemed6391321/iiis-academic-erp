@@ -21,7 +21,7 @@ class Student extends Model
     /**
      * توافق الحالات الداخلية المخزّنة مع حالات القيد المعتمدة. القيم المخزنة لا تتغير.
      * - حالات سير الطلب (مسودة، بانتظار الاعتماد، مرفوض للتعديل) ليست حالة قيد.
-     * - «معيد» و«سنة استثنائية» و«منقطع» لا تُشتق من الحالات الحالية، وتحتاج سجلاً أكاديمياً يُضاف لاحقاً.
+     * - «منقطع» تتبع القيد السنوي (EnrollmentStatusService::change)، و«معيد» و«سنة استثنائية» لا تُشتق من الحالات الحالية.
      */
     public const ENROLLMENT_STATUS_LABELS = [
         'NEW_DRAFT' => 'طلب قيد الإعداد (غير مقيد)',
@@ -29,6 +29,7 @@ class Student extends Model
         'REJECTED_REVISION' => 'مرفوض (غير مقيد)',
         'ENROLLED_ACTIVE' => 'مستجد',
         'SUSPENDED' => 'موقوف',
+        'DISCONTINUED' => 'منقطع',
         'GRADUATED' => 'خريج',
         'IMPORTED' => 'مستورد',
         'TRANSFERRED' => 'منقول',
@@ -216,6 +217,7 @@ class Student extends Model
             'REJECTED_REVISION' => 'مرفوض',
             'ENROLLED_ACTIVE', 'ACTIVE', 'REGULAR' => 'مقيد نشط',
             'SUSPENDED'         => 'إيقاف قيد',
+            'DISCONTINUED'      => 'منقطع',
             'TRANSFERRED'       => 'منقول',
             'GRADUATED'         => 'خريج',
             'IMPORTED'          => 'مستورد',
@@ -292,6 +294,17 @@ class Student extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(StudentDocument::class);
+    }
+
+    /** Date, reason and author of the present interruption («منقطع»); null when the student is not interrupted. */
+    public function interruption(): ?array
+    {
+        if ($this->academic_status !== 'DISCONTINUED') {
+            return null;
+        }
+        $row = $this->statusHistory()->where('event_type', 'DISCONTINUED')->with('changedBy:id,name')->latest('id')->first();
+
+        return $row ? ['date' => $row->event_date?->format('Y-m-d'), 'reason' => $row->reason, 'by' => $row->changedBy?->name] : null;
     }
 
     public function transfers(): HasMany

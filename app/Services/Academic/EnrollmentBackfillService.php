@@ -24,6 +24,7 @@ final class EnrollmentBackfillService
         'ENROLLED_ACTIVE' => 'ENROLLED',
         'APPROVED' => 'ENROLLED',
         'SUSPENDED' => 'SUSPENDED',
+        'DISCONTINUED' => 'DISCONTINUED',
     ];
 
     public function __construct(

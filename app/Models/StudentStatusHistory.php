@@ -38,6 +38,7 @@ class StudentStatusHistory extends Model
         return match($this->event_type) {
             'RENEWAL'      => ['label' => 'تجديد قيد', 'color' => 'green',  'icon' => 'arrow-path'],
             'PAUSE'        => ['label' => 'إيقاف قيد', 'color' => 'gray',   'icon' => 'pause-circle'],
+            'DISCONTINUED' => ['label' => 'انقطاع عن الدراسة', 'color' => 'red', 'icon' => 'user-minus'],
             'TRANSFER'     => ['label' => 'نقل فرع',   'color' => 'blue',   'icon' => 'arrows-right-left'],
             'PROMOTION'    => ['label' => 'ترحيل',     'color' => 'emerald','icon' => 'academic-cap'],
             'SYSTEM_CHANGE'=> ['label' => 'تغيير صفة', 'color' => 'purple', 'icon' => 'pencil-square'],

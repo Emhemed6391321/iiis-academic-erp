@@ -1375,6 +1375,7 @@
                 studentFile: {
                     loading: false,
                     student: null,
+                    interruption: null,
                     activeTab: 'personal',
                     docSlotModal: {
                         open: false,
@@ -5726,6 +5727,7 @@ async loadBranchOperations() {
                     this.studentFile.loading = true;
                     this.currentSection = 'student_file';
                     this.studentFile.activeTab = 'personal';
+                    this.studentFile.interruption = null;
 
                     // التعبئة الفورية المسبقة لبيانات الطالب من السجل العام لمنع ظهور شاشة فارغة
                     const existingStudent = (this.studentsList || []).find(s => s.id == studentId);
@@ -5746,6 +5748,7 @@ async loadBranchOperations() {
                         const fileData = await fileRes.json();
                         if (fileData.success) {
                             this.studentFile.student = fileData.student;
+                            this.studentFile.interruption = fileData.interruption;
                             this.studentFile.docsByType = fileData.documents_by_type || {};
                             this.studentFile.attendanceSummary = fileData.stats?.attendance || {};
                             this.studentFile.metaBranches = fileData.meta?.branches || [];
@@ -5966,8 +5969,8 @@ async loadBranchOperations() {
 
                 async sfChangeStatus() {
                     const f = this.studentFile.actionForm;
-                    if (!f.newStatus || !f.reason || !this.studentFile.student) {
-                        this.showToast('يرجى تحديد الحالة الجديدة وسبب التغيير.');
+                    if (!f.newStatus || !f.reason.trim() || !this.studentFile.student) {
+                        this.showToast(f.newStatus === 'DISCONTINUED' ? 'اكتب سبب الانقطاع في الملاحظات أولاً.' : 'يرجى تحديد الحالة الجديدة وسبب التغيير.');
                         return;
                     }
                     const id = this.studentFile.student.id;
@@ -6004,6 +6007,7 @@ async loadBranchOperations() {
                         if (data.success) {
                             this.studentFile.student.academic_status = data.student.academic_status;
                             this.studentFile.student.status_label = data.student.status_label;
+                            this.studentFile.interruption = data.interruption;
                             this.studentFile.actionForm.newStatus = '';
                             this.studentFile.actionForm.reason = '';
                             const tlRes = await fetch(`/api/v1/students/${id}/file/timeline`, { headers: { 'Accept': 'application/json' } });
