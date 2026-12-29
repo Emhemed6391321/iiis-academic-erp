@@ -1653,6 +1653,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-02 12:00:00',
             ],
+            [
+                'version' => '2.45.4',
+                'title' => 'النسخ الاحتياطي اليدوي بعد الرد مباشرة',
+                'description' => 'كان زر النسخة الاحتياطية ينتظر رد الخادم حتى تكتمل النسخة، وهي تستغرق نحو دقيقتين. صار الخادم يرد فوراً ثم ينشئ النسخة، وتتابع الشاشة السجل وتخبر المدير العام عند اكتمالها أو فشلها. ويبدأ تنزيل «نسخة كاملة إلى جهازي» عند اكتمال النسخة كما كان.',
+                'type' => 'fix',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['backups'],
+                'tags' => ['النسخ الاحتياطي'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-03 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

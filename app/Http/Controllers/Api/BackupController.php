@@ -113,8 +113,9 @@ class BackupController extends Controller
             }
         }
 
-        // Dispatch asynchronous queue job
-        ExecuteBackupJob::dispatch('manual', $user?->id);
+        // Made after the answer is sent: no queue worker runs on the server, and Cloudflare cuts an answer that takes over 100 s.
+        $afterId = (int) BackupLedger::max('id');
+        ExecuteBackupJob::dispatchAfterResponse('manual', $user?->id);
 
         SystemAuditTrail::log(
             'BACKUP_DISPATCHED',
@@ -131,7 +132,8 @@ class BackupController extends Controller
 
         return response()->json([
             'status'  => 'success',
-            'message' => 'تم بدء عملية النسخ الاحتياطي في الخلفية بنجاح. ستظهر النسخة في السجل فور اكتمال التشفير.',
+            'message' => 'بدأ إنشاء النسخة. تظهر في السجل عند اكتمالها.',
+            'data'    => ['after_id' => $afterId], // the new copy is the first record after this one
         ], 202);
     }
 

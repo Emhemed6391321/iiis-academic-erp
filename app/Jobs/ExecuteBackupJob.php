@@ -35,6 +35,7 @@ class ExecuteBackupJob implements ShouldQueue
      */
     public function handle(): void
     {
+        set_time_limit(0); // set here: it runs inside the web request, after the middleware has put its limit back
         Log::info("Starting background Enterprise Backup Job (Type: {$this->type}, User: {$this->userId})");
         EnterpriseBackupService::createBackup($this->type, $this->userId, $this->options);
     }

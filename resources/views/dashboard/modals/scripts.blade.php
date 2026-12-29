@@ -9151,7 +9151,7 @@ async loadBranchOperations() {
                     this.adminSettings.isCreatingBackup = true;
                     try {
                         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const res = await fetch('/api/v1/backups/manual?sync=1', {
+                        const res = await fetch('/api/v1/backups/manual', {
                             method: 'POST',
                             headers: {
                                 'Accept': 'application/json',
@@ -9160,12 +9160,22 @@ async loadBranchOperations() {
                             }
                         });
                         const json = await res.json();
-                        if (res.ok && json.status === 'success') {
-                            this.showToast(full ? 'النسخة جاهزة. بدأ التنزيل في المتصفح.' : (json.message || 'تم إنشاء وتشفير النسخة الاحتياطية بنجاح'));
-                            await this.loadBackupsList();
-                            if (full) window.location.href = `/api/v1/backups/${json.data.id}/full`;
-                        } else {
+                        if (!res.ok || json.status !== 'success') {
                             this.showToast(json.message || 'تعذر إنشاء النسخة الاحتياطية');
+                            return;
+                        }
+                        // The server answers at once and makes the copy afterwards (about two minutes): wait for its record, 15 minutes at most.
+                        let copy = null;
+                        for (let i = 0; i < 180 && (!copy || copy.status === 'processing'); i++) {
+                            await new Promise(resolve => setTimeout(resolve, 5000));
+                            await this.loadBackupsList();
+                            copy = this.adminSettings.backupsList.filter(b => b.id > json.data.after_id && b.type === 'manual').pop() || null;
+                        }
+                        if (copy?.status === 'completed') {
+                            this.showToast(full ? 'النسخة جاهزة. بدأ التنزيل في المتصفح.' : 'تم إنشاء النسخة الاحتياطية وتشفيرها.');
+                            if (full) window.location.href = `/api/v1/backups/${copy.id}/full`;
+                        } else {
+                            this.showToast(copy?.status === 'failed' ? 'فشل إنشاء النسخة: ' + (copy.error_message || '') : 'لم تكتمل النسخة بعد. راجع القائمة بعد دقائق.');
                         }
                     } catch (e) {
                         this.showToast('حدث خطأ أثناء تنفيذ النسخ الاحتياطي');

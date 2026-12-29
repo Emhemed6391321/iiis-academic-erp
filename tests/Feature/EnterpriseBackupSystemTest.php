@@ -105,6 +105,21 @@ class EnterpriseBackupSystemTest extends TestCase
         ]);
     }
 
+    public function test_manual_backup_is_made_after_the_answer_and_needs_no_queue_worker(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $afterId = $this->actingAs($admin)->postJson('/api/v1/backups/manual')->assertStatus(202)->json('data.after_id');
+        $made = BackupLedger::where('id', '>', $afterId)->get();
+        $this->assertSame(['completed'], $made->pluck('status')->all());
+        $this->assertSame($admin->id, $made[0]->initiated_by);
+
+        \Illuminate\Support\Facades\Bus::fake();
+        $this->actingAs($admin)->postJson('/api/v1/backups/manual')->assertStatus(202)->assertJsonPath('data.after_id', $made[0]->id);
+        \Illuminate\Support\Facades\Bus::assertDispatchedAfterResponse(\App\Jobs\ExecuteBackupJob::class);
+        $this->assertDoesNotMatchRegularExpression('/backups\/manual\?sync/', file_get_contents(resource_path('views/dashboard/modals/scripts.blade.php')));
+    }
+
     public function test_can_download_and_verify_backup(): void
     {
         $admin = $this->createSuperAdmin();
