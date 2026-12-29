@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Cloudflare Turnstile on the login screen; it is off while either key is empty.
+    'turnstile' => [
+        'key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
 ];

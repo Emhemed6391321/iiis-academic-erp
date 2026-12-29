@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\User;
 use Carbon\Carbon;
@@ -32,7 +34,9 @@ class LoginController extends Controller
 
         $instituteProfile = \App\Services\AdminSettingsService::getInstituteProfile();
 
-        return view('auth.login', compact('instituteProfile'));
+        $turnstileKey = $this->turnstileOn() ? config('services.turnstile.key') : null;
+
+        return view('auth.login', compact('instituteProfile', 'turnstileKey'));
     }
 
     /**
@@ -58,6 +62,14 @@ class LoginController extends Controller
 
             return back()->withErrors([
                 'email' => $lockout['message'],
+            ])->onlyInput('email');
+        }
+
+        if (!$this->passesTurnstile($request)) {
+            $this->logAuditAttempt($request, null, 'TURNSTILE_FAILED', 'محاولة دخول لم تجتز تحقق Cloudflare.');
+
+            return back()->withErrors([
+                'email' => 'لم يكتمل التحقق من Cloudflare. انتظر حتى تظهر علامة النجاح ثم أعد المحاولة.',
             ])->onlyInput('email');
         }
 
@@ -141,6 +153,50 @@ class LoginController extends Controller
         }
 
         return redirect('/login')->with('status', 'تم تسجيل الخروج بنجاح.');
+    }
+
+    private function turnstileOn(): bool
+    {
+        return config('services.turnstile.key') && config('services.turnstile.secret');
+    }
+
+    /**
+     * A missing or refused token stops the sign-in. A failure on Cloudflare's side or a wrong secret does not:
+     * it would lock everybody out, and the progressive lockout still guards the passwords.
+     */
+    private function passesTurnstile(Request $request): bool
+    {
+        if (!$this->turnstileOn()) {
+            return true;
+        }
+
+        $token = $request->input('cf-turnstile-response');
+        if (!is_string($token) || $token === '' || strlen($token) > 2048) {
+            return false;
+        }
+
+        try {
+            $result = Http::asForm()->connectTimeout(3)->timeout(5)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                'secret' => config('services.turnstile.secret'),
+                'response' => $token,
+                'remoteip' => $request->ip(),
+            ])->json();
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $result = null;
+        }
+
+        if (is_array($result) && ($result['success'] ?? null) === true) {
+            return true;
+        }
+
+        $codes = $result['error-codes'] ?? ['no-answer'];
+        if (array_intersect($codes, ['no-answer', 'internal-error', 'missing-input-secret', 'invalid-input-secret'])) {
+            Log::warning('Turnstile could not verify a sign-in, let through', ['codes' => $codes]);
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

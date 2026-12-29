@@ -1692,6 +1692,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-05 12:00:00',
             ],
+            [
+                'version' => '2.46.0',
+                'title' => 'تحقق Cloudflare في شاشة الدخول',
+                'description' => 'يظهر في شاشة الدخول مربع تحقق من Cloudflare يمنع برامج تخمين كلمات المرور. يكتمل وحده غالباً، وقد يطلب ضغطة واحدة. لا يُقبل الدخول قبل اكتماله، وتُسجل المحاولة المرفوضة في سجل التدقيق. وإذا تعطلت خدمة Cloudflare يبقى الدخول ممكناً.',
+                'type' => 'security',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['auth'],
+                'tags' => ['تسجيل الدخول', 'الحماية'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-06 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

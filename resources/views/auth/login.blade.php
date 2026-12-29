@@ -13,6 +13,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>تسجيل الدخول | {{ $instituteProfile['institute_name'] }}</title>
 @include('partials.appearance')
+@if ($turnstileKey)
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+@endif
 <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: #fff; color: #1f2937; font-family: var(--app-font-family); font-size: 1rem; line-height: 1.7; --gold: #e2c26a; --ease: cubic-bezier(.2, .8, .2, 1); }
@@ -59,6 +62,7 @@
     .box button:hover { background: #f3f4f6; }
     .remember { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; font-weight: 400; cursor: pointer; }
     .remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary-dark); }
+    .cf-turnstile { min-height: 65px; margin-bottom: 20px; } /* its height is kept, so the button does not jump when it loads */
     .enter { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; border: 0; border-radius: 10px; background: var(--primary-dark); color: #fff; font: inherit; font-weight: 500; cursor: pointer; transition: background-color .2s, transform .1s; }
     .enter svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--ease); }
     .enter:hover { background: var(--primary-hover); }
@@ -80,7 +84,7 @@
     .intro .door .line { animation: ink 1.5s calc(.8s + var(--i) * .2s) ease-out both, glow 5s calc(2.6s + var(--i) * .45s) ease-in-out infinite; }
     .intro main > *, .intro form > * { animation: up .6s calc(.25s + var(--n, 0) * .08s) var(--ease) both; }
     .intro main > form { animation: none; }
-    form > :nth-child(3) { --n: 1; } form > :nth-child(4) { --n: 2; } form > :nth-child(5) { --n: 3; } main > .help { --n: 4; }
+    form > :nth-child(3) { --n: 1; } form > :nth-child(4) { --n: 2; } form > :nth-child(n + 5) { --n: 3; } main > .help { --n: 4; }
     .busy .door .line { animation: glow 1.1s calc(var(--i) * .15s) ease-in-out infinite; }
 
     @keyframes lamp { 0%, 100% { transform: translate(0, 6vh); } 30% { transform: translate(24vw, 26vh); } 60% { transform: translate(4vw, 52vh); } 80% { transform: translate(20vw, 4vh); } }
@@ -162,6 +166,10 @@
             </div>
         @endif
 
+        @if ($turnstileKey)
+            <p class="note error" id="wait_note" role="alert" hidden>لم يكتمل التحقق من Cloudflare بعد. انتظر لحظة ثم أعد الضغط، وإن لم يظهر المربع فحدّث الصفحة.</p>
+        @endif
+
         <form method="POST" action="/login">
             @csrf
             <div class="field">
@@ -176,6 +184,9 @@
                 </div>
             </div>
             <label class="remember"><input type="checkbox" name="remember" checked> تذكر تسجيل الدخول</label>
+            @if ($turnstileKey)
+                <div class="cf-turnstile" data-sitekey="{{ $turnstileKey }}" data-language="ar" data-theme="light" data-size="flexible" data-action="login"></div>
+            @endif
             <button type="submit" class="enter"><span>تسجيل الدخول</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
         </form>
         <p class="help">نسيت كلمة المرور؟ راجع مدير المنظومة لإعادة تعيينها</p>
@@ -194,9 +205,17 @@
         enter.disabled = on;
         enter.firstElementChild.textContent = on ? 'جارٍ التحقق' : 'تسجيل الدخول';
     }
-    document.querySelector('form').addEventListener('submit', function () { busy(true); });
+    document.querySelector('form').addEventListener('submit', function (e) {
+        // stop here while the check is unfinished, so the typed password is not lost
+        const waiting = this.querySelector('.cf-turnstile') && !new FormData(this).get('cf-turnstile-response');
+        document.getElementById('wait_note')?.toggleAttribute('hidden', !waiting);
+        waiting ? e.preventDefault() : busy(true);
+    });
     // the back button brings the page back as it was left, with the button still disabled
-    window.addEventListener('pageshow', function () { busy(false); });
+    window.addEventListener('pageshow', function (e) {
+        busy(false);
+        if (e.persisted && window.turnstile) turnstile.reset(); // a token works once
+    });
     // the lamp follows the mouse
     side.addEventListener('pointermove', function (e) {
         if (e.pointerType !== 'mouse') return;
