@@ -1,328 +1,133 @@
-@php
-    $instituteProfile = $instituteProfile ?? [];
-    if (empty($instituteProfile)) {
-        try {
-            $instituteProfile = \App\Services\AdminSettingsService::getInstituteProfile();
-        } catch (\Throwable $e) {
-            $instituteProfile = [];
-        }
-    }
-    $logoUrl = !empty($instituteProfile['logo_url']) ? $instituteProfile['logo_url'] : '/images/logo.png';
-    $instituteName = !empty($instituteProfile['institute_name']) ? $instituteProfile['institute_name'] : 'المعهد التخصصي للدراسات الإسلامية';
-    $supervisingBody = !empty($instituteProfile['supervising_body']) ? $instituteProfile['supervising_body'] : 'الهيئة العامة للأوقاف والشؤون الإسلامية';
-    $supervisingDepartment = !empty($instituteProfile['supervising_department']) ? $instituteProfile['supervising_department'] : 'إدارة التعليم الأصيل';
-    $stateName = !empty($instituteProfile['state_name']) ? $instituteProfile['state_name'] : 'دولة ليبيا';
-    $branchLabel = !empty($instituteProfile['branch_label']) ? $instituteProfile['branch_label'] : 'الفرع الرئيسي';
-    $headerTitle = !empty($instituteProfile['header_title']) ? $instituteProfile['header_title'] : $instituteName;
-    $address = !empty($instituteProfile['address']) ? $instituteProfile['address'] : '';
-    $phone = !empty($instituteProfile['phone']) ? $instituteProfile['phone'] : '';
-    $email = !empty($instituteProfile['email']) ? $instituteProfile['email'] : '';
-    $website = !empty($instituteProfile['website']) ? $instituteProfile['website'] : '';
-    $footerText = !empty($instituteProfile['footer_text']) ? $instituteProfile['footer_text'] : "{$instituteName} — {$supervisingDepartment}";
-@endphp
+{{-- The arch is the arch of the institute's logo: a doorway with the logo standing in it. Plain CSS and one small script, so the page
+     opens at once on a slow connection. Colours and font come from «المظهر والخطوط» (partials.appearance). --}}
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="h-full">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تسجيل الدخول الموحد | {{ $instituteName }}</title>
-    
-    <!-- Precompiled Bulletproof Static CSS (Loads instantly, zero JS dependency) -->
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    
-    @include('partials.appearance')
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول | {{ $instituteProfile['institute_name'] }}</title>
+@include('partials.appearance')
+<style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); background: #fff; color: #1f2937; font-family: var(--app-font-family); font-size: 1rem; line-height: 1.7; }
+    h1, h2, p { margin: 0; }
 
-    <!-- Tailwind CSS Engine (Fallback & Dynamic Utility compiler) -->
-    <script src="{{ asset('js/tailwind.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com'"></script>
-    <script src="{{ asset('js/tailwind-theme.js') }}?v={{ @filemtime(public_path('js/tailwind-theme.js')) ?: '1' }}"></script>
-    
-    <!-- Alpine.js -->
-    <script defer src="{{ asset('js/alpine.min.js') }}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js'"></script>
+    .side { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: var(--primary-dark); color: #fff; text-align: center; }
+    .names { position: relative; padding: 56px 32px 32px; }
+    .names h2 { font-size: 1.625rem; font-weight: 600; line-height: 1.8; }
+    .names p { font-size: 1rem; color: rgb(255 255 255 / .8); }
+    .door { position: relative; width: min(38vh, 68%); min-width: 200px; aspect-ratio: 1; margin: 0 auto; flex: none; }
+    .door svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .door .line { fill: none; stroke: rgb(255 255 255 / .22); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    /* multiply: the white square a logo file comes on does not show outside the arch */
+    .door img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; mix-blend-mode: multiply; }
 
-    <style>
-        [x-cloak] { display: none !important; }
-        
-        /* Permanent Bulletproof SVG Protection */
-        svg {
-            display: inline-block !important;
-            vertical-align: middle !important;
-            max-width: 100% !important;
-            flex-shrink: 0 !important;
-        }
-        svg.w-3\.5 { width: 14px !important; height: 14px !important; max-width: 14px !important; max-height: 14px !important; }
-        svg.w-4 { width: 16px !important; height: 16px !important; max-width: 16px !important; max-height: 16px !important; }
-        svg.w-5 { width: 20px !important; height: 20px !important; max-width: 20px !important; max-height: 20px !important; }
-        svg.w-6 { width: 24px !important; height: 24px !important; max-width: 24px !important; max-height: 24px !important; }
-        
-        body {
-            font-family: var(--app-font-family);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
+    .form { display: flex; flex-direction: column; padding: 32px; }
+    main { width: 100%; max-width: 400px; margin: auto; }
+    h1 { margin-bottom: 32px; color: var(--primary-dark); font-size: 1.75rem; font-weight: 600; line-height: 1.5; }
+    .note { margin-bottom: 24px; padding: 12px 16px; border: 1px solid; border-radius: 8px; font-size: .9375rem; }
+    .note.error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+    .note.done { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+    .field { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-size: .9375rem; font-weight: 500; }
+    .box { position: relative; }
+    .box input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid #9ca3af; border-radius: 8px; background: #fff; color: #111827; font: inherit; text-align: right; }
+    .box input:hover { border-color: #6b7280; }
+    .box input:focus { border-color: var(--primary); outline: 3px solid rgb(var(--primary-rgb) / .2); }
+    .box input[name=password] { padding-left: 80px; }
+    .box button { position: absolute; left: 4px; top: 4px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--primary-dark); font: inherit; font-size: .875rem; cursor: pointer; }
+    .box button:hover { background: #f3f4f6; }
+    .remember { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; font-weight: 400; cursor: pointer; }
+    .remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary-dark); }
+    .enter { width: 100%; height: 48px; border: 0; border-radius: 8px; background: var(--primary-dark); color: #fff; font: inherit; font-weight: 500; cursor: pointer; transition: background-color .15s; }
+    .enter:hover { background: var(--primary-hover); }
+    .enter:disabled { opacity: .7; cursor: default; }
+    .box button:focus-visible, .remember input:focus-visible, .enter:focus-visible { outline: 3px solid rgb(var(--primary-rgb) / .45); outline-offset: 2px; }
+    .help { margin-top: 20px; color: #4b5563; font-size: .875rem; }
+    footer { padding-top: 32px; color: #6b7280; font-size: .8125rem; text-align: center; }
 
-        /* Clean High-Definition Andalusian Ambient Mesh Background */
-        .login-bg-pattern {
-            background-color: #f1f5f9;
-            background-image: 
-                radial-gradient(circle at 15% 15%, rgb(var(--primary-rgb) / 0.08) 0%, transparent 45%),
-                radial-gradient(circle at 85% 15%, rgb(var(--primary-dark-rgb) / 0.07) 0%, transparent 45%),
-                radial-gradient(circle at 50% 90%, rgba(217, 119, 6, 0.05) 0%, transparent 50%),
-                linear-gradient(135deg, rgb(var(--primary-soft-rgb, 240 247 251)) 0%, #ffffff 50%, #f1f5f9 100%);
-            background-attachment: fixed;
-        }
-
-        /* Glassmorphic Login Card */
-        .login-card {
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            border-radius: 24px;
-            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.8);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Interactive Inputs */
-        .login-input {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .login-input:focus {
-            transform: translateY(-1px);
-        }
-
-        /* Gradient Button */
-        .login-submit-btn {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            box-shadow: 0 4px 18px -2px rgb(var(--primary-rgb) / 0.45);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .login-submit-btn:hover:not(:disabled) {
-            background: linear-gradient(135deg, rgb(var(--shade-700, 36 101 141)) 0%, var(--primary-hover) 100%);
-            box-shadow: 0 6px 24px -2px rgb(var(--primary-dark-rgb) / 0.55);
-            transform: translateY(-2px);
-        }
-
-        .login-submit-btn:active:not(:disabled) {
-            transform: translateY(0);
-        }
-    </style>
+    @media (max-width: 860px) {
+        body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+        .side { flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 28px; padding: 20px 28px 0; text-align: start; }
+        .names { flex: 1; min-width: 0; padding: 0 0 20px; }
+        .names h2 { font-size: 1.125rem; }
+        .names p { font-size: .8125rem; }
+        .door { width: 88px; min-width: 0; margin: 0; }
+        .form { padding: 32px 20px 24px; }
+        main { margin: 0 auto auto; }
+        h1 { margin-bottom: 24px; font-size: 1.5rem; }
+    }
+</style>
 </head>
+<body>
+<section class="side">
+    <div class="names">
+        <h2>{{ $instituteProfile['institute_name'] }}</h2>
+        <p>{{ $instituteProfile['supervising_department'] }}</p>
+        <p>{{ $instituteProfile['supervising_body'] }}، {{ $instituteProfile['state_name'] }}</p>
+    </div>
+    <div class="door">
+        <svg viewBox="0 0 606 600" aria-hidden="true">
+            <defs><path id="arch" d="M37 620V262C37 150 160 55 303 5C446 55 569 150 569 262V620"/></defs>
+            @foreach ([1.6, 1.4] as $scale)
+                <use href="#arch" class="line" transform="translate(303 600) scale({{ $scale }}) translate(-303 -600)"/>
+            @endforeach
+            <use href="#arch" fill="#fff" transform="translate(303 600) scale(1.2) translate(-303 -600)"/>
+        </svg>
+        <img src="{{ $instituteProfile['logo_url'] ?: '/images/logo.png' }}" alt="شعار المعهد" onerror="this.onerror=null;this.src='/images/document-logo.png'">
+    </div>
+</section>
+<div class="form">
+    <main>
+        <h1>الدخول إلى المنظومة</h1>
 
-<body class="min-h-screen flex flex-col justify-between selection:bg-primary selection:text-white relative login-bg-pattern"
-      x-data="{
-          showPassword: false,
-          submitting: false
-      }">
+        @if (session('status'))
+            <p class="note done" role="status">{{ session('status') }}</p>
+        @endif
+        @if ($errors->any())
+            <div class="note error" role="alert">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
 
-    <!-- Top Sticky Header -->
-    <header class="w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 py-3 px-4 sm:px-8 shadow-xs sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-            
-            <!-- Institution Brand (Official Titles) -->
-            <div class="flex items-center gap-3.5">
-                <div>
-                    <div class="text-xs sm:text-sm font-black text-slate-900 leading-tight flex items-center gap-2">
-                        <span>{{ $instituteName }}</span>
-                        <span class="text-[0.625rem] px-2 py-0.5 rounded-md font-extrabold bg-blue-50 text-primary border border-blue-200/60 hidden sm:inline-block">
-                            ERP v2.0
-                        </span>
-                    </div>
-                    <div class="text-[0.6875rem] text-slate-500 font-bold flex items-center gap-1.5 mt-0.5">
-                        <span>{{ $stateName }}</span>
-                        <span>•</span>
-                        <span>{{ $supervisingBody }}</span>
-                        <span class="hidden md:inline">• {{ $supervisingDepartment }}</span>
-                    </div>
+        <form method="POST" action="/login">
+            @csrf
+            <div class="field">
+                <label for="email_input">البريد الإلكتروني أو الرقم الوطني</label>
+                <div class="box"><input id="email_input" type="text" name="email" value="{{ old('email') }}" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
+            </div>
+            <div class="field">
+                <label for="password_input">كلمة المرور</label>
+                <div class="box">
+                    <input id="password_input" type="password" name="password" dir="ltr" autocomplete="current-password" required>
+                    <button type="button" id="show_password" aria-controls="password_input">إظهار</button>
                 </div>
             </div>
-
-            <!-- Header Badge -->
-            <div class="flex items-center gap-2.5 sm:gap-3">
-                <div class="flex items-center gap-2 text-xs font-bold text-primary-dark bg-blue-50/80 px-3.5 py-1.5 rounded-xl border border-blue-200/70 shadow-2xs">
-                    <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                    <span>البوابة المركزية الموحدة</span>
-                </div>
-            </div>
-
-        </div>
-    </header>
-
-    <!-- Main Content Area: Centered Sleek Auth Showcase -->
-    <main class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10 my-6">
-        <div class="w-full max-w-lg">
-            
-            <!-- Login Box Card -->
-            <div class="login-card p-6 sm:p-9 shadow-glow relative overflow-hidden">
-                
-                <!-- Top Decorative Andalusian Gradient Bar -->
-                <div class="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary via-primary-dark to-[#d97706]"></div>
-
-                <!-- Institute Logo & Emblem Header -->
-                <div class="text-center mb-6 pt-2">
-
-                    <!-- Official Emblem/Logo -->
-                    <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center p-2 overflow-hidden">
-                        <img src="{{ $logoUrl }}" alt="{{ $instituteName }}" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='/images/logo.png'">
-                    </div>
-
-                    <!-- Titles Directly from Central Governance Settings -->
-                    <div class="text-[0.6875rem] font-bold text-slate-500 mb-1 flex items-center justify-center gap-1.5">
-                        <span>{{ $supervisingBody }}</span>
-                        <span>•</span>
-                        <span>{{ $supervisingDepartment }}</span>
-                    </div>
-                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                        {{ $instituteName }}
-                    </h1>
-                    <div class="text-xs font-bold text-primary mt-1">
-                        بوابة تسجيل الدخول الموحدة للمنظومة
-                    </div>
-                    <p class="text-[0.75rem] text-slate-500 font-medium mt-1.5">
-                        أدخل بيانات الاعتماد الرسمية للوصول إلى لوحة الإدارة وشؤون الطلاب
-                    </p>
-                </div>
-
-                <!-- Flash Status Alert -->
-                @if (session('status'))
-                    <div class="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2.5 shadow-2xs">
-                        <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        <span>{{ session('status') }}</span>
-                    </div>
-                @endif
-
-                <!-- Validation Errors Alert -->
-                @if ($errors->any())
-                    <div class="mb-5 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs font-bold space-y-1.5">
-                        <div class="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-bold">
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                            <span>تعذر تسجيل الدخول:</span>
-                        </div>
-                        <ul class="list-disc list-inside pr-3 space-y-0.5 font-medium text-rose-700 dark:text-rose-300 text-[0.6875rem]">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <!-- Login Form -->
-                <form method="POST" action="/login" @submit="submitting = true" class="space-y-4">
-                    @csrf
-
-                    <!-- Email or National ID Input -->
-                    <div>
-                        <label for="email_input" class="block text-xs font-extrabold text-slate-700 mb-1.5">
-                            البريد الإلكتروني أو الرقم الوطني <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                <svg class="w-4 h-4 text-primary" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                                </svg>
-                            </div>
-                            <input id="email_input"
-                                   type="text"
-                                   name="email"
-                                   value="{{ old('email') }}"
-                                   required
-                                   autofocus
-                                   placeholder="أدخل البريد الإلكتروني أو الرقم الوطني..."
-                                   class="w-full pr-10 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-semibold placeholder-slate-400 focus:bg-white focus:border-primary focus:ring-3 focus:ring-primary/15 outline-none login-input">
-                        </div>
-                    </div>
-
-                    <!-- Password Input -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="password_input" class="block text-xs font-extrabold text-slate-700">
-                                كلمة المرور الرسمية <span class="text-rose-500">*</span>
-                            </label>
-                            <span class="text-[0.625rem] font-bold text-slate-400">مشفرة ومحمية</span>
-                        </div>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                <svg class="w-4 h-4 text-primary" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                </svg>
-                            </div>
-                            <input id="password_input"
-                                   :type="showPassword ? 'text' : 'password'"
-                                   name="password"
-                                   required
-                                   placeholder="••••••••••••"
-                                   class="w-full pr-10 pl-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-mono font-semibold placeholder-slate-400 focus:bg-white focus:border-primary focus:ring-3 focus:ring-primary/15 outline-none login-input">
-                            
-                            <!-- Toggle Password Visibility -->
-                            <button type="button"
-                                    @click="showPassword = !showPassword"
-                                    class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
-                                    tabindex="-1">
-                                <svg x-show="!showPassword" class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                <svg x-show="showPassword" class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Remember Me Option -->
-                    <div class="flex items-center justify-between text-xs pt-1">
-                        <label class="flex items-center space-x-2 space-x-reverse cursor-pointer select-none">
-                            <input type="checkbox" name="remember" checked class="w-4 h-4 rounded text-primary focus:ring-primary border-slate-300">
-                            <span class="text-slate-700 font-semibold text-[0.71875rem]">تذكر تسجيل الدخول</span>
-                        </label>
-                        <span class="text-[0.65625rem] text-primary font-bold flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5 text-emerald-600" width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd"/></svg>
-                            جلسة آمنة ومعتمدة
-                        </span>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div class="pt-2">
-                        <button type="submit"
-                                :disabled="submitting"
-                                class="w-full py-3.5 px-6 login-submit-btn text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
-                            <svg x-show="submitting" class="w-4 h-4 animate-spin text-white" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            <svg x-show="!submitting" class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                            <span x-text="submitting ? 'جاري التحقق والمصادقة...' : 'تسجيل الدخول الآمن للبوابة'">تسجيل الدخول الآمن للبوابة</span>
-                        </button>
-                    </div>
-                </form>
-
-                <!-- Card Security Footer -->
-                <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-[0.6875rem] text-slate-400 font-semibold">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span>اتصال مشفر (SSL 256-bit)</span>
-                    </div>
-                    <span class="font-mono text-[0.625rem]">IIIS-AUTH-v2</span>
-                </div>
-
-            </div>
-
-        </div>
+            <label class="remember"><input type="checkbox" name="remember" checked> تذكر تسجيل الدخول</label>
+            <button type="submit" class="enter">تسجيل الدخول</button>
+        </form>
+        <p class="help">نسيت كلمة المرور؟ راجع مدير المنظومة لإعادة تعيينها</p>
     </main>
-
-    <!-- Official Enterprise Footer -->
-    <footer class="w-full bg-white/90 backdrop-blur-md border-t border-slate-200/80 py-3.5 text-center text-xs text-slate-500 relative z-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-semibold">
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span>جميع الحقوق محفوظة © {{ date('Y') }} — <span class="text-slate-800 font-bold">{{ $instituteName }}</span></span>
-                @if(!empty($address))
-                    <span class="hidden md:inline text-slate-300">|</span>
-                    <span class="text-[0.6875rem] text-slate-500 flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                        {{ $address }}
-                    </span>
-                @endif
-            </div>
-            <div class="flex items-center gap-3 text-[0.6875rem] text-slate-400 font-medium">
-                <span>{{ $supervisingBody }}</span>
-                <span>•</span>
-                <span class="font-mono">ERP-v2.0</span>
-            </div>
-        </div>
-    </footer>
-
+    <footer>جميع الحقوق محفوظة © {{ date('Y') }}@if ($instituteProfile['address'])، {{ $instituteProfile['address'] }}@endif</footer>
+</div>
+<script>
+    const password = document.getElementById('password_input'), show = document.getElementById('show_password'), enter = document.querySelector('.enter');
+    show.addEventListener('click', function () {
+        const hidden = password.type === 'password';
+        password.type = hidden ? 'text' : 'password';
+        show.textContent = hidden ? 'إخفاء' : 'إظهار';
+    });
+    document.querySelector('form').addEventListener('submit', function () {
+        enter.disabled = true;
+        enter.textContent = 'جارٍ التحقق…';
+    });
+    // the back button brings the page back as it was left, with the button still disabled
+    window.addEventListener('pageshow', function () {
+        enter.disabled = false;
+        enter.textContent = 'تسجيل الدخول';
+    });
+</script>
 </body>
 </html>

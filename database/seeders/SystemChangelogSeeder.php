@@ -1640,6 +1640,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-01 12:00:00',
             ],
+            [
+                'version' => '2.45.3',
+                'title' => 'شكل جديد لشاشة الدخول',
+                'description' => 'أُعيد تصميم شاشة الدخول بهوية المعهد وشعاره، بخط أكبر وعبارات أقصر، وصارت أخف في الفتح على الاتصال البطيء. ويمكن إظهار كلمة المرور قبل الدخول، ويظهر لمن نسيها أن يراجع مدير المنظومة. طريقة الدخول نفسها لم تتغير. وصارت الشاشات تأخذ ملفاتها المحدّثة بعد كل إصدار، وكان بعضها يبقى قديماً في المتصفح.',
+                'type' => 'ui',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['security'],
+                'tags' => ['شاشة الدخول'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-02 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

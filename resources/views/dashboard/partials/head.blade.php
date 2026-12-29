@@ -5,14 +5,14 @@
     <title>البوابة الإلكترونية للمعهد التخصصي للدراسات الإسلامية (IIIS Enterprise ERP)</title>
     
     <!-- Precompiled Bulletproof Static CSS (Loads immediately with zero FOUC) -->
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) ?: '1' }}">
     
     <!-- PWA Web App Manifest & Mobile Integration -->
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="{{ \App\Services\AppearanceService::current()['dark'] }}">
     
     <!-- Offline Attendance Engine (IndexedDB + PWA Sync) -->
-    <script src="{{ asset('js/offline-attendance.js') }}"></script>
+    <script src="{{ asset('js/offline-attendance.js') }}?v={{ @filemtime(public_path('js/offline-attendance.js')) ?: '1' }}"></script>
     <script>
         // the dashboard never scrolls as a whole (only <main> does); a browser still scrolls the page from code when a field inside
         // a service frame takes focus, which pushed the header out and left an empty strip below, so the page is put back at once

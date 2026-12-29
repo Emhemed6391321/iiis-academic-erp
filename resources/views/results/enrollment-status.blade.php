@@ -203,6 +203,6 @@
     });
 })();
 </script>
-<script src="/js/student-lookup.js"></script>
+<script src="/js/student-lookup.js?v={{ @filemtime(public_path('js/student-lookup.js')) ?: '1' }}"></script>
 </body>
 </html>

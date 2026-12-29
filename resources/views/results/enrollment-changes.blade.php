@@ -188,7 +188,7 @@
     </div>
 </div>
 
-<script src="/js/student-lookup.js"></script>
+<script src="/js/student-lookup.js?v={{ @filemtime(public_path('js/student-lookup.js')) ?: '1' }}"></script>
 <script>
 (function () {
     const msg = document.getElementById('msg');
