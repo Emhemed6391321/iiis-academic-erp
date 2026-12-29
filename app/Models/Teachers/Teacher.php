@@ -20,6 +20,8 @@ class Teacher extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['photo_path'];
+
     protected $casts = [
         'birth_date' => 'date:Y-m-d', 'appointment_date' => 'date:Y-m-d', 'service_start_date' => 'date:Y-m-d', 'ended_on' => 'date:Y-m-d',
         'is_verified' => 'boolean', 'verified_at' => 'datetime', 'external_service_years' => 'integer', 'weekly_quota' => 'integer',

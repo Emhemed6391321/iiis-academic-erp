@@ -1,11 +1,12 @@
-{{-- What the QR of an exam seat card opens (ExamCardController). No login, no outside files; the same facts as the card, nothing more. --}}
+{{-- What the QR of a printed card opens (ExamCardController, StaffCardController). No login, no outside files; the same facts as the card,
+     nothing more. $title, $card (label => value, null = not valid), $match and $refused: the line under a valid and under an invalid card. --}}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>التحقق من بطاقة جلوس</title>
+<title>{{ $title }}</title>
 <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', sans-serif; background: #f5f7fa; color: #111827; margin: 0; padding: 16px 12px; line-height: 1.6; }
@@ -31,10 +32,10 @@
                 <tr><th scope="row">{{ $label }}</th><td>{{ $value }}</td></tr>
             @endforeach
         </table>
-        <p>طابق الاسم والقاعة مع البطاقة ومع هوية الطالب.</p>
+        <p>{{ $match }}</p>
     @else
         <div class="state bad">البطاقة غير صالحة</div>
-        <p>راجع لجنة الامتحان للتأكد من مكان الطالب.</p>
+        <p>{{ $refused }}</p>
     @endif
 </main>
 </body>

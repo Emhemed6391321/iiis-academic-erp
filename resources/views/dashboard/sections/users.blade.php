@@ -218,13 +218,20 @@
 
                                         <!-- إجراءات الحساب -->
                                         <td class="p-4">
-                                            <div class="flex items-center justify-center gap-1.5">
+                                            <div class="flex items-center justify-center gap-1.5 [&>*]:shrink-0">
                                                 <!-- تعديل -->
                                                 <button type="button" @click="openEditUserModal(u)" 
                                                         class="p-1.5 rounded-lg border text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors" 
                                                         title="تعديل بيانات الحساب">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                 </button>
+
+                                                <!-- بطاقة الهوية -->
+                                                <a x-show="u.is_active" :href="'/staff/' + u.id + '/card'" target="_blank"
+                                                        class="p-1.5 rounded-lg border text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors"
+                                                        title="بطاقة الهوية" aria-label="بطاقة الهوية">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm5 7a2 2 0 100-4 2 2 0 000 4zm-3 4c.4-1.5 1.6-2 3-2s2.6.5 3 2m3-6h3m-3 4h3"/></svg>
+                                                </a>
 
                                                 <!-- إعادة ضبط كلمة المرور -->
                                                 <button type="button" @click="openResetPasswordModal(u)" 

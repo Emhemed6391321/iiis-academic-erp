@@ -26,7 +26,10 @@ class ExamCardController extends Controller
     {
         $card = $request->hasValidSignature(false) ? $this->card($seating) : null;
 
-        return response()->view('exam_card', ['card' => $card, 'instituteName' => AdminSettingsService::getInstituteProfile()['institute_name']], $card ? 200 : 404)
+        return response()->view('card_check', [
+            'title' => 'التحقق من بطاقة جلوس', 'card' => $card, 'instituteName' => AdminSettingsService::getInstituteProfile()['institute_name'],
+            'match' => 'طابق الاسم والقاعة مع البطاقة ومع هوية الطالب.', 'refused' => 'راجع لجنة الامتحان للتأكد من مكان الطالب.',
+        ], $card ? 200 : 404)
             ->header('Cache-Control', 'no-store')->header('X-Robots-Tag', 'noindex, nofollow');
     }
 

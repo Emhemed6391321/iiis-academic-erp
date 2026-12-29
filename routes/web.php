@@ -107,6 +107,10 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
     Route::get('/rollover', [\App\Http\Controllers\Results\RolloverPageController::class, 'index'])
         ->middleware(['module.closed:results_rollover', 'permission:rollover.plan|enrollment_changes.request'])->name('rollover.index');
 
+    // The identity card of an employee, from the accounts screen; a teacher's card is in the teachers group below.
+    Route::get('/staff/{id}/card', [\App\Http\Controllers\StaffCardController::class, 'employee'])->whereNumber('id')->middleware('permission:users.view|users.manage')->name('staff.card');
+    Route::post('/staff/{id}/card/photo', [\App\Http\Controllers\StaffCardController::class, 'employeePhoto'])->whereNumber('id')->middleware('permission:users.manage')->name('staff.card.photo');
+
     // Feature 010 (module teachers_affairs, closed by default): the teachers department; data and actions use /api/v1/teachers (routes/teachers.php).
     Route::prefix('teachers')->middleware('module.closed:teachers_affairs')->name('teachers.')->group(function () {
         $records = \App\Http\Controllers\Teachers\TeacherPagesController::class;
@@ -127,6 +131,8 @@ Route::middleware(['auth', 'force.password_change'])->group(function () {
         Route::get('/{id}', [$records, 'show'])->whereNumber('id')->middleware('permission:teachers.view')->name('show');
         Route::get('/{id}/edit', [$records, 'edit'])->whereNumber('id')->middleware('permission:teachers.manage')->name('edit');
         Route::get('/{id}/print', [$records, 'print'])->whereNumber('id')->middleware('permission:teachers.view')->name('print');
+        Route::get('/{id}/card', [\App\Http\Controllers\StaffCardController::class, 'teacher'])->whereNumber('id')->middleware('permission:teachers.view')->name('card');
+        Route::post('/{id}/card/photo', [\App\Http\Controllers\StaffCardController::class, 'teacherPhoto'])->whereNumber('id')->middleware('permission:teachers.manage')->name('card.photo');
 
         // Contract item 3: the reports of the technical and field supervision
         $visits = \App\Http\Controllers\Teachers\VisitController::class;
@@ -415,6 +421,10 @@ Route::get('/verify/{uuid}', [\App\Http\Controllers\PublicVerificationController
 // Feature 011: what the QR of an exam seat card opens (signed link). A whole hall may be scanned from one address in a few minutes.
 Route::get('/exam-card/{seating}', [\App\Http\Controllers\ExamCardController::class, 'show'])
     ->whereNumber('seating')->middleware(['throttle:120,1', 'throttle:verify-global'])->name('exam-card.show');
+
+// What the QR of a teacher's or an employee's identity card opens (signed link).
+Route::get('/staff-card/{kind}/{id}', [\App\Http\Controllers\StaffCardController::class, 'check'])
+    ->whereIn('kind', ['teacher', 'employee'])->whereNumber('id')->middleware(['throttle:60,1', 'throttle:verify-global'])->name('staff-card.check');
 
 // Local QR images (feature 001 US5): generated server-side, no third-party service.
 Route::get('/qr/verify-home.svg', [\App\Http\Controllers\Api\QrController::class, 'verifyHome'])

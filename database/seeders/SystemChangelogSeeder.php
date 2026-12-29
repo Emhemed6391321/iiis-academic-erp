@@ -1549,6 +1549,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-24 12:00:00',
             ],
+            [
+                'version' => '2.43.0',
+                'title' => 'بطاقة هوية للموظف والمعلم',
+                'description' => 'تُطبع للمعلم من ملفه وللموظف من شاشة المستخدمين بطاقة بشكل بطاقة الطالب، فيها الصورة والوظيفة وجهة العمل. رمز البطاقة يفتح صفحة تؤكد أن صاحبها على رأس العمل، وتصبح البطاقة غير صالحة عند إنهاء خدمة المعلم أو إيقاف حساب الموظف.',
+                'type' => 'feature',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['teachers_affairs', 'users'],
+                'tags' => ['شؤون المعلمين', 'المستخدمون'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-25 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

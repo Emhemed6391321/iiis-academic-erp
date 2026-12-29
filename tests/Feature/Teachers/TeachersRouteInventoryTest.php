@@ -117,7 +117,7 @@ class TeachersRouteInventoryTest extends TeachersTestCase
         $pages = [
             'GET ' => [[], $branch], 'GET reports' => [[], []], 'GET reports/{key}' => [['key' => 'teachers'], $branch], 'GET reports/{key}/print' => [['key' => 'teachers'], $branch],
             'GET settings' => [[], $branch], 'GET list' => [[], $branch], 'GET new' => [[], []], 'GET import' => [[], []],
-            'GET {id}' => [$t, []], 'GET {id}/edit' => [$t, []], 'GET {id}/print' => [$t, []],
+            'GET {id}' => [$t, []], 'GET {id}/edit' => [$t, []], 'GET {id}/print' => [$t, []], 'GET {id}/card' => [$t, []], 'POST {id}/card/photo' => [$t, []],
             'GET movements' => [[], ['teacher_id' => $a['teacher'], 'type' => 'TRANSFER']], 'GET movements/{id}/print' => [['id' => $a['movement']], []],
             'GET visits' => [[], $branch], 'GET visits/new' => [[], $branch], 'GET visits/{id}' => [['id' => $a['visit']], []], 'GET visits/{id}/print' => [['id' => $a['visit']], []], 'GET visits/{id}/file' => [['id' => $a['visit']], []],
             'POST visits' => [[], $branch + ['kind' => 'TECHNICAL', 'teacher_id' => $a['teacher'], 'visit_date' => '2027-01-20', 'supervisor_name' => 'دخيل', 'rating' => 'GOOD', 'findings' => 'دخيل']],
