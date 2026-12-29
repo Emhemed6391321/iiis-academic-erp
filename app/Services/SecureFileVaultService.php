@@ -10,6 +10,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class SecureFileVaultService
 {
+    /** A larger picture cannot be opened within IMAGE_MEMORY, so it is refused with a message. */
+    private const MAX_PIXELS = 50_000_000;
+    private const IMAGE_MEMORY = '400M';
+
     protected AntivirusScanService $antivirus;
 
     public function __construct(AntivirusScanService $antivirus)
@@ -61,6 +65,13 @@ class SecureFileVaultService
         $scan = $this->antivirus->scanBuffer($binary, $originalName);
         if (!$scan['is_clean']) {
             return ['success' => false, 'path' => null, 'mime' => null, 'hash' => null, 'error' => "تم حظر الملف: تم اكتشاف برمجية مشبوهة ({$scan['threat']})."];
+        }
+
+        // a PNG without its IHDR header has no size to trust, and GD does not open it either
+        $sized = $detectedMime === 'image/jpeg' || ($detectedMime === 'image/png' && substr($binary, 12, 4) === 'IHDR');
+        [$width, $height] = $sized ? (@getimagesizefromstring($binary) ?: [0, 0]) : [0, 0];
+        if ($stripMetadata && $width * $height > self::MAX_PIXELS) {
+            return ['success' => false, 'path' => null, 'mime' => null, 'hash' => null, 'error' => 'دقة الصورة أكبر من 50 ميجابكسل. أعد التصوير بدقة أقل ثم أرفقها.'];
         }
 
         // 4. Strip EXIF Metadata from JPEG/PNG images
@@ -236,7 +247,8 @@ class SecureFileVaultService
     }
 
     /**
-     * Strip EXIF and camera metadata to protect student privacy and remove metadata payloads.
+     * Strip EXIF and camera metadata to protect student privacy and remove metadata payloads. The turn that a phone writes in the
+     * metadata is applied to the picture first, otherwise it is stored lying on its side.
      */
     private function stripExifMetadata(string $binary, string $mime): string
     {
@@ -246,8 +258,19 @@ class SecureFileVaultService
 
         if (function_exists('imagecreatefromstring')) {
             try {
+                // GD holds the whole picture, 4 bytes a pixel and twice while turning it: more than a request's 128 MB for a phone photo
+                $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+                if ($limit > 0 && $limit < ini_parse_quantity(self::IMAGE_MEMORY)) {
+                    ini_set('memory_limit', self::IMAGE_MEMORY);
+                }
                 $image = @imagecreatefromstring($binary);
                 if ($image) {
+                    if (imagesx($image) * imagesy($image) > 16_000_000) {
+                        $scale = 4000 / max(imagesx($image), imagesy($image));
+                        $image = imagescale($image, (int) round(imagesx($image) * $scale), (int) round(imagesy($image) * $scale));
+                    }
+                    $image = $mime === 'image/jpeg' ? $this->upright($image, $binary) : $image;
+                    imagesavealpha($image, true); // a signature drawn on the screen has a transparent background; without this it turns black
                     ob_start();
                     if ($mime === 'image/png') {
                         imagepng($image, null, 8);
@@ -267,6 +290,19 @@ class SecureFileVaultService
         }
 
         return $binary;
+    }
+
+    /** Applies the EXIF orientation of a JPEG; 2, 4, 5 and 7 are the mirrored forms. */
+    private function upright(\GdImage $image, string $binary): \GdImage
+    {
+        $orientation = function_exists('exif_read_data') ? (int) (@exif_read_data('data://image/jpeg;base64,' . base64_encode($binary))['Orientation'] ?? 1) : 1;
+        $angle = [3 => 180, 4 => 180, 5 => 270, 6 => 270, 7 => 90, 8 => 90][$orientation] ?? 0;
+        $image = $angle ? imagerotate($image, $angle, 0) : $image;
+        if (in_array($orientation, [2, 4, 5, 7], true)) {
+            imageflip($image, IMG_FLIP_HORIZONTAL);
+        }
+
+        return $image;
     }
 
     private function extensionForMime(string $mime): string

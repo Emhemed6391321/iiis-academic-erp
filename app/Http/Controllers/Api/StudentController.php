@@ -41,6 +41,9 @@ class StudentController extends Controller
 {
     use RespondsToBlockedDeletion;
 
+    /** These text columns are NOT NULL in the database: an optional blank is stored as ''. */
+    private const BLANK_TEXT_COLUMNS = ['mother_name', 'phone', 'guardian_phone'];
+
     protected AcademicNumberGeneratorService $numberGenerator;
 
     public function __construct(AcademicNumberGeneratorService $numberGenerator)
@@ -303,8 +306,7 @@ class StudentController extends Controller
             ], 422);
         }
 
-        // The relaxable text columns are NOT NULL in the database: an optional blank is stored as ''.
-        foreach (['mother_name', 'phone', 'guardian_phone'] as $textColumn) {
+        foreach (self::BLANK_TEXT_COLUMNS as $textColumn) {
             $validated[$textColumn] = $validated[$textColumn] ?? '';
         }
 
@@ -608,6 +610,9 @@ class StudentController extends Controller
             $request->input('nationality_category', $student->nationality_category ?: 'LIBYAN'),
             $student->id
         ));
+        foreach (array_intersect(self::BLANK_TEXT_COLUMNS, array_keys($validated)) as $textColumn) {
+            $validated[$textColumn] ??= '';
+        }
 
         // 3. Permission Guarding: Filter out HQ-only fields if not authorized
         if (!$user || !$user->hasGlobalAccessScope()) {

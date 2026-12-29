@@ -1575,6 +1575,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-26 12:00:00',
             ],
+            [
+                'version' => '2.44.1',
+                'title' => 'إصلاحات في ملف الطالب: الهاتف والصور والتوقيع',
+                'description' => 'يُحفظ تعديل بيانات الطالب وإن تُرك هاتفه أو هاتف ولي أمره فارغاً. وتُحفظ الصورة الملتقطة بالهاتف معتدلة بدل أن تظهر على جنبها، وتُقبل الصور عالية الدقة. ويبقى التوقيع المرسوم على الشاشة واضحاً دون خلفية سوداء.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['students'],
+                'tags' => ['ملف الطالب', 'الصور'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-27 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

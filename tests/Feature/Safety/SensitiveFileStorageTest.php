@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\SecureFileVaultService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Safety\Concerns\BuildsBranchIsolationFixtures;
@@ -103,6 +104,54 @@ class SensitiveFileStorageTest extends TestCase
         $this->assertStringContainsString('/secure-vault/download', $s->profile_photo_url);
         $this->assertStringContainsString('/secure-vault/download', $s->signature_url);
         $this->assertStringContainsString('/secure-vault/download', $s->medical_report_url);
+    }
+
+    public function test_a_blank_phone_is_saved_and_not_a_server_error(): void
+    {
+        $this->actingAs($this->managerA)->putJson("/api/v1/students/{$this->studentA->id}", $this->updatePayload($this->studentA, ['phone' => '0918102194', 'guardian_phone' => '']))->assertOk();
+        $this->assertSame(['0918102194', ''], [$this->studentA->fresh()->phone, $this->studentA->fresh()->guardian_phone]);
+    }
+
+    public function test_a_phone_photo_is_stored_upright_and_a_signature_keeps_its_clear_background(): void
+    {
+        if (! extension_loaded('gd') || ! extension_loaded('exif')) {
+            $this->markTestSkipped('Run with php -d extension=gd');
+        }
+        $vault = app(SecureFileVaultService::class);
+        $stored = fn (string $binary) => imagecreatefromstring(Crypt::decrypt(Storage::disk('local')->get($vault->storeSecure(base64_encode($binary), 'students/photos')['path']), false));
+
+        // the camera wrote 400x300 with the top of the scene on the side the orientation names; red marks where the scene's top must end up
+        foreach ([1 => [400, 300], 3 => [400, 300], 6 => [300, 400], 8 => [300, 400], 5 => [300, 400], 7 => [300, 400]] as $orientation => $size) {
+            $raw = imagecreatetruecolor(400, 300);
+            [$x1, $y1, $x2, $y2] = [1 => [0, 0, 399, 60], 3 => [0, 240, 399, 299], 6 => [0, 0, 60, 299], 5 => [0, 0, 60, 299], 8 => [339, 0, 399, 299], 7 => [339, 0, 399, 299]][$orientation];
+            imagefilledrectangle($raw, $x1, $y1, $x2, $y2, imagecolorallocate($raw, 255, 0, 0));
+            ob_start();
+            imagejpeg($raw);
+            $jpeg = ob_get_clean();
+            $exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0" . chr($orientation) . "\0\0\0\0\0\0";
+            $image = $stored(substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2));
+
+            $this->assertSame($size, [imagesx($image), imagesy($image)], "orientation {$orientation}");
+            $this->assertGreaterThan(200, (imagecolorat($image, 150, 20) >> 16) & 0xFF, "orientation {$orientation}: the top of the scene is at the top");
+        }
+
+        $pad = imagecreatetruecolor(200, 80);
+        imagesavealpha($pad, true);
+        imagealphablending($pad, false);
+        imagefill($pad, 0, 0, imagecolorallocatealpha($pad, 0, 0, 0, 127));
+        ob_start();
+        imagepng($pad);
+        $image = $stored(ob_get_clean());
+        $this->assertSame(127, imagecolorsforindex($image, imagecolorat($image, 5, 5))['alpha']);
+    }
+
+    public function test_a_picture_too_large_to_open_is_refused_with_a_message(): void
+    {
+        // only the header is read: 10000 x 6000
+        $png = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', 10000, 6000) . "\x08\x02\0\0\0" . pack('N', 0);
+        $result = app(SecureFileVaultService::class)->storeSecure(base64_encode($png), 'students/photos');
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('50 ميجابكسل', $result['error']);
     }
 
     public function test_multipart_uploads_go_to_vault(): void
