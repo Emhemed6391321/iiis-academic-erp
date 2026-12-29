@@ -1588,6 +1588,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-27 12:00:00',
             ],
+            [
+                'version' => '2.44.2',
+                'title' => 'صفحة الصيانة',
+                'description' => 'أثناء تحديث الموقع تظهر صفحة بشعار المعهد تقول إن الموقع تحت الصيانة مؤقتاً، بدل رسالة 503 بالإنجليزية. ومن يتركها مفتوحة يُفتح له الموقع تلقائياً عند انتهاء التحديث.',
+                'type' => 'ui',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['system'],
+                'tags' => ['الصيانة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-28 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
