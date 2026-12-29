@@ -43,7 +43,7 @@ class SubjectRule extends Model
                 throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا تقبل قواعده أي تعديل.');
             }
             if ($status !== null && $status !== RuleSetVersion::DRAFT) {
-                throw new RuleSetException('VERSION_NOT_EDITABLE', 'قواعد الإصدار المنشور لا تُعدَّل مباشرة؛ أنشئ إصداراً جديداً بسبب موثّق.');
+                throw new RuleSetException('VERSION_NOT_EDITABLE', 'قواعد الإصدار المنشور لا تُعدَّل مباشرة؛ اسحبه إلى مسودة أو أنشئ إصداراً جديداً.');
             }
         };
         static::saving($guard);

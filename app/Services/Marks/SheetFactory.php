@@ -393,24 +393,18 @@ class SheetFactory
         foreach ($enrollments as $enrollment) {
             // the special exam is a first-round sitting held later: the engine applies no second-round criteria to it, so neither does its cell
             $uncapped = $key->round === 'SPECIAL' || in_array($key->subjectId, $excused[$enrollment->id] ?? [], true);
-            $limits = $this->rules->limitsFor($snapshot, $key->subjectId, $enrollment->enrollment_type, self::limitComponent($sheet->component), $secondRound && ! $uncapped, $sheet->period_key);
-            $rule = $snapshot->rule($levelOrder, $key->subjectId, $enrollment->enrollment_type);
-            $exempt = $rule !== null && $rule->isExemptible && (bool) ($enrollment->student?->computer_exempt);
-
             $rows[] = [
                 'mark_sheet_id' => $sheet->id,
                 'enrollment_id' => $enrollment->id,
                 'branch_id' => $sheet->branch_id,
                 'raw_value' => null,
                 'entry_status' => Mark::EMPTY,
-                'is_required' => $limits !== null && $limits->max > 0 && ! $exempt,
-                'max_value' => $limits !== null ? self::money($limits->max) : null,
-                'min_value' => $limits?->min !== null ? self::money($limits->min) : null,
                 'roster_state' => Mark::ROSTER_ACTIVE,
                 'version' => 1,
                 'created_at' => $now,
                 'updated_at' => $now,
-            ];
+            ] + $this->rules->cellLimits($snapshot, $levelOrder, $key->subjectId, (string) $enrollment->enrollment_type,
+                self::limitComponent($sheet->component), $sheet->period_key, (bool) $enrollment->student?->computer_exempt, $uncapped);
         }
         foreach (array_chunk($rows, 200) as $chunk) {
             Mark::withoutGlobalScopes()->insert($chunk);

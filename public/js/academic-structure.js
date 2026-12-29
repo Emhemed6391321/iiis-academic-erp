@@ -69,6 +69,17 @@
         total_rounding: 'تقريب المجموع', reports: 'التقارير', overall_raise: 'الرفع العام', registration_age: 'سن التسجيل', enrollment_changes: 'تغيير القيد'
     };
 
+    // Parts of a rule path that are not field names (comparison and validation messages).
+    var PATH_LABELS = {
+        S1: 'الفصل الأول', S2: 'الفصل الثاني', P1: 'الفترة الأولى', P2: 'الفترة الثانية', FINAL: 'الامتحان النهائي',
+        mode: 'الطريقة', overall_pass: 'شرط النجاح', enabled: 'مفعّل', max_failed_subjects: 'أقصى عدد مقررات الرسوب', absence_limit_by_type: 'حد الغياب',
+        excused_absence_treatment: 'معالجة الغياب بعذر', fail_outcome: 'نتيجة الرسوب', max_consecutive_by_type: 'أقصى سنوات متتالية', exceptional_year: 'السنة الاستثنائية',
+        count: 'العدد', then: 'ما بعدها', max_subjects: 'أقصى عدد مقررات', deadline_days: 'المهلة (أيام)', failed_only: 'مقررات الرسوب فقط',
+        require_medical_report: 'اشتراط تقرير طبي', intisab_min_age: 'أدنى سن للانتساب', required_period_keys: 'الفترات المطلوبة',
+        suspension_window_days: 'مهلة وقف القيد (أيام)', intisab_renewal_days: 'مهلة تجديد الانتساب (أيام)', top_students_count: 'عدد الأوائل', tie_mode: 'طريقة التعادل',
+        points: 'النقاط', target: 'المجال', name: 'الاسم', sort_order: 'الترتيب', official_code: 'رمز المقرر'
+    };
+
     // Review items (academic_review_items): every kind / entity type / detail key the code base records, in Arabic.
     // Unknown values are shown as-is in small grey text (the code stays visible for support in every case).
     var REVIEW_KINDS = {
@@ -243,10 +254,10 @@
                 copyForm: { source_year_id: '', shift_years: '' },
                 availability: { period_key: '', branch_id: '', level: '', at: '', result: null },
                 // rule sets
-                ruleSets: [], ruleSetYearId: null, ruleSetsLoaded: false, versionFilter: { status: '' },
-                newVersion: { open: false, mode: 'blank', source_version_id: '', reason: '' },
+                ruleSets: [], ruleSetYearId: null, ruleSetsLoaded: false, ruleSheets: { outdated: 0, to_correct: [] },
+                newVersion: { open: false, source_version_id: '', reason: '' },
                 withdrawForm: { id: null, reason: '' },
-                publishing: { id: null },
+                publishing: { id: null, apply: false, impact: null },
                 validation: { versionId: null, errors: [], warnings: [] },
                 compare: { a: '', b: '', result: null },
                 // simulator (T100)
@@ -443,7 +454,6 @@
             },
             acSavePeriodFilter: function () { this.acPsSet('dash.assessment_periods', this.ac.periodFilter); },
             acSaveSubjectFilter: function () { this.acPsSet('dash.subject_catalog', this.ac.subjectFilter); },
-            acSaveVersionFilter: function () { this.acPsSet('dash.rule_sets', this.ac.versionFilter); },
             acSaveEditorFilter: function () { var e = this.ac.ed; this.acPsSet('dash.rule_editor', { level: e.level, type: e.type, search: e.search, advanced: e.showAdvanced ? '1' : '' }); },
             acSaveSimFilter: function () { var m = this.ac.sim; this.acPsSet('dash.rule_simulator', { level: m.level, type: m.type, round: m.round, caseQ: m.caseQ }); },
             acSaveLedgerFilter: function () { this.acPsSet('dash.enrollments_ledger', this.ac.ledger.filters); },
@@ -872,9 +882,16 @@
             // ---------- rule sets (T081) ----------
             acLoadRuleSetsScreen: async function () {
                 await this.acEnsureYears();
-                this.ac.versionFilter = this.acPsGet('dash.rule_sets', { status: '' });
                 this.ac.ruleSetYearId = this.acSavedYear() || this.ac.yearId;
                 await this.acLoadRuleSets();
+            },
+            // the year's mark sheets against the version in force; a failure leaves the panel out, the versions still show
+            acLoadRuleSheets: async function () {
+                var yearId = this.ac.ruleSetYearId;
+                this.ac.ruleSheets = { outdated: 0, to_correct: [] };
+                if (!yearId || this.currentSection !== 'ac_rulesets') return;
+                var res = await this.acReq('GET', '/rule-sets/' + yearId + '/sheets');
+                if (res.ok && res.data.data && String(yearId) === String(this.ac.ruleSetYearId)) this.ac.ruleSheets = res.data.data;
             },
             acLoadRuleSets: async function () {
                 if (!this.ac.ruleSetYearId) { this.ac.ruleSets = []; this.ac.ruleSetsLoaded = true; return; }
@@ -888,29 +905,41 @@
                     return set;
                 });
                 this.ac.ruleSetsLoaded = true;
+                this.acCancelPublish();
+                this.ac.withdrawForm = { id: null, reason: '' };
+                this.ac.compare = { a: '', b: '', result: null };
+                await this.acLoadRuleSheets();
             },
             acVersions: function () {
                 var out = [];
                 (this.ac.ruleSets || []).forEach(function (set) { (set.versions || []).forEach(function (v) { out.push(v); }); });
                 return out.sort(function (a, b) { return b.version_no - a.version_no; });
             },
-            acVersionsShown: function () {
-                var st = this.ac.versionFilter.status;
-                return this.acVersions().filter(function (v) { return !st || v.status === st; });
+            acInForce: function () { return this.acVersions().filter(function (v) { return v.in_force; })[0] || null; },
+            acOtherVersions: function () { return this.acVersions().filter(function (v) { return !v.in_force; }); },
+            // the frozen version that takes over when the published one is withdrawn
+            acFrozenBehind: function () { return this.acOtherVersions().filter(function (v) { return v.status === 'FROZEN'; })[0] || null; },
+            acMarksToCorrect: function () { return this.ac.ruleSheets.to_correct.reduce(function (n, s) { return n + s.marks; }, 0); },
+            acStamp: function (iso) {
+                var d = new Date(iso), two = function (n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '/' + two(d.getMonth() + 1) + '/' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+            },
+            // a new version starts as a copy of the rules in force; an empty one is a choice in the list
+            acToggleNewVersion: function () {
+                var from = this.acInForce() || this.acVersions()[0];
+                this.ac.newVersion = { open: !this.ac.newVersion.open, source_version_id: from ? String(from.id) : '', reason: '' };
             },
             acCreateVersion: async function () {
                 var f = this.ac.newVersion;
-                if (f.mode === 'copy' && !f.source_version_id) { this.ac.err.rulesets = 'اختر الإصدار المراد النسخ منه.'; return; }
-                var hasVersions = this.acVersions().length > 0;
-                if (hasVersions && (!f.reason || f.reason.trim().length < 5)) { this.ac.err.rulesets = 'اكتب سبب الإصدار الجديد (5 أحرف على الأقل) لتوثيقه.'; return; }
+                if (!f.reason || f.reason.trim().length < 5) { this.ac.err.rulesets = 'اكتب سبب الإصدار الجديد (5 أحرف على الأقل) لتوثيقه.'; return; }
                 this.acBegin('rulesets');
-                var payload = { mode: f.mode, reason: f.reason || null };
-                if (f.mode === 'copy') payload.source_version_id = Number(f.source_version_id);
+                var payload = { mode: f.source_version_id ? 'copy' : 'blank', reason: f.reason };
+                if (f.source_version_id) payload.source_version_id = Number(f.source_version_id);
                 var res = await this.acReq('POST', '/rule-sets/' + this.ac.ruleSetYearId + '/versions', payload);
                 this.acEnd('rulesets');
                 if (!res.ok) { this.acFail('rulesets', res, 'تعذر إنشاء الإصدار.'); return; }
                 this.acDone('rulesets', res, 'تم إنشاء إصدار جديد كمسودة.');
-                this.ac.newVersion = { open: false, mode: 'blank', source_version_id: '', reason: '' };
+                this.ac.newVersion = { open: false, source_version_id: '', reason: '' };
                 await this.acLoadRuleSets();
             },
             acInstallDefaultRules: async function () {
@@ -931,10 +960,34 @@
                 this.ac.validation = { versionId: id, errors: d.errors || [], warnings: d.warnings || [] };
                 this.acNotice('rulesets', (d.errors || []).length ? 'يوجد ' + d.errors.length + ' خطأ يمنع النشر.' : 'لا أخطاء تمنع النشر' + ((d.warnings || []).length ? ' (مع ' + d.warnings.length + ' تنبيه).' : '.'));
             },
+            acCancelPublish: function () { this.ac.publishing = { id: null, apply: false, impact: null }; },
+            // publishing a draft, or applying the version in force to sheets left on an older one: both tell first what changes
+            acAskPublish: async function (v) {
+                this.ac.publishing = { id: v.id, apply: !!v.in_force, impact: null };
+                this.acBegin('rulesets');
+                var res = await this.acReq('GET', '/rule-versions/' + v.id + '/publish-impact');
+                this.acEnd('rulesets');
+                if (this.ac.publishing.id !== v.id) return;
+                if (!res.ok) { this.acCancelPublish(); this.acFail('rulesets', res, 'تعذر حساب أثر النشر.'); return; }
+                this.ac.publishing.impact = res.data.data;
+            },
+            acImpactLines: function (apply) {
+                var n = this.ac.publishing.impact, now = this.acInForce();
+                if (!n) return ['جارٍ حساب الأثر على الكشوف...'];
+                var lines = [];
+                if (!apply && now) lines.push(now.status === 'PUBLISHED' ? 'يُسحب الإصدار ' + now.version_no + ' إلى مسودة.' : 'يبقى الإصدار المجمّد ' + now.version_no + ' للفروع التي اعتُمدت نتائجها نهائياً.');
+                lines.push(n.sheets ? 'كشوف الرصد التي تعمل به: ' + n.sheets + (n.cells ? '، ويتغير الحد في ' + n.cells + ' خانة.' : '، ولا يتغير حد أي خانة.') : 'لا توجد كشوف رصد مفتوحة لهذا العام.');
+                if (n.conflicts) lines.push('درجات لا تناسب القواعد الجديدة: ' + n.conflicts + '. تبقى كما هي وتظهر في «درجات تحتاج تصحيحاً».');
+                else if (n.sheets) lines.push('كل الدرجات المرصودة تناسب القواعد الجديدة.');
+                if (n.returned) lines.push('كشوف معتمدة تعود إلى الفروع لتصحيحها: ' + n.returned + '.');
+                if (n.results) lines.push('نتائج محسوبة تحتاج إعادة حساب: ' + n.results + '.');
+                if (n.final_branches) lines.push('فروع اعتُمدت نتائجها نهائياً ولا تتأثر: ' + n.final_branches + '.');
+                return lines;
+            },
             acConfirmPublish: async function () {
                 var id = this.ac.publishing.id;
                 this.acBegin('rulesets');
-                var res = await this.acReq('POST', '/rule-versions/' + id + '/publish');
+                var res = this.ac.publishing.apply ? await this.acReq('POST', '/rule-versions/' + id + '/apply') : await this.acReq('POST', '/rule-versions/' + id + '/publish');
                 this.acEnd('rulesets');
                 if (!res.ok) {
                     this.acFail('rulesets', res, 'تعذر نشر الإصدار.');
@@ -943,7 +996,6 @@
                     return;
                 }
                 this.acDone('rulesets', res, 'تم نشر الإصدار.');
-                this.ac.publishing.id = null;
                 await this.acLoadRuleSets();
             },
             acConfirmWithdraw: async function () {
@@ -954,7 +1006,6 @@
                 this.acEnd('rulesets');
                 if (!res.ok) { this.acFail('rulesets', res, 'تعذر سحب الإصدار.'); return; }
                 this.acDone('rulesets', res, 'تم سحب الإصدار إلى مسودة.');
-                this.ac.withdrawForm = { id: null, reason: '' };
                 await this.acLoadRuleSets();
             },
             acRunCompare: async function () {
@@ -971,9 +1022,10 @@
                 if (!path) return '';
                 var parts = String(path).split('.');
                 var self = this;
-                var tail = function (list) { return list.map(function (p) { return /^\d+$/.test(p) ? p : self.acFieldLabel(p); }).join(' › '); };
+                var tail = function (list) { return list.filter(function (p) { return p !== 'terms' || list.length === 1; }).map(function (p) { return /^\d+$/.test(p) ? p : (PATH_LABELS[p] || TYPE_LABELS[p] || self.acFieldLabel(p)); }).join(' › '); };
+                var subject = function (id) { var set = (self.ac.ruleSets || [])[0]; return (set && set.subjects && set.subjects[id]) || 'مقرر ' + id; };
                 if (parts[0] === 'policy') return 'سياسة العام: ' + tail(parts.slice(1));
-                if (parts[0] === 'rules') return 'مستوى ' + parts[1] + ' › مقرر ' + parts[2] + ' › ' + this.acTypeLabel(parts[3]) + ' › ' + tail(parts.slice(4));
+                if (parts[0] === 'rules') return ['مستوى ' + parts[1], subject(parts[2]), this.acTypeLabel(parts[3]), tail(parts.slice(4))].filter(Boolean).join(' › ');
                 if (parts[0] === 'levels') return 'المستويات' + (parts[1] ? ' ' + parts[1] : '');
                 if (parts[0] === 'expected_totals') return 'الإجمالي المتوقع › مستوى ' + (parts[1] || '');
                 return tail(parts);

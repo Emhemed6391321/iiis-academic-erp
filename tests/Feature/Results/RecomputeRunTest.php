@@ -63,14 +63,15 @@ class RecomputeRunTest extends ResultsTestCase
     public function test_publishing_a_new_rule_version_never_recomputes_by_itself(): void
     {
         $rows = $this->decided();
-        $before = EnrollmentResult::withoutGlobalScopes()->orderBy('id')->get(['id', 'outcome', 'rule_set_version_id', 'inputs_hash', 'updated_at'])->toArray();
+        $before = EnrollmentResult::withoutGlobalScopes()->orderBy('id')->get(['id', 'outcome', 'rule_set_version_id', 'inputs_hash'])->toArray();
         $audit = DB::table('system_audit_trails')->whereIn('event_type', ['RESULT_COMPUTED', 'RESULT_RECOMPUTED'])->count();
 
         $this->publishStricterVersion();
         $this->travel(2)->days();
         $this->artisan('schedule:run')->assertSuccessful();
 
-        $this->assertSame($before, EnrollmentResult::withoutGlobalScopes()->orderBy('id')->get(['id', 'outcome', 'rule_set_version_id', 'inputs_hash', 'updated_at'])->toArray());
+        $this->assertSame($before, EnrollmentResult::withoutGlobalScopes()->orderBy('id')->get(['id', 'outcome', 'rule_set_version_id', 'inputs_hash'])->toArray());
+        $this->assertSame(['STALE'], EnrollmentResult::withoutGlobalScopes()->distinct()->pluck('state')->all(), 'they are marked as waiting for a recompute');
         $this->assertSame($audit, DB::table('system_audit_trails')->whereIn('event_type', ['RESULT_COMPUTED', 'RESULT_RECOMPUTED'])->count());
         $this->assertSame(0, ResultRecomputeRun::count(), 'no run is created without a person asking for one');
         $this->assertNotNull($rows);

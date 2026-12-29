@@ -7,12 +7,19 @@ use App\Exceptions\Academic\RuleSetException;
 use App\Exceptions\AuditWriteFailedException;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\Marks\MarkSheet;
 use App\Models\RuleSet;
 use App\Models\RuleSetVersion;
+use App\Models\Subject;
+use App\Models\SubjectYearName;
 use App\Services\Academic\RuleSetComparer;
+use App\Services\Academic\RuleSetResolver;
 use App\Services\Academic\RulesFormImporter;
 use App\Services\Academic\RuleSetSnapshotBuilder;
 use App\Services\Academic\RuleSetVersionService;
+use App\Services\Academic\RuleVersionRollout;
+use App\Services\Marks\SheetReviewPrintBuilder;
+use App\Support\AcademicLabels;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -31,12 +38,14 @@ class RuleSetController extends Controller
     /** state conflicts that are a 409 rather than a 422 */
     private const CENTRAL_ONLY = 'استيراد نموذج المقررات متاح للإدارة العامة المركزية فقط.';
 
-    private const CONFLICT_CODES = ['STALE_ROW_VERSION', 'FROZEN_IMMUTABLE', 'VERSION_NOT_EDITABLE', 'ALREADY_USED', 'NOT_DRAFT', 'NOT_PUBLISHED'];
+    private const CONFLICT_CODES = ['STALE_ROW_VERSION', 'FROZEN_IMMUTABLE', 'VERSION_NOT_EDITABLE', 'NOT_DRAFT', 'NOT_PUBLISHED'];
 
     public function __construct(
         private readonly RuleSetVersionService $versions,
         private readonly RuleSetSnapshotBuilder $builder,
         private readonly RuleSetComparer $comparer,
+        private readonly RuleSetResolver $resolver,
+        private readonly RuleVersionRollout $rollout,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -47,11 +56,47 @@ class RuleSetController extends Controller
             ->orderBy('academic_year_id')
             ->get();
 
-        return $this->ok('', $sets->map(fn (RuleSet $set) => [
-            'id' => $set->id,
-            'academic_year_id' => $set->academic_year_id,
-            'versions' => $set->versions->map(fn (RuleSetVersion $v) => $this->summary($v))->values()->all(),
-        ])->values()->all());
+        $names = Subject::query()->pluck('default_name', 'id')->all();
+
+        return $this->ok('', $sets->map(function (RuleSet $set) use ($names): array {
+            $inForce = $this->resolver->effectiveVersion((int) $set->academic_year_id)?->id;
+
+            return [
+                'id' => $set->id,
+                'academic_year_id' => $set->academic_year_id,
+                'subjects' => (object) (SubjectYearName::where('academic_year_id', $set->academic_year_id)->pluck('name', 'subject_id')->all() + $names),
+                'versions' => $set->versions->map(fn (RuleSetVersion $v) => $this->summary($v) + ['in_force' => $v->id === $inForce])->values()->all(),
+            ];
+        })->values()->all());
+    }
+
+    /** GET rule-sets/{yearId}/sheets: the year's mark sheets against the version in force, with the ones that hold refused marks. */
+    public function sheets(int $yearId): JsonResponse
+    {
+        AcademicYear::findOrFail($yearId);
+        $inForce = $this->resolver->effectiveVersion($yearId);
+
+        return $this->ok('', [
+            'outdated' => $inForce === null ? 0 : $this->rollout->sheetsOnOtherVersions($yearId, (int) $inForce->id),
+            'to_correct' => $this->rollout->sheetsToCorrect($yearId)->map(fn (MarkSheet $s) => [
+                'id' => $s->id, 'branch' => $s->branch?->name, 'level' => $s->level?->name, 'subject' => $s->subject?->nameIn($yearId),
+                'period' => AcademicLabels::PERIODS[$s->period_key] ?? $s->period_key, 'status' => SheetReviewPrintBuilder::STATUSES[$s->status] ?? $s->status, 'marks' => (int) $s->marks_count,
+            ])->values()->all(),
+        ]);
+    }
+
+    /** GET rule-versions/{id}/publish-impact: what publishing the draft would do to sheets and results; writes nothing. */
+    public function publishImpact(int $id): JsonResponse
+    {
+        return $this->ok('', $this->versions->publishImpact(RuleSetVersion::findOrFail($id)));
+    }
+
+    /** POST rule-versions/{id}/apply: moves sheets opened on older versions to the version in force. */
+    public function apply(int $id): JsonResponse
+    {
+        $version = RuleSetVersion::findOrFail($id);
+
+        return $this->guarded(fn (): JsonResponse => $this->ok('طُبّق الإصدار الساري على كشوف العام.', $this->versions->applyToSheets($version)));
     }
 
     public function store(Request $request, int $yearId): JsonResponse

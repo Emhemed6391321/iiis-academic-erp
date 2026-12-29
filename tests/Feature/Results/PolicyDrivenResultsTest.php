@@ -82,10 +82,9 @@ class PolicyDrivenResultsTest extends ResultsTestCase
             return $raw;
         }, 2)));
         $report = app(ResultComputationService::class)->computeBranch($this->branchA->id, $this->yearId, 'FIRST');
-        $this->assertSame('SECOND_ROUND', EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->id)->value('outcome'), 'Q-003b: the stored result keeps its version until an approved recompute');
-        $this->assertSame([$e->id => 'SECOND_ROUND', $late->id => 'REPEAT'], $report->computed);
+        $this->assertSame([$e->id => 'REPEAT', $late->id => 'REPEAT'], $report->computed, '2.45.0: a result that is not finally approved follows the version in force');
 
-        // the enrollment first decided after the change is judged by the new version: same marks, same four days, other limit
+        // same marks, same four days, other limit
         $with3 = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $late->id)->firstOrFail();
 
         $this->assertSame('REPEAT', $with3->outcome);

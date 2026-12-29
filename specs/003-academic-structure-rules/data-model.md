@@ -87,7 +87,7 @@
 | `published_at`, `frozen_at`, `superseded_at`, `first_used_at` | nullable datetime | |
 | `freeze_ref` | string(60) nullable | مرجع الاعتماد المركزي |
 | `notes` | text nullable | |
-الإصدار الفعّال = أعلى `version_no` بين `PUBLISHED/FROZEN` و`superseded_at IS NULL`.
+الإصدار الفعّال = المنشور (واحد لكل عام منذ 2.45.0)، وإلا فأحدث مجمّد.
 
 ### 2.6 `subject_rules`
 | عمود | نوع | ملاحظة |

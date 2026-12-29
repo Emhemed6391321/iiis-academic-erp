@@ -645,7 +645,7 @@ final class RulesFormImporter
             throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يقبل أي تعديل.');
         }
         if ($version->status !== RuleSetVersion::DRAFT) {
-            throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ أنشئ إصداراً جديداً بسبب موثّق.');
+            throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ اسحبه إلى مسودة أو أنشئ إصداراً جديداً.');
         }
     }
 

@@ -33,6 +33,19 @@ class ResultRelease extends Model
         });
     }
 
+    /**
+     * Branches whose results of the year were finally approved, now or before a correction reopened them. They keep the rule-set
+     * version they were judged by.
+     *
+     * @return int[]
+     */
+    public static function finalBranchIds(int $yearId): array
+    {
+        return static::withoutGlobalScopes()->where('academic_year_id', $yearId)
+            ->where(fn ($q) => $q->whereIn('state', [self::STATE_CENTRAL_APPROVED, self::STATE_ANNOUNCED])->orWhereNotNull('reopened_at'))
+            ->distinct()->pluck('branch_id')->map(fn ($id) => (int) $id)->all();
+    }
+
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(\App\Models\AcademicYear::class, 'academic_year_id');

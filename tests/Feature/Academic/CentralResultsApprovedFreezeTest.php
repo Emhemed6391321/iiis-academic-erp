@@ -129,6 +129,6 @@ class CentralResultsApprovedFreezeTest extends AcademicTestCase
         Event::dispatch($this->event($yearId));
 
         $this->assertSame('FROZEN', $v2->fresh()->status);
-        $this->assertSame('PUBLISHED', $v1->fresh()->status, 'a superseded version is not the effective one');
+        $this->assertSame('DRAFT', $v1->fresh()->status, 'publishing v2 withdrew v1');
     }
 }

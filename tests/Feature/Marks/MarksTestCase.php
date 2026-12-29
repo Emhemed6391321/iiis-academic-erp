@@ -92,6 +92,15 @@ abstract class MarksTestCase extends AcademicTestCase
         return $this->userWithRole($role, $branch ?? $this->branchA);
     }
 
+    /** A user whose role holds EXACTLY the given permission codes (to prove that a permission alone opens or closes a route). */
+    protected function userWithPermissions(array $codes, ?Branch $branch = null, string $scope = 'BRANCH_SCOPE'): User
+    {
+        $role = \App\Models\Role::create(['name' => 'probe_' . bin2hex(random_bytes(4)), 'display_name' => 'probe', 'scope_type' => $scope, 'description' => 'probe']);
+        $role->permissions()->sync(\App\Models\Permission::whereIn('code', $codes)->pluck('id')->all());
+
+        return User::factory()->create(['role_id' => $role->id, 'branch_id' => $branch?->id, 'must_change_password' => false]);
+    }
+
     protected function hqDirector(): User
     {
         return $this->userWithRole('hq_studies_exams_office_director');

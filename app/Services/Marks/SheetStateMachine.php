@@ -17,6 +17,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\StudyYear;
 use App\Models\User;
+use App\Services\Academic\RuleSetResolver;
 use App\Services\Audit\AuditRecord;
 use App\Support\Database\BusyRetry;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\DB;
  * all in one short IMMEDIATE transaction wrapped by BusyRetry, so a failing audit rolls the move back.
  *
  *   draft | returned --approveBranch--> branch_approved --approveCentral--> central_approved   (central only if requires_central)
+ *   branch_approved | central_approved --returnForRules--> returned                           (the year's rules changed and a mark no longer fits them)
  *   branch_approved --returnToBranch--> returned                                              (requires_central, or a student was enrolled after the approval)
  *   branch_approved | central_approved --reapprove (after an unlock cycle)--> branch_approved (reapproval = true)
  */
@@ -74,6 +76,15 @@ class SheetStateMachine
             MarkSheet::STATUS_RETURNED, 'SHEET_RETURNED', $reason,
             ['returned_by' => $actor->id, 'returned_at' => now(), 'return_reason' => $reason],
             SheetReturned::class, needsCentral: true);
+    }
+
+    /** A new rule-set version refuses marks of an approved sheet: it opens again for the branch (called by RuleVersionRollout only). */
+    public function returnForRules(MarkSheet $sheet, User $actor, string $reason): MarkSheet
+    {
+        return $this->move($sheet, $actor, (int) $sheet->version, 'RETURN', [MarkSheet::STATUS_BRANCH_APPROVED, MarkSheet::STATUS_CENTRAL_APPROVED],
+            MarkSheet::STATUS_RETURNED, 'SHEET_RETURNED', $reason,
+            ['returned_by' => $actor->id, 'returned_at' => now(), 'return_reason' => $reason, 'central_approved_by' => null, 'central_approved_at' => null],
+            SheetReturned::class);
     }
 
     /**
@@ -138,6 +149,10 @@ class SheetStateMachine
             if ($action === 'CENTRAL_APPROVE' && $current->component === MarkSheet::COMPONENT_DIPLOMA_EXAM && $this->hasMarksOf($current, $actor)) {
                 throw new IllegalSheetTransition('أدخلتَ درجات في هذا الكشف، فيعتمده مركزياً شخص آخر.');
             }
+            if (in_array($action, ['BRANCH_APPROVE', 'CENTRAL_APPROVE', 'REAPPROVE'], true) && $current->source === MarkSheet::SOURCE_ENTRY
+                && ! app(RuleSetResolver::class)->hasEffective((int) $current->academic_year_id)) {
+                throw new InvalidMarkInput('قواعد هذا العام مسحوبة للتعديل. يُعتمد الكشف بعد نشرها.');
+            }
             if ($requireUnlocked && ! Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->whereNotNull('unlock_request_id')->exists()) {
                 throw new IllegalSheetTransition('لا توجد خانة مفتوحة بطلب فك اعتماد في هذا الكشف.');
             }
@@ -158,6 +173,10 @@ class SheetStateMachine
                 $missing = $this->missing($current);
                 if ($missing !== []) {
                     throw new IncompleteSheetException($missing);
+                }
+                $refused = Mark::withoutGlobalScopes()->where('mark_sheet_id', $current->id)->refusedByLimit()->count();
+                if ($refused > 0) {
+                    throw new InvalidMarkInput("في الكشف درجات أعلى من الحد في القواعد الحالية (عددها {$refused}). صحّحها ثم أعد الاعتماد.");
                 }
                 // marks stored with a fraction before 2.30.0 are corrected by the branch first (owner 2026-12-24); a re-approval after an
                 // unlock is not held back, its other cells are locked

@@ -31,13 +31,13 @@ final class RuleSetResolver
 
     public function __construct(private readonly RuleSetSnapshotBuilder $builder) {}
 
-    /** The effective version: the highest version number among PUBLISHED and FROZEN versions of the year. */
+    /** The version in force: the year's one PUBLISHED version, otherwise the last FROZEN one (results were finally approved on it). */
     public function effectiveVersion(int $academicYearId): ?RuleSetVersion
     {
         return RuleSetVersion::query()
             ->whereHas('ruleSet', fn ($q) => $q->where('academic_year_id', $academicYearId))
             ->whereIn('status', [RuleSetVersion::PUBLISHED, RuleSetVersion::FROZEN])
-            ->orderByDesc('version_no')
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [RuleSetVersion::PUBLISHED])->orderByDesc('published_at')->orderByDesc('version_no')
             ->first();
     }
 
@@ -113,6 +113,21 @@ final class RuleSetResolver
                 : new MarkLimits($rule->maxExam, $this->examMinimum($rule)),
             'TOTAL' => new MarkLimits($rule->maxMark, $rule->minMark),
         };
+    }
+
+    /**
+     * The three limit columns of one mark cell. $uncapped: an excused-absence sitting of a later round, judged as a first-round one.
+     *
+     * @return array{max_value: ?string, min_value: ?string, is_required: bool}
+     */
+    public function cellLimits(RuleSetSnapshot $snapshot, int $levelOrder, int $subjectId, string $enrollmentType, string $component, string $periodKey, bool $computerExempt, bool $uncapped): array
+    {
+        $secondRound = in_array($periodKey, ['SECOND_ROUND', 'SECOND_ROUND_DIPLOMA'], true) && ! $uncapped;
+        $limits = $this->limitsFor($snapshot, $subjectId, $enrollmentType, $component, $secondRound, $periodKey);
+        $exempt = $computerExempt && ($snapshot->rule($levelOrder, $subjectId, $enrollmentType)?->isExemptible ?? false);
+        $money = fn (?int $hundredths): ?string => $hundredths === null ? null : number_format($hundredths / 100, 2, '.', '');
+
+        return ['max_value' => $money($limits?->max), 'min_value' => $money($limits?->min), 'is_required' => $limits !== null && $limits->max > 0 && ! $exempt];
     }
 
     /**

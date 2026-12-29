@@ -226,10 +226,31 @@ class RuleSetVersionLifecycleTest extends AcademicTestCase
 
         $this->service->publish($v2);
         $this->assertSame(2, $resolver->effectiveFor($v1->ruleSet->academic_year_id)->versionNo);
-        $this->assertNotNull($v1->fresh()->superseded_at);
+        $this->assertSame('DRAFT', $v1->fresh()->status, 'one published version per year');
+        $this->assertSame('حلّ محله الإصدار 2', $this->audit('RULE_VERSION_WITHDRAWN')->reason);
+
+        // an earlier version can be put back in force; it withdraws the later one
+        $this->service->publish($v1->fresh());
+        $this->assertSame(1, $resolver->effectiveFor($v1->ruleSet->academic_year_id)->versionNo);
+        $this->assertSame('DRAFT', $v2->fresh()->status);
     }
 
-    public function test_withdraw_needs_a_reason_and_an_unused_unfrozen_version(): void
+    public function test_the_migration_leaves_one_published_version_per_year_and_the_same_one_in_force(): void
+    {
+        $v1 = $this->published();
+        $this->service->markUsed($v1->id);
+        $v2 = $this->service->publish($this->service->createAmendment($v1, 'تصحيح نسبة الرفع'));
+        DB::table('rule_set_versions')->where('id', $v1->id)->update(['status' => 'PUBLISHED', 'published_at' => now()->subDay()]); // the state before 2.45.0
+        $snapshot = $v1->fresh()->snapshot;
+
+        (require database_path('migrations/2027_04_28_000001_one_published_rule_version_per_year.php'))->up();
+
+        $this->assertSame('DRAFT', $v1->fresh()->status);
+        $this->assertSame($snapshot, $v1->fresh()->snapshot, 'sheets opened on it still read it');
+        $this->assertSame($v2->id, app(RuleSetResolver::class)->effectiveVersion($v1->ruleSet->academic_year_id)->id);
+    }
+
+    public function test_withdraw_needs_a_reason_and_an_unfrozen_version(): void
     {
         $version = $this->published();
 
@@ -241,12 +262,9 @@ class RuleSetVersionLifecycleTest extends AcademicTestCase
         }
 
         $this->service->markUsed($version->id);
-        try {
-            $this->service->withdraw($version->fresh(), 'سحب النسخة للمراجعة');
-            $this->fail('used version cannot be withdrawn');
-        } catch (RuleSetException $e) {
-            $this->assertSame('ALREADY_USED', $e->codeName);
-        }
+        $used = $this->service->withdraw($version->fresh(), 'سحب النسخة للمراجعة');
+        $this->assertSame('DRAFT', $used->status, 'marks entered on it do not stop the withdrawal');
+        $this->assertNotNull($used->snapshot, 'open sheets still read the rules they were opened on');
 
         $unused = $this->published('2020-2021');
         $draft = $this->service->withdraw($unused, 'سحب النسخة للمراجعة');

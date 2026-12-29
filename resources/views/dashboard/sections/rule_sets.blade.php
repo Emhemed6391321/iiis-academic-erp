@@ -1,126 +1,211 @@
-{{-- 003 T081: rule sets of a year, their versions and statuses, create / validate / publish / withdraw, compare, print. Logic: public/js/academic-structure.js.
-     Publish and withdraw need rules.publish; creating a draft needs rules.edit; everything else is read-only (rules.view). --}}
+{{-- 003 T081, redrawn in 2.45.0: the one version in force for the year on top, the marks it refuses under it, then the other versions.
+     Logic: public/js/academic-structure.js. Publish, withdraw and apply need rules.publish; a new draft needs rules.edit; the rest is read-only (rules.view). --}}
 @php($acUser = auth()->user())
 @php($canEditRules = $acUser && $acUser->hasPermission('rules.edit'))
 @php($canPublishRules = $acUser && $acUser->hasPermission('rules.publish'))
-<div x-show="currentSection === 'ac_rulesets'" x-cloak data-ac-screen="rulesets" class="space-y-6">
-    <div class="p-6 md:p-8 rounded-xl border space-y-5" :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2]'">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b-[3px] border-double" :class="darkMode ? 'border-slate-700' : 'border-[#c9d1dc]'">
-            <div>
-                <h3 class="text-xl md:text-2xl font-semibold mt-1" :class="darkMode ? 'text-slate-100' : 'text-slate-900'">قواعد الأعوام</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">كل عام له حزمة قواعد بإصدارات: المسودة تُحرَّر، المنشور لا يُعدَّل مباشرة، والمجمّد لا يتغير أبداً بعد الاعتماد المركزي.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-                @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acLoadRuleSets()'])
-                @if($canEditRules)
-                <button type="button" data-ac-write="version-create" @click="ac.newVersion.open = !ac.newVersion.open" :disabled="!ac.ruleSetYearId"
-                        class="px-4 py-2.5 rounded-lg bg-primary-dark text-white text-xs font-medium disabled:opacity-50">إنشاء إصدار جديد</button>
-                @endif
-            </div>
+<div x-show="currentSection === 'ac_rulesets'" x-cloak data-ac-screen="rulesets" class="se space-y-6">
+    <header class="se-head">
+        <div>
+            <h2>قواعد الأعوام</h2>
+            <p>لكل عام إصدار واحد منشور، تُرصد به الدرجات وتُحسب به النتائج. نشر إصدار آخر يسحب السابق إلى مسودة.</p>
         </div>
+        <div class="se-head-actions">
+            @include('dashboard.partials.academic_year_picker', ['model' => 'ac.ruleSetYearId', 'onChange' => 'acLoadRuleSets()'])
+            @if($canEditRules)
+            <button type="button" data-ac-write="version-create" class="se-btn" x-show="acVersions().length" @click="acToggleNewVersion()" :disabled="acYearClosed(ac.ruleSetYearId)">إصدار جديد</button>
+            @endif
+        </div>
+    </header>
 
 @include('partials.page-guide', ['key' => 'dash.rule_sets', 'steps' => [
-    'اختر العام الدراسي من أعلى الصفحة. إن لم توجد قواعد له اضغط «تنزيل القواعد الافتراضية»؛ تنزل مسودة قابلة للتعديل.',
-    'لإصدار آخر اضغط «إنشاء إصدار جديد» (فارغ أو نسخ من إصدار موجود) واكتب السبب.',
-    'اضغط «فتح للتحرير» لتعديل المسودة في «تعديل القواعد»؛ المقررات تُضاف من «المقررات والشُّعب».',
-    'اضغط «تشغيل التحقق»؛ أي خطأ يمنع النشر.',
-    'قبل «نشر» أكمل في «سياسة العام» طريقة احتساب أيام مهلة التظلم ومهلة التظلم ومعالجة الغياب بعذر وأدنى سن للانتساب.',
+    'اختر العام الدراسي. إن لم توجد قواعد له اضغط «تنزيل القواعد الافتراضية»؛ تنزل مسودة قابلة للتعديل.',
+    'لتصحيح خطأ في المنشور اضغط «سحب إلى مسودة»، أو اضغط «إصدار جديد» لتعديل نسخة منه ويبقى المنشور سارياً حتى تنشر النسخة.',
+    'عدّل المسودة من «تعديل القواعد»، ثم اضغط «تحقق»؛ أي خطأ يمنع النشر.',
+    'اضغط «نشر». تظهر لك قبل التأكيد أعداد الكشوف والدرجات التي تتأثر.',
+    'الدرجات التي لا تناسب القاعدة الجديدة تظهر في «درجات تحتاج تصحيحاً»، وتُصحَّح من كشف الرصد.',
 ], 'tips' => [
-    '«سحب إلى مسودة» يعيد المنشور للتعديل، ويُرفض للإصدار المجمّد أو المستعمل.',
-    '«طباعة شاملة» تطبع قواعد الإصدار كلها.',
+    'النشر لا يغيّر درجة ولا يحذفها؛ يغيّر الحد الأعلى للخانات فقط.',
+    'الإصدار الذي اعتُمدت به نتائج نهائية يصير مجمّداً ولا يُسحب. أنشئ منه إصداراً جديداً؛ يسري على الفروع التي لم تُعتمد نتائجها نهائياً.',
+    'قبل النشر أكمل في «سياسة العام» مهلة التظلم وطريقة احتساب أيامها ومعالجة الغياب بعذر وأدنى سن للانتساب.',
 ]])
 
-        @include('dashboard.partials.academic_notice', ['screen' => 'rulesets'])
+    @include('dashboard.partials.academic_notice', ['screen' => 'rulesets'])
 
-        @if($canEditRules)
-        <div x-show="ac.newVersion.open" x-cloak data-ac-form="version-create" class="p-4 rounded-xl border grid grid-cols-1 md:grid-cols-3 gap-3" :class="darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'">
-            <label class="text-xs font-medium space-y-1"><span>طريقة الإنشاء</span>
-                <select x-model="ac.newVersion.mode" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
-                    <option value="blank">إصدار فارغ</option><option value="copy">نسخ من إصدار موجود</option>
-                </select></label>
-            <label class="text-xs font-medium space-y-1" x-show="ac.newVersion.mode === 'copy'"><span>الإصدار المنسوخ منه *</span>
-                <select x-model="ac.newVersion.source_version_id" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
-                    <option value="">— اختر —</option>
-                    <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" x-text="acVersionLabel(v)"></option></template>
-                </select></label>
-            <label class="text-xs font-medium space-y-1"><span>سبب الإصدار <span x-show="acVersions().length">* (إلزامي بعد الإصدار الأول)</span></span><input type="text" x-model="ac.newVersion.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'"></label>
-            <div class="md:col-span-3 flex gap-2">
-                <button type="button" @click="acCreateVersion()" :disabled="ac.busy.rulesets" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">إنشاء المسودة</button>
-                <button type="button" @click="ac.newVersion.open = false" class="px-4 py-2 rounded-lg border text-xs font-medium">إلغاء</button>
+    @if($canEditRules)
+    <section x-show="ac.newVersion.open" x-cloak data-ac-form="version-create" class="se-panel">
+        <div class="se-panel-head"><h3>إصدار جديد</h3></div>
+        <div class="se-panel-body space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <label class="se-field"><span>يبدأ من</span>
+                    <select x-model="ac.newVersion.source_version_id" class="se-input">
+                        <template x-for="v in acVersions()" :key="v.id"><option :value="v.id" :selected="String(v.id) === String(ac.newVersion.source_version_id)" x-text="'نسخة من الإصدار ' + v.version_no + ' (' + acStatusLabel(v.status) + ')'"></option></template>
+                        <option value="">إصدار فارغ بلا قواعد</option>
+                    </select></label>
+                <label class="se-field md:col-span-2"><span>سبب الإصدار (مطلوب)</span>
+                    <input type="text" x-model="ac.newVersion.reason" maxlength="500" class="se-input" placeholder="مثال: تصحيح توزيع درجات الرياضيات"></label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="se-btn se-btn--primary" @click="acCreateVersion()" :disabled="ac.busy.rulesets">إنشاء المسودة</button>
+                <button type="button" class="se-btn" @click="ac.newVersion.open = false">إلغاء</button>
             </div>
         </div>
-        @endif
+    </section>
+    @endif
 
-        <div class="flex flex-wrap gap-2.5 items-center" data-ac-version-filters>
-            <select x-model="ac.versionFilter.status" @change="acSaveVersionFilter()" class="px-3 py-2 rounded-lg border text-xs font-medium" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">
-                <option value="">كل الحالات</option><option value="DRAFT">مسودة</option><option value="PUBLISHED">منشور</option>
-            </select>
+    {{-- no rules at all for the year --}}
+    <section class="se-panel" x-show="ac.ruleSetsLoaded && ac.ruleSetYearId && !acVersions().length && !ac.busy.rulesets" x-cloak>
+        <div class="se-panel-body space-y-3">
+            <h3>لا توجد قواعد لهذا العام</h3>
+            <p class="se-sub">تُنزَّل القواعد الافتراضية كمسودة، تعدّلها ثم تنشرها.</p>
+            @if($canEditRules)
+            <button type="button" data-ac-write="default-rules" class="se-btn se-btn--primary" x-show="!acYearClosed(ac.ruleSetYearId)" @click="acInstallDefaultRules()" :disabled="ac.busy.rulesets">تنزيل القواعد الافتراضية</button>
+            @endif
         </div>
+    </section>
 
-        <div class="overflow-x-auto rounded-xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
-            <table class="w-full text-xs text-right">
-                <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
-                    <tr><th class="px-3 py-2.5 font-semibold">الإصدار</th><th class="px-3 py-2.5 font-semibold">الحالة</th><th class="px-3 py-2.5 font-semibold">سبب الإصدار</th><th class="px-3 py-2.5 font-semibold">تاريخ النشر</th><th class="px-3 py-2.5 font-semibold">بصمة المحتوى</th><th class="px-3 py-2.5 font-semibold">إجراءات</th></tr>
-                </thead>
+    {{-- the version in force --}}
+    <section class="se-panel" x-show="acVersions().length" x-cloak data-ac-in-force>
+        <template x-if="acInForce()">
+            <div>
+                <div class="se-panel-head">
+                    <div>
+                        <h3>الإصدار الساري: <span x-text="acInForce().version_no"></span> <span class="se-tag se-tag--ok" x-text="acStatusLabel(acInForce().status)"></span></h3>
+                        <p class="se-sub"><span x-text="acInForce().published_at ? 'نُشر في ' + acStamp(acInForce().published_at) : ''"></span><span x-show="acInForce().change_reason" x-text="' · ' + (acInForce().change_reason || '')"></span></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="se-btn se-btn--sm" data-ac-action="open-editor" @click="acOpenInEditor(acInForce().id)">عرض القواعد</button>
+                        <a class="se-btn se-btn--sm" data-ac-action="print" :href="acPrintUrl(acInForce().id)" target="_blank" rel="noopener">طباعة</a>
+                        @if($canPublishRules)
+                        <button type="button" data-ac-write="version-withdraw" class="se-btn se-btn--sm se-btn--danger" x-show="acInForce().status === 'PUBLISHED' && !acYearClosed(ac.ruleSetYearId)" @click="ac.withdrawForm = { id: acInForce().id, reason: '' }">سحب إلى مسودة</button>
+                        @endif
+                    </div>
+                </div>
+                <div class="se-panel-body space-y-3" x-show="acInForce().status === 'FROZEN' || ac.ruleSheets.outdated || ac.withdrawForm.id">
+                    <p class="se-sub" x-show="acInForce().status === 'FROZEN'">اعتُمدت بهذا الإصدار نتائج نهائية فلا يُعدَّل ولا يُسحب. لتغيير القواعد أنشئ منه إصداراً جديداً وعدّله ثم انشره؛ يسري على الفروع التي لم تُعتمد نتائجها نهائياً.</p>
+                    <div class="se-note se-note--warn flex flex-wrap items-center justify-between gap-3" x-show="ac.ruleSheets.outdated" data-ac-outdated>
+                        <span x-text="'كشوف رصد مفتوحة بإصدار آخر: ' + ac.ruleSheets.outdated + '. طبّق عليها الإصدار الساري لتتوحد الحدود.'"></span>
+                        @if($canPublishRules)
+                        <button type="button" data-ac-write="version-apply" class="se-btn se-btn--sm" x-show="!acYearClosed(ac.ruleSetYearId)" @click="acAskPublish(acInForce())" :disabled="ac.busy.rulesets">تطبيق على الكشوف</button>
+                        @endif
+                    </div>
+                    @if($canPublishRules)
+                    <div class="se-well space-y-3" x-show="ac.publishing.id === acInForce().id" data-ac-form="version-apply">
+                        <h4>تطبيق الإصدار <span x-text="acInForce().version_no"></span> على كشوف العام</h4>
+                        <ul class="text-sm space-y-1 list-disc ps-5"><template x-for="line in acImpactLines(true)" :key="line"><li x-text="line"></li></template></ul>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="se-btn se-btn--primary" @click="acConfirmPublish()" :disabled="ac.busy.rulesets || !ac.publishing.impact">تطبيق</button>
+                            <button type="button" class="se-btn" @click="acCancelPublish()">إلغاء</button>
+                        </div>
+                    </div>
+                    <div class="se-well space-y-3" x-show="ac.withdrawForm.id" data-ac-form="version-withdraw">
+                        <h4>سحب الإصدار <span x-text="acInForce().version_no"></span> إلى مسودة</h4>
+                        <ul class="text-sm space-y-1 list-disc ps-5">
+                            <li>تبقى الدرجات المرصودة كما هي.</li>
+                            <li x-show="!acFrozenBehind()">لا يُفتح كشف جديد ولا يُعتمد كشف حتى تنشر القواعد من جديد.</li>
+                            <li x-show="acFrozenBehind()" x-text="acFrozenBehind() ? 'يعود الإصدار المجمّد ' + acFrozenBehind().version_no + ' سارياً حتى تنشر غيره.' : ''"></li>
+                            <li>النتائج التي لم تُعتمد نهائياً تحتاج إعادة حساب بعد النشر.</li>
+                        </ul>
+                        <label class="se-field"><span>سبب السحب (مطلوب)</span>
+                            <input type="text" x-model="ac.withdrawForm.reason" maxlength="500" class="se-input" placeholder="مثال: خطأ في توزيع درجات الفترة الثانية"></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="se-btn se-btn--primary" @click="acConfirmWithdraw()" :disabled="ac.busy.rulesets">سحب إلى مسودة</button>
+                            <button type="button" class="se-btn" @click="ac.withdrawForm = { id: null, reason: '' }">إلغاء</button>
+                        </div>
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </template>
+        <template x-if="!acInForce()">
+            <div class="se-panel-body space-y-2">
+                <h3>لا يوجد إصدار منشور لهذا العام</h3>
+                <p class="se-sub">لا يُفتح كشف رصد جديد ولا يُعتمد كشف حتى تنشر أحد الإصدارات أدناه.</p>
+            </div>
+        </template>
+    </section>
+
+    {{-- marks the version in force refuses: told here, corrected in the mark sheet --}}
+    <section class="se-panel" x-show="ac.ruleSheets.to_correct.length" x-cloak data-ac-to-correct>
+        <div class="se-panel-head">
+            <div>
+                <h3>درجات تحتاج تصحيحاً <span class="se-tag se-tag--bad" x-text="acMarksToCorrect()"></span></h3>
+                <p class="se-sub">درجات أعلى من الحد في القواعد السارية. تُصحَّح من الكشف نفسه، ولا يُعتمد الكشف قبل تصحيحها. إن كانت فترة الرصد مغلقة فمدّدها للفرع من «فترات التقييم»، وإن لم تكن لصفة قيد الطالب (نظامي أو انتساب) قاعدة فأضفها وانشرها.</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto" style="max-height:26rem">
+            <table class="se-table">
+                <thead><tr><th>الفرع</th><th>المرحلة</th><th>المقرر</th><th>الفترة</th><th>حالة الكشف</th><th>عدد الدرجات</th><th></th></tr></thead>
                 <tbody>
-                    <template x-for="v in acVersionsShown()" :key="v.id">
-                        <tr class="border-t" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'" data-ac-version-row>
-                            <td class="px-3 py-2.5 font-semibold" x-text="'الإصدار ' + v.version_no"></td>
-                            <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-md text-xs font-semibold"
-                                :class="v.status === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-800' : (v.status === 'DRAFT' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')" x-text="acStatusLabel(v.status)"></span></td>
-                            <td class="px-3 py-2.5" x-text="v.change_reason || '—'"></td>
-                            <td class="px-3 py-2.5 font-mono" x-text="v.published_at ? String(v.published_at).slice(0, 16).replace('T', ' ') : '—'"></td>
-                            <td class="px-3 py-2.5 font-mono text-xs" x-text="v.content_hash ? String(v.content_hash).slice(0, 12) : '—'"></td>
-                            <td class="px-3 py-2.5">
-                                <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" @click="acOpenInEditor(v.id)" data-ac-action="open-editor" class="px-2.5 py-1 rounded-lg border text-xs font-medium" x-text="v.status === 'DRAFT' && hasPermission('rules.edit') ? 'فتح للتحرير' : 'فتح للعرض'"></button>
-                                    <button type="button" @click="acValidateVersion(v.id)" data-ac-action="validate" class="px-2.5 py-1 rounded-lg border text-xs font-medium">تشغيل التحقق</button>
-                                    <a :href="acPrintUrl(v.id)" target="_blank" rel="noopener" data-ac-action="print" class="px-2.5 py-1 rounded-lg border text-xs font-medium">طباعة شاملة</a>
+                    <template x-for="s in ac.ruleSheets.to_correct" :key="s.id">
+                        <tr>
+                            <td x-text="s.branch || '—'"></td><td x-text="s.level || '—'"></td><td x-text="s.subject || '—'"></td><td x-text="s.period"></td>
+                            <td x-text="s.status"></td><td x-text="s.marks"></td>
+                            <td><a class="se-link" :href="'/marks/sheets/' + s.id" target="_blank" rel="noopener">فتح الكشف</a></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- drafts, and frozen versions no longer in force --}}
+    <section class="se-panel" x-show="acOtherVersions().length" x-cloak>
+        <div class="se-panel-head"><h3>إصدارات أخرى</h3></div>
+        <div class="overflow-x-auto">
+            <table class="se-table">
+                <thead><tr><th>الإصدار</th><th>الحالة</th><th>السبب</th><th></th></tr></thead>
+                <template x-for="v in acOtherVersions()" :key="v.id">
+                    <tbody>
+                        <tr data-ac-version-row>
+                            <td x-text="v.version_no"></td>
+                            <td><span class="se-tag" x-text="acStatusLabel(v.status)"></span> <span class="se-muted" x-show="v.status === 'DRAFT' && v.first_used_at">سبق استعماله في الرصد</span></td>
+                            <td x-text="v.change_reason || '—'"></td>
+                            <td>
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <button type="button" class="se-btn se-btn--sm" data-ac-action="open-editor" @click="acOpenInEditor(v.id)" x-text="v.status === 'DRAFT' && hasPermission('rules.edit') && !acYearClosed(ac.ruleSetYearId) ? 'تعديل' : 'عرض'"></button>
+                                    <button type="button" class="se-btn se-btn--sm" data-ac-action="validate" x-show="v.status === 'DRAFT'" @click="acValidateVersion(v.id)" :disabled="ac.busy.rulesets">تحقق</button>
+                                    <a class="se-btn se-btn--sm" data-ac-action="print" :href="acPrintUrl(v.id)" target="_blank" rel="noopener">طباعة</a>
                                     @if($canPublishRules)
-                                    <button type="button" data-ac-write="version-publish" x-show="v.status === 'DRAFT'" @click="ac.publishing.id = v.id" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium">نشر</button>
-                                    <button type="button" data-ac-write="version-withdraw" x-show="v.status === 'PUBLISHED'" @click="ac.withdrawForm = { id: v.id, reason: '' }" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium">سحب إلى مسودة</button>
+                                    <button type="button" data-ac-write="version-publish" class="se-btn se-btn--sm" x-show="v.status === 'DRAFT' && !acYearClosed(ac.ruleSetYearId)" @click="acAskPublish(v)" :disabled="ac.busy.rulesets">نشر</button>
                                     @endif
                                 </div>
                             </td>
                         </tr>
-                    </template>
-                    <tr x-show="acVersions().length && !acVersionsShown().length"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-medium">لا توجد إصدارات بهذه الحالة.</td></tr>
-                    <tr x-show="!acVersions().length && !ac.busy.rulesets"><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-medium">
-                        <div>لا توجد قواعد لهذا العام بعد.</div>
-                        <button type="button" data-ac-write="default-rules" x-show="ac.ruleSetYearId && hasPermission('rules.edit') && !acYearClosed(ac.ruleSetYearId)" @click="acInstallDefaultRules()" :disabled="ac.busy.rulesets"
-                            class="mt-3 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">تنزيل القواعد الافتراضية</button>
-                        <div class="mt-2 text-xs font-normal" x-show="ac.ruleSetYearId && hasPermission('rules.edit')">تُنزَّل كمسودة يمكن تعديلها قبل النشر.</div>
-                    </td></tr>
-                </tbody>
+                        @if($canPublishRules)
+                        <tr x-show="ac.publishing.id === v.id" data-ac-form="version-publish">
+                            <td colspan="4">
+                                <div class="se-well space-y-3">
+                                    <h4>نشر الإصدار <span x-text="v.version_no"></span></h4>
+                                    <ul class="text-sm space-y-1 list-disc ps-5"><template x-for="line in acImpactLines(false)" :key="line"><li x-text="line"></li></template></ul>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" class="se-btn se-btn--primary" @click="acConfirmPublish()" :disabled="ac.busy.rulesets || !ac.publishing.impact">نشر الإصدار</button>
+                                        <button type="button" class="se-btn" @click="acCancelPublish()">إلغاء</button>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        @endif
+                        {{-- live validator output; an error stops publishing --}}
+                        <tr x-show="ac.validation.versionId === v.id" data-ac-validation>
+                            <td colspan="4">
+                                <div class="se-well space-y-2">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <h4>نتيجة التحقق</h4>
+                                        <button type="button" class="se-link" @click="ac.validation = { versionId: null, errors: [], warnings: [] }">إخفاء</button>
+                                    </div>
+                                    <p class="se-sub" x-show="!ac.validation.errors.length && !ac.validation.warnings.length">لا أخطاء ولا تنبيهات. يمكن نشر الإصدار.</p>
+                                    <ul class="text-sm space-y-1">
+                                        <template x-for="e in ac.validation.errors" :key="e.path + e.code"><li><span class="se-tag se-tag--bad">خطأ</span> <span x-text="acArabicize(e.message)"></span> <span class="se-muted" x-text="acPathLabel(e.path)"></span></li></template>
+                                        <template x-for="w in ac.validation.warnings" :key="w.path + w.code"><li><span class="se-tag se-tag--warn">تنبيه</span> <span x-text="acArabicize(w.message)"></span> <span class="se-muted" x-text="acPathLabel(w.path)"></span></li></template>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </template>
             </table>
         </div>
+    </section>
 
-        @if($canPublishRules)
-        <div x-show="ac.publishing.id" x-cloak data-ac-form="version-publish" class="p-4 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-3">
-            <p class="text-xs font-medium text-emerald-900 dark:text-emerald-200">سيُنشر الإصدار بعد التحقق منه؛ أي خطأ يمنع النشر ويُعرض أدناه. بعد النشر لا يُعدَّل الإصدار مباشرة. هل تريد المتابعة؟</p>
-            <div class="flex gap-2">
-                <button type="button" @click="acConfirmPublish()" :disabled="ac.busy.rulesets" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">نعم، انشر الإصدار</button>
-                <button type="button" @click="ac.publishing.id = null" class="px-4 py-2 rounded-lg border text-xs font-medium">إلغاء</button>
-            </div>
-        </div>
-        <div x-show="ac.withdrawForm.id" x-cloak data-ac-form="version-withdraw" class="p-4 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 space-y-3">
-            <label class="text-xs font-medium space-y-1 block"><span>سبب السحب * (5 أحرف على الأقل، يُسجَّل في التدقيق). يُرفض السحب للإصدار المجمّد أو المستعمل.</span><input type="text" x-model="ac.withdrawForm.reason" maxlength="500" class="w-full px-3 py-2 rounded-lg border text-xs bg-white"></label>
-            <div class="flex gap-2">
-                <button type="button" @click="acConfirmWithdraw()" :disabled="ac.busy.rulesets" class="px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-medium disabled:opacity-50">سحب الإصدار</button>
-                <button type="button" @click="ac.withdrawForm = { id: null, reason: '' }" class="px-4 py-2 rounded-lg border text-xs font-medium">إلغاء</button>
-            </div>
-        </div>
-        @endif
-
-        {{-- validation findings (live validator output; ERROR blocks publishing) --}}
-        <div x-show="ac.validation.versionId" x-cloak data-ac-validation class="p-4 rounded-xl border space-y-2" :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
-            <h4 class="text-sm font-semibold">نتيجة التحقق من الإصدار</h4>
-            <ul class="text-xs space-y-1">
-                <template x-for="e in ac.validation.errors" :key="e.path + e.code"><li class="text-rose-700 dark:text-rose-300"><span class="font-semibold">خطأ:</span> <span x-text="acArabicize(e.message)"></span> <span class="text-xs text-slate-400" x-text="acPathLabel(e.path)"></span></li></template>
-                <template x-for="w in ac.validation.warnings" :key="w.path + w.code"><li class="text-amber-700 dark:text-amber-300"><span class="font-semibold">تنبيه:</span> <span x-text="acArabicize(w.message)"></span> <span class="text-xs text-slate-400" x-text="acPathLabel(w.path)"></span></li></template>
-            </ul>
-        </div>
-
-        @include('dashboard.sections.rule_compare')
-    </div>
+    @include('dashboard.sections.rule_compare')
 </div>

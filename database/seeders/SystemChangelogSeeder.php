@@ -1588,6 +1588,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-27 12:00:00',
             ],
+            [
+                'version' => '2.45.0',
+                'title' => 'إصدار واحد منشور لقواعد كل عام',
+                'description' => 'في «قواعد الأعوام» إصدار واحد منشور لكل عام: نشر إصدار يسحب السابق إلى مسودة وينقل كشوف العام إليه. ويمكن سحب المنشور للتعديل بعد بدء الرصد ما دامت النتائج لم تُعتمد نهائياً. تظهر قبل النشر أعداد الكشوف والدرجات التي تتأثر، وتُعلَّم الدرجات الأعلى من الحد الجديد لتُصحَّح من كشف الرصد، ولا يُعتمد الكشف قبل تصحيحها. ورُتّبت الشاشة من جديد.',
+                'type' => 'feature',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['academic', 'marks', 'results'],
+                'tags' => ['قواعد الأعوام', 'كشوف الرصد'],
+                'requires_migration' => true,
+                'deployed_at' => '2027-04-29 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

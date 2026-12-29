@@ -73,6 +73,12 @@ class Mark extends Model
         return $query->where('marks.roster_state', self::ROSTER_ACTIVE)->where('marks.entry_status', '!=', self::EMPTY)->whereNull('marks.import_voided_at');
     }
 
+    /** Entered cells the limit refuses: a mark above it, or no limit at all because the year has no rule for the student's type. */
+    public function scopeRefusedByLimit($query)
+    {
+        return $query->entered()->where(fn ($q) => $q->whereNull('marks.max_value')->orWhereColumn('marks.raw_value', '>', 'marks.max_value'));
+    }
+
     public function sheet(): BelongsTo
     {
         return $this->belongsTo(MarkSheet::class, 'mark_sheet_id');

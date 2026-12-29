@@ -260,6 +260,12 @@
             </span>
         </div>
 
+        {{-- marks the rules in force refuse, left by a change of the rules --}}
+        <div class="msg err" id="over-limit" x-show="overCount() > 0" x-cloak>
+            <span x-text="'درجات أعلى من الحد في القواعد الحالية: ' + overCount() + '. صحّحها قبل الاعتماد، وإذا كان الحد صفراً فاترك الخانة فارغة.'"></span>
+            <button type="button" class="linklike" @click="toggleOver()" x-text="onlyOver ? 'عرض كل الطلبة' : 'عرضها وحدها'"></button>
+        </div>
+
         <div class="tools">
             <input type="text" x-model="search" id="student-search" placeholder="بحث عن طالب بالاسم أو الرقم" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:6px;min-width:220px" @keydown.enter.prevent="focusFirstVisible()">
             <label><input type="checkbox" x-model="onlyEmpty"> الخانات الفارغة فقط</label>
@@ -289,12 +295,13 @@
                 </thead>
                 <tbody>
                     <template x-for="cell in visibleCells()" :key="cell.mark_id">
-                        <tr :id="'row-' + cell.mark_id" :class="{ dirty: cell.dirty, failed: cell.bad, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', norule: cell.no_rule, locked: sheet.locked && !cell.editable }">
+                        <tr :id="'row-' + cell.mark_id" :class="{ dirty: cell.dirty, failed: cell.bad || cell.over, conflict: cell.conflict, excluded: cell.roster_state !== 'ACTIVE', norule: cell.no_rule, locked: sheet.locked && !cell.editable }">
                             <td class="num" x-text="cell.n"></td>
                             <td>
                                 <span x-text="who(cell)" :title="cell.no_rule ? 'لا توجد قاعدة لصفة قيد هذا الطالب' : null"></span>
                                 <span class="badge warn" x-show="cell.dirty && !cell.bad">لم يُحفظ</span>
                                 <span class="badge bad" x-show="cell.bad">لم يُحفظ: خطأ</span>
+                                <span class="badge bad" x-show="cell.over && !cell.dirty">أعلى من الحد</span>
                                 <span class="badge" x-show="cell.status !== 'VALUE' && cell.status !== 'EMPTY'" x-text="statusName(cell.status)"></span>
                                 <span class="badge" x-show="!cell.is_required">غير مطلوب</span>
                                 <span class="badge warn" x-show="cell.roster_state !== 'ACTIVE'">خارج الكشف</span>
@@ -565,6 +572,7 @@ function marksSheetPage(sheetId) {
         prevGroup: '',       // E4: the group that is on screen, restored when a switch is refused
         search: '',          // U11
         onlyEmpty: false,    // U8
+        onlyOver: false,     // only the marks above their limit
         gender: '',          // boys / girls filter, shown only when the sheet has both
         firstFocused: false, // U1
         lastDerivedAt: 0,    // E5
@@ -665,10 +673,18 @@ function marksSheetPage(sheetId) {
             return this.digits(v).replace(/[\u066B,\u060C]/g, '.').replace(/\s+/g, '').replace(/\.$/, '');
         },
         keyOf(cell) { return cell.status + '|' + (cell.status === 'VALUE' ? this.norm(cell.input) : ''); },
+        overCount() { return this.cells.filter(c => c.over).length; },
+        toggleOver() {
+            this.onlyOver = !this.onlyOver;
+            const first = this.cells.find(c => c.over);
+            if (this.onlyOver && first && !this.tabCells().some(c => c.over)) { this.kind = this.typeOf(first); } // they may be on the other tab
+        },
         visibleCells() {
             const q = this.digits(this.search).trim().toLowerCase();
+            const onlyOver = this.onlyOver && this.tabCells().some(c => c.over);
             return this.tabCells().filter(c => {
                 if (this.gender && c.gender !== this.gender) { return false; }
+                if (onlyOver && !c.over) { return false; }
                 if (this.onlyEmpty && !(c.dirty || (c.wasEmpty && c.editable))) { return false; }
                 if (q) {
                     const hay = this.digits([this.who(c), this.blind ? '' : c.academic_number, this.blind ? '' : c.seat_number].join(' ')).toLowerCase();
@@ -801,12 +817,15 @@ function marksSheetPage(sheetId) {
             return (parts.length ? parts.join(' + ') + ' = ' : '') + d.subject_total + (d.max ? ' من ' + d.max : '');
         },
 
+        // a saved mark above the limit: the rules changed after it was entered
+        isOver(c) { return c.roster_state === 'ACTIVE' && c.value !== null && c.value !== undefined && c.max_value !== null && Number(c.value) > Number(c.max_value); },
+
         decorate(c, n) {
             return Object.assign({}, c, {
                 input: c.value === null || c.value === undefined ? '' : String(c.value),
                 dirty: false, conflict: false, bad: false, n: n,
                 message: c.editable && c.value !== null && c.value !== undefined && Number(c.value) % 1 !== 0 ? 'درجة بكسر. اكتبها رقماً صحيحاً.' : '',
-                wasEmpty: c.status === 'EMPTY'
+                wasEmpty: c.status === 'EMPTY', over: this.isOver(c)
             });
         },
 
@@ -1026,6 +1045,7 @@ function marksSheetPage(sheetId) {
             if (!c) { this.notice = 'الطالب خارج المجموعة المعروضة. اعرض كل الطلبة ثم ابحث عنه.'; return; }
             this.search = '';
             this.onlyEmpty = false;
+            this.onlyOver = false;
             if (this.hasBothTypes()) { this.kind = this.typeOf(c); } // the student may be on the other tab
             this.$nextTick(() => {
                 const row = document.getElementById('row-' + c.mark_id);
@@ -1119,7 +1139,7 @@ function marksSheetPage(sheetId) {
                         const c = b.cell;
                         c.version = versions[c.mark_id] || c.version;
                         // E3: only a cell that still holds what was sent is clean; a later edit stays unsaved
-                        if (this.keyOf(c) === b.key) { c.dirty = false; c.message = ''; c.bad = false; }
+                        if (this.keyOf(c) === b.key) { c.dirty = false; c.message = ''; c.bad = false; c.over = false; }
                     });
                     this.savedAt = new Date().toLocaleTimeString('ar-LY');
                     this.notice = 'تم حفظ الدرجات.';
@@ -1162,6 +1182,7 @@ function marksSheetPage(sheetId) {
                 cell.version = s.server_version;
                 cell.status = s.server_status;
                 cell.value = s.server_value;
+                cell.over = this.isOver(cell);
                 cell.input = s.server_value === null || s.server_value === undefined ? '' : String(s.server_value);
                 cell.dirty = false;
                 cell.conflict = true;

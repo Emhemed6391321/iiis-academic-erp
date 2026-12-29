@@ -17,6 +17,7 @@ use App\Domain\Rules\Support\Rounding;
 use App\Events\ResultsComputed;
 use App\Models\Marks\Mark;
 use App\Models\Results\EnrollmentResult;
+use App\Models\Results\ResultRelease;
 use App\Models\Results\RoundAssignment;
 use App\Models\Results\SubjectResult;
 use App\Models\RuleSetVersion;
@@ -534,7 +535,7 @@ class ResultComputationService
             throw new InvalidArgumentException("الدور {$round} لا يُحتسب بعد.");
         }
         $this->lastIncomplete = [];
-        $this->snapshotCache = []; // a rule set may have been published since the previous call
+        $this->snapshotCache = $this->finalBranches = []; // a rule set may have been published since the previous call
         $computed = [];
         $incomplete = [];
 
@@ -587,10 +588,13 @@ class ResultComputationService
     /** @var array<string, RuleSetSnapshot> snapshots hydrated during this call (the hash check and hydration are not free), by "v<version>" / "y<year>" */
     private array $snapshotCache = [];
 
-    /** A stored row keeps its version; a first computation uses the effective version of the enrollment's own year. */
+    /** @var array<int, int[]> year => branches finally approved, read once per call like the snapshots */
+    private array $finalBranches = [];
+
+    /** A finally approved branch keeps the version it was judged by (Q-003b); every other result follows the version in force. */
     private function snapshotFor(StudentEnrollment $enrollment, ?EnrollmentResult $existing): RuleSetSnapshot
     {
-        if ($existing?->rule_set_version_id !== null) {
+        if ($existing?->rule_set_version_id !== null && $this->isFinal((int) $existing->branch_id, (int) $existing->academic_year_id)) {
             $key = 'v' . $existing->rule_set_version_id;
             if (isset($this->snapshotCache[$key])) {
                 return $this->snapshotCache[$key];
@@ -602,6 +606,11 @@ class ResultComputationService
         }
 
         return $this->snapshotCache['y' . $enrollment->academic_year_id] ??= $this->rules->effectiveFor((int) $enrollment->academic_year_id);
+    }
+
+    private function isFinal(int $branchId, int $yearId): bool
+    {
+        return in_array($branchId, $this->finalBranches[$yearId] ??= ResultRelease::finalBranchIds($yearId), true);
     }
 
     /**
@@ -646,7 +655,7 @@ class ResultComputationService
             if ($final === null || $enrollment === null) {
                 return false;
             }
-            $this->snapshotCache = [];
+            $this->snapshotCache = $this->finalBranches = [];
             $first = EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $enrollmentId)->where('round', EnrollmentResult::ROUND_FIRST)->first();
             $evaluation = $this->evaluate($enrollment, EnrollmentResult::ROUND_FIRST, $this->snapshotFor($enrollment, $first));
             if ($evaluation instanceof Incomplete) {

@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The only writer of rule-set versions (feature 003 US4, research R5). Every write runs in one transaction together
  * with its AcademicAudit entry, so an audit failure rolls the change back. Only a DRAFT is mutable; PUBLISHED changes
- * only through withdraw / freeze / first use; FROZEN accepts nothing.
+ * only through withdraw / freeze / first use; FROZEN accepts nothing. A year has one PUBLISHED version at most: publishing
+ * withdraws the one before it and moves the year's mark sheets to the new rules (RuleVersionRollout).
  */
 final class RuleSetVersionService
 {
@@ -43,6 +44,8 @@ final class RuleSetVersionService
         private readonly RuleSetSnapshotBuilder $builder,
         private readonly RuleSetComparer $comparer,
         private readonly RuleBatchValidator $batchValidator,
+        private readonly RuleVersionRollout $rollout,
+        private readonly RuleSetResolver $resolver,
     ) {}
 
     /**
@@ -315,7 +318,7 @@ final class RuleSetVersionService
 
     /**
      * DRAFT -> PUBLISHED: builds the snapshot from the rows, validates it (any ERROR blocks, SC-010), stores snapshot and
-     * SHA-256, marks older PUBLISHED versions superseded.
+     * SHA-256, withdraws the version published before it, and moves the year's sheets to the new rules.
      *
      * @throws RuleSetException PUBLISH_BLOCKED with the findings
      */
@@ -343,8 +346,10 @@ final class RuleSetVersionService
                     'status' => RuleSetVersion::PUBLISHED, 'snapshot' => $content, 'content_hash' => $hash,
                     'published_at' => now(), 'published_by' => Auth::id(), 'row_version' => $current->row_version + 1,
                 ])->save();
-                $this->refreshSupersession((int) $current->rule_set_id);
             });
+            foreach (RuleSetVersion::where('rule_set_id', $current->rule_set_id)->where('status', RuleSetVersion::PUBLISHED)->whereKeyNot($current->id)->get() as $previous) {
+                $this->toDraft($previous, "حلّ محله الإصدار {$current->version_no}");
+            }
 
             $this->audit->record(new AcademicAuditEvent(
                 eventType: 'RULE_VERSION_PUBLISHED',
@@ -353,12 +358,44 @@ final class RuleSetVersionService
                 old: ['status' => RuleSetVersion::DRAFT],
                 new: ['status' => RuleSetVersion::PUBLISHED, 'version_no' => $current->version_no, 'content_hash' => $hash],
             ));
+            $this->applyToSheets($current);
 
             return $current->fresh();
         });
     }
 
-    /** PUBLISHED -> DRAFT. Only while unused and not frozen, with a reason. */
+    /** What publishing this draft would do to the year's sheets and results; writes nothing. @return array<string, int> */
+    public function publishImpact(RuleSetVersion $version): array
+    {
+        return $this->rollout->run($this->builder->hydrate($version, $this->builder->content($version)), null);
+    }
+
+    /** Moves the year's sheets to the version in force (publishing does it; on its own for sheets opened before 2.45.0). @return array<string, int> */
+    public function applyToSheets(RuleSetVersion $version): array
+    {
+        return DB::transaction(function () use ($version): array {
+            $current = RuleSetVersion::findOrFail($version->id);
+            $this->assertVersionYearOpen($current);
+            if ($this->resolver->effectiveVersion((int) $current->ruleSet()->value('academic_year_id'))?->id !== $current->id) {
+                throw new RuleSetException('NOT_PUBLISHED', 'لا يُطبَّق على الكشوف إلا الإصدار الساري.');
+            }
+
+            $done = $this->rollout->run($this->resolver->snapshotOf($current), Auth::user());
+            if ($done['sheets'] > 0) {
+                $this->markUsed($current->id);
+                $this->audit->record(new AcademicAuditEvent(
+                    eventType: 'RULE_VERSION_APPLIED',
+                    entityType: 'rule_set_version',
+                    entityId: $current->id,
+                    new: $done,
+                ));
+            }
+
+            return $done;
+        });
+    }
+
+    /** PUBLISHED -> DRAFT with a reason, also after marks were entered on it: only the final approval (FROZEN) stops it. */
     public function withdraw(RuleSetVersion $version, string $reason): RuleSetVersion
     {
         $reason = trim($reason);
@@ -370,35 +407,36 @@ final class RuleSetVersionService
             $current = RuleSetVersion::findOrFail($version->id);
             $this->assertVersionYearOpen($current);
             if ($current->status === RuleSetVersion::FROZEN) {
-                throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يُسحب.');
+                throw new RuleSetException('FROZEN_IMMUTABLE', 'اعتُمدت بهذا الإصدار نتائج نهائية فلا يُسحب. أنشئ منه إصداراً جديداً وعدّله ثم انشره.');
             }
             if ($current->status !== RuleSetVersion::PUBLISHED) {
                 throw new RuleSetException('NOT_PUBLISHED', 'الإصدار ليس منشوراً حتى يُسحب.');
             }
-            if ($current->first_used_at !== null) {
-                throw new RuleSetException('ALREADY_USED', 'استُعمل هذا الإصدار في الرصد ولا يمكن سحبه؛ أنشئ إصداراً جديداً بسبب موثّق.');
-            }
 
-            $hash = $current->content_hash;
-            RuleSetVersion::transition(function () use ($current): void {
-                $current->forceFill([
-                    'status' => RuleSetVersion::DRAFT, 'snapshot' => null, 'content_hash' => null,
-                    'published_at' => null, 'published_by' => null, 'row_version' => $current->row_version + 1,
-                ])->save();
-                $this->refreshSupersession((int) $current->rule_set_id);
-            });
-
-            $this->audit->record(new AcademicAuditEvent(
-                eventType: 'RULE_VERSION_WITHDRAWN',
-                entityType: 'rule_set_version',
-                entityId: $current->id,
-                old: ['status' => RuleSetVersion::PUBLISHED, 'content_hash' => $hash],
-                new: ['status' => RuleSetVersion::DRAFT],
-                reason: $reason,
-            ));
+            $this->toDraft($current, $reason);
+            $this->rollout->staleResults((int) $current->ruleSet()->value('academic_year_id'));
 
             return $current->fresh();
         });
+    }
+
+    private function toDraft(RuleSetVersion $current, string $reason): void
+    {
+        $hash = $current->content_hash;
+        // open sheets keep reading the rules they were opened on until the next publish moves them, so a used version keeps its snapshot
+        $kept = $current->first_used_at !== null ? [] : ['snapshot' => null, 'content_hash' => null];
+        RuleSetVersion::transition(fn () => $current->forceFill($kept + [
+            'status' => RuleSetVersion::DRAFT, 'published_at' => null, 'published_by' => null, 'row_version' => $current->row_version + 1,
+        ])->save());
+
+        $this->audit->record(new AcademicAuditEvent(
+            eventType: 'RULE_VERSION_WITHDRAWN',
+            entityType: 'rule_set_version',
+            entityId: $current->id,
+            old: ['status' => RuleSetVersion::PUBLISHED, 'content_hash' => $hash],
+            new: ['status' => RuleSetVersion::DRAFT],
+            reason: $reason,
+        ));
     }
 
     /**
@@ -481,7 +519,7 @@ final class RuleSetVersionService
             throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يقبل أي تعديل.');
         }
         if ($current->status !== RuleSetVersion::DRAFT) {
-            throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ أنشئ إصداراً جديداً بسبب موثّق.');
+            throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ اسحبه إلى مسودة أو أنشئ إصداراً جديداً.');
         }
 
         return $current;
@@ -503,24 +541,6 @@ final class RuleSetVersionService
         });
 
         return $count;
-    }
-
-    /** Keeps superseded_at informational: set on PUBLISHED versions below the effective one, cleared on the effective one. */
-    private function refreshSupersession(int $ruleSetId): void
-    {
-        $versions = RuleSetVersion::where('rule_set_id', $ruleSetId)->whereIn('status', [RuleSetVersion::PUBLISHED, RuleSetVersion::FROZEN])->orderBy('version_no')->get();
-        $effective = $versions->last();
-        foreach ($versions as $item) {
-            if ($item->status !== RuleSetVersion::PUBLISHED) {
-                continue; // a frozen version is never written
-            }
-            $superseded = $item->id !== $effective->id;
-            if ($superseded && $item->superseded_at === null) {
-                $item->forceFill(['superseded_at' => now()])->save();
-            } elseif (! $superseded && $item->superseded_at !== null) {
-                $item->forceFill(['superseded_at' => null])->save();
-            }
-        }
     }
 
     /**

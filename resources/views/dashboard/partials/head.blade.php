@@ -102,11 +102,11 @@
             return {
                 ac: { err: { years: 'تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.' }, busy: {}, notice: {}, years: [], periods: [], subjects: [], sections: [], reviewItems: [], branches: [], ruleSets: [], studyYears: [],
                       newYear: {}, relabel: {}, closing: {}, activating: {}, deleting: { blockers: [] }, newSubject: {}, subjectEdit: {}, yearName: {}, newSection: {}, resolve: {}, subjectFilter: {},
-                      periodDraft: {}, extForm: {}, revokeForm: {}, copyForm: {}, availability: {}, newVersion: {}, withdrawForm: {}, publishing: {}, validation: { errors: [], warnings: [] }, compare: {},
+                      periodDraft: {}, extForm: {}, revokeForm: {}, copyForm: {}, availability: {}, newVersion: {}, withdrawForm: {}, publishing: {}, ruleSheets: { outdated: 0, to_correct: [] }, validation: { errors: [], warnings: [] }, compare: {},
                       ed: { validation: { errors: [], warnings: [] }, rows: [], levels: {}, cellErrors: {}, generalErrors: [], policyErrors: [], subjectsForLevel: {}, confirmDelete: null },
                       sim: { impact: {}, cases: [], differences: [], result: null, compareResult: null }, ledger: { rows: [], years: [], branches: [], filters: {}, meta: { current_page: 1, last_page: 1, total: 0 }, studentRows: null, review: null }, courseLink: { courses: [] } },
                 acOpen: function () { this.showToast('تعذر تحميل شاشات الهيكل الأكاديمي، حدّث الصفحة.'); },
-                acEditable: no, acYearClosed: no, acVersions: function () { return []; }, acLevelKeys: function () { return []; }, acRowsView: function () { return []; },
+                acEditable: no, acYearClosed: no, acVersions: function () { return []; }, acInForce: function () { return null; }, acOtherVersions: function () { return []; }, acFrozenBehind: function () { return null; }, acMarksToCorrect: function () { return 0; }, acImpactLines: function () { return []; }, acStamp: function () { return ''; }, acLevelKeys: function () { return []; }, acRowsView: function () { return []; },
                 acBands: function () { return []; }, acPolicySections: function () { return []; }, acRuleColumns: function () { return []; }, acTermFields: function () { return []; },
                 acFilteredSubjects: function () { return []; }, acPeriodKeys: function () { return []; }, acLevelScopes: function () { return []; },
                 acPolicyTabErrors: function () { return []; }, acTermsError: function () { return []; }, acLiveErrorsFor: function () { return []; },

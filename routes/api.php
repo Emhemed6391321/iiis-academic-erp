@@ -394,6 +394,7 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         // Versioned rule sets (US4). No freeze route exists: freezing is the CentralResultsApproved listener only.
         $ruleSets = \App\Http\Controllers\Api\Academic\RuleSetController::class;
         Route::get('/rule-sets', [$ruleSets, 'index'])->middleware('permission:rules.view');
+        Route::get('/rule-sets/{yearId}/sheets', [$ruleSets, 'sheets'])->whereNumber('yearId')->middleware('permission:rules.view');
         Route::post('/rule-sets/{yearId}/versions', [$ruleSets, 'store'])->whereNumber('yearId')->middleware('permission:rules.edit');
         Route::post('/rule-sets/{yearId}/default-rules', [$ruleSets, 'installDefault'])->whereNumber('yearId')->middleware('permission:rules.edit');
         Route::get('/rule-versions/compare', [$ruleSets, 'compare'])->middleware('permission:rules.view');
@@ -404,6 +405,8 @@ Route::prefix('v1')->middleware(['auth', 'force.password_change', 'throttle:60,1
         Route::post('/rule-versions/{id}/import', [$ruleSets, 'importForm'])->whereNumber('id')->middleware('permission:rules.edit');
         Route::delete('/rule-versions/{id}/rules/{ruleId}', [$ruleSets, 'deleteRule'])->whereNumber('id')->whereNumber('ruleId')->middleware('permission:rules.edit');
         Route::post('/rule-versions/{id}/validate', [$ruleSets, 'validateVersion'])->whereNumber('id')->middleware('permission:rules.view');
+        Route::get('/rule-versions/{id}/publish-impact', [$ruleSets, 'publishImpact'])->whereNumber('id')->middleware('permission:rules.publish');
+        Route::post('/rule-versions/{id}/apply', [$ruleSets, 'apply'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::post('/rule-versions/{id}/publish', [$ruleSets, 'publish'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::post('/rule-versions/{id}/withdraw', [$ruleSets, 'withdraw'])->whereNumber('id')->middleware('permission:rules.publish');
         Route::get('/rule-versions/{id}/print', [$ruleSets, 'print'])->whereNumber('id')->middleware('permission:rules.view');

@@ -60,7 +60,7 @@ class RuleSetVersion extends Model
                 throw new RuleSetException('FROZEN_IMMUTABLE', 'الإصدار مجمّد بعد الاعتماد المركزي ولا يقبل أي تعديل.');
             }
             if ($original !== self::DRAFT && self::$transitionDepth === 0) {
-                throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ أنشئ إصداراً جديداً بسبب موثّق.');
+                throw new RuleSetException('VERSION_NOT_EDITABLE', 'الإصدار منشور ولا يُعدَّل مباشرة؛ اسحبه إلى مسودة أو أنشئ إصداراً جديداً.');
             }
         });
 

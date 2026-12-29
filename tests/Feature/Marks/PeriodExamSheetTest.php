@@ -129,9 +129,14 @@ class PeriodExamSheetTest extends MarksTestCase
         $this->assertSame(32.0, (float) Mark::withoutGlobalScopes()->where('mark_sheet_id', $work->id)->value('max_value'));
 
         $this->actingAs($this->superAdmin());
+        $v1 = $this->version->id;
         $this->version = app(RuleSetVersionService::class)->publish(RuleSetVersion::findOrFail($this->draftFromFixture($this->yearId, 'y2018_plus', $this->splitting(), 2)));
+        $this->assertSame(8.0, (float) Mark::withoutGlobalScopes()->where('mark_sheet_id', $work->id)->value('max_value'), 'since 2.45.0 publishing moves the sheet');
+        // a sheet left on version 1 by a publish before 2.45.0
+        \Illuminate\Support\Facades\DB::table('mark_sheets')->where('id', $work->id)->update(['rule_set_version_id' => $v1]);
+        \Illuminate\Support\Facades\DB::table('marks')->where('mark_sheet_id', $work->id)->update(['max_value' => 32]);
 
-        return $work;
+        return $work->fresh();
     }
 
     public function test_an_untouched_work_sheet_takes_the_split_limits_when_the_exam_sheet_opens(): void

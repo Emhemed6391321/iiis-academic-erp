@@ -97,6 +97,7 @@ class RuleImpactPreviewTest extends AcademicTestCase
         [$baseline, $proposed] = $this->versions();
         $service = app(RuleSetVersionService::class);
         $service->publish(RuleSetVersion::findOrFail($baseline));
+        $service->markUsed($baseline);
         $tables = ['student_enrollments', 'enrollment_status_changes', 'subject_rules', 'rule_simulation_cases'];
         $before = DbSnapshot::capture($tables);
         $baselineHash = RuleSetVersion::findOrFail($baseline)->content_hash;

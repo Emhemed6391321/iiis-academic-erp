@@ -226,6 +226,9 @@ const respond = (status, body) => ({ ok: status >= 200 && status < 300, status, 
     assert.strictEqual(app.acArabicize('قيمة max_mark أكبر من expected_totals'), 'قيمة الدرجة الكبرى أكبر من الإجمالي المتوقع');
     assert.strictEqual(app.acArabicize('max_marked'), 'max_marked');
     assert.strictEqual(app.acPathLabel('rules.1.3101.REGULAR.max_mark'), 'مستوى 1 › مقرر 3101 › نظامي › الدرجة الكبرى');
+    app.ac.ruleSets = [{ subjects: { 3101: 'الفقه' }, versions: [] }];
+    assert.strictEqual(app.acPathLabel('rules.1.3101.INTISAB.terms.S1.max_exam'), 'مستوى 1 › الفقه › انتساب › الفصل الأول › كبرى الامتحان');
+    app.ac.ruleSets = [];
     app.ac.years = [{ id: 1, name: '2025-2026', is_historical: false, is_current: true }, { id: 2, name: '2023-2024', is_historical: true, is_current: false }];
     assert.strictEqual(app.acVersionLabel({ year_id: 2, version_no: 1, status: 'DRAFT' }), '2023-2024 — الإصدار 1 (مسودة)');
     assert.deepStrictEqual(app.acYearsCurrent().map((y) => y.id), [1]);
