@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BugReport;
+use App\Support\InstituteClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -165,7 +166,7 @@ class BugReportController extends Controller
                 'status'       => $bugReport->status,
                 'status_label' => $bugReport->status_label,
                 'admin_notes'  => $bugReport->admin_notes,
-                'resolved_at'  => $bugReport->resolved_at?->format('Y-m-d H:i'),
+                'resolved_at'  => InstituteClock::show($bugReport->resolved_at),
             ],
         ]);
     }

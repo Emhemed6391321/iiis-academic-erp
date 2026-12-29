@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Reports\ReportResult;
+use App\Support\InstituteClock;
 use RuntimeException;
 
 /**
@@ -54,7 +55,7 @@ class PdfExporter
             'p' => [
                 'title' => $result->title, 'landscape' => $this->orientation($result) === 'L', 'pdf' => $forPdf, 'signatories' => [],
                 'header' => AdminSettingsService::letterhead($branchId ? Branch::withoutGlobalScopes()->whereKey($branchId)->value('name') : null),
-                'printed_by' => $user->name, 'printed_at' => now()->format('Y-m-d H:i'),
+                'printed_by' => $user->name, 'printed_at' => InstituteClock::show(now()),
             ],
             // the title, the date and the user of the export are in the page itself
             'meta' => [ReportTable::metaLines($result, $user)[1], ReportTable::approvalLine($result)], 'header' => ReportTable::header($result),

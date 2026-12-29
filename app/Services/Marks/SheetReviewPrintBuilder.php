@@ -12,6 +12,7 @@ use App\Models\StudyYear;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\AdminSettingsService;
+use App\Support\InstituteClock;
 
 /**
  * Payload of the printable review sheet (FR-011): who/what/when of the sheet, the roster with RAW values only
@@ -109,7 +110,7 @@ class SheetReviewPrintBuilder
                 'branch_director' => self::slot($signatories['approved_by'] ?? null, 'توقيع المدير'),
                 'stamp' => ['label' => 'ختم المعهد'],
             ],
-            'printed_at' => now()->format('Y/m/d H:i'),
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'),
             'printed_by' => $printer->name,
         ];
     }

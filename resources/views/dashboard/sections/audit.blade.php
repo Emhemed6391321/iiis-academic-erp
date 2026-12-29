@@ -61,7 +61,7 @@
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
                                 <template x-for="log in gradeLogsList" :key="log.id">
                                     <tr :class="darkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'">
-                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at ? log.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
+                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at ? acStamp(log.created_at) : '—'"></td>
                                         <td class="p-3.5 font-bold" x-text="log.user ? log.user.name : 'النظام المركزي'"></td>
                                         <td class="p-3.5 text-slate-400" x-text="log.branch ? log.branch.name : 'الإدارة العامة'"></td>
                                         <td class="p-3.5 font-bold" x-text="log.student ? log.student.full_name : '—'"></td>
@@ -109,7 +109,7 @@
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
                                 <template x-for="trail in systemAuditTrailsList" :key="trail.id">
                                     <tr :class="darkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'">
-                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="trail.created_at ? trail.created_at.replace('T', ' ').substring(0, 19) : '—'"></td>
+                                        <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="trail.created_at ? acStamp(trail.created_at) : '—'"></td>
                                         <td class="p-3.5">
                                             <span class="px-2 py-0.5 rounded-md text-[0.625rem] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono" x-text="trail.event_type || 'SYSTEM'"></span>
                                         </td>

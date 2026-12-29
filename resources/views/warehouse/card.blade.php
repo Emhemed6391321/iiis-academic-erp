@@ -9,7 +9,7 @@
             <tbody>
                 @forelse ($rows as $row)
                     <tr>
-                        <td><span class="ltr">{{ $row->created_at->format('Y-m-d H:i') }}</span></td>
+                        <td><span class="ltr">{{ \App\Support\InstituteClock::show($row->created_at) }}</span></td>
                         <td>{{ \App\Models\InventoryTransaction::TYPES[$row->transaction_type] ?? $row->transaction_type }}</td>
                         <td class="num">{{ $row->quantity > 0 ? '+' : '' }}{{ $row->quantity }}</td>
                         <td class="num">{{ $row->new_quantity }}</td>

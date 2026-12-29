@@ -20,6 +20,7 @@ use App\Services\Academic\RuleSetVersionService;
 use App\Services\Academic\RuleVersionRollout;
 use App\Services\Marks\SheetReviewPrintBuilder;
 use App\Support\AcademicLabels;
+use App\Support\InstituteClock;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -307,7 +308,7 @@ class RuleSetController extends Controller
             'p' => [
                 'title' => 'قواعد التقويم - العام الدراسي ' . $version->ruleSet->academicYear->name, 'landscape' => false, 'signatories' => [],
                 'header' => \App\Services\AdminSettingsService::letterhead(),
-                'printed_by' => auth()->user()->name, 'printed_at' => now()->format('Y-m-d H:i'),
+                'printed_by' => auth()->user()->name, 'printed_at' => InstituteClock::show(now()),
             ],
             'bands' => \App\Support\AcademicLabels::bands((array) ($policy['grade_bands'] ?? [])),
             'expectedTotals' => \App\Support\AcademicLabels::expectedTotals((array) ($policy['expected_totals'] ?? [])),

@@ -18,7 +18,7 @@
                 @forelse ($counts as $count)
                     <tr>
                         <td><a class="link" href="/warehouse/counts/{{ $count->id }}">جرد رقم {{ $count->id }}</a></td><td>{{ $count->storeName() }}</td>
-                        <td><span class="ltr">{{ $count->created_at->format('Y-m-d H:i') }}</span></td><td>{{ $count->creator?->name }}</td>
+                        <td><span class="ltr">{{ \App\Support\InstituteClock::show($count->created_at) }}</span></td><td>{{ $count->creator?->name }}</td>
                         <td class="num">{{ $count->lines_count }}</td><td class="num">{{ $count->status === 'CLOSED' ? $count->differences_count : '-' }}</td>
                         <td><span class="tag {{ ['OPEN' => 'warn', 'CLOSED' => 'ok', 'CANCELLED' => ''][$count->status] }}">{{ \App\Models\Warehouse\WarehouseCount::STATUSES[$count->status] }}</span></td>
                     </tr>

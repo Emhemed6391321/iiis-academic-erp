@@ -20,6 +20,7 @@ use App\Services\Documents\Exceptions\DocumentActionRefused;
 use App\Services\Marks\SeatNumberGenerator;
 use App\Services\Marks\SectionScope;
 use App\Services\Marks\SheetReviewPrintBuilder;
+use App\Support\InstituteClock;
 
 /**
  * Decision K-1: the seat-numbers list and the printed mark sheet are OPERATIONAL sheets. They are printed straight from live data
@@ -74,7 +75,7 @@ class OperationalSheetService
             ],
             'rows' => $rows,
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
 
         $this->audit($user, $branchId, "seat_list:{$yearId}:{$levelId}:" . ($branchId ?? 0), 'طباعة قائمة أرقام الجلوس', [
@@ -138,7 +139,7 @@ class OperationalSheetService
             ],
             'rows' => $rows, 'excluded' => $excluded,
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "candidates:{$yearId}:{$levelId}:" . ($branchId ?? 0), 'طباعة قائمة المرشحين', [
             'sheet' => 'CANDIDATES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'scope' => $scope, 'rows' => count($rows), 'excluded' => $excluded,
@@ -187,7 +188,7 @@ class OperationalSheetService
             'context' => ['level' => $level?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name, 'total' => count($rows), 'scope' => 'مركزي (الدبلوم)'],
             'rows' => $rows,
             'signatories' => $this->signatories('seat_numbers_list', null),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "secret_list:{$yearId}:" . ($branchId ?? 0), 'طباعة قائمة الأرقام السرية', [
             'sheet' => 'SECRET_NUMBERS_LIST', 'academic_year_id' => $yearId, 'rows' => count($rows),
@@ -252,7 +253,7 @@ class OperationalSheetService
             ],
             'rows' => $rows,
             'signatories' => $this->signatories('mark_sheet', (int) $sheet->branch_id),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
 
         $this->audit($user, (int) $sheet->branch_id, 'mark_sheet:' . $sheet->id, 'طباعة كشف رصد الدرجات', [
@@ -302,7 +303,7 @@ class OperationalSheetService
             'context' => ['level' => StudyYear::find($levelId)?->name, 'year' => AcademicYear::find($yearId)?->name, 'branch' => $branch?->name],
             'rows' => $rows, 'total' => count($rows),
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "student_names:{$yearId}:{$levelId}:{$branchId}", 'طباعة كشف أسماء الطلبة', [
             'sheet' => 'STUDENT_NAMES_LIST', 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'rows' => count($rows),
@@ -421,7 +422,7 @@ class OperationalSheetService
             'heads' => $heads, 'split' => $split, 'columns' => 6 + ($split ? 1 : 0) + 3 * count($heads),
             'rows' => $rows, 'total' => count($rows), 'intisab' => $intisab,
             'signatories' => $this->signatories('term_marks_sheet', $branchId, ['prepared_by', 'approved_by', 'central_approved_by', 'general_manager']),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "term_marks:{$sheet}:{$yearId}:{$levelId}:{$branchId}", 'طباعة ' . $title, [
             'sheet' => 'TERM_MARKS_' . $sheet, 'academic_year_id' => $yearId, 'study_level_id' => $levelId, 'rows' => count($rows),
@@ -454,7 +455,7 @@ class OperationalSheetService
             'parts' => $parts,
             'total' => array_sum(array_map(fn ($p) => array_sum(array_map(fn ($g) => count($g['rows']), $p['groups'])), $parts)),
             'signatories' => $this->signatories('year_results_sheet', $branchId, ['prepared_by', 'approved_by', 'central_approved_by', 'general_manager']),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, "term_marks:{$sheet}:{$yearId}:{$level->id}:{$branchId}", 'طباعة ' . $title, [
             'sheet' => 'TERM_MARKS_' . $sheet, 'academic_year_id' => $yearId, 'study_level_id' => $level->id, 'rows' => $payload['total'],
@@ -555,7 +556,7 @@ class OperationalSheetService
             'rows' => $rows, 'total' => count($rows),
             'blank_signatures' => $kind === 'roll_call' ? ['المراقب'] : [],
             'signatories' => $this->signatories('mark_sheet', (int) $sheet->branch_id),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
 
         $this->audit($user, (int) $sheet->branch_id, $kind . ':' . $sheet->id, 'طباعة ' . $title, [
@@ -581,7 +582,7 @@ class OperationalSheetService
             'doc' => $doc, 'title' => $title, 'header' => $this->header($type, $branch?->name),
             'context' => $context + ['branch' => $branch?->name], 'pages' => $pages,
             'signatories' => $this->signatories('seat_numbers_list', $branchId),
-            'printed_at' => now()->format('Y/m/d H:i'), 'printed_by' => $user->name,
+            'printed_at' => InstituteClock::show(now(), 'Y/m/d H:i'), 'printed_by' => $user->name,
         ];
         $this->audit($user, $branchId, $entityId, 'طباعة ' . $title, ['sheet' => 'EXAM_' . strtoupper($doc), 'pages' => count($pages)]);
 

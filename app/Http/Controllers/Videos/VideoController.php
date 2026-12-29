@@ -9,6 +9,7 @@ use App\Models\Videos\Video;
 use App\Models\Videos\VideoComment;
 use App\Models\Videos\VideoView;
 use App\Services\Videos\VideoLibrary;
+use App\Support\InstituteClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -128,7 +129,7 @@ class VideoController extends Controller
     /** @return array<string, mixed> */
     private static function comment(VideoComment $c): array
     {
-        return ['id' => $c->id, 'name' => trim($c->user->name . ($c->user->branch ? ' - ' . $c->user->branch->name : '')), 'at' => $c->created_at->format('Y-m-d H:i'), 'body' => $c->body, 'hidden' => $c->hidden_at !== null];
+        return ['id' => $c->id, 'name' => trim($c->user->name . ($c->user->branch ? ' - ' . $c->user->branch->name : '')), 'at' => InstituteClock::show($c->created_at), 'body' => $c->body, 'hidden' => $c->hidden_at !== null];
     }
 
     /** The current subjects by study year, for the lists of both controllers. @return Collection<int, Collection<int, Subject>> */

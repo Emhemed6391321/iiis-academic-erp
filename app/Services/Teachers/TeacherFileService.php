@@ -18,6 +18,7 @@ use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Safety\SerialNumberAllocator;
 use App\Services\SecureFileVaultService;
+use App\Support\InstituteClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -341,7 +342,7 @@ class TeacherFileService
             };
 
             return [
-                'at' => $row->created_at?->format('Y-m-d H:i'),
+                'at' => InstituteClock::show($row->created_at),
                 'by' => $users[$row->user_id] ?? null,
                 'event_label' => self::EVENTS[$row->event_type] ?? $row->description,
                 'changes' => collect(array_keys($new + $old))->map(fn ($key) => [

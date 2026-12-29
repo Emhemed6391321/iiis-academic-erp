@@ -39,7 +39,7 @@
                                        <td class="p-3.5 text-center font-mono text-emerald-600 dark:text-emerald-400 font-bold" x-text="log.new_value"></td>
                                        <td class="p-3.5 text-slate-700 dark:text-slate-300" x-text="log.reason"></td>
                                        <td class="p-3.5 font-mono text-slate-400" x-text="log.ip_address || '192.168.1.100'"></td>
-                                       <td class="p-3.5 font-mono text-slate-400" x-text="log.created_at"></td>
+                                       <td class="p-3.5 font-mono text-slate-400" x-text="acStamp(log.created_at)"></td>
                                    </tr>
                                </template>
                            </tbody>

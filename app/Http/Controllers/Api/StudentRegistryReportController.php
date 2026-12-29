@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\InstituteClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -327,7 +328,7 @@ class StudentRegistryReportController extends Controller
                 'role' => $user?->role ?? 'مسجل عام',
                 'branch' => $user?->branch?->name ?? 'الإدارة العامة',
             ],
-            'generated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+            'generated_at' => InstituteClock::show(now(), 'Y-m-d H:i:s'),
         ]);
     }
 
@@ -652,7 +653,7 @@ class StudentRegistryReportController extends Controller
                 'type'          => $doc->document_type,
                 'file_name'     => $doc->file_name ?? basename($doc->file_path),
                 'file_url'      => $doc->file_path ? Storage::url($doc->file_path) : null,
-                'uploaded_at'   => $doc->created_at?->format('Y-m-d H:i'),
+                'uploaded_at'   => InstituteClock::show($doc->created_at),
             ];
         });
 
@@ -670,7 +671,7 @@ class StudentRegistryReportController extends Controller
                 'logo_url'          => $profile['logo_url'],
                 'report_title'      => 'التقرير التفصيلي الشامل لملف الطالب',
                 'report_code'       => 'CONF-DOSSIER-' . date('Y') . '-' . str_pad($student->id, 6, '0', STR_PAD_LEFT),
-                'extracted_at'      => Carbon::now()->format('Y-m-d H:i:s'),
+                'extracted_at'      => InstituteClock::show(now(), 'Y-m-d H:i:s'),
                 'extracted_by'      => $user?->name ?? 'مسؤول النظام المركزي',
                 'extracted_by_role' => $user?->role?->display_name ?? 'مسجل عام',
                 'ip_address'        => request()->ip(),
@@ -713,9 +714,9 @@ class StudentRegistryReportController extends Controller
                 'previous_school'       => $student->previous_school ?: '—',
                 'previous_level'        => $student->previous_level ?: 'الشهادة الإعدادية',
                 'approved_by_name'      => $student->approver?->name ?: 'التسجيل المركزي',
-                'approved_at'           => $student->approved_at?->format('Y-m-d H:i') ?: '—',
+                'approved_at'           => InstituteClock::show($student->approved_at) ?: '—',
                 'data_verified_by'      => $student->dataVerifier?->name ?: 'مسؤول التدقيق',
-                'data_verified_at'      => $student->data_verified_at?->format('Y-m-d H:i') ?: '—',
+                'data_verified_at'      => InstituteClock::show($student->data_verified_at) ?: '—',
                 'admin_notes'           => $student->notes ?: 'لا توجد ملاحظات إدارية مسجلة',
             ],
             'health_and_disability' => [
@@ -775,7 +776,7 @@ class StudentRegistryReportController extends Controller
             'administrative_notes'      => $student->notes()->with('author:id,name')->get()->map(fn($n) => [
                 'note'       => $n->note_text ?? $n->content ?? '',
                 'by'         => $n->author?->name ?? 'إدارة المعهد',
-                'created_at' => $n->created_at?->format('Y-m-d H:i'),
+                'created_at' => InstituteClock::show($n->created_at),
             ]),
         ];
 
@@ -831,7 +832,7 @@ class StudentRegistryReportController extends Controller
             'signatories' => \App\Services\AdminSettingsService::getSignatoriesFor('student_registry', $user?->branch_id),
             'institute' => \App\Services\AdminSettingsService::getInstituteProfile(),
             'printed_by' => $user?->name,
-            'printed_at' => Carbon::now()->format('Y-m-d H:i'),
+            'printed_at' => InstituteClock::show(now()),
         ]);
     }
 

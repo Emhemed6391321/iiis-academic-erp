@@ -5,6 +5,7 @@ namespace App\Services\Teachers;
 use App\Models\Branch;
 use App\Models\User;
 use App\Services\AdminSettingsService;
+use App\Support\InstituteClock;
 
 /** Header, signatures and print line of the department's printed sheets, for views extending documents._print_layout. */
 class TeacherSheet
@@ -32,7 +33,7 @@ class TeacherSheet
                 array_filter($keys, fn ($k) => isset($slots[$k])),
             )) : [],
             'printed_by' => $user->name,
-            'printed_at' => now()->format('Y-m-d H:i'),
+            'printed_at' => InstituteClock::show(now()),
         ]);
     }
 }

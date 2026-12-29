@@ -177,7 +177,7 @@ class PeriodGatingTest extends MarksTestCase
         $window = OperationalWindow::where('academic_year_id', $this->yearId)->where('period_key', 'S1_EXAM')->firstOrFail();
 
         $data = $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$one->id}")->assertOk()->json('data');
-        $this->assertSame($window->end_at->toIso8601String(), \Carbon\Carbon::parse($data['window_closes_at'])->toIso8601String());
+        $this->assertSame($window->end_at->format('Y-m-d\TH:i:s') . '+02:00', $data['window_closes_at']);
 
         $this->openPeriod('S1_EXAM', null, false);
         $closed = $this->actingAs($user)->getJson("/api/v1/marks/sheets/{$one->id}")->assertOk()->json('data');

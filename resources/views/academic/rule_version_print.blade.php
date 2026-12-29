@@ -10,7 +10,7 @@
         <td>العام الدراسي: <strong>{{ $year->name }}</strong></td>
         <td>رقم الإصدار: <strong>{{ $version->version_no }}</strong></td>
         <td>الحالة: <strong>{{ L::status($version->status) }}</strong></td>
-        <td>تاريخ النشر: <strong><span class="num">{{ $version->published_at?->format('Y-m-d H:i') ?? '-' }}</span></strong></td>
+        <td>تاريخ النشر: <strong><span class="num">{{ \App\Support\InstituteClock::show($version->published_at) ?? '-' }}</span></strong></td>
     </tr>
     @if ($version->change_reason)
         <tr><td colspan="4">سبب الإصدار: {{ $version->change_reason }}</td></tr>

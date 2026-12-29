@@ -8,8 +8,8 @@ use App\Models\Marks\MarkSheet;
 use App\Models\StudyYear;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\InstituteClock;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 /**
  * The central approval queue (US4): ENTRY sheets that the branch approved and whose period requires central approval
@@ -64,7 +64,7 @@ class CentralQueueBuilder
             'status' => $s->status,
             'reapproval' => (bool) $s->reapproval,
             'students_count' => (int) ($counts[$s->id] ?? 0),
-            'branch_approved_at' => $s->branch_approved_at ? Carbon::parse($s->branch_approved_at)->toDateTimeString() : null,
+            'branch_approved_at' => InstituteClock::show($s->branch_approved_at),
             'branch_approved_by_name' => $approvers[$s->branch_approved_by] ?? null,
             'version' => (int) $s->version,
         ])->values()->all();

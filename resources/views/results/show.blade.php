@@ -79,7 +79,7 @@
                 <div><b>التقدير:</b> {{ $bands[$result['grade_band']] ?? '-' }}</div>
                 <div><b>أيام الغياب بدون عذر:</b> {{ $result['unexcused_absences'] }}</div>
                 <div><b>الحالة:</b> <span class="badge {{ $result['state'] === 'STALE' ? 'warn' : 'ok' }}">{{ \App\Services\Results\ResultLabels::state($result['state']) }}</span></div>
-                <div><b>تاريخ الاحتساب:</b> {{ $result['computed_at'] ? \Illuminate\Support\Carbon::parse($result['computed_at'])->format('Y-m-d H:i') : '-' }}</div>
+                <div><b>تاريخ الاحتساب:</b> {{ $result['computed_at'] ? \App\Support\InstituteClock::show($result['computed_at']) : '-' }}</div>
             </div>
             @foreach($result['suggestions'] as $suggestion)
                 <p class="small">{{ \App\Services\Results\ResultLabels::suggestion(is_array($suggestion) ? ($suggestion['type'] ?? null) : $suggestion) }}</p>

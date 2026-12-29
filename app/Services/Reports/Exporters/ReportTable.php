@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Services\Reports\ReportLabels;
 use App\Services\Reports\ReportResult;
 use App\Services\Results\ResultLabels;
+use App\Support\InstituteClock;
 
 /**
  * ONE flattening of a ReportResult (columns + rows + totals + meta) shared by the Excel file, the PDF and the printable page, so
@@ -138,7 +139,7 @@ final class ReportTable
     public static function approvalLine(ReportResult $r): string
     {
         $m = $r->meta;
-        $asOf = ! empty($m['data_as_of']) ? \Illuminate\Support\Carbon::parse($m['data_as_of'])->format('Y-m-d H:i') : 'غير متاح';
+        $asOf = ! empty($m['data_as_of']) ? InstituteClock::show($m['data_as_of']) : 'غير متاح';
         $line = 'آخر تحديث للبيانات: ' . $asOf;
         if (isset($m['approval'])) {
             $line .= ' - فروع غير معتمدة: ' . (int) ($m['approval']['unapproved_branches'] ?? 0);
@@ -162,7 +163,7 @@ final class ReportTable
         return [
             $r->title,
             'المرشحات: ' . self::filtersLine((array) ($r->meta['filters'] ?? [])),
-            'تاريخ التوليد: ' . now()->format('Y-m-d H:i'),
+            'تاريخ التوليد: ' . InstituteClock::show(now()),
             'المنفِّذ: ' . $user->name,
             self::approvalLine($r),
         ];

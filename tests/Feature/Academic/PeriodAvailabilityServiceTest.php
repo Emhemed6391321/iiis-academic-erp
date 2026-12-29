@@ -121,7 +121,7 @@ class PeriodAvailabilityServiceTest extends AcademicTestCase
         $result = $this->service()->check('S1_EXAM', $this->branchA->id, $this->year->id);
         $this->assertTrue($result['open']);
         $this->assertSame('OPEN', $result['reason_code']);
-        $this->assertSame($w->end_at->toIso8601String(), Carbon::parse($result['until'])->toIso8601String());
+        $this->assertSame($w->end_at->format('Y-m-d\TH:i:s') . '+02:00', $result['until'], 'the browser must read the stored wall-clock time as Libya time');
         $this->assertSame('NOT_CONFIGURED', $this->service()->check('S1_EXAM', $this->branchA->id, 999999)['reason_code']);
     }
 }

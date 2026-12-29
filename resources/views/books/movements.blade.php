@@ -29,7 +29,7 @@
             <tbody>
                 @forelse ($rows as ['row' => $row, 'balance' => $after])
                     <tr>
-                        <td><span class="ltr">{{ $row->created_at->format('Y-m-d H:i') }}</span></td>
+                        <td><span class="ltr">{{ \App\Support\InstituteClock::show($row->created_at) }}</span></td>
                         <td>{{ \App\Models\Books\BookMovement::TYPES[$row->type] }}</td>
                         <td class="num">{{ $row->quantity > 0 ? '+' : '' }}{{ $row->quantity }}</td>
                         <td class="num">{{ $after }}</td>

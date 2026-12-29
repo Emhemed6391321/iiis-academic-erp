@@ -8,6 +8,7 @@ use App\Models\BackupLedger;
 use App\Models\SystemAuditTrail;
 use App\Services\Backup\FullBackupArchive;
 use App\Services\EnterpriseBackupService;
+use App\Support\InstituteClock;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class BackupController extends Controller
                 'total_failed_backups'    => $totalFailed,
                 'total_storage_bytes'     => $totalBytes,
                 'total_storage_human'     => $this->formatBytes($totalBytes),
-                'last_backup_at'          => $lastBackup ? $lastBackup->created_at->toDateTimeString() : null,
+                'last_backup_at'          => $lastBackup ? InstituteClock::show($lastBackup->created_at) : null,
                 'last_backup_age_hours'   => $lastBackup ? Carbon::parse($lastBackup->created_at)->diffInHours(now()) : null,
                 'encryption_standard'     => 'AES-256-CBC (FIPS Compliant)',
             ],

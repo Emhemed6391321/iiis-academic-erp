@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\InstituteClock;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -60,9 +61,9 @@ class UnlockInboxBuilder
                 'requested_status' => $r->requested_status,
                 'reason' => $r->reason,
                 'requested_by_name' => $users[$r->requested_by] ?? null,
-                'requested_at' => $r->created_at?->toDateTimeString(),
+                'requested_at' => InstituteClock::show($r->created_at),
                 'decided_by_name' => $users[$r->decided_by] ?? null,
-                'decided_at' => $r->decided_at?->toDateTimeString(),
+                'decided_at' => InstituteClock::show($r->decided_at),
                 'decision_notes' => $r->decision_notes,
                 'decision_number' => $decisions[$r->administrative_request_id] ?? null,
                 'can_decide' => $pending && $canDecide,

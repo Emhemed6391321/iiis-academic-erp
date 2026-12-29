@@ -124,7 +124,7 @@
                 @if(($plan['history_unknown_count'] ?? 0) > 0)<span><b>سجل سابق غير معروف (غير محجوب):</b> {{ $plan['history_unknown_count'] }}</span>@endif
             </div>
             @if($run && $run->deadline_at)<p class="small">آخر موعد للترحيل: {{ $run->deadline_at->format('Y-m-d') }}</p>@endif
-            @if($run && $run->backup_ref)<p class="small">النسخة الاحتياطية الموثقة قبل الترحيل: بصمة {{ \Illuminate\Support\Str::limit($run->backup_sha256, 16, '…') }} - {{ $run->backup_verified_at?->format('Y-m-d H:i') }}</p>@endif
+            @if($run && $run->backup_ref)<p class="small">النسخة الاحتياطية الموثقة قبل الترحيل: بصمة {{ \Illuminate\Support\Str::limit($run->backup_sha256, 16, '…') }} - {{ \App\Support\InstituteClock::show($run->backup_verified_at) }}</p>@endif
 
             @if($progress)
                 <div class="bar-progress" aria-label="تقدم الترحيل"><div id="progress-fill" style="width: {{ $progress['percent'] }}%"></div></div>
@@ -279,7 +279,7 @@
             <h2>إغلاق العام الدراسي</h2>
             <p>
                 الحالة: <span class="badge {{ $closeStatus['closed'] ? 'bad' : 'ok' }}">{{ $closeStatus['closed'] ? 'مغلق' : 'مفتوح' }}</span>
-                @if($closeStatus['last']) - آخر إجراء: {{ $closeStatus['last']->action === 'CLOSE' ? 'إغلاق' : 'إعادة فتح' }} ({{ $closeStatus['last']->created_at->format('Y-m-d H:i') }}) @endif
+                @if($closeStatus['last']) - آخر إجراء: {{ $closeStatus['last']->action === 'CLOSE' ? 'إغلاق' : 'إعادة فتح' }} ({{ \App\Support\InstituteClock::show($closeStatus['last']->created_at) }}) @endif
             </p>
             @if(! $closeStatus['closed'] && count($closeStatus['unfinished']) > 0)
                 <p class="small">فروع لم يكتمل ترحيلها: {{ implode('، ', $closeStatus['unfinished']) }}. يلزم قرار مركزي يسرد استثناءاتها للإغلاق.</p>

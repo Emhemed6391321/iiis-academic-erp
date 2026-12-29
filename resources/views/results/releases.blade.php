@@ -118,7 +118,7 @@
             </div>
             <div class="facts">
                 @if($summary['decision_number'])<span><b>رقم قرار الاعتماد:</b> {{ $summary['decision_number'] }}</span>@endif
-                @if($summary['announced_at'])<span><b>تاريخ الإعلان:</b> {{ \Illuminate\Support\Carbon::parse($summary['announced_at'])->format('Y-m-d H:i') }}</span>@endif
+                @if($summary['announced_at'])<span><b>تاريخ الإعلان:</b> {{ \App\Support\InstituteClock::show($summary['announced_at']) }}</span>@endif
                 @if($summary['appeal_deadline_at'])
                     <span><b>آخر موعد لتقديم الطعون:</b> {{ $summary['appeal_deadline_at'] }}</span>
                     <span><b>مدة الطعن:</b> {{ $summary['appeal_days'] }} يوم</span>
@@ -147,7 +147,7 @@
             <div class="house-sheet" id="out-sheet" style="display:none; margin-top:10px">
                 @include('documents._header', ['p' => ['header' => \App\Services\AdminSettingsService::letterhead($branchId ? \App\Models\Branch::withoutGlobalScopes()->whereKey($branchId)->value('name') : null)]])
                 <div id="out-body"></div>
-                <div class="muted doc-foot" style="padding-top: 6px;">طُبعت بواسطة: {{ auth()->user()->name }} - <span class="num">{{ now()->format('Y-m-d H:i') }}</span></div>
+                <div class="muted doc-foot" style="padding-top: 6px;">طُبعت بواسطة: {{ auth()->user()->name }} - <span class="num">{{ \App\Support\InstituteClock::show(now()) }}</span></div>
             </div>
         </div>
 

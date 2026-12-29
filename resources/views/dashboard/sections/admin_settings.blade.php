@@ -823,7 +823,7 @@
                         <template x-for="log in adminSettings.auditLogs" :key="log.id">
                             <tr class="border-b transition-colors hover:bg-slate-500/5"
                                 :class="darkMode ? 'border-slate-800/60' : 'border-slate-100'">
-                                <td class="py-3 px-3 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at"></td>
+                                <td class="py-3 px-3 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at ? acStamp(log.created_at) : '-'"></td>
                                 <td class="py-3 px-3 font-bold" :class="darkMode ? 'text-white' : 'text-slate-800'"
                                     x-text="log.user ? log.user.name : 'النظام المركزي'"></td>
                                 <td class="py-3 px-3">
@@ -984,7 +984,7 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-3 font-mono text-[0.6875rem] text-slate-400"
-                                    x-text="b.created_at ? b.created_at.substring(0, 19).replace('T', ' ') : '-'"></td>
+                                    x-text="b.created_at ? acStamp(b.created_at) : '-'"></td>
                                 <td class="py-3 px-3">
                                     <span class="px-2 py-0.5 rounded text-[0.625rem] font-bold" :class="{
                                                           'bg-emerald-500/10 text-emerald-600': b.status === 'completed',

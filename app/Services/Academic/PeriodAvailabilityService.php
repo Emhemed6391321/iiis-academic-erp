@@ -61,6 +61,6 @@ final class PeriodAvailabilityService
     /** @return array{open: bool, reason_code: string, until: ?string} */
     private function result(bool $open, string $reason, ?CarbonInterface $until = null): array
     {
-        return ['open' => $open, 'reason_code' => $reason, 'until' => $until?->toIso8601String()];
+        return ['open' => $open, 'reason_code' => $reason, 'until' => InstituteClock::iso($until)];
     }
 }

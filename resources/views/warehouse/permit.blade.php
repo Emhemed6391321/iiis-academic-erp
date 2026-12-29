@@ -12,8 +12,8 @@
             <div><dt>المخزن</dt><dd>{{ $permit->storeName() }}</dd></div>
             <div><dt>{{ ['IN' => 'المورّد', 'OUT' => 'المستلم', 'TRANSFER' => 'إلى'][$permit->kind] }}</dt><dd>{{ $permit->targetName() }}</dd></div>
             <div><dt>الحالة</dt><dd>{{ \App\Models\Warehouse\WarehousePermit::STATUSES[$permit->status] }}</dd></div>
-            <div><dt>سجّله</dt><dd>{{ $permit->creator?->name }}، <span class="ltr">{{ $permit->created_at->format('Y-m-d H:i') }}</span></dd></div>
-            @if ($permit->received_at)<div><dt>أكد الاستلام</dt><dd>{{ $permit->receiver?->name }}، <span class="ltr">{{ $permit->received_at->format('Y-m-d H:i') }}</span></dd></div>@endif
+            <div><dt>سجّله</dt><dd>{{ $permit->creator?->name }}، <span class="ltr">{{ \App\Support\InstituteClock::show($permit->created_at) }}</span></dd></div>
+            @if ($permit->received_at)<div><dt>أكد الاستلام</dt><dd>{{ $permit->receiver?->name }}، <span class="ltr">{{ \App\Support\InstituteClock::show($permit->received_at) }}</span></dd></div>@endif
             @if ($permit->notes)<div><dt>ملاحظات</dt><dd>{{ $permit->notes }}</dd></div>@endif
             @if ($permit->cancelled_at)<div><dt>سبب الإلغاء</dt><dd>{{ $permit->cancel_reason }}</dd></div>@endif
         </dl>

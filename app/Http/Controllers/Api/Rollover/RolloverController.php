@@ -19,6 +19,7 @@ use App\Services\Rollover\RolloverLabels;
 use App\Services\Rollover\RolloverPlanner;
 use App\Services\Rollover\RolloverRunService;
 use App\Services\Results\ResultSectionScope;
+use App\Support\InstituteClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -122,7 +123,7 @@ class RolloverController extends Controller implements \Illuminate\Routing\Contr
                 'p' => [
                     'title' => 'تقرير مطابقة الترحيل السنوي', 'landscape' => false, 'signatories' => [],
                     'header' => \App\Services\AdminSettingsService::letterhead($branchName),
-                    'printed_by' => $request->user()->name, 'printed_at' => now()->format('Y-m-d H:i'),
+                    'printed_by' => $request->user()->name, 'printed_at' => InstituteClock::show(now()),
                 ],
                 'run' => $run, 'report' => $report, 'labels' => ReconciliationReporter::LABELS,
                 'branchName' => $branchName,

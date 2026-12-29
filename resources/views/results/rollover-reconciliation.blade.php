@@ -10,7 +10,7 @@
     </tr>
     <tr>
         <td colspan="2">حالة الترحيل: <strong>{{ \App\Services\Rollover\RolloverLabels::runStatus($run->status) }}</strong>@if (! $stored) (معاينة حية: لم يكتمل الترحيل بعد)@endif</td>
-        <td>وقت إعداد التقرير: <span class="num">{{ \Illuminate\Support\Carbon::parse($report['generated_at'])->format('Y-m-d H:i') }}</span></td>
+        <td>وقت إعداد التقرير: <span class="num">{{ \App\Support\InstituteClock::show($report['generated_at']) }}</span></td>
     </tr>
 </table>
 

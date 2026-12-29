@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\InstituteClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\Student;
@@ -145,7 +146,7 @@ class StudentWorkflowController extends Controller
                         : ($item->final_status === 'REJECTED'
                             ? 'مرفوض من رئيس قسم الدراسة والامتحانات'
                             : 'مقدم من مدير الفرع ➔ بانتظار موافقة رئيس قسم الدراسة والامتحانات'),
-                    'created_at' => $item->created_at ? $item->created_at->format('Y-m-d H:i') : '',
+                    'created_at' => InstituteClock::show($item->created_at) ?? '',
                     'created_at_human' => $item->created_at ? $item->created_at->diffForHumans() : '',
                     'student' => $student ? [
                         'id' => $student->id,
@@ -221,7 +222,7 @@ class StudentWorkflowController extends Controller
                         : ($item->final_status === 'REJECTED'
                             ? 'مرفوض من رئيس قسم الدراسة والامتحانات'
                             : 'مقدم من مدير الفرع ➔ بانتظار موافقة رئيس قسم الدراسة والامتحانات'),
-                    'created_at' => $item->created_at ? $item->created_at->format('Y-m-d H:i') : '',
+                    'created_at' => InstituteClock::show($item->created_at) ?? '',
                     'created_at_human' => $item->created_at ? $item->created_at->diffForHumans() : '',
                     'student' => $student ? [
                         'id' => $student->id,
@@ -294,7 +295,7 @@ class StudentWorkflowController extends Controller
                     'reason' => $item->reason,
                     'status' => $item->status,
                     'central_affairs_statement' => $item->central_affairs_statement,
-                    'central_affairs_approved_at' => $item->central_affairs_approved_at ? Carbon::parse($item->central_affairs_approved_at)->format('Y-m-d H:i') : null,
+                    'central_affairs_approved_at' => InstituteClock::show($item->central_affairs_approved_at),
                     'receiving_branch_status' => $item->receiving_branch_status,
                     'receiving_branch_decision_notes' => $item->receiving_branch_decision_notes,
                     'transfer_stage' => $item->transfer_stage,
@@ -307,7 +308,7 @@ class StudentWorkflowController extends Controller
                         : ($item->status === 'REJECTED'
                             ? 'طلب نقل مرفوض'
                             : ($stepStage === 'CENTRAL_MEMO' ? 'مقدم من مدير الفرع ➔ بانتظار إفادة الشؤون المركزية ورئيس قسم الدراسة والامتحانات' : 'بانتظار قرار الضم من الفرع المستقبل')),
-                    'created_at' => $item->created_at ? $item->created_at->format('Y-m-d H:i') : '',
+                    'created_at' => InstituteClock::show($item->created_at) ?? '',
                     'created_at_human' => $item->created_at ? $item->created_at->diffForHumans() : '',
                     'student' => $student ? [
                         'id' => $student->id,
@@ -734,7 +735,7 @@ class StudentWorkflowController extends Controller
                 'id' => $c->id,
                 'user_name' => $c->user ? $c->user->name : 'موظف مختص',
                 'comment_text' => $c->comment_text,
-                'created_at' => $c->created_at ? $c->created_at->format('Y-m-d H:i') : '',
+                'created_at' => InstituteClock::show($c->created_at) ?? '',
                 'created_at_human' => $c->created_at ? $c->created_at->diffForHumans() : '',
             ]);
 
@@ -771,7 +772,7 @@ class StudentWorkflowController extends Controller
                 'user_name' => $user ? $user->name : 'موظف مختص',
                 'comment' => $comment->comment_text,
                 'comment_text' => $comment->comment_text,
-                'created_at' => $comment->created_at ? $comment->created_at->format('Y-m-d H:i') : '',
+                'created_at' => InstituteClock::show($comment->created_at) ?? '',
             ],
         ]);
     }

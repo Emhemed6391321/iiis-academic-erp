@@ -7,6 +7,7 @@ use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Teachers\TeacherDepartment;
 use App\Services\Teachers\TeacherReports;
+use App\Support\InstituteClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,7 +43,7 @@ class ReportController extends Controller
 
         // every text goes in as a raw string: typed values must not become formulas or markup
         $text = fn ($v) => is_string($v) ? SimpleXLSXGen::raw($v) : $v;
-        $rows = [[$report['title']], ['طبع بواسطة: ' . $user->name . ' - ' . now()->format('Y-m-d H:i')], [], array_column($report['columns'], 'label')];
+        $rows = [[$report['title']], ['طبع بواسطة: ' . $user->name . ' - ' . InstituteClock::show(now())], [], array_column($report['columns'], 'label')];
         foreach ($report['rows'] as $row) {
             $rows[] = array_map(fn ($column) => $row[$column['key']] ?? '', $report['columns']);
         }

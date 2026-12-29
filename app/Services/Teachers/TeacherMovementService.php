@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLedger;
 use App\Services\Audit\AuditRecord;
 use App\Services\Safety\SerialNumberAllocator;
+use App\Support\InstituteClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,7 @@ class TeacherMovementService
         $central = self::isCentral($user);
         $branchId = $user->hasGlobalAccessScope() ? null : (int) $user->branch_id;
         $requests = $user->hasPermission('teachers.transfers.request');
-        $at = fn ($date) => $date?->format('Y-m-d H:i');
+        $at = fn ($date) => InstituteClock::show($date);
 
         return $movements->map(function (TeacherMovement $m) use ($user, $visible, $names, $lessons, $central, $branchId, $requests, $at) {
             $hidden = $m->hidesTeacherFrom($user, $visible);

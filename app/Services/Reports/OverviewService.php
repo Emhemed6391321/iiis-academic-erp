@@ -81,7 +81,7 @@ final class OverviewService
                 $until = ($now->gte($w->start_at) && $now->lte($w->end_at)) ? $w->end_at : null;
             } else {
                 $check = $this->availability->check($w->period_key, (int) $user->branch_id, $year->id, null, $now);
-                $until = $check['open'] && $check['until'] !== null ? Carbon::parse($check['until'])->setTimezone(config('app.timezone', 'UTC')) : null;
+                $until = $check['open'] && $check['until'] !== null ? InstituteClock::parse($check['until']) : null;
             }
             if ($until !== null) {
                 $open[] = ['period_key' => $w->period_key, 'title' => AcademicLabels::period($w->period_key), 'ends_at' => $until->format('Y-m-d H:i'),

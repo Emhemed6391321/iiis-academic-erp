@@ -1627,6 +1627,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-04-30 12:00:00',
             ],
+            [
+                'version' => '2.45.2',
+                'title' => 'الأوقات بتوقيت ليبيا',
+                'description' => 'كانت شاشة الرصد تعرض موعد إغلاق الفترة متأخراً ساعتين ويزيد العدّ التنازلي ساعتين، والإغلاق الفعلي في موعده. صار الموعد والعدّ صحيحين. وصُحح كذلك وقت الطباعة على الكشوف والتقارير، ووقت التسجيل والاستلام في أذونات المخازن والكتب والجرد، ووقت الطلبات والملاحظات والسجلات، وكانت كلها متأخرة ساعتين.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['marks', 'reports', 'warehouse', 'students'],
+                'tags' => ['كشوف الرصد', 'التوقيت', 'الطباعة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-01 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

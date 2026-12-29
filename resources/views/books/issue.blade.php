@@ -11,8 +11,8 @@
         <dl class="facts">
             <div><dt>الفرع</dt><dd>{{ $issue->branch->name }}</dd></div>
             <div><dt>الحالة</dt><dd>{{ \App\Models\Books\BookIssue::STATUSES[$issue->status] }}</dd></div>
-            <div><dt>صرفه</dt><dd>{{ $issue->creator?->name }}، <span class="ltr">{{ $issue->created_at->format('Y-m-d H:i') }}</span></dd></div>
-            @if ($issue->received_at)<div><dt>أكد الاستلام</dt><dd>{{ $issue->receiver?->name }}، <span class="ltr">{{ $issue->received_at->format('Y-m-d H:i') }}</span></dd></div>@endif
+            <div><dt>صرفه</dt><dd>{{ $issue->creator?->name }}، <span class="ltr">{{ \App\Support\InstituteClock::show($issue->created_at) }}</span></dd></div>
+            @if ($issue->received_at)<div><dt>أكد الاستلام</dt><dd>{{ $issue->receiver?->name }}، <span class="ltr">{{ \App\Support\InstituteClock::show($issue->received_at) }}</span></dd></div>@endif
             @if ($issue->notes)<div><dt>ملاحظات</dt><dd>{{ $issue->notes }}</dd></div>@endif
             @if ($issue->cancelled_at)<div><dt>سبب الإلغاء</dt><dd>{{ $issue->cancel_reason }}</dd></div>@endif
         </dl>
