@@ -9213,6 +9213,10 @@ async loadBranchOperations() {
                                 'X-CSRF-TOKEN': csrf
                             }
                         });
+                        if (res.status === 524) { // Cloudflare stopped waiting after 100 s; the server goes on
+                            alert('الاستعادة ما زالت تعمل على الخادم. لا تعد الضغط، وانتظر خمس دقائق ثم حدّث الصفحة.');
+                            return;
+                        }
                         const json = await res.json();
                         if (res.ok && json.status === 'success') {
                             alert('✓ ' + json.message);

@@ -619,6 +619,7 @@ class EnterpriseBackupService
      */
     public static function restoreBackup(int|string $backupIdentifier, array $options = []): array
     {
+        set_time_limit(0); // the web limit of 30 s stopped it after the database was replaced and before the documents were checked
         $ledger = is_numeric($backupIdentifier)
             ? BackupLedger::findOrFail($backupIdentifier)
             : BackupLedger::where('file_name', $backupIdentifier)->firstOrFail();

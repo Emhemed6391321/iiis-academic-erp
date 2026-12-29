@@ -1666,6 +1666,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-03 12:00:00',
             ],
+            [
+                'version' => '2.45.5',
+                'title' => 'إكمال الاستعادة من شاشة النسخ الاحتياطي',
+                'description' => 'كانت الاستعادة من الشاشة تتوقف بعد 30 ثانية، أي بعد استبدال قاعدة البيانات وقبل اكتمال فحص مستندات الطلبة. صارت تكمل حتى النهاية مهما طالت، وتُسجَّل في سجل التدقيق. وإذا طال الانتظار تنبه الشاشة المدير العام إلى أن الاستعادة ما زالت تعمل، حتى لا يعيد الضغط.',
+                'type' => 'fix',
+                'impact' => 'medium',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['backups'],
+                'tags' => ['النسخ الاحتياطي', 'الاستعادة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-04 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

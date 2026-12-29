@@ -114,8 +114,12 @@ class IncrementalVaultBackupTest extends TestCase
         $ledger = EnterpriseBackupService::createBackup('scheduled', $this->admin()->id);
 
         Storage::disk('local')->delete("secure_vault/{$rel}");
+        set_time_limit(300); // as in a web request, where the limit is finite
         $result = EnterpriseBackupService::restoreBackup($ledger->id);
+        $limit = ini_get('max_execution_time');
+        set_time_limit(0);
 
+        $this->assertSame('0', $limit, 'A finite limit stops the restore between the database and the documents');
         $this->assertSame($content, Storage::disk('local')->get("secure_vault/{$rel}"));
         $this->assertGreaterThanOrEqual(1, $result['restored_vault_files']);
         $this->assertSame(0, $result['missing_vault_files']);
