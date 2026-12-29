@@ -3,6 +3,13 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+// A relative DB_DATABASE counts from the app folder, as SQLite's connector resolves it. Plain file calls count from the current
+// folder instead, which is public/ in a web request: backups made from the screen were saved without the database (2.45.6).
+$sqlitePath = (string) env('DB_DATABASE', database_path('database.sqlite'));
+if (! preg_match('#^($|:memory:|file:|[/\\\\]|[A-Za-z]:)#', $sqlitePath)) {
+    $sqlitePath = base_path($sqlitePath);
+}
+
 return [
 
     /*
@@ -35,7 +42,7 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'database' => $sqlitePath,
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             // مهلة الانتظار عند انشغال القاعدة بكاتب آخر (بالمللي ثانية)

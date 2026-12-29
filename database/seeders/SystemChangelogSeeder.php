@@ -1679,6 +1679,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-04 12:00:00',
             ],
+            [
+                'version' => '2.45.6',
+                'title' => 'قاعدة البيانات داخل النسخة المأخوذة من الشاشة',
+                'description' => 'كانت النسخة الاحتياطية المأخوذة من الشاشة تُحفظ بلا قاعدة البيانات وتظهر مكتملة. صارت تشملها كالنسخة الليلية، وتشمل ذلك «نسخة كاملة إلى جهازي» والاستعادة من الشاشة. وإذا لم يُعثر على ملف قاعدة البيانات تفشل النسخة وتظهر رسالة بالسبب. النسخ الليلية ونسخ ما قبل النشر كانت سليمة.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['backups'],
+                'tags' => ['النسخ الاحتياطي', 'قاعدة البيانات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-05 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

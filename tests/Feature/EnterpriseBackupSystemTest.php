@@ -120,6 +120,28 @@ class EnterpriseBackupSystemTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/backups\/manual\?sync/', file_get_contents(resource_path('views/dashboard/modals/scripts.blade.php')));
     }
 
+    public function test_backup_fails_when_the_database_file_is_not_found(): void
+    {
+        $admin = $this->createSuperAdmin();
+        config(['database.connections.sqlite.database' => storage_path('no-such-file.sqlite')]);
+
+        $this->actingAs($admin)->postJson('/api/v1/backups/manual', ['sync' => true])->assertStatus(500);
+        $this->assertSame('failed', BackupLedger::latest('id')->value('status'));
+    }
+
+    public function test_a_relative_sqlite_path_counts_from_the_app_folder_whatever_the_current_folder_is(): void
+    {
+        $was = [$_ENV['DB_DATABASE'] ?? null, $_SERVER['DB_DATABASE'] ?? null];
+        try {
+            foreach (['academic_system' => base_path('academic_system'), ':memory:' => ':memory:', '/srv/x.sqlite' => '/srv/x.sqlite', 'C:\\x.sqlite' => 'C:\\x.sqlite'] as $set => $expected) {
+                $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $set;
+                $this->assertSame($expected, (require config_path('database.php'))['connections']['sqlite']['database']);
+            }
+        } finally {
+            [$_ENV['DB_DATABASE'], $_SERVER['DB_DATABASE']] = $was;
+        }
+    }
+
     public function test_can_download_and_verify_backup(): void
     {
         $admin = $this->createSuperAdmin();

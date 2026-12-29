@@ -229,6 +229,10 @@ class EnterpriseBackupService
             ];
         }
 
+        if ($driver === 'sqlite' && $dbPath !== ':memory:') {
+            throw new Exception('ملف قاعدة البيانات غير موجود في مساره، فأُلغيت النسخة حتى لا تُحفظ بلا قاعدة بيانات.');
+        }
+
         // In-memory sqlite (tests only): there is nothing durable to export.
         $destFile = "{$destDbDir}/database_{$timestamp}.sql";
         File::put($destFile, "-- IIIS Database Export: " . Carbon::now()->toDateTimeString() . "\n");
