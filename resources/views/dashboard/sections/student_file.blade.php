@@ -253,7 +253,7 @@
 
                             <!-- تبويبات الملف -->
                             <div class="border-t flex flex-wrap" :class="darkMode ? 'border-slate-800 bg-slate-900/50' : 'border-[#e8ebf2] bg-[#f6f7fb]/70'">
-                                <template x-for="tab in studentFile.tabs" :key="tab.id">
+                                <template x-for="tab in studentFile.tabs.filter(t => t.id !== 'actions' || hasPermission('CHANGE_STUDENT_STATUS|students.transfer'))" :key="tab.id">
                                     <button @click="studentFile.activeTab = tab.id"
                                             class="flex-shrink-0 px-4 py-3 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap"
                                             :class="studentFile.activeTab === tab.id
@@ -322,7 +322,7 @@
                                         <div><div class="text-slate-400 mb-0.5">صفة القيد</div><div class="font-bold text-slate-800 dark:text-slate-100" x-text="studentFile.student.study_type_label"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">حالة القيد</div><div class="font-bold" :class="studentFile.student.academic_status === 'DISCONTINUED' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'" x-text="studentFile.student.status_label"></div></div>
                                         <div><div class="text-slate-400 mb-0.5">المعتمد بواسطة</div><div class="font-semibold text-slate-800 dark:text-slate-200" x-text="studentFile.student.approver ? studentFile.student.approver.name : 'إدارة التسجيل المركزي'"></div></div>
-                                        <div class="col-span-2"><div class="text-slate-400 mb-0.5">تاريخ ووقت الاعتماد</div><div class="font-mono text-slate-600 dark:text-slate-300" x-text="studentFile.student.approved_at || 'معتمد آلياً عند التسجيل'"></div></div>
+                                        <div class="col-span-2"><div class="text-slate-400 mb-0.5">تاريخ الاعتماد</div><div class="font-mono text-slate-600 dark:text-slate-300" x-text="studentFile.student.approved_at?.slice(0, 10) || (studentFile.student.academic_number ? 'معتمد آلياً عند التسجيل' : 'بانتظار الإدارة العامة')"></div></div>
                                     </div>
                                     <div x-show="studentFile.student.academic_status === 'DISCONTINUED' && studentFile.interruption" x-cloak data-sf-interruption class="mt-3 p-3.5 rounded-[12px] text-xs bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-800 dark:text-rose-300">
                                         <div class="font-bold mb-1">ملاحظات الانقطاع (منذ <span x-text="studentFile.interruption?.date"></span>)</div>
@@ -471,7 +471,7 @@
                                                 <div class="w-8 h-8 rounded-[10px] bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-400 flex items-center justify-center text-xs font-bold" x-text="(note.author?.name || 'م')[0]"></div>
                                                 <div>
                                                     <div class="text-xs font-bold text-slate-900 dark:text-slate-100" x-text="note.author?.name || 'مجهول'"></div>
-                                                    <div class="text-[0.625rem] text-slate-400" x-text="note.created_at"></div>
+                                                    <div class="text-[0.625rem] text-slate-400" x-text="note.created_at?.slice(0, 10)"></div>
                                                 </div>
                                             </div>
                                         </div>
@@ -670,7 +670,7 @@
                                     <div class="p-4 rounded-[16px] border transition-colors"
                                          :class="darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-[#e8ebf2] shadow-sm'">
                                         <div class="flex items-center justify-between mb-2">
-                                            <span class="font-bold text-xs text-slate-900 dark:text-slate-100" x-text="'من ' + ex.start_date + ' إلى ' + ex.end_date"></span>
+                                            <span class="font-bold text-xs text-slate-900 dark:text-slate-100" x-text="'من ' + ex.start_date?.slice(0, 10) + ' إلى ' + ex.end_date?.slice(0, 10)"></span>
                                             <span class="px-2.5 py-0.5 rounded-[8px] text-[0.625rem] font-bold border"
                                                   :class="{
                                                       'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': ex.status === 'PENDING',
@@ -1314,7 +1314,7 @@
                         <div x-show="studentFile.activeTab === 'actions'" class="space-y-4">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <!-- تغيير الحالة -->
-                                <div class="p-6 rounded-[20px] border"
+                                <div x-show="hasPermission('CHANGE_STUDENT_STATUS')" class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                                         <span class="w-1.5 h-4 rounded-full bg-rose-500"></span>
@@ -1344,7 +1344,7 @@
                                 </div>
 
                                 <!-- تغيير صفة القيد -->
-                                <div class="p-6 rounded-[20px] border"
+                                <div x-show="hasPermission('CHANGE_STUDENT_STATUS')" class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                                         <span class="w-1.5 h-4 rounded-full bg-primary-dark"></span>
@@ -1372,7 +1372,7 @@
                                 </div>
 
                                 <!-- نقل الطالب لفرع آخر -->
-                                <div class="p-6 rounded-[20px] border"
+                                <div x-show="hasPermission('students.transfer')" class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                                         <span class="w-1.5 h-4 rounded-full bg-primary"></span>
@@ -1400,7 +1400,7 @@
                                 </div>
 
                                 <!-- تعديل التنسيب الدراسي (المرحلة والقسم) -->
-                                <div class="p-6 rounded-[20px] border"
+                                <div x-show="hasPermission('CHANGE_STUDENT_STATUS')" class="p-6 rounded-[20px] border"
                                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 shadow-[0_12px_24px_rgba(0,0,0,0.2)]' : 'bg-white border-[#e8ebf2] shadow-[0_12px_24px_rgba(15,23,42,0.04)]'">
                                     <h4 class="font-bold text-sm mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                                         <span class="w-1.5 h-4 rounded-full bg-emerald-500"></span>

@@ -2129,10 +2129,11 @@
 
                 openStudentCardModal(st) {
                     if (!st) return;
+                    if (!st.academic_number) { this.showToast('لا تصدر البطاقة قبل صدور رقم القيد من الإدارة العامة', 'error'); return; }
                     this.studentCardModal.card = {
                         id: st.id,
                         full_name: st.full_name,
-                        academic_number: st.academic_number || st.id,
+                        academic_number: st.academic_number,
                         national_id: st.national_id,
                         branch_name: st.branch ? st.branch.name : (st.branch_name || '—'),
                         stage_name: st.current_study_year ? st.current_study_year.name : (st.stage_name || '—'),
@@ -3606,6 +3607,8 @@ async initApp() {
                     } else if (this.currentSection === 'branches_directory') {
                         await this.loadBranchOperations();
                         setTimeout(() => this.initBranchesMap(), 250);
+                    } else if (this.currentSection === 'branch_requests') {
+                        await this.loadBranchOperations();
                     } else if (this.currentSection === 'admin_settings') {
                         await this.loadAdminSettingsMaster();
                     } else if (this.currentSection === 'users') {
@@ -6696,14 +6699,6 @@ async loadBranchOperations() {
                     this.currentSection = 'admin_settings';
                     this.adminSettings.activeTab = 'admissions';
                     this.loadAdmissionRules();
-                },
-
-                officialRequestTypeLabel(type) {
-                    return {
-                        AGE_EXCEPTION: 'استثناء شرط العمر', GRADE_LEVEL_ENROLLMENT: 'التسجيل في صف مقيّد',
-                        LATE_REGISTRATION: 'تسجيل متأخر', NON_LIBYAN_REGISTRATION: 'تسجيل طالب غير ليبي',
-                        LEGACY_REGISTRATION_REVIEW: 'ملف تسجيل', CORE_DATA_CHANGE: 'تعديل بيانات أساسية', EXCEPTIONAL_YEAR: 'سنة استثنائية'
-                    }[type] || type;
                 },
 
                 officialRequestStatusLabel(status) {

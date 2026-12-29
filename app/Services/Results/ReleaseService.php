@@ -121,7 +121,8 @@ class ReleaseService
                 'branch_id' => $branchId,
                 'justification' => $notes,
                 'payload' => ['kind' => 'RELEASE', 'release_id' => $row->id, 'academic_year_id' => $yearId, 'branch_id' => $branchId, 'round' => $row->round],
-                'source_type' => 'result_release', 'source_id' => $row->id,
+                // unique on (source_type, source_id, request_type): a release reopened by a mark change needs its own key for the next decision
+                'source_type' => 'result_release' . ($row->reopen_count > 0 ? '#' . ($row->reopen_count + 1) : ''), 'source_id' => $row->id,
             ]);
 
             $scope = EnrollmentResult::withoutGlobalScopes()->importVisible()->where('branch_id', $branchId)->where('academic_year_id', $yearId)->where('round', $row->round);

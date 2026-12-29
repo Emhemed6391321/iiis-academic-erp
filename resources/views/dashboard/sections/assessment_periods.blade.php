@@ -37,7 +37,7 @@
         <div class="overflow-x-auto rounded-xl border" :class="darkMode ? 'border-slate-800' : 'border-[#e8ebf2]'">
             <table class="w-full text-xs text-right">
                 <thead :class="darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'">
-                    <tr><th class="px-3 py-2.5 font-semibold">الفترة</th><th class="px-3 py-2.5 font-semibold">الفتح</th><th class="px-3 py-2.5 font-semibold">الإغلاق</th><th class="px-3 py-2.5 font-semibold">المستويات</th><th class="px-3 py-2.5 font-semibold">مفعّلة</th><th class="px-3 py-2.5 font-semibold">التمديدات</th><th class="px-3 py-2.5 font-semibold">إجراءات</th></tr>
+                    <tr><th class="px-3 py-2.5 font-semibold">الفترة</th><th class="px-3 py-2.5 font-semibold">الفتح</th><th class="px-3 py-2.5 font-semibold">الإغلاق</th><th class="px-3 py-2.5 font-semibold">المستويات</th><th class="px-3 py-2.5 font-semibold">مفعّلة</th><th class="px-3 py-2.5 font-semibold">إجراءات</th><th class="px-3 py-2.5 font-semibold">التمديدات</th></tr>
                 </thead>
                 <tbody>
                     <template x-for="p in acPeriodsShown()" :key="p.period_key">
@@ -81,6 +81,16 @@
                                     @endif
                                 </td>
                             </template>
+                            <td class="px-3 py-2.5 whitespace-nowrap">
+                                <div class="flex flex-col gap-1.5">
+                                    @if($canManagePeriods)
+                                    <button type="button" data-ac-write="period-save" x-show="!acYearClosed(ac.periodsYearId)" @click="acSavePeriod(p)" :disabled="ac.busy.periods" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">حفظ الفترة</button>
+                                    @endif
+                                    @if($canExtend)
+                                    <button type="button" data-ac-write="extension-create" x-show="!acYearClosed(ac.periodsYearId)" @click="acStartExtension(p)" :disabled="!p.id" :title="p.id ? '' : 'احفظ الفترة أولاً'" class="px-2.5 py-1 rounded-lg border text-xs font-medium disabled:opacity-40">تمديد لفرع</button>
+                                    @endif
+                                </div>
+                            </td>
                             <td class="px-3 py-2.5 space-y-1.5 min-w-[220px]">
                                 <template x-for="e in p.extensions" :key="e.id">
                                     <div class="p-2 rounded-lg border text-xs" :class="darkMode ? 'border-slate-700' : 'border-slate-200'" data-ac-extension-row>
@@ -92,16 +102,6 @@
                                     </div>
                                 </template>
                                 <span x-show="!p.extensions.length" class="text-slate-400">لا تمديدات</span>
-                            </td>
-                            <td class="px-3 py-2.5">
-                                <div class="flex flex-col gap-1.5">
-                                    @if($canManagePeriods)
-                                    <button type="button" data-ac-write="period-save" x-show="!acYearClosed(ac.periodsYearId)" @click="acSavePeriod(p)" :disabled="ac.busy.periods" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">حفظ الفترة</button>
-                                    @endif
-                                    @if($canExtend)
-                                    <button type="button" data-ac-write="extension-create" x-show="!acYearClosed(ac.periodsYearId)" @click="acStartExtension(p)" :disabled="!p.id" :title="p.id ? '' : 'احفظ الفترة أولاً'" class="px-2.5 py-1 rounded-lg border text-xs font-medium disabled:opacity-40">تمديد لفرع</button>
-                                    @endif
-                                </div>
                             </td>
                         </tr>
                     </template>

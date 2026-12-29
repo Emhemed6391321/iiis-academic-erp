@@ -122,7 +122,7 @@
             </button>
 
             <!-- Tab 5: Non-Libyan enrollment files awaiting central review (approve issues the number; reject purges the file) -->
-            <button @click="switchWorkflowTab('nonlibyan')"
+            <button x-show="hasPermission('students.approve_hq')" @click="switchWorkflowTab('nonlibyan')"
                     class="flex items-center space-x-2 space-x-reverse px-5 py-3 rounded-xl text-xs font-black transition-all whitespace-nowrap"
                     :class="studentWorkflow.activeTab === 'nonlibyan'
                         ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20'
@@ -707,7 +707,7 @@
                                     <div x-text="'#' + req.id"></div>
                                     <div class="text-[0.625rem] font-normal text-slate-400" x-show="req.request_no" x-text="req.request_no"></div>
                                 </td>
-                                <td class="p-2" x-text="officialRequestTypeLabel(req.request_type)"></td>
+                                <td class="p-2" x-text="req.type_label"></td>
                                 <td class="p-2">
                                     <div class="font-bold" x-text="req.subject_name"></div>
                                     <div class="text-[0.625rem] font-bold text-emerald-700" x-show="req.student && req.student.academic_number">رقم القيد: <span class="font-mono" x-text="req.student ? req.student.academic_number : ''"></span></div>

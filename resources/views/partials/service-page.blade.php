@@ -23,6 +23,7 @@
     button.btn:focus-visible, a:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
     button.btn.sec { background: #fff; color: #111827; border: 1px solid #cbd5e1; }
     button.btn.sec:not(:disabled):hover { background: #f1f4f8; border-color: #cbd5e1; }
+    button.btn.alt:not(:disabled):hover, button.btn.secondary:not(:disabled):hover { background: #f1f4f8; }
     .msg { border-radius: 8px; }
     a.link, a.small { color: var(--primary-dark); font-weight: 500; text-decoration: none; }
     a.link:hover, a.small:hover { text-decoration: underline; }

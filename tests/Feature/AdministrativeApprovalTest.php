@@ -242,7 +242,8 @@ class AdministrativeApprovalTest extends TestCase
 
         $this->actingAs($this->registrar)->getJson('/api/v1/admin-requests')
             ->assertOk()
-            ->assertJsonCount(1, 'requests');
+            ->assertJsonCount(1, 'requests')
+            ->assertJsonPath('requests.0.type_label', 'سن خارج المسموح');
         $this->actingAs($this->hq)->getJson('/api/v1/admin-requests')
             ->assertOk()
             ->assertJsonCount(1, 'requests');

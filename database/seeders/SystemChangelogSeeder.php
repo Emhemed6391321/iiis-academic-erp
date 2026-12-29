@@ -1614,6 +1614,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => true,
                 'deployed_at' => '2027-04-29 12:00:00',
             ],
+            [
+                'version' => '2.45.1',
+                'title' => 'إصلاحات في اعتماد النتائج وملف الطالب والطلبات',
+                'description' => 'صار اعتماد النتائج مرة ثانية ممكناً بعد فتح الإعلان بسبب تغيير درجة، وكان يتوقف برسالة خطأ. ولا تصدر بطاقة الطالب قبل صدور رقم القيد. وتظهر في ملف الطالب والطلبات الأزرار التي يملكها الحساب فقط، وأسماء الطلبات بالعربية. وتُعرض طلبات الصيانة عند فتح الشاشة من رابط مباشر. وصُححت في دليل الإجراءات بنود التسجيل والحضور والإنذارات والأعذار.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['results', 'students', 'attendance'],
+                'tags' => ['إعلان النتائج', 'ملف الطالب', 'دليل الإجراءات'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-04-30 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

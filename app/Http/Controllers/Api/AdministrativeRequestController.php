@@ -119,6 +119,8 @@ class AdministrativeRequestController extends Controller
                 $item->status === AdministrativeRequest::STATUS_PENDING && AdministrativeRequestService::canDecide($item, $user)
             );
 
+            $item->setAttribute('type_label', config("admin_requests.types.{$item->request_type}.label", $item->request_type));
+
             return $item;
         });
 

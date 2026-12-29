@@ -11,7 +11,7 @@
                             </div>
                             <div>
                                 <h2 class="text-lg font-extrabold">طلبات الصيانة</h2>
-                                <p class="text-xs text-slate-400">إدارة البلاغات الفنية، التجهيزات، واحتياجات الفروع الـ 20 عبر المحافظات</p>
+                                <p class="text-xs text-slate-400">إدارة البلاغات الفنية، التجهيزات، واحتياجات الفروع</p>
                             </div>
                         </div>
 
@@ -63,13 +63,13 @@
                                         <td class="p-3 font-mono font-bold text-slate-400" x-text="req.ticket_number || ('REQ-' + req.id)"></td>
                                         <td class="p-3 font-bold" x-text="req.branch ? req.branch.name : 'فرع عام'"></td>
                                         <td class="p-3">
-                                            <div class="font-bold text-slate-200" x-text="req.title"></div>
+                                            <div class="font-bold text-slate-800 dark:text-slate-200" x-text="req.title"></div>
                                             <div class="text-[0.625rem] text-slate-400" x-text="'تصنيف: ' + req.category"></div>
                                         </td>
                                         <td class="p-3">
                                             <span class="px-2 py-0.5 rounded-full text-[0.625rem] font-bold"
                                                   :class="req.priority === 'urgent' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' : (req.priority === 'high' ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-500/10 text-slate-400')"
-                                                  x-text="req.priority === 'urgent' ? 'طارئ' : (req.priority === 'high' ? 'عاجل' : 'عادي')"></span>
+                                                  x-text="({ urgent: 'حرجة وعاجلة', high: 'عالية', medium: 'متوسطة' })[req.priority] || 'عادية'"></span>
                                         </td>
                                         <td class="p-3 font-mono font-bold" x-text="req.estimated_cost ? (req.estimated_cost + ' د.ل') : '—'"></td>
                                         <td class="p-3 font-mono text-slate-400" x-text="req.created_at ? req.created_at.substring(0, 10) : '2026-09-14'"></td>

@@ -355,7 +355,7 @@
                                         <td x-show="studentRegistry.columns.seq" class="p-3 font-mono text-center text-slate-400" x-text="((studentRegistry.pagination.current_page - 1) * studentRegistry.pagination.per_page) + idx + 1"></td>
 
                                         <!-- رقم القيد -->
-                                        <td x-show="studentRegistry.columns.academic_number" class="p-3 font-mono font-bold text-primary dark:text-blue-400 whitespace-nowrap" x-text="st.academic_number || ('قيد الإصدار ' + st.id)"></td>
+                                        <td x-show="studentRegistry.columns.academic_number" class="p-3 font-mono font-bold text-primary dark:text-blue-400 whitespace-nowrap" x-text="st.academic_number || 'قيد الإصدار'"></td>
 
                                         <!-- اسم الطالب -->
                                         <td x-show="studentRegistry.columns.full_name" class="p-3 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">

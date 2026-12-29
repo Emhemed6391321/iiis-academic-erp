@@ -18,14 +18,18 @@ use Illuminate\Support\Str;
  */
 class StaleResultAfterAnnouncementTest extends RolloverTestCase
 {
-    private function announcedThenEdited(): StudentEnrollment
+    private function announcedThenEdited(bool $realApproval = false): StudentEnrollment
     {
         $this->openMarksModule();
         $e = $this->enrollIn($this->yearId, $this->branchA);
         $sheets = $this->approveLevelMarks($this->branchA, 1, [$e->id => 'pass']);
         app(ResultComputationService::class)->computeForEnrollment($e->id, 'FIRST');
-        EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->id)->update(['state' => 'APPROVED']);
-        $this->release($this->branchA, $this->yearId, 'FIRST', 'ANNOUNCED');
+        if ($realApproval) {
+            $this->approveAndAnnounce();
+        } else {
+            EnrollmentResult::withoutGlobalScopes()->where('enrollment_id', $e->id)->update(['state' => 'APPROVED']);
+            $this->release($this->branchA, $this->yearId, 'FIRST', 'ANNOUNCED');
+        }
 
         $sheet = $sheets['1101:S2_EXAM'];
         $mark = Mark::withoutGlobalScopes()->where('mark_sheet_id', $sheet->id)->where('enrollment_id', $e->id)->firstOrFail();
@@ -40,6 +44,30 @@ class StaleResultAfterAnnouncementTest extends RolloverTestCase
         ])->assertOk();
 
         return $e;
+    }
+
+    private function approveAndAnnounce(): ResultRelease
+    {
+        $this->actingAs($this->branchUser('branch_manager'))
+            ->postJson('/api/v1/releases/request', ['branch' => $this->branchA->id, 'year' => $this->yearId, 'round' => 'FIRST'])->assertOk();
+        $rel = ResultRelease::withoutGlobalScopes()->where('branch_id', $this->branchA->id)->where('round', 'FIRST')->firstOrFail();
+        $this->actingAs($this->hqDirector())->postJson("/api/v1/releases/{$rel->id}/approve-central", ['notes' => 'روجعت النتائج'])->assertOk();
+        $this->actingAs($this->hqDirector())->postJson("/api/v1/releases/{$rel->id}/announce")->assertOk();
+
+        return $rel->fresh();
+    }
+
+    public function test_a_reopened_release_is_approved_again_by_a_second_decision(): void
+    {
+        $e = $this->announcedThenEdited(realApproval: true);
+        $first = ResultRelease::withoutGlobalScopes()->where('branch_id', $this->branchA->id)->firstOrFail();
+        $this->assertSame('NONE', $first->state);
+        app(ResultComputationService::class)->computeForEnrollment($e->id, 'FIRST');
+
+        $second = $this->approveAndAnnounce();
+
+        $this->assertSame('ANNOUNCED', $second->state);
+        $this->assertNotSame((int) $first->administrative_decision_id, (int) $second->administrative_decision_id);
     }
 
     public function test_a_mark_changes_after_announcement_the_row_goes_stale_and_the_release_reopens(): void
