@@ -35,6 +35,7 @@ final class ValidationCatalog
         'W_RESULT_UNMAPPED' => ['warning', 'نتيجة رسمية غير مصنّفة'],
         'W_STATUS_BLANK' => ['warning', 'حالة القيد السنوية فارغة'],
         'W_LEGACY_FORMAT' => ['warning', 'صيغة الرقم القديم'],
+        'W_LEGACY_ONLY' => ['warning', 'الهوية بالرقم القديم فقط'],
         'W_NO_RULESET' => ['warning', 'لا قواعد منشورة للعام'],
         'W_MISSING_SUBJECTS' => ['warning', 'مقررات ناقصة'],
         'W_EXTRA_SUBJECTS' => ['warning', 'مقررات خارج حزمة القواعد'],

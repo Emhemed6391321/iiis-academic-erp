@@ -29,6 +29,10 @@ class BatchPresenter
     {
         $data = $batch->toArray();
         $data['status_label'] = self::STATUS_LABELS[$batch->status] ?? $batch->status;
+        // FR-006: «تحتوي أخطاء» is a label only; needs_review keeps its own label, which tells the user to review matches.
+        if ($batch->status === 'validated' && (int) $batch->error_count > 0) {
+            $data['status_label'] = 'تحتوي أخطاء';
+        }
         $data['phase_label'] = $batch->phase ? (self::PHASE_LABELS[$batch->phase] ?? $batch->phase) : null;
         $data['template_label'] = TemplateSpec::LABELS[$batch->template_type] ?? $batch->template_type;
         $data['awaiting_run'] = in_array($batch->status, StagingPipeline::ACTIVE, true);
