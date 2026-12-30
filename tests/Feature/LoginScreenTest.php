@@ -16,6 +16,17 @@ class LoginScreenTest extends AcademicTestCase
             ->assertOk()->assertSee('<body class="">', false)->assertSee('role="alert"', false)->assertSee('value="nobody@example.com"', false);
     }
 
+    /** 2.46.1: the first sign-in screen stands in the same frame, and asks for the current password only when the change is a choice */
+    public function test_the_password_screen_shows_the_right_fields(): void
+    {
+        $user = \App\Models\User::factory()->create(['must_change_password' => true]);
+        $this->actingAs($user)->get(route('password.change'))->assertOk()->assertSee('class="door"', false)
+            ->assertSee('name="password_confirmation"', false)->assertDontSee('name="current_password"', false);
+
+        $user->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($user)->get(route('password.change'))->assertOk()->assertSee('name="current_password"', false);
+    }
+
     /** 2.46.0 */
     public function test_without_keys_the_cloudflare_check_is_off(): void
     {

@@ -25,7 +25,7 @@ class LocalFontsTest extends TestCase
     /** Every screen gets its font from the shared appearance partial, which loads the same local stylesheet. */
     public function test_the_screens_load_their_font_through_the_appearance_partial(): void
     {
-        foreach (['partials/service-page', 'results_lookup', 'term_card_lookup', 'auth/login', 'auth/password_change', 'dashboard/partials/head'] as $view) {
+        foreach (['partials/service-page', 'results_lookup', 'term_card_lookup', 'auth/layout', 'dashboard/partials/head'] as $view) {
             $source = file_get_contents(resource_path("views/{$view}.blade.php"));
             $this->assertStringContainsString("@include('partials.appearance')", $source, $view);
             $this->assertStringNotContainsString('fonts.googleapis.com', $source, $view);

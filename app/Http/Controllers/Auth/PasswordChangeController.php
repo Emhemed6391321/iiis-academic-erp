@@ -23,6 +23,7 @@ class PasswordChangeController extends Controller
 
         return view('auth.password_change', [
             'user' => $user,
+            'instituteProfile' => \App\Services\AdminSettingsService::getInstituteProfile(),
             'isMandatory' => (bool) $user->must_change_password,
         ]);
     }

@@ -1705,6 +1705,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-06 12:00:00',
             ],
+            [
+                'version' => '2.46.1',
+                'title' => 'شكل جديد لشاشة تغيير كلمة المرور',
+                'description' => 'صارت شاشة تغيير كلمة المرور عند أول دخول بشكل شاشة الدخول نفسه، وفيها زر لإظهار كلمة المرور، وعلامة أمام كل شرط يتحقق، ومنها تطابق التأكيد. شروط كلمة المرور لم تتغير.',
+                'type' => 'ui',
+                'impact' => 'low',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['auth'],
+                'tags' => ['كلمة المرور', 'الواجهة'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-07 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.
