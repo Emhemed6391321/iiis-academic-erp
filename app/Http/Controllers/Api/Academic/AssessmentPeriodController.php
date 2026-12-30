@@ -67,7 +67,9 @@ class AssessmentPeriodController extends Controller
         return $this->guarded(function () use ($request, $year, $periodKey): JsonResponse {
             $window = $this->periods->update($year, $periodKey, $request->only(['start_at', 'end_at', 'is_active', 'level_scope', 'title']));
 
-            return $this->ok('تم حفظ الفترة.', $this->present($window, $periodKey));
+            $warnings = $request->has('start_at') ? $this->periods->boundsWarnings($year, $window) : [];
+
+            return $this->ok('تم حفظ الفترة.', $this->present($window, $periodKey) + ['warnings' => $warnings]);
         });
     }
 

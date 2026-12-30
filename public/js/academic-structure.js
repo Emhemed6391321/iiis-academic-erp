@@ -249,7 +249,7 @@
                 ec: { rows: [], official: [], loaded: false, open: false, edits: {}, reasons: {}, rowErr: {}, saving: null },
                 // periods
                 periods: [], branches: [], periodsYearId: null, periodFilter: { q: '', active: '' },
-                periodDraft: {}, extForm: { windowId: null, branch_id: '', extended_until: '', reason: '' },
+                periodDraft: {}, periodWarning: '', extForm: { windowId: null, branch_id: '', extended_until: '', reason: '' },
                 revokeForm: { id: null, reason: '' },
                 copyForm: { source_year_id: '', shift_years: '' },
                 availability: { period_key: '', branch_id: '', level: '', at: '', result: null },
@@ -791,6 +791,7 @@
             },
             acToLocalInput: function (iso) { return iso ? String(iso).slice(0, 16) : ''; },
             acLoadPeriods: async function () {
+                this.ac.periodWarning = '';
                 if (!this.ac.periodsYearId) { this.ac.periods = []; return; }
                 this.acSaveYear(this.ac.periodsYearId);
                 this.acBegin('periods');
@@ -818,6 +819,7 @@
                 if (!res.ok) { this.acFail('periods', res, 'تعذر حفظ الفترة.'); return; }
                 this.acDone('periods', res, 'تم حفظ الفترة.');
                 await this.acLoadPeriods();
+                this.ac.periodWarning = (((res.data.data || {}).warnings || [])[0] || {}).message || '';
             },
             acCopyPeriods: async function () {
                 var f = this.ac.copyForm;
@@ -941,6 +943,8 @@
                 this.acDone('rulesets', res, 'تم إنشاء إصدار جديد كمسودة.');
                 this.ac.newVersion = { open: false, source_version_id: '', reason: '' };
                 await this.acLoadRuleSets();
+                var made = res.data.data || {};
+                if ((made.warnings || []).length) this.ac.validation = { versionId: made.id, errors: [], warnings: made.warnings };
             },
             acInstallDefaultRules: async function () {
                 if (!this.ac.ruleSetYearId) return;

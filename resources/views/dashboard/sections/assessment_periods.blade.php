@@ -26,6 +26,7 @@
 ]])
 
         @include('dashboard.partials.academic_notice', ['screen' => 'periods'])
+        <p data-ac-period-warning role="alert" x-show="ac.periodWarning" x-cloak x-text="ac.periodWarning" class="text-xs text-amber-700 font-medium"></p>
 
         <div class="flex flex-wrap gap-2.5 items-center" data-ac-period-filters>
             <input type="search" x-model="ac.periodFilter.q" @input="acSavePeriodFilter()" placeholder="بحث باسم الفترة" class="px-3 py-2 rounded-lg border text-xs w-56" :class="darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'">

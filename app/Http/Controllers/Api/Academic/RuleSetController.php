@@ -116,7 +116,9 @@ class RuleSetController extends Controller
             $source = $request->input('mode') === 'copy' ? RuleSetVersion::findOrFail((int) $request->input('source_version_id')) : null;
             $version = $this->versions->createVersion($year, (string) $request->input('mode'), $source, $request->input('reason'));
 
-            return $this->ok('تم إنشاء إصدار جديد كمسودة.', $this->summary($version), 201);
+            $warnings = $source === null ? [] : $this->versions->deactivatedSubjectWarnings($version);
+
+            return $this->ok('تم إنشاء إصدار جديد كمسودة.', $this->summary($version) + ['warnings' => $warnings], 201);
         });
     }
 
