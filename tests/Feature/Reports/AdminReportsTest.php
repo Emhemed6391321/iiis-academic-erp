@@ -214,4 +214,17 @@ class AdminReportsTest extends ReportsTestCase
         }
         $this->assertNotContains('early-warning', collect($this->actingAs($this->hq())->getJson('/api/v1/reports/catalog')->json('data.reports'))->pluck('code')->all());
     }
+
+    public function test_a_student_absent_from_every_subject_is_on_the_failure_list_only(): void
+    {
+        [$s1, $s2] = $this->subjectIds(2);
+        $e = $this->makeResult($this->branchA, ['stat' => 'ABSENT', 'subjects' => [$s1 => 'ABSENT', $s2 => 'ABSENT']]);
+        DB::table('enrollment_results')->where('enrollment_id', $e->id)->update(['percentage' => null]);
+        $this->release($this->branchA, ResultRelease::STATE_CENTRAL_APPROVED);
+        $q = ['branch_id' => $this->branchA->id];
+
+        $this->assertCount(1, $this->fetch('lists/failed-subjects', $q)->assertOk()->json('data.rows'));
+        $this->assertCount(0, $this->fetch('admin/struggling', $q + ['min_failed' => 1])->assertOk()->json('data.rows'), 'the struggling report is unchanged');
+        $this->fetch('lists.failed-subjects/export', $q + ['format' => 'xlsx'], $this->superAdmin())->assertOk();
+    }
 }

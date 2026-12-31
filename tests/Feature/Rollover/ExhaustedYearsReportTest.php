@@ -34,4 +34,21 @@ class ExhaustedYearsReportTest extends RolloverTestCase
         $this->assertNotSame(DB::table('students')->where('id', $intisab->student_id)->value('academic_number'), $rows[0]['academic_number']);
         $this->assertStringContainsString('«انتساب»', implode(' ', $r->json('data.meta.notes') ?? []));
     }
+
+    public function test_a_second_round_failure_is_listed_only_once_that_round_is_centrally_approved(): void
+    {
+        // failed last year, sent to the second round this year and failed it
+        $e = $this->enrolledAfter(['REPEAT'], 'SECOND_ROUND');
+        $this->storeResult($e, 'REPEAT', 'SECOND');
+        $this->storeResult($e, 'REPEAT', 'FINAL');
+        $this->release($this->branchA);
+
+        $this->assertCount(0, $this->fetch()->assertOk()->json('data.rows'), 'the second round is not approved yet');
+
+        $second = $this->release($this->branchA, null, 'SECOND', 'BRANCH_READY');
+        $this->assertCount(0, $this->fetch()->assertOk()->json('data.rows'), 'branch approval is not enough');
+
+        $second->update(['state' => 'CENTRAL_APPROVED']);
+        $this->assertCount(1, $this->fetch()->assertOk()->json('data.rows'));
+    }
 }

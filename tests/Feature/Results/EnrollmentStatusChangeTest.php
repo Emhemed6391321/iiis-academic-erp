@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Results;
 
+use App\Services\StudentStateMachineService;
+use App\Models\Student;
 use App\Models\Permission;
 use App\Models\StudentEnrollment;
 use App\Services\Academic\AcademicYearLifecycleService;
@@ -169,5 +171,30 @@ class EnrollmentStatusChangeTest extends EnrollmentChangeTestCase
         $this->assertSame('مقيد', $row['status_label']);
         $this->assertFalse($row['can_change']);
         $this->assertNotEmpty($row['block_reason']);
+    }
+
+    public function test_the_student_file_follows_the_return_to_enrolled_after_a_suspended_step(): void
+    {
+        $e = $this->fresh();
+        DB::table('students')->where('id', $e->student_id)->update(['academic_status' => 'ENROLLED_ACTIVE']);
+
+        foreach (['DISCONTINUED', 'SUSPENDED', 'ENROLLED'] as $to) {
+            $this->setStatus($e->id, $to, 'تصحيح حالة القيد من المكتب')->assertOk();
+        }
+
+        $this->assertSame('ENROLLED_ACTIVE', DB::table('students')->where('id', $e->student_id)->value('academic_status'));
+    }
+
+    public function test_a_suspension_from_the_student_file_is_not_lifted_by_the_office_screen(): void
+    {
+        $e = $this->fresh();
+        DB::table('students')->where('id', $e->student_id)->update(['academic_status' => 'ENROLLED_ACTIVE']);
+        $student = Student::withoutGlobalScopes()->findOrFail($e->student_id);
+        app(StudentStateMachineService::class)->transition($student, 'SUSPENDED', 'إيقاف قيد بطلب رسمي', null, $this->superAdmin());
+
+        $this->setStatus($e->id, 'SUSPENDED', 'تصحيح حالة القيد من المكتب')->assertOk();
+        $this->setStatus($e->id, 'ENROLLED', 'تصحيح حالة القيد من المكتب')->assertOk();
+
+        $this->assertSame('SUSPENDED', DB::table('students')->where('id', $e->student_id)->value('academic_status'));
     }
 }
