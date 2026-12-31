@@ -77,7 +77,7 @@ class StudentRegistryReportController extends Controller
             'new_issuance' => true, 'id' => $document->id, 'serial_label' => $document->serial_label, 'status' => $document->status,
             'download_url' => url('/api/v1/documents/' . $document->id . '/file'),
             'existing' => $existing !== null, 'print_count' => (int) $document->print_count,
-            'issued_at' => $document->issued_at ? \Illuminate\Support\Carbon::parse($document->issued_at)->format('Y-m-d') : null,
+            'issued_at' => InstituteClock::show($document->issued_at, 'Y-m-d'),
         ];
 
         return response()->json(['success' => true, 'new_issuance' => true, 'data' => $data, 'certificate' => null]);
@@ -409,7 +409,7 @@ class StudentRegistryReportController extends Controller
             'certificate_type'   => 'تعريف طالب مقيد',
             'ref_number'         => $refNumber,
             'document_uuid'      => $verification->document_uuid,
-            'issued_date'        => Carbon::now()->format('Y/m/d'),
+            'issued_date'        => InstituteClock::now()->format('Y/m/d'),
             'student'            => [
                 'id'                 => $student->id,
                 'full_name'          => $student->full_name,
@@ -528,7 +528,7 @@ class StudentRegistryReportController extends Controller
             'certificate_type'   => 'شهادة حسن سيرة وسلوك',
             'ref_number'         => $refNumber,
             'document_uuid'      => $verification->document_uuid,
-            'issued_date'        => Carbon::now()->format('Y/m/d'),
+            'issued_date'        => InstituteClock::now()->format('Y/m/d'),
             'student'            => [
                 'id'                 => $student->id,
                 'full_name'          => $student->full_name,

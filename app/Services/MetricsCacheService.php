@@ -70,7 +70,7 @@ class MetricsCacheService
             $missingFields = collect(self::MISSING_FIELDS)->map(fn ($label, $column) => ['label' => $label, 'n' => (int) $missing[$column]])->sortByDesc('n')->values()->all();
 
             $expiringContracts = (clone $contractQuery)->where('status', 'ACTIVE')
-                ->whereBetween('end_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()])->count();
+                ->whereDate('end_date', '>=', Carbon::today()->toDateString())->whereDate('end_date', '<=', Carbon::today()->addDays(30)->toDateString())->count();
             $pendingRequests     = (clone $branchRequestQuery)->whereIn('status', ['pending', 'under_review'])->count();
 
             // Branches statistics (Active operational branches only)

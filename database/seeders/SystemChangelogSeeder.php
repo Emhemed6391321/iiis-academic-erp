@@ -1718,6 +1718,19 @@ class SystemChangelogSeeder extends Seeder
                 'requires_migration' => false,
                 'deployed_at' => '2027-05-07 12:00:00',
             ],
+            [
+                'version' => '2.46.2',
+                'title' => 'إصلاحات بعد تجربة اختبارات القبول',
+                'description' => 'قبول عذر ليوم واحد صار يحوّل غياب ذلك اليوم إلى غياب بعذر، وكذلك آخر يوم في العذر الممتد. والبحث في طلبات الطلاب يقبل اسمين أو أكثر معاً. وتاريخ العذر يظهر باليوم فقط. ويفتح سجل التدقيق على كل العمليات، وفيه تبويب للدرجات والكشوف يذكر الطالب والمقرر والقيمة قبل التعديل وبعده. ولم يعد فتح الصفحات العادية يُسجل محاولة وصول غير مصرح بها. والوثيقة الصادرة بعد منتصف الليل تحمل تاريخ يومها بتوقيت ليبيا.',
+                'type' => 'fix',
+                'impact' => 'high',
+                'author' => 'فريق التطوير',
+                'branch' => 'main',
+                'affected_modules' => ['attendance', 'students', 'audit', 'documents'],
+                'tags' => ['الأعذار', 'البحث', 'سجل التدقيق', 'الوثائق'],
+                'requires_migration' => false,
+                'deployed_at' => '2027-05-08 12:00:00',
+            ],
         ];
 
         // config/changelog.php: releases from the held version on are recorded but not shown to users.

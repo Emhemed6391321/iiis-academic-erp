@@ -103,11 +103,7 @@ class StudentWorkflowController extends Controller
             if (!empty($search)) {
                 $query->where(function($q) use ($search) {
                     $q->where('reason', 'like', "%{$search}%")
-                      ->orWhereHas('student', function($sq) use ($search) {
-                          $sq->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('family_name', 'like', "%{$search}%")
-                            ->orWhere('academic_number', 'like', "%{$search}%");
-                      });
+                      ->orWhereHas('student', fn ($sq) => \App\Support\StudentSearch::apply($sq, $search));
                 });
             }
 
@@ -181,11 +177,7 @@ class StudentWorkflowController extends Controller
             if (!empty($search)) {
                 $query->where(function($q) use ($search) {
                     $q->where('reason', 'like', "%{$search}%")
-                      ->orWhereHas('student', function($sq) use ($search) {
-                          $sq->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('family_name', 'like', "%{$search}%")
-                            ->orWhere('academic_number', 'like', "%{$search}%");
-                      });
+                      ->orWhereHas('student', fn ($sq) => \App\Support\StudentSearch::apply($sq, $search));
                 });
             }
 
@@ -260,11 +252,7 @@ class StudentWorkflowController extends Controller
             if (!empty($search)) {
                 $query->where(function($q) use ($search) {
                     $q->where('reason', 'like', "%{$search}%")
-                      ->orWhereHas('student', function($sq) use ($search) {
-                          $sq->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('family_name', 'like', "%{$search}%")
-                            ->orWhere('academic_number', 'like', "%{$search}%");
-                      });
+                      ->orWhereHas('student', fn ($sq) => \App\Support\StudentSearch::apply($sq, $search));
                 });
             }
 

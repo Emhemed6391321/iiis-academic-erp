@@ -144,7 +144,7 @@ class OfficialDocumentController extends Controller
             'id' => $d->id, 'serial_label' => $d->serial_label, 'document_type' => $d->type?->code, 'document_type_name' => $d->type?->name_ar,
             'status' => $d->status, 'branch_id' => $d->branch_id, 'student_id' => $d->student_id, 'student_name' => $d->student?->full_name, 'academic_number' => $d->student?->academic_number,
             'enrollment_id' => $d->enrollment_id, 'academic_year_id' => $d->academic_year_id, 'round' => $d->round, 'term' => $d->term ?? 'YEAR', 'result_label' => $d->result_label,
-            'supersedes_id' => $d->supersedes_id, 'issued_by' => $d->issued_by, 'issued_at' => $d->issued_at?->format('Y-m-d H:i:s'),
+            'supersedes_id' => $d->supersedes_id, 'issued_by' => $d->issued_by, 'issued_at' => \App\Support\InstituteClock::show($d->issued_at, 'Y-m-d H:i:s'),
             'approved_central_at' => $d->approved_central_at?->format('Y-m-d H:i:s'), 'revoked_at' => $d->revoked_at?->format('Y-m-d H:i:s'),
             'revoke_reason' => $d->revoke_reason, 'source_changed_at' => $d->source_changed_at?->format('Y-m-d H:i:s'), 'print_count' => $d->print_count,
             'download_url' => url('/api/v1/documents/' . $d->id . '/file'),

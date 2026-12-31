@@ -1214,6 +1214,8 @@
                 userPermissionsSubmitting: false,
                 gradeLogsList: [],
                 gradeLogsMeta: { current_page: 1, last_page: 1, total: 0 },
+                marksAuditList: [],
+                marksAuditMeta: { current_page: 1, last_page: 1, total: 0 },
                 systemAuditTrailsList: [],
                 systemAuditMeta: { current_page: 1, last_page: 1, total: 0 },
                 liveAlertsList: [],
@@ -3616,11 +3618,12 @@ async initApp() {
                     } else if (this.currentSection === 'matrix') {
                         await this.loadMatrix();
                     } else if (this.currentSection === 'audit') {
-                        await this.loadAuditLogs();
+                        await this.loadSystemAuditTrails();
                     }
                 },
 
                 async loadDashboard(forceRefresh = false) {
+                    if (!this.hasPermission('branches.view|windows.view')) return; // the server would refuse and log it as an access attempt
                     try {
                         this.isRefreshingDashboard = true;
                         const url = forceRefresh ? '/api/v1/hq/dashboard?refresh=1' : '/api/v1/hq/dashboard';
@@ -4917,6 +4920,7 @@ async loadBranchOperations() {
                 },
 
                 async loadMatrix() {
+                    if (!this.hasPermission('permissions.manage|MANAGE_ROLES')) return;
                     try {
                         const res = await fetch('/api/v1/permissions/matrix', { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
@@ -5215,6 +5219,7 @@ async loadBranchOperations() {
                 },
 
                 async loadCentralExcuses() {
+                    if (!this.hasPermission('students.view')) return;
                     try {
                         const res = await fetch('/api/v1/excuses', { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
@@ -5286,7 +5291,22 @@ async loadBranchOperations() {
                     }
                 },
 
+                async loadMarksAudit(page = 1) {
+                    if (!this.hasPermission('audit.view')) return;
+                    try {
+                        const res = await fetch('/api/v1/audit/system-trails?marks=1&page=' + page, { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.marksAuditList = data.trails;
+                            this.marksAuditMeta = data.meta;
+                        }
+                    } catch (e) {
+                        console.error('Error loading marks audit:', e);
+                    }
+                },
+
                 async loadSystemAuditTrails(page = 1) {
+                    if (!this.hasPermission('audit.view')) return;
                     try {
                         const res = await fetch('/api/v1/audit/system-trails?page=' + page, { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
@@ -5300,6 +5320,7 @@ async loadBranchOperations() {
                 },
 
                 async loadAuditLogs(page = 1) {
+                    if (!this.hasPermission('audit.view')) return;
                     try {
                         const res = await fetch('/api/v1/audit/grade-logs?page=' + page, { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();

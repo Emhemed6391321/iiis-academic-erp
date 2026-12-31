@@ -62,6 +62,11 @@ class StudentWorkflowExportAndSubmitTest extends TestCase
             'branch_status' => 'APPROVED',
             'hq_status' => 'PENDING',
         ]);
+
+        // 2.46.2: two names typed together find the pupil, a wrong second name does not
+        $find = fn (string $q) => $this->actingAs($manager)->getJson('/api/v1/student-workflow/requests?track=status&scope=pending&search=' . urlencode($q))->assertOk()->getContent();
+        $this->assertStringContainsString($student->academic_number, $find("{$student->first_name} {$student->father_name}"));
+        $this->assertStringNotContainsString($student->academic_number, $find("{$student->first_name} لايوجداسم"));
     }
 
     public function test_branch_manager_cannot_submit_request_for_student_in_different_branch()

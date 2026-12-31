@@ -21,7 +21,7 @@ class DocumentLedgerService
         ?int $issuedBy = null
     ): DocumentVerification {
         $documentUuid = (string) Str::uuid();
-        $issueDate    = Carbon::now()->format('Y-m-d');
+        $issueDate    = \App\Support\InstituteClock::now()->format('Y-m-d');
         $branchId     = $student->branch_id;
 
         // Strictly redact sensitive private information (National ID, Phone, Guardian)

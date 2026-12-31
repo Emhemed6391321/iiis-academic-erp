@@ -38,7 +38,8 @@ class MonitorContractExpirations extends Command
         $expiringContracts = BranchContract::with(['branch', 'property'])
             ->where('status', 'ACTIVE')
             ->whereNotNull('end_date')
-            ->whereBetween('end_date', [$today->format('Y-m-d'), $targetDate->format('Y-m-d')])
+            ->whereDate('end_date', '>=', $today->format('Y-m-d'))
+            ->whereDate('end_date', '<=', $targetDate->format('Y-m-d'))
             ->get();
 
         $generatedCount = 0;

@@ -127,8 +127,8 @@ class VerificationService
             'result' => (string) ($document->result_label ?? ''),
             'academic_year' => $this->year($payload),
             'issuer' => (string) ($payload['header']['institute'] ?? ''),
-            'issued_on' => $document->issued_at?->format('Y-m-d'),
-            'revoked_on' => $document->revoked_at?->format('Y-m-d'),
+            'issued_on' => \App\Support\InstituteClock::show($document->issued_at, 'Y-m-d'),
+            'revoked_on' => \App\Support\InstituteClock::show($document->revoked_at, 'Y-m-d'),
             'reissued' => $document->status === IssuedDocument::STATUS_REISSUED,
         ];
     }

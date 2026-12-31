@@ -105,6 +105,26 @@ class ExcuseReviewAndBatchImportRulesTest extends TestCase
         $this->assertDatabaseHas('system_audit_trails', ['event_type' => 'EXCUSE_APPROVED']);
     }
 
+    /** 2.46.2: record_date is stored with 00:00:00, so the only (or last) day of an excuse used to stay unexcused */
+    public function test_approval_reaches_a_one_day_excuse_and_the_last_day_of_a_longer_one(): void
+    {
+        $s = $this->student($this->own, '100000000009');
+        $before = $this->att($s, '2026-10-04', 'ABSENT_UNEXCUSED');
+        $first = $this->att($s, '2026-10-05', 'ABSENT_UNEXCUSED');
+        $last = $this->att($s, '2026-10-07', 'ABSENT_UNEXCUSED');
+        $single = $this->att($s, '2026-10-12', 'ABSENT_UNEXCUSED');
+        $after = $this->att($s, '2026-10-13', 'ABSENT_UNEXCUSED');
+        $long = $this->excuse($s);
+        $day = ExcuseRequest::forceCreate(['student_id' => $s->id, 'start_date' => '2026-10-12', 'end_date' => '2026-10-12', 'reason' => 'مرض', 'status' => 'PENDING']);
+
+        foreach ([$long, $day] as $e) {
+            $this->actingAs($this->reviewer)->postJson("/api/v1/excuses/{$e->id}/review", ['status' => 'APPROVED'])->assertOk();
+        }
+
+        $this->assertSame(['ABSENT_UNEXCUSED', 'EXCUSED', 'EXCUSED', 'EXCUSED', 'ABSENT_UNEXCUSED'],
+            array_map(fn ($a) => $a->fresh()->status, [$before, $first, $last, $single, $after]));
+    }
+
     public function test_rejection_leaves_attendance_alone(): void
     {
         $s = $this->student($this->own, '100000000002');

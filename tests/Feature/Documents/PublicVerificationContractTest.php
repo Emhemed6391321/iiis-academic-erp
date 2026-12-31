@@ -49,6 +49,17 @@ class PublicVerificationContractTest extends PassFormTestCase
         $page->assertHeader('X-Robots-Tag', 'noindex');
     }
 
+    /** 2.46.2: the printed date and the verification date are the day in Libya, also just after midnight */
+    public function test_a_document_issued_after_midnight_carries_that_day(): void
+    {
+        \Carbon\Carbon::setTestNow('2026-12-31 22:30:00'); // 00:30 on 1 January in Libya
+        $doc = $this->issued();
+        $this->assertSame('2027-01-01', $this->getJson('/api/v1/verify/' . $doc->document_uuid)->json('data.document.issued_on'));
+        $payload = json_decode((string) DB::table('issued_document_snapshots')->where('issued_document_id', $doc->id)->value('payload'), true);
+        $this->assertSame('2027-01-01', $payload['doc']['issued_gregorian']);
+        \Carbon\Carbon::setTestNow();
+    }
+
     public function test_statuses_pending_revoked_reissued_follow_the_archive_at_once(): void
     {
         $doc = $this->issued();

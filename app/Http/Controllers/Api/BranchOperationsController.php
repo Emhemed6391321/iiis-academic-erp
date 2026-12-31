@@ -334,7 +334,7 @@ class BranchOperationsController extends Controller
         $activeCount = (clone $contractsCountQuery)->whereIn('status', ['ACTIVE', 'active', 'near_expiry'])->count();
         // الحالة near_expiry لا تُكتب في أي مكان، فالقرب من الانتهاء يُحسب من تاريخ النهاية
         $expiringCount = (clone $contractsCountQuery)->whereIn('status', ['ACTIVE', 'active'])
-            ->whereBetween('end_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()])
+            ->whereDate('end_date', '>=', Carbon::today()->toDateString())->whereDate('end_date', '<=', Carbon::today()->addDays(30)->toDateString())
             ->count();
         $complianceRate = $totalContractValue > 0 ? round(($totalPaidValue / $totalContractValue) * 100, 1) : 100.0;
 

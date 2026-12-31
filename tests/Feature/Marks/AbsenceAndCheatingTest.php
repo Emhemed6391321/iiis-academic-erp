@@ -106,6 +106,24 @@ class AbsenceAndCheatingTest extends MarksTestCase
         $this->assertSame(3, DB::table('system_audit_trails')->where('event_type', 'MARK_CHANGED')->count());
     }
 
+    /** 2.46.2: the marks tab of the audit screen names the student, the subject and both values */
+    public function test_the_marks_tab_of_the_audit_log_reads_the_marks_events(): void
+    {
+        [$user, [$e], $one] = $this->entryWorld(1);
+        $id = $this->markOf($one, $e)->id;
+        $this->saveSheet($user, $one, [['mark_id' => $id, 'value' => 23, 'expected_version' => 1]])->assertOk();
+        $this->saveSheet($user, $one, [['mark_id' => $id, 'status' => 'CHEATING', 'expected_version' => 2]])->assertOk();
+        \App\Models\SystemAuditTrail::create(['event_type' => 'OTHER', 'description' => 'x', 'ip_address' => '1.1.1.1', 'payload' => []]);
+        $gm = \App\Models\User::factory()->create(['role_id' => \App\Models\Role::where('name', 'super_admin')->value('id'), 'branch_id' => null, 'must_change_password' => false]);
+
+        $rows = $this->actingAs($gm)->getJson('/api/v1/audit/system-trails?marks=1')->assertOk()->json('trails');
+        $this->assertSame(['MARK_CHANGED', 'MARK_ENTERED'], array_column($rows, 'event_type'));
+        $this->assertSame(['تعديل درجة', '23', 'غش'], [$rows[0]['mark']['label'], $rows[0]['mark']['old'], $rows[0]['mark']['new']]);
+        $this->assertNotEmpty($rows[0]['mark']['student']);
+        $this->assertNotEmpty($rows[0]['mark']['subject']);
+        $this->assertContains('OTHER', array_column($this->getJson('/api/v1/audit/system-trails')->json('trails'), 'event_type'));
+    }
+
     public function test_an_invalid_status_and_inconsistent_value_status_pairs_are_rejected_without_a_trace(): void
     {
         [$user, [$e], $one] = $this->entryWorld(1);

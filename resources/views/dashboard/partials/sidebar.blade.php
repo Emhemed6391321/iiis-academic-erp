@@ -698,7 +698,7 @@
                     <span x-show="!sidebarCollapsed" class="truncate">مصفوفة الصلاحيات</span>
                 </button>
 
-                <button @click="currentSection = 'audit'; if (!gradeLogsList || gradeLogsList.length === 0) loadAuditLogs();"
+                <button @click="currentSection = 'audit'; loadSystemAuditTrails(); loadMarksAudit();"
                         x-show="hasPermission('audit.view')"
                         class="w-full flex items-center space-x-3 space-x-reverse px-3 py-2 rounded-xl text-xs font-bold transition-all"
                         :class="[

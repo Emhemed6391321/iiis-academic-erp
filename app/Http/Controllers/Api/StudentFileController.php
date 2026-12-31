@@ -318,10 +318,9 @@ class StudentFileController extends Controller
                 // Unexcused absence inside the excuse dates becomes excused absence. PRESENT and LATE rows stay as they are.
                 $rows = StudentAttendance::withoutGlobalScopes()
                     ->where('student_id', $excuse->student_id)
-                    ->whereBetween('record_date', [
-                        $excuse->start_date->toDateString(),
-                        ($excuse->end_date ?? $excuse->start_date)->toDateString(),
-                    ])
+                    // the column holds "2026-12-31 00:00:00", so a bare date as the upper bound would leave the last day out
+                    ->whereDate('record_date', '>=', $excuse->start_date->toDateString())
+                    ->whereDate('record_date', '<=', ($excuse->end_date ?? $excuse->start_date)->toDateString())
                     ->whereIn('status', ['ABSENT', 'ABSENT_UNEXCUSED'])
                     ->get(['id', 'record_date', 'status']);
 

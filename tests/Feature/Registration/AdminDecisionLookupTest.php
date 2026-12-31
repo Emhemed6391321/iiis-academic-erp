@@ -51,7 +51,7 @@ class AdminDecisionLookupTest extends RegistrationTestCase
         $this->assertNotEmpty($res->json('letterhead.logo_url'));
         $text = (string) $res->json('text');
         $this->assertStringContainsString($decision->decision_number, $text, 'FR-026 / US4.9: the text carries the number.');
-        $this->assertStringContainsString($decision->issued_at->format('Y-m-d'), $text, 'The text carries the date.');
+        $this->assertStringContainsString(\App\Support\InstituteClock::show($decision->issued_at, 'Y-m-d'), $text, 'The text carries the date.');
         $this->assertStringContainsString('الموافقة على', $text);
         $this->assertStringContainsString($this->studentA->full_name, $text);
     }

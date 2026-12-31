@@ -717,6 +717,7 @@
             init: function () { this.load(); },
 
             load: async function () {
+                if (this.hasPermission && !this.hasPermission('admin_settings.view|admin_settings.manage')) { return; } // the settings page is in every central user's document
                 var ed = this.ed;
                 var r = await api('/api/v1/students/registration-requirements');
                 var s = await api('/api/v1/settings/registration-requirements');

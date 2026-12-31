@@ -201,7 +201,7 @@ class AbsenceCalculationEngineService
                 'unexcused_days_count' => $metrics['unexcused_days'],
                 'total_absence_days'   => $metrics['total_absence_days'],
                 'absence_percentage'   => $metrics['absence_percentage'],
-                'notice_date'          => Carbon::today()->format('Y-m-d'),
+                'notice_date'          => \App\Support\InstituteClock::now()->format('Y-m-d'),
                 'admin_statement'      => $statement,
                 'delivery_status'      => 'PENDING',
                 'issued_by'            => $issuerId,

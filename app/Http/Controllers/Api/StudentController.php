@@ -1786,8 +1786,8 @@ class StudentController extends Controller
                 'barcode_code' => $student->academic_number,
                 'qr_payload' => $qrPayload,
                 'qr_svg' => $qrSvg,
-                'issued_date' => Carbon::now()->format('Y-m-d'),
-                'expiry_date' => Carbon::now()->addYear()->format('Y-m-d'),
+                'issued_date' => \App\Support\InstituteClock::now()->format('Y-m-d'),
+                'expiry_date' => \App\Support\InstituteClock::now()->addYear()->format('Y-m-d'),
             ],
         ]);
     }

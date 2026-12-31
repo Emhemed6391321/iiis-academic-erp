@@ -98,7 +98,7 @@ class MonitorAbsenceThresholds extends Command
                     'unexcused_days_count' => $absentCount,
                     'total_absence_days'   => $absentCount,
                     'absence_percentage'   => $absencePercentage,
-                    'notice_date'          => Carbon::today()->format('Y-m-d'),
+                    'notice_date'          => \App\Support\InstituteClock::now()->format('Y-m-d'),
                     'admin_statement'      => $statement,
                     'delivery_status'      => 'PENDING',
                     'issued_by'            => $adminUser?->id ?? 1,

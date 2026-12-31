@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\GradeLog;
+use App\Models\Marks\MarkSheet;
+use App\Models\StudentEnrollment;
+use App\Models\Subject;
 use App\Models\SystemAuditTrail;
+use App\Services\Marks\MarkHistoryQuery;
 
 class AuditLogController extends Controller
 {
@@ -30,8 +34,10 @@ class AuditLogController extends Controller
     public function getSystemAuditTrails(Request $request): JsonResponse
     {
         $page = SystemAuditTrail::with(['user', 'branch'])
+            ->when($request->boolean('marks'), fn ($q) => $q->whereIn('event_type', array_keys(MarkHistoryQuery::LABELS)))
             ->orderBy('id', 'desc')
             ->paginate(50);
+        $this->describeMarks($page->getCollection(), $request->user());
 
         return response()->json([
             'success' => true,
@@ -42,6 +48,44 @@ class AuditLogController extends Controller
                 'total' => $page->total(),
             ],
         ]);
+    }
+
+    /** Marks events are stored as codes and ids; this adds what a reader needs. Diploma sheets keep the label only without marks.enter_diploma. */
+    private function describeMarks(\Illuminate\Support\Collection $rows, \App\Models\User $user): void
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            if (isset(MarkHistoryQuery::LABELS[$row->event_type])) {
+                preg_match_all('#(enrollment|subject|sheet):(\d+)#', (string) $row->entity_id, $m);
+                $ids[$row->id] = array_combine($m[1], $m[2]);
+            }
+        }
+        $sheets = MarkSheet::withoutGlobalScopes()->whereIn('id', array_column($ids, 'sheet'))->get(['id', 'subject_id', 'component'])->keyBy('id');
+        $enrollments = StudentEnrollment::withoutGlobalScopes()->with(['student' => fn ($q) => $q->withoutGlobalScopes()])
+            ->whereIn('id', array_column($ids, 'enrollment'))->get()->keyBy('id');
+        $subjects = Subject::query()->whereIn('id', $sheets->pluck('subject_id')->merge(array_column($ids, 'subject')))->get()->keyBy('id');
+        $statuses = ['EMPTY' => 'فارغة', 'ABSENT_EXCUSED' => 'غياب بعذر', 'ABSENT_UNEXCUSED' => 'غياب بدون عذر', 'CHEATING' => 'غش'];
+        $value = function ($json) use ($statuses): ?string {
+            $v = is_string($json) ? json_decode($json, true) : $json;
+
+            return isset($v['value']) ? (string) (+$v['value']) : ($statuses[$v['status'] ?? ''] ?? null);
+        };
+
+        foreach ($rows as $row) {
+            if (! isset($ids[$row->id])) {
+                continue;
+            }
+            $sheet = $sheets[$ids[$row->id]['sheet'] ?? 0] ?? null;
+            $enrollment = $enrollments[$ids[$row->id]['enrollment'] ?? 0] ?? null;
+            $visible = $sheet !== null && ($sheet->component !== MarkSheet::COMPONENT_DIPLOMA_EXAM || $user->hasPermission('marks.enter_diploma'))
+                && ($enrollment === null || $user->canSeeEnrollmentSection($enrollment->department_id === null ? null : (int) $enrollment->department_id));
+            $row->setAttribute('mark', ['label' => MarkHistoryQuery::LABELS[$row->event_type]] + ($visible ? [
+                'student' => $enrollment?->student?->full_name,
+                'subject' => $subjects[$ids[$row->id]['subject'] ?? $sheet->subject_id]?->default_name ?? null,
+                'old' => $enrollment ? $value($row->old_values) : null,
+                'new' => $enrollment ? $value($row->new_values) : null,
+            ] : []));
+        }
     }
 
     public function getLiveNotificationsAndAlerts(Request $request): JsonResponse

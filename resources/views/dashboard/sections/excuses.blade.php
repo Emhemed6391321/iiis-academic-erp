@@ -68,7 +68,7 @@
                                         </td>
                                         <td class="p-3 text-slate-400" x-text="excuse.student && excuse.student.branch ? excuse.student.branch.name : 'الإدارة العامة'"></td>
                                         <td class="p-3 max-w-[200px] truncate" :title="excuse.reason" x-text="excuse.reason"></td>
-                                        <td class="p-3 font-mono text-slate-400" x-text="excuse.start_date + ' ← ' + (excuse.end_date || excuse.start_date)"></td>
+                                        <td class="p-3 font-mono text-slate-400" x-text="!excuse.end_date || excuse.end_date === excuse.start_date ? excuse.start_date.slice(0, 10) : 'من ' + excuse.start_date.slice(0, 10) + ' إلى ' + excuse.end_date.slice(0, 10)"></td>
                                         <td class="p-3">
                                             <template x-if="excuse.attachment_path">
                                                 <a :href="excuse.attachment_url || storageUrl(excuse.attachment_path)" target="_blank" class="text-blue-500 hover:underline flex items-center gap-1 font-bold">

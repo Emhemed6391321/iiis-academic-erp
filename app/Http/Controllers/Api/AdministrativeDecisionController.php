@@ -138,7 +138,7 @@ class AdministrativeDecisionController extends Controller
     {
         $verdict = $d->outcome === 'APPROVED' ? 'الموافقة على' : 'عدم الموافقة على';
         $label = $this->registry->label((string) $d->decision_type);
-        $date = $d->issued_at?->format('Y-m-d') ?? '';
+        $date = \App\Support\InstituteClock::show($d->issued_at, 'Y-m-d') ?? '';
         $name = $student['name'] ?? '';
         $requestNo = $d->request?->request_no ?? '';
         $text = "قرار رقم {$d->decision_number} بتاريخ {$date} — {$d->issuer?->name}: {$verdict} {$label} للطالب {$name} ({$requestNo})";

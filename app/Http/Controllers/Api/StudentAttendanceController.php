@@ -506,10 +506,10 @@ class StudentAttendanceController extends Controller
             ->orderBy('record_date', 'desc');
 
         if ($request->has('from_date') && $request->get('from_date')) {
-            $query->where('record_date', '>=', $request->get('from_date'));
+            $query->whereDate('record_date', '>=', $request->get('from_date'));
         }
         if ($request->has('to_date') && $request->get('to_date')) {
-            $query->where('record_date', '<=', $request->get('to_date'));
+            $query->whereDate('record_date', '<=', $request->get('to_date'));
         }
         if ($request->has('academic_year_id') && $request->get('academic_year_id')) {
             $query->where('academic_year_id', $request->get('academic_year_id'));
@@ -944,7 +944,7 @@ class StudentAttendanceController extends Controller
             'logo_url'          => $profile['logo_url'],
             'notice_title'      => $levelTitle,
             'notice_number'     => $noticeNumber,
-            'issued_date'       => Carbon::now()->format('Y/m/d'),
+            'issued_date'       => $this->localNow()->format('Y/m/d'),
             'student'           => [
                 'id'                => $student->id,
                 'full_name'         => $student->full_name,

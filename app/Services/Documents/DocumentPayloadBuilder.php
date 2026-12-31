@@ -79,7 +79,7 @@ class DocumentPayloadBuilder
                 'serial' => '',
                 'qr_svg' => '',
                 'issued_hijri' => HijriDate::format($issuedAt),
-                'issued_gregorian' => $issuedAt->format('Y-m-d'),
+                'issued_gregorian' => \App\Support\InstituteClock::show($issuedAt, 'Y-m-d'),
                 'gender_forms' => $this->genderForms($gender),
             ],
             'student' => [

@@ -1,4 +1,4 @@
-﻿            <div x-show="currentSection === 'audit'" class="space-y-6" x-init="loadAuditLogs(); loadSystemAuditTrails();" x-data="{ auditTab: 'grades' }">
+﻿            <div x-show="currentSection === 'audit'" class="space-y-6" x-init="loadMarksAudit(); loadSystemAuditTrails();" x-data="{ auditTab: 'system' }">
                 <div class="p-6 md:p-8 rounded-[24px] border space-y-6 transition-all duration-300"
                      :class="darkMode ? 'bg-slate-900/90 border-slate-800 text-slate-100 shadow-2xl' : 'bg-white border-[#e8ebf2] text-slate-800 shadow-sm'">
                     
@@ -19,7 +19,7 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <button @click="loadAuditLogs(gradeLogsMeta.current_page); loadSystemAuditTrails(systemAuditMeta.current_page);" class="px-4 py-2.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5"
+                            <button @click="loadMarksAudit(marksAuditMeta.current_page); loadSystemAuditTrails(systemAuditMeta.current_page);" class="px-4 py-2.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5"
                                     :class="darkMode ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200' : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'">
                                 <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 <span>تحديث السجل</span>
@@ -32,13 +32,13 @@
                         <button @click="auditTab = 'grades'"
                                 class="px-5 py-3 text-xs font-black border-b-2 transition-all flex items-center gap-2"
                                 :class="auditTab === 'grades' ? 'border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-500/5' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
-                            <span>📊 سجل التدقيق الجنائي للدرجات والكنترول</span>
-                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] bg-rose-500/15 text-rose-600 font-mono" x-text="gradeLogsMeta.total"></span>
+                            <span>الدرجات والكشوف</span>
+                            <span class="px-2 py-0.5 rounded-full text-[0.625rem] bg-rose-500/15 text-rose-600 font-mono" x-text="marksAuditMeta.total"></span>
                         </button>
                         <button @click="auditTab = 'system'"
                                 class="px-5 py-3 text-xs font-black border-b-2 transition-all flex items-center gap-2"
                                 :class="auditTab === 'system' ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-500/5' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
-                            <span>⚙️ سجل العمليات والتعديلات الإدارية والهيكلية</span>
+                            <span>كل العمليات</span>
                             <span class="px-2 py-0.5 rounded-full text-[0.625rem] bg-indigo-500/15 text-indigo-600 font-mono" x-text="systemAuditMeta.total"></span>
                         </button>
                     </div>
@@ -53,42 +53,42 @@
                                     <th class="p-3.5">الفرع</th>
                                     <th class="p-3.5">الطالب المستهدف</th>
                                     <th class="p-3.5">المقرر الدراسي</th>
-                                    <th class="p-3.5">القيمة السابقة ← الجديدة</th>
+                                    <th class="p-3.5">العملية والقيمة السابقة ← الجديدة</th>
                                     <th class="p-3.5">عنوان IP</th>
-                                    <th class="p-3.5 text-center">التحقق الجنائي</th>
+                                    <th class="p-3.5 text-center">الحالة</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y" :class="darkMode ? 'divide-slate-800' : 'divide-slate-200'">
-                                <template x-for="log in gradeLogsList" :key="log.id">
+                                <template x-for="log in marksAuditList" :key="log.id">
                                     <tr :class="darkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'">
                                         <td class="p-3.5 font-mono text-[0.6875rem] text-slate-400" x-text="log.created_at ? acStamp(log.created_at) : '—'"></td>
                                         <td class="p-3.5 font-bold" x-text="log.user ? log.user.name : 'النظام المركزي'"></td>
-                                        <td class="p-3.5 text-slate-400" x-text="log.branch ? log.branch.name : 'الإدارة العامة'"></td>
-                                        <td class="p-3.5 font-bold" x-text="log.student ? log.student.full_name : '—'"></td>
-                                        <td class="p-3.5 text-slate-300" x-text="log.course ? log.course.name : '—'"></td>
+                                        <td class="p-3.5 text-slate-400" x-text="log.branch ? log.branch.name : 'الإدارة المركزية'"></td>
+                                        <td class="p-3.5 font-bold" x-text="log.mark?.student || '—'"></td>
+                                        <td class="p-3.5 font-bold" x-text="log.mark?.subject || '—'"></td>
                                         <td class="p-3.5 font-mono font-bold">
-                                            <span class="text-slate-400 ml-1" x-text="log.modified_field || ''"></span>
-                                            <span class="text-rose-400" x-text="log.old_value ?? '—'"></span>
-                                            <span class="text-slate-400 mx-1">←</span>
-                                            <span class="text-emerald-400" x-text="log.new_value ?? '—'"></span>
+                                            <span class="text-slate-400 ml-1" x-text="log.mark?.label || log.event_type"></span>
+                                            <span x-show="log.mark?.new" class="text-rose-400" x-text="log.mark?.old ?? '—'"></span>
+                                            <span x-show="log.mark?.new" class="text-slate-400 mx-1">←</span>
+                                            <span x-show="log.mark?.new" class="text-emerald-400" x-text="log.mark?.new ?? '—'"></span>
                                         </td>
                                         <td class="p-3.5 font-mono text-slate-400" x-text="log.ip_address || '127.0.0.1'"></td>
                                         <td class="p-3.5 text-center">
                                             <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                                                ✓ موثق جنائياً
+                                                ✓ موثق
                                             </span>
                                         </td>
                                     </tr>
                                 </template>
-                                <tr x-show="gradeLogsList.length === 0">
+                                <tr x-show="marksAuditList.length === 0">
                                     <td colspan="8" class="p-10 text-center text-slate-400">لا توجد سجلات تدقيق للدرجات حتى الآن</td>
                                 </tr>
                             </tbody>
                         </table>
-                        <div x-show="gradeLogsMeta.last_page > 1" class="flex items-center justify-between gap-3 p-3 text-xs border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
-                            <button type="button" @click="loadAuditLogs(gradeLogsMeta.current_page - 1)" :disabled="gradeLogsMeta.current_page <= 1" class="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40">السابق</button>
-                            <span class="font-mono text-slate-400" x-text="gradeLogsMeta.current_page + ' / ' + gradeLogsMeta.last_page"></span>
-                            <button type="button" @click="loadAuditLogs(gradeLogsMeta.current_page + 1)" :disabled="gradeLogsMeta.current_page >= gradeLogsMeta.last_page" class="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40">التالي</button>
+                        <div x-show="marksAuditMeta.last_page > 1" class="flex items-center justify-between gap-3 p-3 text-xs border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-200'">
+                            <button type="button" @click="loadMarksAudit(marksAuditMeta.current_page - 1)" :disabled="marksAuditMeta.current_page <= 1" class="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40">السابق</button>
+                            <span class="font-mono text-slate-400" x-text="marksAuditMeta.current_page + ' / ' + marksAuditMeta.last_page"></span>
+                            <button type="button" @click="loadMarksAudit(marksAuditMeta.current_page + 1)" :disabled="marksAuditMeta.current_page >= marksAuditMeta.last_page" class="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40">التالي</button>
                         </div>
                     </div>
 
@@ -115,7 +115,7 @@
                                         </td>
                                         <td class="p-3.5 font-bold" x-text="trail.user ? trail.user.name : 'النظام المركزي'"></td>
                                         <td class="p-3.5 text-slate-400" x-text="trail.branch ? trail.branch.name : 'الإدارة المركزية'"></td>
-                                        <td class="p-3.5 font-semibold text-slate-700 dark:text-slate-200" x-text="trail.description || '—'"></td>
+                                        <td class="p-3.5 font-semibold text-slate-700 dark:text-slate-200" x-text="trail.mark ? [trail.mark.label, trail.mark.student, trail.mark.subject].filter(Boolean).join(' - ') : (trail.description || '—')"></td>
                                         <td class="p-3.5 font-mono text-slate-400" x-text="trail.ip_address || '127.0.0.1'"></td>
                                         <td class="p-3.5 text-center">
                                             <span class="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
