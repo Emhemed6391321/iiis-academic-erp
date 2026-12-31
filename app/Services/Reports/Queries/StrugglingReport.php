@@ -54,9 +54,11 @@ class StrugglingReport implements ReportQuery
         }
 
         $mine = SectionReportScope::allowedEnrollments($user);
+        // the failure list names absentees too; the struggling report counts sat subjects only
+        $skip = $bySubject ? ['TRANSFERRED'] : ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'];
         $found = [];
         foreach ($this->results->slice((int) $year, $branch, $level === null ? null : (int) $level, $round) as $row) {
-            if (($only !== null && ! isset($only[$row->enrollment_id])) || ($mine !== null && ! isset($mine[$row->enrollment_id])) || $row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, ['TRANSFERRED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
+            if (($only !== null && ! isset($only[$row->enrollment_id])) || ($mine !== null && ! isset($mine[$row->enrollment_id])) || $row->approval_state !== 'APPROVED' || in_array($row->stat_outcome, $skip, true)) {
                 continue;
             }
             if (($filters['enrollment_type'] ?? null) !== null && $row->enrollment_type !== $filters['enrollment_type']) {

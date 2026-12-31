@@ -92,7 +92,7 @@ class RunSliceTest extends AcademicTestCase
         $this->validateBatch($id);
 
         $r = $this->actingAs($this->itUser())->getJson("/api/v1/import/batches/{$id}")->assertOk();
-        $this->assertSame('تم التحقق', $r->json('data.status_label'));
+        $this->assertSame('تحتوي أخطاء', $r->json('data.status_label'));
         $this->assertSame(1, $r->json('data.error_count'));
         $this->assertSame('E_NATIONAL_ID_FORMAT', $r->json('data.issue_counts.0.code'));
         $this->assertStringContainsString("import:run {$id}", $r->json('data.artisan_command'));

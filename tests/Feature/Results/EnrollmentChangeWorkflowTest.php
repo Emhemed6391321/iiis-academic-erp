@@ -6,6 +6,7 @@ use App\Models\AdministrativeDecision;
 use App\Models\AdministrativeRequest;
 use App\Models\StudentEnrollment;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Fingerprint;
 
 /**
@@ -166,7 +167,7 @@ class EnrollmentChangeWorkflowTest extends EnrollmentChangeTestCase
         $this->assertSame(['students'], array_keys($studentsBefore));
     }
 
-    public function test_suspension_and_withdrawal_do_not_touch_the_students_table(): void
+    public function test_suspension_leaves_the_students_table_and_withdrawal_marks_the_student(): void
     {
         Carbon::setTestNow($this->yearStart()->addDays(5));
         $a = $this->fresh();
@@ -174,9 +175,10 @@ class EnrollmentChangeWorkflowTest extends EnrollmentChangeTestCase
         $before = Fingerprint::take(['students']);
 
         $this->applyChange($this->approved('SUSPENSION', $a))->assertOk();
-        $this->applyChange($this->approved('WITHDRAWAL', $b))->assertOk();
+        $this->assertSame($before, Fingerprint::take(['students']), 'a suspension lives in the enrollment ledger only');
 
-        $this->assertSame($before, Fingerprint::take(['students']), 'status changes live in the enrollment ledger only');
+        $this->applyChange($this->approved('WITHDRAWAL', $b))->assertOk();
+        $this->assertSame('DISCONTINUED', DB::table('students')->where('id', $b->student_id)->value('academic_status'), 'a withdrawal is also the student\'s own status');
     }
 
     public function test_the_audit_trail_records_request_decision_and_application(): void

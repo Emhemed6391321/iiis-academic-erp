@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Results;
 
+use Illuminate\Support\Facades\DB;
 use App\Models\EnrollmentStatusChange;
 use App\Models\Results\Appeal;
 use App\Models\StudentEnrollment;
@@ -184,5 +185,17 @@ class SuspensionResumeWithdrawalTest extends EnrollmentChangeTestCase
         $this->assertSame('CANCELLED', $this->change($id)->status);
         $this->decideChange($id)->assertStatus(409);
         $this->submit('WITHDRAWAL', $e)->assertStatus(201);
+    }
+
+    public function test_an_applied_withdrawal_marks_the_student_as_discontinued(): void
+    {
+        $e = $this->fresh();
+        DB::table('students')->where('id', $e->student_id)->update(['academic_status' => 'ENROLLED_ACTIVE']);
+
+        $this->applyChange($this->approved('WITHDRAWAL', $e))->assertOk();
+
+        $this->assertSame('DISCONTINUED', DB::table('students')->where('id', $e->student_id)->value('academic_status'));
+        $this->assertSame(1, DB::table('student_status_history')->where('student_id', $e->student_id)
+            ->where('old_status', 'ENROLLED_ACTIVE')->where('new_status', 'DISCONTINUED')->count());
     }
 }

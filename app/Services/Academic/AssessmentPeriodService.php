@@ -80,6 +80,23 @@ final class AssessmentPeriodService
     }
 
     /**
+     * A period that opens outside the year's own dates is saved, with a warning (spec 003 edge case).
+     *
+     * @return array<int, array{path: string, code: string, message: string}>
+     */
+    public function boundsWarnings(AcademicYear $year, OperationalWindow $window): array
+    {
+        if ($year->start_date === null || $year->end_date === null) {
+            return [];
+        }
+        $day = $window->start_at->toDateString();
+
+        return $day >= $year->start_date->toDateString() && $day <= $year->end_date->toDateString() ? [] : [
+            ['path' => 'start_at', 'code' => 'START_OUTSIDE_YEAR', 'message' => 'تحذير: بداية الفترة خارج حدود العام الدراسي.'],
+        ];
+    }
+
+    /**
      * Copies the configured dates of every period of $source into $target, moved by $shiftYears (FR-013). Periods whose
      * dates were never set, are skipped; activation is never copied, so nothing opens by copying.
      *

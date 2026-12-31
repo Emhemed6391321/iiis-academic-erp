@@ -62,6 +62,7 @@ class EnrollmentChangeService
         private readonly SerialNumberAllocator $allocator,
         private readonly TargetYearPolicy $policies,
         private readonly ResultHistoryReader $history,
+        private readonly EnrollmentStatusService $statuses,
     ) {}
 
     // ------------------------------------------------------------------ submit
@@ -535,6 +536,8 @@ class EnrollmentChangeService
                     throw $this->invalid('enrollment_id', 'سحب الملف لا أثر له على المنتسب.');
                 }
                 $this->ledger->changeStatus($source, 'DISCONTINUED', 'سحب ملف (منقطع) بالقرار ' . $note, $user->id);
+                // the student's own status says the same, as when the interruption is set by hand
+                $this->statuses->matchStudent($user, $source, 'DISCONTINUED', 'سحب ملف بالقرار ' . $note);
 
                 return null;
 

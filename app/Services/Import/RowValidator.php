@@ -486,6 +486,10 @@ class RowValidator
             }
         }
 
+        if ($legacy !== '' && $national === '' && $passport === '' && $admin === '' && $sci === []) {
+            $this->add($item, 'W_LEGACY_ONLY', 'legacy_study_number', $legacy, 'لا رقم وطني ولا جواز ولا رقم إداري؛ المطابقة بالرقم الدراسي القديم وحده، فراجع أن الصف للطالب نفسه.');
+        }
+
         $hasName = ($v['full_name_ar'] ?? '') !== '' || (($v['first_name'] ?? '') !== '' && ($v['family_name'] ?? '') !== '');
         if (! $hasName) {
             $this->add($item, 'E_TYPE', 'first_name', null, 'الاسم مطلوب: الاسم الأول واللقب، أو الاسم الكامل.');

@@ -97,6 +97,21 @@ final class RuleSetVersionService
         });
     }
 
+    /**
+     * A deactivated catalogue subject stays in a copied version, but the user is told (spec 003 edge case).
+     *
+     * @return array<int, array{path: string, code: string, message: string}>
+     */
+    public function deactivatedSubjectWarnings(RuleSetVersion $version): array
+    {
+        $names = DB::table('subjects')->where('is_active', false)
+            ->whereIn('id', DB::table('subject_rules')->where('rule_set_version_id', $version->id)->select('subject_id'))
+            ->orderBy('id')->pluck('default_name')->all();
+
+        return $names === [] ? [] : [['path' => '', 'code' => 'SUBJECT_DEACTIVATED',
+            'message' => 'مقررات معطّلة في الكتالوج بقيت في الإصدار المنسوخ: ' . implode('، ', $names) . '.']];
+    }
+
     /** A new DRAFT copied from a published or frozen version of the same year; the reason is mandatory. */
     public function createAmendment(RuleSetVersion $from, string $reason): RuleSetVersion
     {

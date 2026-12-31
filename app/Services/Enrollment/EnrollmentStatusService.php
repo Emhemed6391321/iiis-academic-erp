@@ -88,13 +88,14 @@ class EnrollmentStatusService
      * An interruption decided by hand, and the return from it, is also the student's own status, so the file, the lists and the
      * counts say the same whichever screen it came from. Only the newest year decides; a file that already says it is left alone.
      */
-    private function matchStudent(User $user, StudentEnrollment $e, string $to, string $reason): void
+    public function matchStudent(User $user, StudentEnrollment $e, string $to, string $reason): void
     {
         $student = Student::withoutGlobalScopes()->findOrFail($e->student_id);
         $old = (string) $student->academic_status;
         $new = match (true) {
             $to === 'DISCONTINUED' && in_array($old, ['ENROLLED_ACTIVE', 'SUSPENDED'], true) => 'DISCONTINUED',
             $to !== 'DISCONTINUED' && $old === 'DISCONTINUED' => $to === 'SUSPENDED' ? 'SUSPENDED' : 'ENROLLED_ACTIVE',
+            $to === 'ENROLLED' && $old === 'SUSPENDED' && $this->suspendedHere((int) $student->id) => 'ENROLLED_ACTIVE',
             default => $old,
         };
         if ($new === $old || $this->ledger->currentRow((int) $student->id)?->id !== $e->id) {
@@ -105,6 +106,18 @@ class EnrollmentStatusService
             'student_id' => $student->id, 'event_type' => $new === 'DISCONTINUED' ? 'DISCONTINUED' : 'STATUS_CHANGE',
             'old_status' => $old, 'new_status' => $new, 'reason' => $reason, 'changed_by' => $user->id, 'event_date' => now(),
         ]);
+    }
+
+    /**
+     * Only matchStudent turns DISCONTINUED into SUSPENDED: the student-file screen forbids that step and the requests flow refuses
+     * to pause a discontinued student. So a suspension whose last status step is this one is ours to lift; any other is real.
+     */
+    private function suspendedHere(int $studentId): bool
+    {
+        $last = StudentStatusHistory::query()->where('student_id', $studentId)->whereIn('new_status', array_keys(Student::ENROLLMENT_STATUS_LABELS))
+            ->whereColumn('new_status', '!=', 'old_status')->orderByDesc('id')->first();
+
+        return $last !== null && $last->event_type === 'STATUS_CHANGE' && $last->old_status === 'DISCONTINUED' && $last->new_status === 'SUSPENDED';
     }
 
     /** Arabic reason this enrollment cannot be changed by hand, or null when it can. */

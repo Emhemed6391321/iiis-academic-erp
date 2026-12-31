@@ -45,12 +45,16 @@ class ExhaustedYearsReport implements ReportQuery
             throw ReportException::notCentrallyApproved();
         }
 
-        // only enrollments whose result reads as failed or absent can qualify; the exact own result is read below
+        // a candidate has a failed verdict from a centrally approved round (any of them); the exact own result is read below
         $candidates = [];
         $level = ($filters['study_level_id'] ?? null) !== null ? (int) $filters['study_level_id'] : null;
-        foreach ($this->results->slice($year, $branch, $level, 'FIRST') as $row) {
-            if (in_array($row->stat_outcome, ['FAILED', 'ABSENT', 'ABSENT_EXCUSED'], true)) {
-                $candidates[] = $row->enrollment_id;
+        foreach (['FIRST', 'SECOND', 'SPECIAL', 'SUPPLEMENTARY'] as $round) {
+            foreach ($this->results->slice($year, $branch, $level, $round) as $row) {
+                // an absentee's row may still await a later round, so the stored verdict itself is read
+                if ($row->approval_state === 'APPROVED' && in_array($row->stat_outcome, ['FAILED', 'ABSENT', 'ABSENT_EXCUSED'], true)
+                    && in_array($this->results->forDocument($row->enrollment_id, $round)->outcome, self::FAILED_YEAR, true)) {
+                    $candidates[] = $row->enrollment_id;
+                }
             }
         }
 
